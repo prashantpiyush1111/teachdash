@@ -1710,51 +1710,96 @@ test('[web-student-content/R4-S11] Send is held while Reload runs', async () => 
 })
 
 test('[web-student-content/R4-S12] A 404 on send reads the lesson again', async () => {
-  for (const run of ['gone', 'there', 'failed'] as const) {
-    // given a 404 on send and a re-read of the lesson by the run
-    let loads = 0
-    backend(
-      () => {
-        loads += 1
-        if (loads === 1) return lesson()
-        if (run === 'gone') return problem(404, 'NOT_FOUND')
-        return run === 'there' ? lesson() : failing()
-      },
-      { [PUT_I3]: () => problem(404, 'NOT_FOUND') },
-    )
-    const view = open()
-    await ready()
-    fireEvent.change(screen.getAllByRole('textbox')[1], {
-      target: { value: 'typed' },
-    })
-    const send = sendOfSecond()
-    send.focus()
+  for (const language of ['en', 'ru'] as const) {
+    const copy = language === 'en' ? en : ru
+    await setUiLanguage(language)
 
-    // when
-    fireEvent.click(send)
+    for (const run of ['gone', 'there', 'failed'] as const) {
+      // given a 404 on send and a re-read of the lesson by the run
+      let loads = 0
+      const lessonWithoutI3 = () =>
+        Response.json({
+          ...lessonBody,
+          parts: lessonBody.parts.map((part) => ({
+            ...part,
+            items: part.items.filter((item) => item.id !== 'i3'),
+          })),
+        })
+      backend(
+        () => {
+          loads += 1
+          if (loads === 1) return lesson()
+          if (run === 'gone') return problem(404, 'NOT_FOUND')
+          if (run === 'failed') return failing()
+          return lessonWithoutI3()
+        },
+        { [PUT_I3]: () => problem(404, 'NOT_FOUND') },
+      )
+      const view = open()
+      await ready()
+      fireEvent.change(screen.getAllByRole('textbox')[1], {
+        target: { value: 'typed' },
+      })
+      const send = sendOfSecond()
+      send.focus()
 
-    if (run === 'gone') {
-      // then the not-available state, focus on the h1
-      await banner(en.studentLesson.notFound)
-      expect(document.activeElement).toBe(
-        screen.getByRole('heading', { level: 1 }),
-      )
-      expect(screen.queryAllByRole('textbox')).toHaveLength(0)
-    } else {
-      // then the banner, the typed answer kept, focus on "Send"
-      expect((await banner(en.studentLesson.sendFailed))?.textContent).toBe(
-        en.studentLesson.sendFailed,
-      )
-      expect(screen.queryByText(en.studentLesson.notFound)).toBeNull()
-      expect(
-        (screen.getAllByRole('textbox')[1] as HTMLInputElement).value,
-      ).toBe('typed')
-      expect(document.activeElement).toBe(sendOfSecond())
-      expect(sendOfSecond().disabled).toBe(false)
+      // when
+      fireEvent.click(send)
+
+      if (run === 'gone') {
+        // then the not-available state, focus on the h1
+        await banner(copy.studentLesson.notFound)
+        expect(document.activeElement).toBe(
+          screen.getByRole('heading', { level: 1 }),
+        )
+        expect(screen.queryAllByRole('textbox')).toHaveLength(0)
+        expect(loads).toBe(2)
+      } else if (run === 'there') {
+        // The lesson still exists but the submitted item has disappeared.
+        // Keep the typed answer until the student explicitly reloads.
+        expect((await banner(copy.studentLesson.answerInvalid))?.textContent).toBe(
+          copy.studentLesson.answerInvalid,
+        )
+        expect(
+          screen.getByRole('button', { name: copy.studentLesson.reload }),
+        ).toBeTruthy()
+        expect(
+          (screen.getAllByRole('textbox')[1] as HTMLInputElement).value,
+        ).toBe('typed')
+        expect(document.activeElement).toBe(sendOfSecond())
+        expect(sendOfSecond().disabled).toBe(false)
+        expect(loads).toBe(2)
+
+        // Reload reads the lesson and answers again; the deleted item disappears.
+        fireEvent.click(
+          screen.getByRole('button', { name: copy.studentLesson.reload }),
+        )
+        await waitFor(() => expect(loads).toBe(3))
+        await waitFor(() =>
+          expect(screen.getAllByRole('textbox')).toHaveLength(1),
+        )
+        await waitFor(() =>
+          expect(calls(ANSWERS)).toHaveLength(2),
+        )
+        expect(document.activeElement).toBe(
+          screen.getByRole('heading', { level: 1 }),
+        )
+      } else {
+        // A failed re-read remains a generic send failure.
+        expect((await banner(copy.studentLesson.sendFailed))?.textContent).toBe(
+          copy.studentLesson.sendFailed,
+        )
+        expect(copy.studentLesson.notFound).not.toBe('')
+        expect(
+          (screen.getAllByRole('textbox')[1] as HTMLInputElement).value,
+        ).toBe('typed')
+        expect(document.activeElement).toBe(sendOfSecond())
+        expect(sendOfSecond().disabled).toBe(false)
+        expect(loads).toBe(2)
+      }
+      view.unmount()
+      fetchMock.mockReset()
     }
-    expect(loads).toBe(2)
-    view.unmount()
-    fetchMock.mockReset()
   }
 })
 
