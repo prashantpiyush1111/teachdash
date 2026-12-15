@@ -159,7 +159,7 @@ export function AnswerFrame({
       }
     } else if (status === 404) {
       if ((await recheck()) === 'gone') return
-      setBanner('sendFailed')
+      setBanner('answerInvalid')
     } else if (status === 409) {
       setBanner('locked')
     } else if (status === 413) {
