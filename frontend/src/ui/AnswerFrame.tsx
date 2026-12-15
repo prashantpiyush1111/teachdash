@@ -52,9 +52,9 @@ export function AnswerFrame({
   reread: () => Promise<StoredAnswer[]>
   // The stored answers of the page could not be read: the frame cannot send (R4-S14).
   held: boolean
-  // After a 404 on send: reads the lesson again; "gone" when the page now shows the
-  // not-available state (this frame is gone with it), "there" for anything else (R4-S12).
-  recheck: () => Promise<'gone' | 'there'>
+  // After a 404 on send: "gone" when the lesson is not available, "there" when
+  // it still exists, and "failed" when the re-read itself fails (R4-S12).
+  recheck: () => Promise<'gone' | 'there' | 'failed'>
   // The retry of the answers read answered 404: the page shows the not-available state.
   onNotFound: () => void
   // "Reload": the page reads the lesson and the answers again (R4-S11).
@@ -158,8 +158,9 @@ export function AnswerFrame({
         setBanner('sendFailed')
       }
     } else if (status === 404) {
-      if ((await recheck()) === 'gone') return
-      setBanner('answerInvalid')
+      const result = await recheck()
+      if (result === 'gone') return
+      setBanner(result === 'there' ? 'answerInvalid' : 'sendFailed')
     } else if (status === 409) {
       setBanner('locked')
     } else if (status === 413) {
