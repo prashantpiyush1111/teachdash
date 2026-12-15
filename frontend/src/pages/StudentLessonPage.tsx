@@ -184,17 +184,18 @@ function Lesson({
     title.current?.focus()
   }, [])
 
-  // After a 404 on send: the lesson is read again; only a 404 of it is a closed lesson.
+  // After a 404 on send: distinguish a missing lesson from a failed re-read.
   const recheck = useCallback(async () => {
     try {
       await getLesson(courseId, lessonId)
+      return 'there' as const
     } catch (failure) {
       if (isNotFound(failure)) {
         notAvailable()
         return 'gone' as const
       }
+      return 'failed' as const
     }
-    return 'there' as const
   }, [courseId, lessonId, notAvailable])
 
   const reload = useCallback(() => {
