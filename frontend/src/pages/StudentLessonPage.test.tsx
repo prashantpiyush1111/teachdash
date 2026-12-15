@@ -1737,8 +1737,8 @@ test('[web-student-content/R4-S12] A 404 on send reads the lesson again', async 
       )
       const view = open()
       await ready()
-      const sendButton = () =>
-        screen.getAllByRole('button', { name: copy.studentLesson.send })[1]
+      const sendButton = (): HTMLButtonElement =>
+        screen.getAllByRole('button', { name: copy.studentLesson.send })[1] as HTMLButtonElement
       fireEvent.change(screen.getAllByRole('textbox')[1], {
         target: { value: 'typed' },
       })
