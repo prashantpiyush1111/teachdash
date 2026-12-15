@@ -1737,10 +1737,12 @@ test('[web-student-content/R4-S12] A 404 on send reads the lesson again', async 
       )
       const view = open()
       await ready()
+      const sendButton = () =>
+        screen.getAllByRole('button', { name: copy.studentLesson.send })[1]
       fireEvent.change(screen.getAllByRole('textbox')[1], {
         target: { value: 'typed' },
       })
-      const send = sendOfSecond()
+      const send = sendButton()
       send.focus()
 
       // when
@@ -1766,8 +1768,8 @@ test('[web-student-content/R4-S12] A 404 on send reads the lesson again', async 
         expect(
           (screen.getAllByRole('textbox')[1] as HTMLInputElement).value,
         ).toBe('typed')
-        expect(document.activeElement).toBe(sendOfSecond())
-        expect(sendOfSecond().disabled).toBe(false)
+        expect(document.activeElement).toBe(sendButton())
+        expect(sendButton().disabled).toBe(false)
         expect(loads).toBe(2)
 
         // Reload reads the lesson and answers again; the deleted item disappears.
@@ -1793,8 +1795,8 @@ test('[web-student-content/R4-S12] A 404 on send reads the lesson again', async 
         expect(
           (screen.getAllByRole('textbox')[1] as HTMLInputElement).value,
         ).toBe('typed')
-        expect(document.activeElement).toBe(sendOfSecond())
-        expect(sendOfSecond().disabled).toBe(false)
+        expect(document.activeElement).toBe(sendButton())
+        expect(sendButton().disabled).toBe(false)
         expect(loads).toBe(2)
       }
       view.unmount()
