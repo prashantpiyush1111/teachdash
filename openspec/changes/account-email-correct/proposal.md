@@ -23,6 +23,8 @@ Decided by the main agent on the engineer's delegation (unattended run):
 - **D10 Code layout.** The admin path is in `accounts`, the teacher path in `enrolment`, the shared email update in `accounts` (one repository query). No migration. The existing `PATCH /api/teacher/students/{id}` is unchanged.
 - **D11 Sessions.** An account without a password has no sessions, so there is nothing to revoke.
 - **D12 Logs.** No log line carries the old or new address, as student-enrolment R16-S7; stated in the THEN of the two smtp success scenarios (R22-S1, R23-S1), no scenario of its own, to keep the size.
+- **D13 R23-S11 teacher B (tests phase).** Teacher B in R23-S11 is created as an account with no password and an unused set-password link, so the 404 proves the teacher-only rule and not `EMAIL_LOCKED`. Undo: give teacher B a password and drop the link assertion for that account.
+- **D14 R22-S7 and R23-S7 input (tests phase).** The tests send the stored address in upper case with surrounding spaces, as the scenarios state, so one request proves both the trim and the D5 case rule. Undo: split into two tests.
 
 Spec-critic round 1 triage (main agent, delegated): F1 keep the D4 order, design D2 fixed, two scenarios added (R22-S13, R23-S15); F2 the claim that a throttle 429 or 422 spends the teacher slot is dropped; F3 R23-S1 has links of both issuers; F4 (EMAIL_TAKEN probe) is #795; F5 (stale lists in accounts R17 and student-enrolment R16) is #796; F6 the email update executes at once (design D2).
 
