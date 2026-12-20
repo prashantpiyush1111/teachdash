@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.teachdash.accounts.api.dto.CorrectEmailRequest;
 import com.teachdash.accounts.api.dto.LinkResponse;
 import com.teachdash.accounts.api.dto.MailedTo;
+import com.teachdash.accounts.api.dto.SetPasswordLinkResponse;
 import com.teachdash.accounts.domain.MailDelivery;
 import com.teachdash.accounts.domain.MailDeliveryProperties;
 import com.teachdash.accounts.domain.MailedAccount;
@@ -28,6 +29,7 @@ import com.teachdash.enrolment.api.dto.RegisteredStudent;
 import com.teachdash.enrolment.api.dto.UpdateStudentLanguageRequest;
 import com.teachdash.enrolment.api.dto.UserSummaryResponse;
 import com.teachdash.enrolment.domain.EnrolmentQueryService;
+import com.teachdash.enrolment.domain.StudentEmailService;
 import com.teachdash.enrolment.domain.StudentLanguageService;
 import com.teachdash.enrolment.domain.StudentRegistrationService;
 import com.teachdash.enrolment.domain.StudentRemovalService;
@@ -47,6 +49,7 @@ class TeacherStudentController {
 	private final StudentRemovalService removal;
 	private final StudentResetLinkService resetLinks;
 	private final StudentLanguageService languages;
+	private final StudentEmailService emailCorrections;
 	private final MailDeliveryProperties delivery;
 
 	TeacherStudentController(
@@ -55,12 +58,14 @@ class TeacherStudentController {
 			StudentRemovalService removal,
 			StudentResetLinkService resetLinks,
 			StudentLanguageService languages,
+			StudentEmailService emailCorrections,
 			MailDeliveryProperties delivery) {
 		this.registration = registration;
 		this.queries = queries;
 		this.removal = removal;
 		this.resetLinks = resetLinks;
 		this.languages = languages;
+		this.emailCorrections = emailCorrections;
 		this.delivery = delivery;
 	}
 
@@ -133,12 +138,16 @@ class TeacherStudentController {
 				.body(new LinkResponse(resetLinks.issueResetLink(id, teacherId)));
 	}
 
-	// STUB: accounts R23, pass 2 replaces this (add @Valid, call the service)
 	@PostMapping("/api/teacher/students/{id}/email")
 	ResponseEntity<Object> correctEmail(
 			@PathVariable UUID id,
-			@RequestBody CorrectEmailRequest request,
+			@Valid @RequestBody CorrectEmailRequest request,
 			Principal principal) {
-		return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+		UUID teacherId = UUID.fromString(principal.getName());
+		if (delivery.delivery() == MailDelivery.SMTP) {
+			String address = emailCorrections.correctMailed(id, request.email(), teacherId);
+			return ResponseEntity.ok(new MailedTo(address));
+		}
+		return ResponseEntity.ok(new SetPasswordLinkResponse(emailCorrections.correct(id, request.email(), teacherId)));
 	}
 }
