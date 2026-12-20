@@ -320,4 +320,41 @@ class AdminEmailCorrectionTest extends EmailCorrectionTest {
 		// and no mail.send job exists
 		assertNoMailQueued();
 	}
+
+	@Test
+	@DisplayName("[accounts/R22-S12] Only an admin with a session and a CSRF token may correct a teacher's email")
+	void onlyAnAdminWithASessionAndACsrfTokenMayCorrectATeachersEmail() {
+		// given smtp mode, a teacher with no password and an unused set-password link, a logged-in teacher, a
+		// logged-in student, an admin with no CSRF token and a client with a CSRF token and no session
+		TestClient adminWithoutToken = admin().snapshot().withoutCsrfHeader();
+		String email = address("anna.r22s12");
+		UUID target = teacherWithoutPassword(email, "en");
+		String older = createToken(target, "SET_PASSWORD", false, adminId);
+		String teacherEmail = address("other.r22s12");
+		createTeacher(teacherEmail, "teacher-pass-1");
+		String studentEmail = address("mia.r22s12");
+		createStudent(studentEmail, "student-pass-1");
+		TestClient teacher = loggedInAs(teacherEmail);
+		TestClient student = loggedInAs(studentEmail);
+		TestClient anonymous = newClient();
+		String newEmail = address("new.r22s12");
+
+		// when each of them calls POST /api/admin/teachers/{id}/email for that teacher
+		var byTeacher = correct(teacher, path(target), newEmail);
+		var byStudent = correct(student, path(target), newEmail);
+		var byAdminWithoutToken = correct(adminWithoutToken, path(target), newEmail);
+		var byAnonymous = correct(anonymous, path(target), newEmail);
+		worker.runDue();
+
+		// then the teacher's and the student's responses are 403
+		byTeacher.then().statusCode(403);
+		byStudent.then().statusCode(403);
+		// and the admin without the token gets 403 with code CSRF_INVALID
+		byAdminWithoutToken.then().statusCode(403).body("code", equalTo("CSRF_INVALID"));
+		// and the client without a session gets 401
+		byAnonymous.then().statusCode(401);
+		// and the email is unchanged, the older link still sets the password and no mail is sent
+		assertNothingChanged(target, email, older);
+		assertNoMailQueued();
+	}
 }
