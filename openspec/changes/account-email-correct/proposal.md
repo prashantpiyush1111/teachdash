@@ -24,6 +24,8 @@ Decided by the main agent on the engineer's delegation (unattended run):
 - **D11 Sessions.** An account without a password has no sessions, so there is nothing to revoke.
 - **D12 Logs.** No log line carries the old or new address, as student-enrolment R16-S7; stated in the THEN of the two smtp success scenarios (R22-S1, R23-S1), no scenario of its own, to keep the size.
 
+Spec-critic round 1 triage (main agent, delegated): F1 keep the D4 order, design D2 fixed, two scenarios added (R22-S13, R23-S15); F2 the claim that a throttle 429 or 422 spends the teacher slot is dropped; F3 R23-S1 has links of both issuers; F4 (EMAIL_TAKEN probe) is #795; F5 (stale lists in accounts R17 and student-enrolment R16) is #796; F6 the email update executes at once (design D2).
+
 Research (two angles, done): A, the backend code paths (endpoints, link issue and void, delivery modes, throttle, error codes, security); B, the specs (accounts R5, R7, R8, R11, R16, R17, student-enrolment R12, R14, R16, mail R3, api-errors R1). Conclusions are in `design.md` "Context".
 
 ## Why

@@ -63,13 +63,18 @@
 - **WHEN** each of them calls `POST /api/admin/teachers/{id}/email` for that teacher
 - **THEN** the teacher's and the student's responses are 403, the admin without the token gets 403 with code `CSRF_INVALID`, the client without a session gets 401, the email is unchanged, the older link still sets the password and no mail is sent
 
+#### Scenario: accounts/R22-S13 A deactivated teacher with a password gets the deactivated error, a taken address on a teacher with a password gets the locked error
+- **GIVEN** `smtp` mode, a logged-in admin, a deactivated teacher with a password and an unused reset link, and a teacher with a password and an unused reset link, and another account with its own address
+- **WHEN** the admin corrects the email of the deactivated teacher to a new address, and of the other teacher to the address of the other account
+- **THEN** the first response is 409 with code `TARGET_ACCOUNT_DEACTIVATED` and the second is 409 with code `EMAIL_LOCKED`, both emails are unchanged, both older links are still unused, no new link is stored and no `mail.send` job exists
+
 ### Requirement: R23 A teacher corrects an assigned student's email while it has no password
 `POST /api/teacher/students/{id}/email` with `{email}` SHALL do for a student assigned to the caller what R22 does for a teacher, mailing in the student's language (student-enrolment R13). In `smtp` mode it spends one slot of the teacher budget (student-enrolment R16) after the 404 and 409 checks; over it: 429 `RATE_LIMITED`, nothing changes. A student not assigned to the caller MUST return 404 as in student-enrolment R2. Teacher only.
 
 #### Scenario: accounts/R23-S1 A corrected address gets a set-password link and the old one nothing
-- **GIVEN** `smtp` mode, a logged-in teacher A and a student "old.r23s1@example.com" with the native language "en", no password and an unused set-password link, assigned to teacher A
-- **WHEN** teacher A corrects the email to "new.r23s1@example.com", the worker runs due jobs, the older link is used, and then the new mailed link is used to set the password "new-password-1"
-- **THEN** the correction is 200 with exactly the property `mailedTo` ("new.r23s1@example.com"), one set-password mail in English goes to the new address with a link that starts with `APP_BASE_URL` followed by `/set-password#token=`, no mail goes to the old address, the older link gets 410 with code `LINK_INVALID`, the student logs in with the new email and "new-password-1" and not with the old email, and no log line written by the call contains either address
+- **GIVEN** `smtp` mode, a logged-in teacher A and a student "old.r23s1@example.com" with the native language "en" and no password, assigned to teacher A, with an unused set-password link issued by teacher A and an older unused one issued by an admin
+- **WHEN** teacher A corrects the email to "new.r23s1@example.com", the worker runs due jobs, both older links are used, and then the new mailed link is used to set the password "new-password-1"
+- **THEN** the correction is 200 with exactly the property `mailedTo` ("new.r23s1@example.com"), one set-password mail in English goes to the new address with a link that starts with `APP_BASE_URL` followed by `/set-password#token=`, no mail goes to the old address, both older links get 410 with code `LINK_INVALID`, the student logs in with the new email and "new-password-1" and not with the old email, and no log line written by the call contains either address
 
 #### Scenario: accounts/R23-S2 A Russian-speaking student gets the Russian text
 - **GIVEN** `smtp` mode, a logged-in teacher and an assigned student with the native language "ru" and no password
@@ -135,3 +140,8 @@
 - **GIVEN** `smtp` mode, a teacher budget of 2 per hour with one slot left, a student assigned to another teacher, an assigned student with a password, and an assigned student with no password
 - **WHEN** the teacher corrects the email of the other teacher's student, of the student with a password, and then of the student with no password
 - **THEN** the responses are 404 with code `NOT_FOUND`, 409 with code `EMAIL_LOCKED` and 200 with `mailedTo`
+
+#### Scenario: accounts/R23-S15 A deactivated student with a password gets the deactivated error, a taken address on a student with a password gets the locked error
+- **GIVEN** `smtp` mode, a logged-in teacher, a deactivated assigned student with a password and an unused reset link, and an assigned student with a password and an unused reset link, and another account with its own address
+- **WHEN** the teacher corrects the email of the deactivated assigned student to a new address, and of the other student to the address of the other account
+- **THEN** the first response is 409 with code `TARGET_ACCOUNT_DEACTIVATED` and the second is 409 with code `EMAIL_LOCKED`, both emails are unchanged, both older links are still unused, no new link is stored and no `mail.send` job exists
