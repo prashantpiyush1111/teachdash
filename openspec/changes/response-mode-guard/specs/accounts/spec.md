@@ -1,12 +1,12 @@
 ## MODIFIED Requirements
 
 ### Requirement: R17 Delivery mode and the start-up guard
-`teachdash.mail.delivery` SHALL be `smtp` (the default) or `response`. In `response` mode nothing is mailed and every endpoint that returns a set-password link returns it. The application MUST refuse to start with `response` unless the `APP_BASE_URL` host, parsed as a URI, is `localhost`, `127.0.0.1` or `[::1]` (case-insensitive) and the scheme is not `https`, and with a blank or unknown `teachdash.mail.delivery` value. Scenarios of other requirements without a mode run in `response` mode.
+`teachdash.mail.delivery` SHALL be `smtp` (the default) or `response`. In `response` mode nothing is mailed and the endpoints that issue a set-password link return it, as does any other that uses the same mode check. The application MUST refuse to start with `response` unless the `APP_BASE_URL` scheme is `http` and its host, parsed as a URI, is `localhost`, `127.0.0.1` or `[::1]` (case-insensitive), and with a blank or unknown mode value. Scenarios of other requirements without a mode run in `response` mode.
 
 
 #### Scenario: accounts/R17-S1 Response mode returns the links and mails nothing
 - **GIVEN** `response` mode, a logged-in admin, and a logged-in teacher A with a student assigned to them
-- **WHEN** the admin creates a teacher, reactivates a deactivated teacher with no password and requests a reset link, teacher A registers a student with a new email and requests a reset link for the assigned student (student-enrolment R1, R12), and the worker runs due jobs
+- **WHEN** the admin creates a teacher (`POST /api/admin/teachers`), reactivates a deactivated teacher with no password (`POST /api/admin/teachers/{id}/reactivate`) and requests a reset link (`POST /api/admin/users/{id}/reset-link`), teacher A registers a student with a new email (`POST /api/teacher/students`) and requests a reset link for the assigned student (`POST /api/teacher/students/{id}/reset-link`; student-enrolment R1, R12), and the worker runs due jobs
 - **THEN** the admin's responses are 201 with `id` and `setPasswordLink`, 200 with `setPasswordLink` and 201 with `link`, teacher A's responses are 201 with `id` and `setPasswordLink` and 201 with `link`, none has `mailedTo`, and no mail is sent and no `mail.send` job exists
 
 #### Scenario: accounts/R17-S2 The default mode is smtp
@@ -16,8 +16,8 @@
 
 #### Scenario: accounts/R17-S3 Response mode with an https base URL stops start-up
 - **GIVEN** `teachdash.mail.delivery=response`
-- **WHEN** the application starts with `APP_BASE_URL` "https://teachdash.example" and, in turn, " HTTPS://teachdash.example"
-- **THEN** both starts fail with a message that names `teachdash.mail.delivery` and `APP_BASE_URL`
+- **WHEN** the application starts with `APP_BASE_URL` "https://teachdash.example", " HTTPS://teachdash.example", "https://localhost" and "HTTPS://127.0.0.1" in turn
+- **THEN** all four starts fail with a message that names `teachdash.mail.delivery` and `APP_BASE_URL`
 
 #### Scenario: accounts/R17-S4 Allowed combinations start
 - **GIVEN** no other problem in the configuration
@@ -51,7 +51,12 @@
 
 #### Scenario: accounts/R17-S10 A base URL with no host or that cannot be parsed stops start-up
 - **GIVEN** `teachdash.mail.delivery=response`
-- **WHEN** the application starts with `APP_BASE_URL` "localhost:8081" (no scheme) and, in turn, a blank value
+- **WHEN** the application starts with `APP_BASE_URL` "localhost:8081" (no scheme), a blank value, "http://school example" (cannot be parsed) and "http:///x" (no host) in turn
+- **THEN** all four starts fail with a message that names `teachdash.mail.delivery` and `APP_BASE_URL`
+
+#### Scenario: accounts/R17-S12 A scheme other than http stops start-up
+- **GIVEN** `teachdash.mail.delivery=response`
+- **WHEN** the application starts with `APP_BASE_URL` "ftp://localhost" and, in turn, "//localhost"
 - **THEN** both starts fail with a message that names `teachdash.mail.delivery` and `APP_BASE_URL`
 
 #### Scenario: accounts/R17-S11 Smtp mode starts on any base URL

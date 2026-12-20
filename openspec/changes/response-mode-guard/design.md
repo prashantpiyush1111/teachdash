@@ -15,7 +15,7 @@ Goals: `response` mode, which returns set-password links in responses, cannot st
 The decisions D1-D6 are in the proposal's Clarifications; the technical form follows.
 
 ### D1. The check in `MailDeliveryGuard`
-- In `response` mode the guard trims the base URL and parses it with `java.net.URI`. It refuses when the parse fails, when the scheme is `https` (case-insensitive), or when `getHost()` is null or not, ignoring case, one of `localhost`, `127.0.0.1`, `[::1]`. The host comes from the parsed URI, so `localhost.evil.example` and `localhost@evil.example` (host `evil.example`) are refused, and `localhost:8081` (scheme `localhost`, no host) and a blank value too.
+- In `response` mode the guard trims the base URL and parses it with `java.net.URI`. It refuses when the parse fails, when the scheme is not `http` (case-insensitive; so `https`, `ftp` and a missing scheme, as in `//localhost`, are refused, D7), or when `getHost()` is null or not, ignoring case, one of `localhost`, `127.0.0.1`, `[::1]`. The host comes from the parsed URI, so `localhost.evil.example` and `localhost@evil.example` (host `evil.example`) are refused, and `localhost:8081` (scheme `localhost`, no host) and a blank value too.
 - The message names `teachdash.mail.delivery` and `APP_BASE_URL` and does not repeat the value. `smtp` mode is not checked.
 - The blank-mode check and the enum binding stay as they are (D2).
 
@@ -26,6 +26,8 @@ The decisions D1-D6 are in the proposal's Clarifications; the technical form fol
 
 - A real deployment that sets `TEACHDASH_MAIL_DELIVERY=response` on a non-local URL no longer starts. That is the aim; the start-up error says what to change.
 - `[::1]` is the only IPv6 form; `[0:0:0:0:0:0:0:1]` is refused. Acceptable: nothing uses it.
+
+- Known limitation: R18-S19 keeps its title ("not loopback") though its GIVEN is loopback now; a later change fixes it (issue #784).
 
 ## Migration
 

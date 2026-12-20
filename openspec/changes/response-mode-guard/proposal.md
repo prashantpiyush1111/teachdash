@@ -8,7 +8,9 @@ Issue #786. The run is unattended; every gate and question is delegated to the m
 - **D2 Blank or unknown mode.** Behaviour unchanged: both are already refused (R17-S5). Only the R17 text is reworded to "a blank or unknown `teachdash.mail.delivery` value". Routine.
 - **D3 R18-S19 changes.** `PasswordResetNonLocalBaseUrlTest` cannot run any more: `response` mode cannot start on `http://school.example`. Its GIVEN base URL changes to `http://127.0.0.1:5173`; THEN and assertions are unchanged. Dropping the scenario would remove assertions, so it is not taken. The R18-S19 title is kept (the delta must match the scenario by name), though its GIVEN is now loopback; the title can be fixed by a later change. R18 says "on any base URL response mode starts with (R17)" in place of "on any `APP_BASE_URL`". Engineer must look (a changed approved test).
 - **D4 Non-goal.** No LAN IP or compose service name is allowed in `response` mode: nothing uses one (the dev stack, CI e2e and tests use `localhost` or `127.0.0.1`). Routine.
-- **D5 Endpoint wording.** R17 says "every endpoint that returns a set-password link" and names no other requirement, so it is true whether or not PR #794 (#523, adds two more link endpoints, R22 and R23) lands first. #794 does not modify R17 or R18. Routine.
+- **D5 Endpoint wording (replaced by D8).** R17 named no other requirement, so it is true whether or not PR #794 (#523, adds two more link endpoints, R22 and R23) lands first. #794 does not modify R17 or R18. Routine.
+- **D7 Scheme.** `response` mode requires the `http` scheme (case-insensitive) besides the loopback host, so `ftp://localhost` and `//localhost` are refused too; the https refusal is a consequence (R17-S3 keeps its message rule). Reason: easiest to state and test, strictly safer. Decided by the main agent on the engineer's delegation (spec-critic F3). Engineer must look (access).
+- **D8 Endpoints named.** R17 says "the endpoints that issue a set-password link" and R17-S1 lists them: `POST /api/admin/teachers`, `POST /api/admin/teachers/{id}/reactivate`, `POST /api/admin/users/{id}/reset-link`, `POST /api/teacher/students`, `POST /api/teacher/students/{id}/reset-link`; any other endpoint using the same mode check behaves the same, so the text is true with or without #794. Replaces D5's wording. Decided by the main agent on the engineer's delegation (spec-critic F6). Routine.
 - **D6 Docs.** `docs/deployment.md` already describes `TEACHDASH_MAIL_DELIVERY`, so it gets one line on the loopback rule. Routine.
 
 Research (done): R17 refused only an https base URL by a string prefix; blank and unknown modes were already refused; R18 returns an empty 202 on any base URL; the only profile is `test` (`response`, `127.0.0.1`); the dev stack and CI e2e use `http://localhost:8081`, `ApiTest` uses `http://localhost:5173`; production uses `smtp`. Option A breaks only `PasswordResetNonLocalBaseUrlTest` (R18-S19). Option B (a dev profile) needs more files and still trusts the operator.
@@ -19,7 +21,7 @@ Admin and teacher endpoints return a set-password link in the response in `respo
 
 ## What changes
 
-- R17: `response` mode starts only on a loopback `APP_BASE_URL` host (D1); the requirement text names the blank or unknown mode (D2) and drops its list of endpoints (D5). R17-S7 to R17-S11 are new.
+- R17: `response` mode starts only on a loopback `APP_BASE_URL` host (D1); the requirement text names the blank or unknown mode (D2) and names the link endpoints (D8, replacing D5). R17-S7 to R17-S12 are new.
 - R18 (D3): the text says "on any base URL response mode starts with"; R18-S19 starts from `http://127.0.0.1:5173`.
 - One production change: `MailDeliveryGuard`.
 
@@ -35,4 +37,4 @@ Admin and teacher endpoints return a set-password link in the response in `respo
 
 ## Impact
 
-- Backend: `MailDeliveryGuard`; tests `MailDeliveryGuardTest`, `PasswordResetNonLocalBaseUrlTest`. `docs/deployment.md`: one line. No migration, no new dependency.
+- Backend: `MailDeliveryGuard` (and its Javadoc); the comment in `application.properties` (about line 81); tests `MailDeliveryGuardTest`, `PasswordResetNonLocalBaseUrlTest`. `docs/deployment.md`: one line. No migration, no new dependency.
