@@ -2,9 +2,9 @@
 
 ## 1. Failing tests
 
-- [ ] 1.1 In `MailDeliveryGuardTest`, write tests for accounts R17-S7 to R17-S12 with the scenario ID in `@DisplayName` and `// given`, `// when`, `// then` (`ApplicationContextRunner`, as the existing tests); verify R17-S7, R17-S8, R17-S10 and R17-S12 fail at their THEN step against the current guard (each value of S10 and S12 must fail), and R17-S9 and R17-S11 pass; R17-S3 passes already (its https values, including `https://localhost`, are refused today) and guards the scheme check
-- [ ] 1.2 In `PasswordResetNonLocalBaseUrlTest`, change the GIVEN base URL of R18-S19 to `http://127.0.0.1:5173` (title and assertions unchanged; proposal D3); verify it still passes against the current guard
-- [ ] 1.3 Run `./gradlew test` and `scripts/check-scenario-coverage.sh`; report any new test that passes anyway or fails in setup
+- [x] 1.1 In `MailDeliveryGuardTest`, write tests for accounts R17-S7 to R17-S12 with the scenario ID in `@DisplayName` and `// given`, `// when`, `// then` (`ApplicationContextRunner`, as the existing tests); verify R17-S7, R17-S8, R17-S10 and R17-S12 fail at their THEN step against the current guard (each value of S10 and S12 must fail), and R17-S9 and R17-S11 pass; R17-S3 passes already (its https values, including `https://localhost`, are refused today) and guards the scheme check
+- [x] 1.2 In `PasswordResetNonLocalBaseUrlTest`, change the GIVEN base URL of R18-S19 to `http://127.0.0.1:5173` (title and assertions unchanged; proposal D3); verify it still passes against the current guard
+- [x] 1.3 Run `./gradlew test` and `scripts/check-scenario-coverage.sh`; report any new test that passes anyway or fails in setup
 
 ## 2. Test review
 

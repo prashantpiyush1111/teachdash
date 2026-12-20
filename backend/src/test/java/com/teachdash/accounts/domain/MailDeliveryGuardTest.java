@@ -100,4 +100,81 @@ class MailDeliveryGuardTest {
 					assertNotNull(context.getStartupFailure(), "mode '" + mode + "' started"));
 		}
 	}
+
+	private void assertRefused(String mode, String baseUrl) {
+		runner.withPropertyValues("teachdash.mail.delivery=" + mode, "APP_BASE_URL=" + baseUrl).run(context -> {
+			// then the start fails with a message that names teachdash.mail.delivery and APP_BASE_URL
+			assertNotNull(context.getStartupFailure(), "base URL '" + baseUrl + "' started");
+			String messages = causes(context.getStartupFailure());
+			assertTrue(messages.contains("teachdash.mail.delivery"), messages);
+			assertTrue(messages.contains("APP_BASE_URL"), messages);
+		});
+	}
+
+	private void assertStarts(String mode, String baseUrl) {
+		runner.withPropertyValues("teachdash.mail.delivery=" + mode, "APP_BASE_URL=" + baseUrl)
+				.run(context -> assertNull(context.getStartupFailure(), "base URL '" + baseUrl + "' refused"));
+	}
+
+	@Test
+	@DisplayName("[accounts/R17-S7] Response mode with a host that is not loopback stops start-up")
+	void responseModeWithANonLoopbackHostStopsStartUp() {
+		// given teachdash.mail.delivery=response
+		// when the application starts with APP_BASE_URL "http://school.example" and, in turn, "http://192.168.1.10:8081"
+		for (String baseUrl : new String[] { "http://school.example", "http://192.168.1.10:8081" }) {
+			assertRefused("response", baseUrl);
+		}
+	}
+
+	@Test
+	@DisplayName("[accounts/R17-S8] A host that only looks like loopback stops start-up")
+	void aHostThatOnlyLooksLikeLoopbackStopsStartUp() {
+		// given teachdash.mail.delivery=response
+		// when the application starts with APP_BASE_URL "http://localhost.evil.example" and, in turn, "http://localhost@evil.example"
+		for (String baseUrl : new String[] { "http://localhost.evil.example", "http://localhost@evil.example" }) {
+			assertRefused("response", baseUrl);
+		}
+	}
+
+	@Test
+	@DisplayName("[accounts/R17-S9] Loopback hosts start in response mode")
+	void loopbackHostsStartInResponseMode() {
+		// given teachdash.mail.delivery=response and no other problem in the configuration
+		// when the application starts with APP_BASE_URL "http://127.0.0.1:5173", "http://[::1]:8081" and "HTTP://LOCALHOST:8081" in turn
+		// then all three starts succeed
+		for (String baseUrl : new String[] { "http://127.0.0.1:5173", "http://[::1]:8081", "HTTP://LOCALHOST:8081" }) {
+			assertStarts("response", baseUrl);
+		}
+	}
+
+	@Test
+	@DisplayName("[accounts/R17-S10] A base URL with no host or that cannot be parsed stops start-up")
+	void aBaseUrlWithNoHostOrThatCannotBeParsedStopsStartUp() {
+		// given teachdash.mail.delivery=response
+		// when the application starts with APP_BASE_URL "localhost:8081", a blank value, "http://school example" and "http:///x" in turn
+		for (String baseUrl : new String[] { "localhost:8081", "", "http://school example", "http:///x" }) {
+			assertRefused("response", baseUrl);
+		}
+	}
+
+	@Test
+	@DisplayName("[accounts/R17-S11] Smtp mode starts on any base URL")
+	void smtpModeStartsOnAnyBaseUrl() {
+		// given smtp mode and no other problem in the configuration
+		// when the application starts with APP_BASE_URL "http://school.example" and, in turn, "https://teachdash.example"
+		// then both starts succeed
+		for (String baseUrl : new String[] { "http://school.example", "https://teachdash.example" }) {
+			assertStarts("smtp", baseUrl);
+		}
+	}
+
+	@Test
+	@DisplayName("[accounts/R17-S12] A scheme other than http stops start-up")
+	void aSchemeOtherThanHttpStopsStartUp() {
+		// given teachdash.mail.delivery=response
+		// when the application starts with APP_BASE_URL "ftp://localhost" and, in turn, "//localhost"
+		for (String baseUrl : new String[] { "ftp://localhost", "//localhost" }) {
+			assertRefused("response", baseUrl);
+		}
+	}
 }
