@@ -1,6 +1,7 @@
 package com.teachdash.accounts.api;
 
 import static org.hamcrest.Matchers.emptyOrNullString;
+import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.not;
 import static io.restassured.RestAssured.given;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -164,5 +165,45 @@ class AccessControlTest extends ApiTest {
 		assertNotEquals(oldToken, newToken);
 		assertEquals("Lax", newCsrfCookie.getSameSite());
 		nextRequest.then().statusCode(200);
+	}
+
+	@Test
+	@DisplayName("[accounts/R22-S12] Only an admin with a session and a CSRF token may correct a teacher's email")
+	void onlyAnAdminWithASessionAndACsrfTokenMayCorrectATeachersEmail() {
+		// given a teacher with no password and an unused set-password link, a logged-in teacher, a logged-in student,
+		// an admin with no CSRF token and a client with a CSRF token and no session
+		UUID adminId = createAdmin("admin@example.com", "admin-password-1");
+		UUID target = createUser("TEACHER", "Target", "target@example.com", null, true);
+		String older = createToken(target, "SET_PASSWORD", false, adminId);
+		createTeacher("teacher@example.com", "teacher-pass-1");
+		createStudent("student@example.com", "student-pass-1");
+		var teacher = loggedInAs("teacher@example.com");
+		var student = loggedInAs("student@example.com");
+		var adminWithoutToken = loggedInAs("admin@example.com").withoutCsrfHeader();
+		var anonymous = newClient();
+		String path = "/api/admin/teachers/" + target + "/email";
+		var body = Map.of("email", "corrected@example.com");
+
+		// when each of them calls POST /api/admin/teachers/{id}/email for that teacher
+		var byTeacher = teacher.post(path, body);
+		var byStudent = student.post(path, body);
+		var byAdminWithoutToken = adminWithoutToken.post(path, body);
+		var byAnonymous = anonymous.post(path, body);
+
+		// then the teacher's and the student's responses are 403
+		byTeacher.then().statusCode(403);
+		byStudent.then().statusCode(403);
+		// and the admin without the token gets 403 with code CSRF_INVALID
+		byAdminWithoutToken.then().statusCode(403).body("code", equalTo("CSRF_INVALID"));
+		// and the client without a session gets 401
+		byAnonymous.then().statusCode(401);
+		// and the email is unchanged, the older link still sets the password and no mail is sent
+		assertEquals("target@example.com",
+				jdbc.sql("select email from users where id = :id").param("id", target).query(String.class).single());
+		assertEquals(1, jdbc.sql("select count(*) from one_time_tokens where user_id = :id")
+				.param("id", target).query(Long.class).single());
+		assertEquals(0, countRows("jobs"));
+		newClient().post("/api/password-links", Map.of("token", older, "password", "older-password-1"))
+				.then().statusCode(200);
 	}
 }
