@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.teachdash.accounts.api.dto.CorrectEmailRequest;
 import com.teachdash.accounts.api.dto.LinkResponse;
 import com.teachdash.accounts.api.dto.MailedTo;
 import com.teachdash.accounts.domain.MailDelivery;
@@ -130,5 +131,14 @@ class TeacherStudentController {
 		}
 		return ResponseEntity.status(HttpStatus.CREATED)
 				.body(new LinkResponse(resetLinks.issueResetLink(id, teacherId)));
+	}
+
+	// STUB: accounts R23, pass 2 replaces this (add @Valid, call the service)
+	@PostMapping("/api/teacher/students/{id}/email")
+	ResponseEntity<Object> correctEmail(
+			@PathVariable UUID id,
+			@RequestBody CorrectEmailRequest request,
+			Principal principal) {
+		return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
 	}
 }
