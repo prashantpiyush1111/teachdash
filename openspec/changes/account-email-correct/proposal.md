@@ -1,0 +1,53 @@
+# Proposal: account-email-correct
+
+## Clarifications
+
+Issue #523. The run is unattended; every gate and question is delegated to the main agent. Items 1-2 are the engineer's decisions; D1-D12 were decided by the main agent on the engineer's delegation (unattended run), taking the option easiest to undo.
+
+Engineer's decisions:
+
+1. The run is unattended, one of five issues (#523, #786, #419, #433, #609) merged together in the morning, each branched from `origin/main`. Stay in scope: accounts R16, R17 and student-enrolment R16 are not modified, and no other spec file is touched.
+2. The issue's "last migration is V26" is stale (main has V33). This change has no migration.
+
+Decided by the main agent on the engineer's delegation (unattended run):
+
+- **D1 No MODIFIED requirements.** R22 and R23 state the delivery rules by reference to accounts R16 and R17; accounts R16, R17 and student-enrolment R16 are not modified, so there is no conflict with #786 (which modifies R17) in the morning merge. Undo: fold the endpoints into the R16 and R17 lists in a later change.
+- **D2 Teacher budget (engineer must look: API behaviour).** R23 spends one slot of the teacher mail budget (student-enrolment R16) like R12, after the 404 and 409 checks; over budget the answer is 429 `RATE_LIMITED` and nothing changes. Without it the endpoint would bypass the budget. Stated in R23 only. Undo: drop the limiter call and the scenario.
+- **D3 Inactive student.** R23 keeps the issue's 409 `TARGET_ACCOUNT_DEACTIVATED` for an inactive student. It is defensive: no endpoint deactivates a student, so the test creates one by fixture.
+- **D4 Check order, both endpoints.** CSRF or role 403, no session 401, malformed id 404, input 400 (R11), unknown, not-a-teacher or not-the-caller's-student 404 `NOT_FOUND`, 409 `TARGET_ACCOUNT_DEACTIVATED`, 409 `EMAIL_LOCKED`, 409 `EMAIL_TAKEN`, (R23: teacher budget 429), then the mail throttle 429 and 422 `EMAIL_NOT_DELIVERABLE` as in R16. Every rejection stores, voids and mails nothing and keeps the email.
+- **D5 Same address in another case (engineer must look: a detail the issue does not give).** A new address equal to the current one ignoring case is accepted, not `EMAIL_TAKEN`: the email takes the new spelling, links are voided and a new link is mailed. Undo: treat it as `EMAIL_TAKEN`.
+- **D6 Language.** The mail uses the account's stored native language, as R16 and student-enrolment R12; scenarios in `en` and `ru`.
+- **D7 Modes.** `smtp` answers 200 `{mailedTo}`, `response` answers 200 `{setPasswordLink}` (the issue). The response-mode exposure is the subject of #786; a comment on #786 names the new endpoints.
+- **D8 Concurrency.** Two concurrent corrections to one address: the unique index `users_email_lower_uq` decides and a violation answers 409 `EMAIL_TAKEN`. A design note; no scenario.
+- **D9 Service order.** Lock the user row, run the checks, update the email, void all unused links (all issuers), issue the link, enqueue the mail; the throttle at enqueue rolls back everything.
+- **D10 Code layout.** The admin path is in `accounts`, the teacher path in `enrolment`, the shared email update in `accounts` (one repository query). No migration. The existing `PATCH /api/teacher/students/{id}` is unchanged.
+- **D11 Sessions.** An account without a password has no sessions, so there is nothing to revoke.
+- **D12 Logs.** No log line carries the old or new address, as student-enrolment R16-S7; stated in the THEN of the two smtp success scenarios (R22-S1, R23-S1), no scenario of its own, to keep the size.
+
+Research (two angles, done): A, the backend code paths (endpoints, link issue and void, delivery modes, throttle, error codes, security); B, the specs (accounts R5, R7, R8, R11, R16, R17, student-enrolment R12, R14, R16, mail R3, api-errors R1). Conclusions are in `design.md` "Context".
+
+## Why
+
+An address typed wrongly when an account is created leaves its owner without a link and nobody can fix it: the email cannot be changed, and the account has no password to log in with. The admin (for a teacher) and the teacher (for a student) need to correct it and send a fresh link.
+
+## What changes
+
+- New `POST /api/admin/teachers/{id}/email` (R22): the admin corrects a teacher's email while the account has no password.
+- New `POST /api/teacher/students/{id}/email` (R23): a teacher corrects an assigned student's email while the account has no password.
+- Both void the account's unused links and send a new set-password link to the new address (`smtp` mail, or the link in the body in `response` mode); the old address gets nothing.
+- Any account with a password answers 409 `EMAIL_LOCKED`.
+
+## Out of scope
+
+- The screens (issue #528 ui-email-correct) and the response-mode guard (#786).
+- Changing accounts R16, R17, student-enrolment R16 or the existing `PATCH /api/teacher/students/{id}`.
+- Changing the email of an account that has a password, of an admin, or of one's own account.
+- Migrations and new dependencies.
+
+## Capabilities
+
+- `accounts`: ADDED R22, R23. Backend only, one layer. Two new requirements (the limit is 3).
+
+## Impact
+
+- Backend: two controller methods, an account email service (accounts) and a student variant (enrolment), one repository query, `PasswordLinkService` and `MailService` reused unchanged. No Flyway migration, no new dependency, no configuration property.
