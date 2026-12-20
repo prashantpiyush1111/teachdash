@@ -108,12 +108,17 @@ class AdminController {
 		return ResponseEntity.status(HttpStatus.CREATED).body(new LinkResponse(teachers.issueResetLink(id, adminId)));
 	}
 
-	// STUB: accounts R22, pass 2 replaces this (add @Valid, call the service)
 	@PostMapping("/teachers/{id}/email")
 	ResponseEntity<Object> correctEmail(
 			@PathVariable UUID id,
-			@RequestBody CorrectEmailRequest request,
+			@Valid @RequestBody CorrectEmailRequest request,
 			Principal principal) {
-		return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+		UUID adminId = UUID.fromString(principal.getName());
+		if (delivery.delivery() == MailDelivery.SMTP) {
+			String address = teachers.correctTeacherEmailMailed(id, request.email(), adminId);
+			return ResponseEntity.ok(new MailedTo(address));
+		}
+		String link = teachers.correctTeacherEmail(id, request.email(), adminId);
+		return ResponseEntity.ok(new SetPasswordLinkResponse(link));
 	}
 }

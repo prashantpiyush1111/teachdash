@@ -13,8 +13,8 @@
 
 ## 3. Implementation (backend)
 
-- [ ] 3.1 Add the repository query that updates a user's email, and `AccountEmailService` with the checks, the voids, the link and the mail in one transaction (design D2); verify R22-S1 to R22-S11 and R22-S13 pass
-- [ ] 3.2 Implement the admin endpoint in `AdminController` (remove the stub marker): teacher-only lookup, delivery mode answer (design D3); verify R22-S12 passes
+- [x] 3.1 Add the repository query that updates a user's email, and `AccountEmailService` with the checks, the voids, the link and the mail in one transaction (design D2); verify R22-S1 to R22-S11 and R22-S13 pass
+- [x] 3.2 Implement the admin endpoint in `AdminController` (remove the stub marker): teacher-only lookup, delivery mode answer (design D3); verify R22-S12 passes
 - [ ] 3.3 Implement the teacher endpoint in the enrolment controller (remove the stub marker): assignment check, the 409 checks, the teacher budget in `smtp` mode, then the service (design D2); verify R23-S1 to R23-S15 pass
 - [ ] 3.4 Run `./gradlew cleanTest test` and `scripts/check-scenario-coverage.sh`; verify the full suite is green and the approved tests are unchanged
 
