@@ -9,6 +9,7 @@ prod environments only.
 - Production: SOPS + age encrypted file in `infra/`, decrypted by CI at deploy time
   into `.env` on the server (mode 600). The age key lives only with the owner and
   in GitHub Actions secrets.
+- `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `ADMIN_NAME` are needed only for the first start, when no admin exists; a fresh deploy without them starts with a WARN and no admin, and later starts ignore them.
 
 ## Server and pipeline
 
