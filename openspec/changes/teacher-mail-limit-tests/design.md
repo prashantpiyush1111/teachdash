@@ -11,11 +11,14 @@ Constitution section 2: a test proves its scenario's THEN, not more or less. Sec
 - R16-S10: the student exists and has no teacher. The check counts `teacher_students` rows for this teacher and this student: expected 0 before the call and 0 after. Equal before and after is not enough on its own; the pair must have no row.
 - R16-S1: the student does not exist, so no pair is possible. The check counts the acting teacher's rows (`teacher_id = teacherId`): equal before and after (the two `spend` students stay). The existing `usersWithEmail(email) == 0` check stays and covers "no student with that email".
 - The helper is a private method taking the teacher id (and the student id for S10) with a named parameter query, in the style of `usersWithEmail`. The implementer picks the exact signature from the test support. `assignmentCount()` is removed if no test uses it.
-- The THEN comments of both scenarios stay as they are; the assertions are scoped to this teacher (S1) and this teacher and student (S10).
+- The THEN comments of both scenarios stay as they are; all checks of the two tests are scoped (see below).
 
-### Not changed
+### Other counts scoped
 
-The other global counts in R16-S1 and R16-S10 (`one_time_tokens` in S1, `mailJobs().size()` in S1 and S10) stay: the issue names only the assignment check, #584 changes R16 tests next, and in S1 no student exists, so a token count cannot be scoped to it. They can be scoped in a later change.
+- Mail jobs, S1 and S10: `mailJobs().size()` before/after is replaced by a count of mail jobs whose payload `to` (`JobRows.Row.payload()` is a `JsonNode`; `MailService` writes `payload.to`) equals this test's email. The email is unique per test via `address(...)`, so expected 0 before and after; if 0 before cannot be asserted, equal before and after. Jobs carry no teacher field, so the recipient is the tightest scope.
+- Tokens, S1: the global `one_time_tokens` count is replaced by a count of tokens with `issued_by` = `teacherId` (column added in V6, not null since V7), equal before and after. Tokens of a user with that email are 0 because `usersWithEmail == 0`; the `issued_by` count is the real check.
+- Tokens, S10: `tokenCount(student)` stays.
+- No count stays global in R16-S1 and R16-S10.
 
 ### Archived wording
 
