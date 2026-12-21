@@ -1,0 +1,142 @@
+/* The columns group of the sort Editor (web-item-sort R2): a legend, a hint, the column blocks
+   and the Add row. The hint, the list and the Add row are `--space-block` apart, more than the
+   `--space-group` inside a column. Like a field the group is `--space-block` from what follows.
+   The group and the blocks may shrink below the width of a 100-letter word. */
+.group {
+  min-inline-size: 0;
+  margin: 0 0 var(--space-block);
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  padding: 0 0 var(--space-adjacent);
+  font-weight: var(--weight-strong);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-block);
+}
+
+.hint {
+  margin: 0;
+  font-size: var(--text-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-muted);
+  text-wrap: pretty;
+}
+
+/* Columns are told apart by a divider on top and `--space-section` of padding below it: no
+   card, no indent. */
+.columns {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-section);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.columns:empty {
+  display: none;
+}
+
+.column {
+  min-inline-size: 0;
+}
+
+.column + .column {
+  padding-block-start: var(--space-section);
+  border-block-start: var(--border-width) solid var(--color-divider);
+}
+
+/* A column is stacked at every width: the head, the title field, the words field with its
+   count. */
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-group);
+  min-inline-size: 0;
+}
+
+/* The heading, then "Up", "Down" and "Remove column"; wraps under the heading when it does not
+   fit. */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-inline) var(--space-group);
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: var(--weight-strong);
+  text-wrap: balance;
+}
+
+/* The three word buttons `--space-button-gap` apart, so no focus ring reaches the next one;
+   `--space-inline` between wrapped lines. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-inline) var(--space-button-gap);
+}
+
+/* The words field and its count (and, later, the lines of its errors), `--space-adjacent`
+   apart. */
+.words {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-adjacent);
+  min-inline-size: 0;
+}
+
+.count {
+  display: flex;
+  align-items: center;
+  gap: var(--space-adjacent);
+  margin: 0;
+  font-size: var(--text-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+  text-wrap: pretty;
+}
+
+/* A count over its limit: the danger text with the alert icon. */
+.over {
+  color: var(--color-danger-text);
+}
+
+/* "Add column" and the two counters; the counters wrap under the button. */
+.addRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-inline) var(--space-group);
+}
+
+.counter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-adjacent);
+  font-size: var(--text-small);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+  text-wrap: pretty;
+}
+
+.counter.over {
+  color: var(--color-danger-text);
+}
+
+/* A field scrolled into view stops a little short of the window's edge, so that its focus ring
+   is clear of the sticky footer too (as the phone editor view does for every field). */
+.block :is(input, textarea) {
+  scroll-margin-block: var(--space-adjacent);
+}

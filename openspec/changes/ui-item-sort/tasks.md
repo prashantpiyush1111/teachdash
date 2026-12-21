@@ -11,8 +11,8 @@ This is a frontend-only change: no "Failing tests" section and no test review ta
 
 ## 2. The Editor: shell, columns, counters, dialog
 
-- [ ] 2.1 `frontend/src/items/sort/RemoveColumnDialog.tsx` (the fifth copy of the remove dialog on `ui/Dialog.tsx`, `items.sort.removeDialog.*`, the accurate body) and `frontend/src/items/sort/Editor.tsx` with its CSS module, part one (design.md decisions 2, 4 and 7): the group, the column blocks (Title input, words text area of four rows, count line), the counters, "Add column", remove with its dialog, move, the focus map, the resync and the emitted payload (a title emitted as typed, an unedited column's stored words kept until its first edit). Vitest tests of web-item-sort/R2-S1, R2-S3, R2-S4, R2-S7 to R2-S11 and the component part of R2-S2 in en and ru over a stubbed save and the application registry; and the Editor part of R2-S5 and R2-S6 (the `onChange` payload, the text area values, the first-edit re-cut and Discard; 1.2 owns the cut and the join themselves).
-- [ ] 2.2 Run lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh`.
+- [x] 2.1 `frontend/src/items/sort/RemoveColumnDialog.tsx` (the fifth copy of the remove dialog on `ui/Dialog.tsx`, `items.sort.removeDialog.*`, the accurate body) and `frontend/src/items/sort/Editor.tsx` with its CSS module, part one (design.md decisions 2, 4 and 7): the group, the column blocks (Title input, words text area of four rows, count line), the counters, "Add column", remove with its dialog, move, the focus map, the resync and the emitted payload (a title emitted as typed, an unedited column's stored words kept until its first edit). Vitest tests of web-item-sort/R2-S1, R2-S3, R2-S4, R2-S7 to R2-S11 and the component part of R2-S2 in en and ru over a stubbed save and the application registry; and the Editor part of R2-S5 and R2-S6 (the `onChange` payload, the text area values, the first-edit re-cut and Discard; 1.2 owns the cut and the join themselves).
+- [x] 2.2 Run lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh`.
 
 ## 3. The Editor: check, mapper and live lines
 
