@@ -2,7 +2,7 @@
 
 ## Context
 
-See `proposal.md` for the motivation and the decisions (items 1-4 and D1-D15). New feature package `com.teachdash.imports` with `api`, `api/dto`, `domain` and `persistence` (constitution section 3). The code it reuses and the facts found by research (file:line pointers are from `main` when this change was written):
+See `proposal.md` for the motivation and the decisions (items 1-4 and D1-D18). New feature package `com.teachdash.imports` with `api`, `api/dto`, `domain` and `persistence` (constitution section 3). The code it reuses and the facts found by research (file:line pointers are from `main` when this change was written):
 
 - `FileStorage` (`media/domain`) is injected by interface into `MediaService`, `MediaCleanupService`, `MediaCopier` and `AnswerMediaService`. `DiskFileStorage` is a `@Component` with keys `xx/yy/<uuid>`.
 - The test storage configs `SwitchableStorageConfig` (`media/support`, line 43), `RecordingStorageConfig` (line 14) and `FailingPutStorageConfig` each declare a `@Primary FileStorage`; `RecordingStorageConfig` injects `DiskFileStorage` by concrete type. A second `FileStorage` bean, or a `@Primary` on `DiskFileStorage`, would break them (D1).

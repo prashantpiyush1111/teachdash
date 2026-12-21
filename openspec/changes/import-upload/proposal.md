@@ -2,7 +2,7 @@
 
 ## Clarifications
 
-Issue #439. The run is unattended; every gate and question is delegated to the main agent. Items 1-4 are the engineer's decisions given in the run brief; D1-D15 were decided by the main agent on the engineer's delegation (unattended run), taking the option easiest to undo. The full text with reasons is in `.agents/reports/import-upload/clarify.md`, section "Decisions"; the research conclusions (Angle A and Angle B) are in the same file and in `design.md`.
+Issue #439. The run is unattended; every gate and question is delegated to the main agent. Items 1-4 are the engineer's decisions given in the run brief; D1-D18 were decided by the main agent on the engineer's delegation (unattended run), taking the option easiest to undo. The full text with reasons is in `.agents/reports/import-upload/clarify.md`, section "Decisions"; the research conclusions (Angle A and Angle B) are in the same file and in `design.md`.
 
 Engineer's decisions (stated):
 
