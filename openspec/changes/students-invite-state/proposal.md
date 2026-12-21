@@ -1,0 +1,56 @@
+# Proposal: students-invite-state
+
+## Clarifications
+
+Issue #582. The run is unattended; every gate and question is delegated to the main agent. Items 1-6 are the engineer's decisions (the issue's Decisions section, as written); D1-D4 were decided by the main agent on the engineer's delegation (unattended run).
+
+Engineer's decisions:
+
+1. `hasPassword` is a boolean, not an account state enum: the UI needs one badge (#583 ui-students-invite-state), and a deactivated student is already `active: false`.
+2. R15 (native language in student data) is not modified: it is about `nativeLanguage` only.
+3. Teacher scoping is that of `student-enrolment` R2: teacher B asking for teacher A's student gets 404 on the list (the student is absent), the details and the `PATCH`.
+4. `student-enrolment` R2 is 504 characters on main and `openspec validate --strict` fails on a MODIFIED requirement over 500: R2 is shortened below 500 by moving detail into scenarios, with no behaviour change and every scenario ID (R2-S1 to R2-S13) kept.
+5. No migrations.
+6. Only the reserved R range is used: the only requirement touched is `student-enrolment` R2 (MODIFIED); there is no new requirement.
+
+Research (agreed by the orchestrator, unattended; facts from the code and the specs):
+
+- R2 is at `openspec/specs/student-enrolment/spec.md`, scenarios R2-S1 to R2-S13; the wording model for the flag is `accounts` R12 (teacher list shows whether a password is set).
+- The password is set through `POST /api/password-links` (`{token, password}`). Registering a student who has no password and no teacher assigns that student (R1); a student with a password is refused with 409 `STUDENT_EXISTS`, so an assigned existing student always shows `false`.
+- `UserSummary` and `UserSummaryResponse` are shared by the three teacher endpoints and by three admin endpoints (`GET /api/admin/teachers/{id}/students`, `GET /api/admin/students/{id}/teachers`, `POST /api/admin/students/lookup`).
+
+Decided by the main agent on the engineer's delegation (unattended run):
+
+- **D1 PATCH answer.** The answer of `PATCH /api/teacher/students/{id}` carries `hasPassword`; it is stated in R2 with a scenario (R2-S14, R2-S15, R2-S19). R14 and R15 are not modified.
+- **D2 Mapping.** A nullable `Boolean hasPassword` with `@JsonInclude(NON_NULL)` on the summary and its response, set only by the teacher paths (list, details, `PATCH`); see `design.md`.
+- **D3 R2 length.** R2 with the new text stays below 500 characters (`validate --strict` proves it).
+- **D4 Meaning.** `hasPassword` reflects `password_hash IS NOT NULL` only: issuing an invite or a reset link never clears it (a student with a password who gets a reset link stays `true`), and a deactivated student shows its real value, independent of `active` (as `accounts` R12).
+
+## Why
+
+With links by email (#417, #521) the teacher no longer holds the link and cannot see whether a student ever activated the account. The admin's teacher list shows the flag (`accounts` R12); the teacher's student list does not.
+
+## What Changes
+
+- `GET /api/teacher/students` (each item), `GET /api/teacher/students/{id}` and the answer of `PATCH /api/teacher/students/{id}` carry a boolean `hasPassword`.
+- The admin responses that share the DTO and every entry for a teacher do not carry it; the student's own current-user data is unchanged.
+- The hash is never read into a response and `hasPassword` is never logged.
+
+## Capabilities
+
+### New Capabilities
+
+None.
+
+### Modified Capabilities
+
+- `student-enrolment`: R2 (fields gain `hasPassword`; shortened below 500 characters; scenarios R2-S14 to R2-S21 added, no new requirement).
+
+## Impact
+
+- Backend only: `UserSummary`, `UserSummaryResponse`, `TeacherStudentRepository`, `StudentLanguageService`. No migration, no new dependency, no frontend (#583 follows).
+- Depends on #521 mail-links-students (merged).
+
+## Out of scope
+
+- The badge in the UI (#583), a state enum, any change to the admin responses, a flag for teachers or other roles, any change to how links are issued.
