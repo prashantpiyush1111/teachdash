@@ -74,7 +74,7 @@ A student SHALL add an entry with `POST /api/student/vocabulary`: `courseId`, `t
 - **THEN** the teacher and the admin get 403 `FORBIDDEN`, the others get 401 `UNAUTHENTICATED`, each before any 400 or 404, and no entry is stored
 
 ### Requirement: R2 A student lists their own entries
-A student SHALL list their own entries with `GET /api/student/vocabulary`: `{items, total}`, `Cache-Control: no-store`. `page`, `size` and `q` follow list-paging R1 (`q` matches `text`, `translation` or `context`); `courseId` and `lessonId` filter on the stored ids. Entries of one lesson stay together (lessons by newest entry, newest first), then entries with no lesson; ties by `id`. `course` and `lesson` are `{id, title}`, null when the source is deleted or the course is no longer assigned.
+A student SHALL list their own entries with `GET /api/student/vocabulary`: `{items, total}`, `Cache-Control: no-store`. `page`, `size` and `q` follow list-paging R1; `courseId` and `lessonId` filter on the stored ids. Entries of one lesson stay together (lessons by newest entry first), then entries with no lesson; ties by `id`. `course` and `lesson` are `{id, title}`, null when the source is deleted or the course is no longer assigned; `itemId` is null whenever `lesson` is null.
 
 #### Scenario: vocabulary/R2-S1 The list has the exact properties and the total
 - **GIVEN** a student with a course entry, a lesson entry with an item, and an entry in Cyrillic ("Ёлка", `ru` course)
@@ -102,10 +102,10 @@ A student SHALL list their own entries with `GET /api/student/vocabulary`: `{ite
 - **THEN** the items in order are L3-a, L2-b, L2-a, L1-b, L1-a, N2, N1, then N0a and N0b in order of their `id`, and the pages cut that one sequence, so a lesson's entries are never reordered across pages
 
 #### Scenario: vocabulary/R2-S6 A deleted source or a lost assignment gives null and a closed lesson keeps its title
-- **GIVEN** a student with entries from lesson A (open), lesson B (closed after the entry), lesson C (deleted by the teacher), and a course that is unassigned from the student with an entry in lesson D, whose `lesson_id` is still set
+- **GIVEN** a student with entries from lesson A (open), lesson B (closed after the entry), lesson C (deleted by the teacher), and a course that is unassigned from the student with an entry in lesson D and an item of it, whose `lesson_id` and `item_id` are still set
 - **WHEN** the student lists their entries, and again after the course is assigned again
-- **THEN** the first list has A and B with `lesson` `{id, title}`, C with `lesson` null and `course` set, and the unassigned course's entry with `course` null and `lesson` null in the no-lesson group, and no body contains the title of the unassigned course or of lesson D
-- **AND** the second list shows `course` and `lesson` of D again
+- **THEN** the first list has A and B with `lesson` `{id, title}`, C with `lesson` null and `course` set, and the unassigned course's entry with `course` null, `lesson` null and `itemId` null in the no-lesson group, and no body contains the title of the unassigned course or of lesson D
+- **AND** the second list shows `course`, `lesson` and `itemId` of D again
 
 #### Scenario: vocabulary/R2-S7 Filters match the stored ids and another student's entries are never returned
 - **GIVEN** students X and Y of teacher A with entries in course P (X: two in lesson L, one with no lesson) and in course Q, a student Z of teacher B with entries in a course of teacher B
