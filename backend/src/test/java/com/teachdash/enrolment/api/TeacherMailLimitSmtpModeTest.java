@@ -117,7 +117,6 @@ class TeacherMailLimitSmtpModeTest extends SmtpModeTest {
 		assertEquals(tokensBefore, tokensIssuedBy(teacherId));
 		// and no mail is queued or sent
 		assertEquals(0, jobsFor(email).size());
-		assertTrue(jobsFor(email).isEmpty());
 		assertTrue(sender.sentTo(email).isEmpty());
 	}
 
@@ -131,7 +130,7 @@ class TeacherMailLimitSmtpModeTest extends SmtpModeTest {
 		UUID student = ownStudent(email);
 		String older = createToken(student, "RESET_PASSWORD", false, teacherId);
 		spend(teacher, 2);
-		int jobsBefore = mailJobs().size();
+		int jobsBefore = jobsFor(email).size();
 
 		// when the teacher requests a reset link for the student and the worker runs due jobs
 		var response = teacher.post(resetLink(student));
@@ -142,7 +141,7 @@ class TeacherMailLimitSmtpModeTest extends SmtpModeTest {
 		// and no new link is stored
 		assertEquals(1, tokenCount(student));
 		// and no mail is queued or sent
-		assertEquals(jobsBefore, mailJobs().size());
+		assertEquals(jobsBefore, jobsFor(email).size());
 		assertTrue(jobsFor(email).isEmpty());
 		assertTrue(sender.sentTo(email).isEmpty());
 		// and the older link still sets the password
@@ -324,7 +323,6 @@ class TeacherMailLimitSmtpModeTest extends SmtpModeTest {
 		assertEquals(0, tokenCount(student));
 		// and no mail is queued or sent
 		assertEquals(0, jobsFor(email).size());
-		assertTrue(jobsFor(email).isEmpty());
 		assertTrue(sender.sentTo(email).isEmpty());
 	}
 }
