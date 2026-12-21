@@ -2,11 +2,12 @@ package com.teachdash.llm;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
-import static org.hamcrest.Matchers.hasKey;
-import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import static com.teachdash.llm.support.LlmTestData.request;
+
+import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -50,8 +51,9 @@ class LlmConfiguredHealthTest extends ApiTest {
 		Response health = given().port(port).get("/actuator/health");
 		Attempt attempt = Attempt.of(llmClient, request());
 
-		// then
-		health.then().statusCode(200).body("status", equalTo("UP")).body("components", not(hasKey("llm")));
+		// then: the whole body, so any added component or detail fails here
+		health.then().statusCode(200).body("$",
+				equalTo(Map.of("status", "UP", "groups", List.of("liveness", "readiness"))));
 		assertEquals("Hello", attempt.expectResponse().answer());
 	}
 }

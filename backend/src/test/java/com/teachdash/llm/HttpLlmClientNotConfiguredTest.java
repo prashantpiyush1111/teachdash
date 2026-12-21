@@ -32,6 +32,9 @@ import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 /** llm R3-S1 (not configured) and R3-S4 (nothing sensitive in logs or metric tags). */
 class HttpLlmClientNotConfiguredTest {
 
+	/** The error line names the exception class by its simple name, for example SocketTimeoutException. */
+	private static final String EXCEPTION_CLASS_NAME = "(?s).*\\b[A-Z]\\w*Exception\\b.*";
+
 	@Test
 	@DisplayName("[llm/R3-S1] A blank base URL, model or key answers LLM_UNAVAILABLE without a request")
 	void blankSettingAnswersUnavailable() {
@@ -105,7 +108,10 @@ class HttpLlmClientNotConfiguredTest {
 			String error503 = logs.messages(Level.WARN, "HttpLlmClient").get(0);
 			assertTrue(error503.contains("provider_error"));
 			assertTrue(error503.contains("503"));
-			assertTrue(afterTimeout.get(afterTimeout.size() - 1).contains("timeout"));
+			assertTrue(error503.matches(EXCEPTION_CLASS_NAME), error503);
+			String timeoutLine = afterTimeout.get(afterTimeout.size() - 1);
+			assertTrue(timeoutLine.contains("timeout"));
+			assertTrue(timeoutLine.matches(EXCEPTION_CLASS_NAME), timeoutLine);
 			List<String> forbidden = List.of("sys-secret-1", "user-secret-2", "IMAGE-BYTES-RECOGNISABLE",
 					imageBase64, "key-secret-3", "answer-secret-4", "body-secret-5");
 			for (String line : logs.allMessages()) {
