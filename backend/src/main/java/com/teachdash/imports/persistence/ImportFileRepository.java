@@ -1,8 +1,11 @@
 package com.teachdash.imports.persistence;
 
 import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.jdbc.core.RowMapper;
@@ -125,5 +128,46 @@ public class ImportFileRepository {
 				.param("id", id)
 				.param("teacher", teacherId)
 				.update() > 0;
+	}
+
+	/** The teachers that hold an import created before the cutoff. */
+	public List<UUID> teachersWithExpired(Instant cutoff) {
+		return jdbc.sql("select distinct teacher_id from import_files where created_at < :cutoff")
+				.param("cutoff", Timestamp.from(cutoff))
+				.query(UUID.class)
+				.list();
+	}
+
+	public List<ImportFile> findExpired(UUID teacherId, Instant cutoff) {
+		return jdbc.sql("select * from import_files where teacher_id = :teacher and created_at < :cutoff")
+				.param("teacher", teacherId)
+				.param("cutoff", Timestamp.from(cutoff))
+				.query(IMPORT_FILE)
+				.list();
+	}
+
+	public List<ImportPage> pagesOf(List<UUID> importIds) {
+		return jdbc.sql("select * from import_pages where import_id in (:ids)")
+				.param("ids", importIds)
+				.query(IMPORT_PAGE)
+				.list();
+	}
+
+	public void deleteByIds(List<UUID> ids) {
+		jdbc.sql("delete from import_files where id in (:ids)")
+				.param("ids", ids)
+				.update();
+	}
+
+	/** The keys of the list that an import file or an import page references. */
+	public Set<String> referencedKeys(List<String> keys) {
+		return new HashSet<>(jdbc.sql("""
+				select storage_key from import_files where storage_key in (:keys)
+				union
+				select storage_key from import_pages where storage_key in (:keys)
+				""")
+				.param("keys", keys)
+				.query(String.class)
+				.list());
 	}
 }
