@@ -28,6 +28,7 @@ import com.teachdash.accounts.persistence.UserRepository;
 import com.teachdash.common.ApiException;
 import com.teachdash.common.TokenGenerator;
 import com.teachdash.mail.domain.MailLocale;
+import com.teachdash.mail.domain.MailOrigin;
 import com.teachdash.mail.domain.MailService;
 
 /** One-time set/reset password links (design D5); reusable for other roles. */
@@ -111,7 +112,8 @@ public class PasswordLinkService {
 				? issueResetLink(userId, issuerId)
 				: issueSetPasswordLink(userId, issuerId);
 		User user = users.findById(userId).orElseThrow(() -> ApiException.notFound());
-		queueLinkMail(user.getEmail(), user.getNativeLanguage(), purpose, link, throttled);
+		MailOrigin origin = throttled ? originOf(issuerId) : null;
+		queueLinkMail(user.getEmail(), user.getNativeLanguage(), purpose, link, origin);
 		return user;
 	}
 
@@ -127,22 +129,29 @@ public class PasswordLinkService {
 
 	/** Queues the mail that carries the link, in the template and language of the purpose. */
 	@Transactional
-	public void queueLinkMail(String email, String nativeLanguage, TokenPurpose purpose, String link) {
-		queueLinkMail(email, nativeLanguage, purpose, link, true);
+	public void queueLinkMail(String email, String nativeLanguage, TokenPurpose purpose, String link,
+			UUID issuerId) {
+		queueLinkMail(email, nativeLanguage, purpose, link, originOf(issuerId));
 	}
 
 	private void queueLinkMail(
-			String email, String nativeLanguage, TokenPurpose purpose, String link, boolean throttled) {
+			String email, String nativeLanguage, TokenPurpose purpose, String link, MailOrigin origin) {
 		requireDeliverable(email);
 		String template = purpose == TokenPurpose.RESET_PASSWORD ? "reset-password" : "set-password";
 		MailLocale locale = MailLocale.of(nativeLanguage);
 		Map<String, String> params = Map.of("link", link);
-		if (throttled) {
-			mail.enqueue(email, template, locale, params);
+		if (origin != null) {
+			mail.enqueue(email, template, locale, params, origin);
 		}
 		else {
 			mail.enqueue(email, template, locale, params, false);
 		}
+	}
+
+	private MailOrigin originOf(UUID issuerId) {
+		return users.findById(issuerId)
+				.map(issuer -> issuer.getRole() == Role.ADMIN ? MailOrigin.ADMIN : MailOrigin.TEACHER)
+				.orElseThrow(() -> new IllegalStateException("Issuer not found: " + issuerId));
 	}
 
 	private String store(UUID userId, TokenPurpose purpose, UUID issuerId) {

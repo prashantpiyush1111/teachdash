@@ -14,10 +14,10 @@
 
 ## 3. Implementation (backend)
 
-- [ ] 3.1 `MailThrottle`: window with total and teacher counters in the one synchronized check (design D-1); verify R3-S4, S5 and S9 to S12 pass
-- [ ] 3.2 `MailProperties.Throttle.teacherMax`, `MailService.enqueue` with the origin, `PasswordLinkService` deriving it from the issuer's role in `originOf` for `issueMailedLink` and for `queueLinkMail` (new issuer id parameter), and the callers of `queueLinkMail` (`TeacherAdminService.createTeacherMailed`, `StudentRegistrationService.registerNew`) passing the issuer id; the other callers (`TeacherAdminService`, `AccountEmailService`, `StudentRegistrationService` assign, `StudentResetLinkService`) already pass it and `PasswordResetService` stays unthrottled (design D-2, D-3); verify R3-S13 to R3-S15 and the student-enrolment and accounts scenarios in design D-4 pass
-- [ ] 3.3 Docs: no file mentions the throttle (checked); if one does by then, update it with the new property
-- [ ] 3.4 Run `./gradlew cleanTest test` and `scripts/check-scenario-coverage.sh`; verify the full suite is green and the approved tests are unchanged
+- [x] 3.1 `MailThrottle`: window with total and teacher counters in the one synchronized check (design D-1); verify R3-S4, S5 and S9 to S12 pass
+- [x] 3.2 `MailProperties.Throttle.teacherMax`, `MailService.enqueue` with the origin, `PasswordLinkService` deriving it from the issuer's role in `originOf` for `issueMailedLink` and for `queueLinkMail` (new issuer id parameter), and the callers of `queueLinkMail` (`TeacherAdminService.createTeacherMailed`, `StudentRegistrationService.registerNew`) passing the issuer id; the other callers (`TeacherAdminService`, `AccountEmailService`, `StudentRegistrationService` assign, `StudentResetLinkService`) already pass it and `PasswordResetService` stays unthrottled (design D-2, D-3); verify R3-S13 to R3-S15 and the student-enrolment and accounts scenarios in design D-4 pass
+- [x] 3.3 Docs: no file mentions the throttle (checked); if one does by then, update it with the new property
+- [x] 3.4 Run `./gradlew cleanTest test` and `scripts/check-scenario-coverage.sh`; verify the full suite is green and the approved tests are unchanged
 
 ## Workflow follow-up
 
