@@ -265,17 +265,21 @@ class ListVocabularyTest extends VocabularyApiTest {
 		UUID course = createCourse(teacher, "English B1", "ru", "en");
 		UUID student = assignedStudent(teacher, course, "Anna", "anna@example.com", "ru");
 		UUID lessonA = openLessonWithItem(teacher, course, student, "Lesson A", 1).lessonId();
-		UUID lessonB = openLessonWithItem(teacher, course, student, "Lesson B", 2).lessonId();
+		OpenLesson openB = openLessonWithItem(teacher, course, student, "Lesson B", 2);
+		UUID lessonB = openB.lessonId();
 		UUID lessonC = openLessonWithItem(teacher, course, student, "Lesson C", 3).lessonId();
 		Instant now = Instant.now(clock);
 		insertEntry(student, teacher, course, lessonA, null, "entryA", "t", null, "en", "ru", now.minusSeconds(5));
-		insertEntry(student, teacher, course, lessonB, null, "entryB", "t", null, "en", "ru", now.minusSeconds(4));
+		insertEntry(student, teacher, course, lessonB, openB.itemId(), "entryB", "t", null, "en", "ru",
+				now.minusSeconds(4));
 		insertEntry(student, teacher, course, lessonC, null, "entryC", "t", null, "en", "ru", now.minusSeconds(3));
 		// and a course that is unassigned from the student with an entry in lesson D, whose lesson_id is still set
 		UUID other = createCourse(teacher, "Secret Course", "ru", "en");
 		assignCourse(other, student);
-		UUID lessonD = lessonWithItem(teacher, other, "Secret Lesson D", 1).lessonId();
-		insertEntry(student, teacher, other, lessonD, null, "entryD", "t", null, "en", "ru", now.minusSeconds(2));
+		OpenLesson lessonWithD = lessonWithItem(teacher, other, "Secret Lesson D", 1);
+		UUID lessonD = lessonWithD.lessonId();
+		insertEntry(student, teacher, other, lessonD, lessonWithD.itemId(), "entryD", "t", null, "en", "ru",
+				now.minusSeconds(2));
 		TestClient teacherClient = loggedInAs("a@example.com");
 		TestClient client = loggedInAs("anna@example.com");
 		jdbc.sql("delete from lesson_access where lesson_id = :lesson").param("lesson", lessonB).update();
@@ -294,11 +298,13 @@ class ListVocabularyTest extends VocabularyApiTest {
 		assertEquals(lessonA.toString(), ((Map<?, ?>) itemWithText(first, "entryA").get("lesson")).get("id"));
 		assertEquals("Lesson B", ((Map<?, ?>) itemWithText(first, "entryB").get("lesson")).get("title"));
 		assertEquals(lessonB.toString(), ((Map<?, ?>) itemWithText(first, "entryB").get("lesson")).get("id"));
+		assertEquals(openB.itemId().toString(), itemWithText(first, "entryB").get("itemId"));
 		assertNull(itemWithText(first, "entryC").get("lesson"));
 		assertEquals(course.toString(), ((Map<?, ?>) itemWithText(first, "entryC").get("course")).get("id"));
 		// and the unassigned course's entry has course null and lesson null, in the no-lesson group
 		assertNull(itemWithText(first, "entryD").get("course"));
 		assertNull(itemWithText(first, "entryD").get("lesson"));
+		assertNull(itemWithText(first, "entryD").get("itemId"));
 		assertEquals(List.of("entryB", "entryA", "entryD", "entryC"), textsOf(first));
 		// and no body contains the title of the unassigned course or of lesson D
 		assertAbsent(first, "Secret Course", "Secret Lesson D");
@@ -306,6 +312,7 @@ class ListVocabularyTest extends VocabularyApiTest {
 		Map<String, Object> again = itemWithText(second, "entryD");
 		assertEquals(other.toString(), ((Map<?, ?>) again.get("course")).get("id"));
 		assertEquals(lessonD.toString(), ((Map<?, ?>) again.get("lesson")).get("id"));
+		assertEquals(lessonWithD.itemId().toString(), again.get("itemId"));
 	}
 
 	@Test

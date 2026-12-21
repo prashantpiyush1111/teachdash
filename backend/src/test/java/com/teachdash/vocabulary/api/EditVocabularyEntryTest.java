@@ -51,6 +51,13 @@ class EditVocabularyEntryTest extends VocabularyApiTest {
 		return Instant.parse(response.jsonPath().getString(property));
 	}
 
+	/** The error body without `instance`, which is the request path and so differs by id. */
+	private static Map<String, Object> withoutInstance(Response response) {
+		Map<String, Object> body = new java.util.HashMap<>(response.jsonPath().getMap("$"));
+		body.remove("instance");
+		return body;
+	}
+
 	private static void assertNotFoundNoStore(Response response) {
 		response.then().statusCode(404)
 				.body("code", equalTo("NOT_FOUND"))
@@ -148,6 +155,29 @@ class EditVocabularyEntryTest extends VocabularyApiTest {
 		assertEquals(404, deletedAgain.statusCode());
 		assertEquals(404, patchedAfter.statusCode());
 		assertCreated(added);
+	}
+
+	@Test
+	@DisplayName("[vocabulary/R3-S1] updatedAt moves even when the clock has not moved")
+	void updatedAtMovesEvenWhenTheClockHasNotMoved() {
+		// given a student with an entry created through the API
+		UUID teacher = createTeacher("a@example.com", TEACHER_PASSWORD);
+		UUID english = createCourse(teacher, "English B1", "ru", "en");
+		UUID student = assignedStudent(teacher, english, "Anna", "anna@example.com", "ru");
+		TestClient client = loggedInAs("anna@example.com");
+		Response created = add(client, english, "apple", "яблоко");
+		UUID id = UUID.fromString(created.jsonPath().getString("id"));
+
+		// when the test clock is not advanced and the student patches a value twice
+		Response first = edit(client, id, fields("translation", "яблочко"));
+		Response second = edit(client, id, fields("translation", "яблоки"));
+
+		// then updatedAt is after createdAt, and after the first patch's updatedAt
+		edited(first);
+		edited(second);
+		assertTrue(instant(first, "updatedAt").isAfter(instant(first, "createdAt")));
+		assertTrue(instant(second, "updatedAt").isAfter(instant(first, "updatedAt")));
+		assertEquals(instant(created, "createdAt"), instant(second, "createdAt"));
 	}
 
 	@Test
@@ -282,6 +312,18 @@ class EditVocabularyEntryTest extends VocabularyApiTest {
 		assertEquals(List.of("zulu"), storedTexts(z));
 		assertEquals(List.of("yankee"), textsOf(listEntries(loggedInAs("y@example.com"))));
 		assertEquals(List.of("zulu"), textsOf(listEntries(loggedInAs("z@example.com"))));
+		// and a PATCH with no body and one with the body null are 400 for Y's id and for an unknown id, with the same body
+		String unknownId = UUID.randomUUID().toString();
+		Response noBodyY = xClient.patch(entryPath(yEntry));
+		Response noBodyUnknown = xClient.patch(entryPath(unknownId));
+		Response nullBodyY = xClient.patch(entryPath(yEntry), "null");
+		Response nullBodyUnknown = xClient.patch(entryPath(unknownId), "null");
+		for (Response response : List.of(noBodyY, noBodyUnknown, nullBodyY, nullBodyUnknown)) {
+			assertEquals(400, response.statusCode());
+		}
+		assertEquals(withoutInstance(noBodyY), withoutInstance(noBodyUnknown));
+		assertEquals(withoutInstance(nullBodyY), withoutInstance(nullBodyUnknown));
+		assertEquals(List.of("yankee"), storedTexts(y));
 	}
 
 	@Test
