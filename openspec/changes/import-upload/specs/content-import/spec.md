@@ -7,7 +7,7 @@ Lets a teacher put a photo of a page (JPEG or PNG) into a short-lived import sto
 ## ADDED Requirements
 
 ### Requirement: R1 A teacher uploads a page image for import, within size and quota limits
-`POST /api/teacher/imports` (part `file`, CSRF header) SHALL store one JPEG or PNG outside the media library and return 201 `{id, contentType, sizeBytes, status, pageCount, createdAt, expiresAt}`. Order: file (400 `VALIDATION_FAILED`), type from the bytes, readable header, at most `max-pixels` (415 `UNSUPPORTED_FILE_TYPE`), size 10 MB (413 `FILE_TOO_LARGE`), quota 200 MB and 100 imports (409 `IMPORT_QUOTA_EXCEEDED`). Exactly at a limit is accepted. The upload name is not stored.
+`POST /api/teacher/imports` (teacher, CSRF) SHALL store one JPEG or PNG outside the media library and return 201. Order: file (400 `VALIDATION_FAILED`), type within `max-pixels` (415 `UNSUPPORTED_FILE_TYPE`), size 10 MB (413 `FILE_TOO_LARGE`, `limitBytes`), quota 200 MB, 100 imports (409 `IMPORT_QUOTA_EXCEEDED`, `limitBytes`, `maxImports`). Exactly at a limit passes. A deactivated teacher is refused; imports are invisible to media and students; the log holds no bytes, name or key.
 
 #### Scenario: content-import/R1-S1 A teacher uploads a JPEG and gets its id
 - **GIVEN** a logged-in teacher A and a valid JPEG of 800 bytes that is 20 pixels wide and 10 high
@@ -52,7 +52,7 @@ Lets a teacher put a photo of a page (JPEG or PNG) into a short-lived import sto
 #### Scenario: content-import/R1-S9 The pixel count is capped from the header, and a larger image is refused
 - **GIVEN** the test profile `max-pixels` of 10000, a logged-in teacher A, a valid PNG of 100 by 100 pixels, a valid JPEG of 101 by 100 pixels, a valid PNG whose header declares 60000 by 60000 pixels with almost no pixel data, and a valid JPEG of 200 by 50 pixels
 - **WHEN** teacher A uploads each of them
-- **THEN** the 100 by 100 PNG and the 200 by 50 JPEG are 201 (exactly the cap is accepted), the other two are 415 `UNSUPPORTED_FILE_TYPE` with no `errors` property and the same body as for an unknown type (apart from `instance`), nothing is stored for them, and no response is 500 or takes the time of a decode
+- **THEN** the 100 by 100 PNG and the 200 by 50 JPEG are 201 (exactly the cap is accepted), the other two are 415 `UNSUPPORTED_FILE_TYPE` with no `errors` property and the same body as for an unknown type (apart from `instance`), nothing is stored for them, and no response is 500; the reader reads the header only, shown by a spy on the image reader that records no pixel decode (`read`) call, or by the 60000 by 60000 PNG being answered without a pixel buffer
 
 #### Scenario: content-import/R1-S10 An image with an unreadable header, or one the image reader cannot read, is refused like any unknown type
 - **GIVEN** a logged-in teacher A and these files, each declared as `image/jpeg`: 3 bytes `FF D8 FF`, a JPEG with markers but no SOFn segment before the end of the file, a JPEG whose SOFn gives width 0, a PNG with the signature and no complete IHDR chunk, a PNG whose IHDR gives height 0, and a PNG whose IHDR is valid but whose bytes the image reader throws on, plus a valid JPEG and a valid PNG
@@ -117,10 +117,10 @@ Lets a teacher put a photo of a page (JPEG or PNG) into a short-lived import sto
 #### Scenario: content-import/R1-S22 The log of an upload and of a read holds ids, sizes and outcomes, no bytes, name, key or text
 - **GIVEN** a logged-in teacher A, a valid PNG, and the log output being captured
 - **WHEN** teacher A uploads the PNG with the file name "secret page.png", reads the import and its page image, and then uploads an HTML page
-- **THEN** the captured log contains none of the file bytes (in hexadecimal or base64), the file name, the storage key or its uuid, and no width or height of the image
+- **THEN** the captured log contains none of the file bytes (in hexadecimal or base64), the file name, the storage key or its uuid, and no line contains a `width` or `height` key or the form `20x10` (width x height of the uploaded image)
 
 ### Requirement: R2 A teacher reads the list, the status and pages, the page image and the limits of their own imports
-`GET /api/teacher/imports` (list-paging R1 `page` and `size`, `{items, total}`, newest first), `GET /api/teacher/imports/{id}`, `GET /api/teacher/imports/{id}/pages/{n}/image` and `GET /api/teacher/imports/limits` SHALL answer only for the teacher's own imports. Another teacher's, an unknown or a malformed id, or a page that does not exist, is 404; admin and student 403; no session 401. `expiresAt` is `createdAt` plus the retention.
+`GET /api/teacher/imports` (`page`, `size`; `q` ignored; not a list of list-paging R1), `GET .../{id}`, `GET .../{id}/pages/{n}/image` (stored bytes; `nosniff`, CSP sandbox, `no-store`; no `Range`, no `ETag`) and `GET .../limits` SHALL answer only for the teacher's own imports. Another teacher's, an unknown or malformed id, a missing page, or missing bytes (image) is 404; admin and student 403; no session 401. `expiresAt` is `createdAt` plus the retention.
 
 #### Scenario: content-import/R2-S1 The list shows the teacher's own imports, newest first, in pages
 - **GIVEN** a logged-in teacher A with 25 imports uploaded at different times (two of them at the same time), and teacher B with 3 imports
@@ -173,7 +173,7 @@ Lets a teacher put a photo of a page (JPEG or PNG) into a short-lived import sto
 - **THEN** the page image is 404 `NOT_FOUND` without an exception or a stack trace, the import and the list are 200 and still show it
 
 ### Requirement: R3 A teacher deletes an import, and a scheduled run deletes imports after the retention
-`DELETE /api/teacher/imports/{id}` SHALL delete the teacher's import (204), its bytes after the commit, and free the quota at once. A scheduled run (cron, UTC) SHALL delete each import older than the retention (14 days) with its bytes, and stored bytes with no `import_files` or `import_pages` row older than the grace; it skips when another run holds its advisory lock and logs counts only. Another teacher's or an unknown id is 404.
+`DELETE /api/teacher/imports/{id}` SHALL delete the teacher's import (204), its bytes after the commit, and free the quota at once; another teacher's or an unknown id is 404. A scheduled run (cron, UTC; retention 14 days, minimum 1 day; grace minimum 1 hour) SHALL delete each import older than the retention, and bytes with no row older than the grace, under the user-row lock; it skips when another run holds its advisory lock and logs counts only.
 
 #### Scenario: content-import/R3-S1 The owner deletes an import and the quota is freed at once
 - **GIVEN** a logged-in teacher A whose imports hold 5000 bytes in 3 imports (the test limits), so that an upload gets 409
@@ -197,7 +197,7 @@ Lets a teacher put a photo of a page (JPEG or PNG) into a short-lived import sto
 
 #### Scenario: content-import/R3-S5 A run deletes imports older than the retention, and exactly as old stays
 - **GIVEN** the retention of 14 days, teacher A with imports U1 and U2 created at the same time, an active teacher B and a deactivated teacher C each with one import created at that time, and a younger import Y of teacher A created 1 day later
-- **WHEN** a run happens exactly 14 days after the creation of U1, and another 14 days and 1 second after it, and a third after the clock has passed the retention of Y
+- **WHEN** a run happens at creation plus exactly 14 days, another at creation plus 14 days and 1 second, and a third at creation of Y plus 14 days and 1 second
 - **THEN** after the first run all rows and bytes exist; after the second run the rows and bytes of U1, U2 and of the imports of teachers B and C are gone and Y stays; after the third run Y is gone too
 
 #### Scenario: content-import/R3-S6 A run frees the quota at once

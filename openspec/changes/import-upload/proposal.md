@@ -2,7 +2,7 @@
 
 ## Clarifications
 
-Issue #439. The run is unattended; every gate and question is delegated to the main agent. Items 1-4 are the engineer's decisions given in the run brief; D1-D14 were decided by the main agent on the engineer's delegation (unattended run), taking the option easiest to undo. The full text with reasons is in `.agents/reports/import-upload/clarify.md`, section "Decisions"; the research conclusions (Angle A and Angle B) are in the same file and in `design.md`.
+Issue #439. The run is unattended; every gate and question is delegated to the main agent. Items 1-4 are the engineer's decisions given in the run brief; D1-D15 were decided by the main agent on the engineer's delegation (unattended run), taking the option easiest to undo. The full text with reasons is in `.agents/reports/import-upload/clarify.md`, section "Decisions"; the research conclusions (Angle A and Angle B) are in the same file and in `design.md`.
 
 Engineer's decisions (stated):
 
@@ -27,6 +27,7 @@ Decided by the main agent on the engineer's delegation (each with its reason and
 - **D12 Orphan sweep (routine).** A key referenced by `import_files.storage_key` or `import_pages.storage_key` counts as existing.
 - **D13 Page image headers (routine).** No Range and no ETag; `Cache-Control: private, no-store`; `X-Content-Type-Options: nosniff` and `Content-Security-Policy: sandbox; default-src 'none'`.
 - **D14 Languages (routine).** The change handles no text content, so there are no `en` and `ru` scenarios (constitution section 9).
+- **D15 Pixel cap error (Routine).** The pixel cap gives the plain 415 `UNSUPPORTED_FILE_TYPE` with no extra field; reason: the issue fixes the same code; undo: add a field later.
 
 Research (done, unattended, agreed by the orchestrator): two angles, A (storage, limits, cleanup) and B (API, infra), with the conclusions in `design.md` "Context". The blocker found by both: the `@Primary` plan of the issue conflicts with the test storage configs (D1).
 
