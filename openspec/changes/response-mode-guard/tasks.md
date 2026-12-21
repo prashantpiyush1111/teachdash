@@ -8,13 +8,13 @@
 
 ## 2. Test review
 
-- [ ] 2.1 Engineer approves tests in the PR. HARD STOP: no production code before approval
+- [x] 2.1 Engineer approves tests in the PR. HARD STOP: no production code before approval
 
 ## 3. Implementation (backend)
 
-- [ ] 3.1 In `MailDeliveryGuard`, refuse `response` mode unless the parsed `APP_BASE_URL` host is `localhost`, `127.0.0.1` or `[::1]` (case-insensitive), requiring the `http` scheme (case-insensitive) and keeping the message naming `teachdash.mail.delivery` and `APP_BASE_URL` (design D1); update the class Javadoc and the `application.properties` comment (about line 81) that say "https APP_BASE_URL"; verify R17-S1 to R17-S12 and R18-S19 pass
-- [ ] 3.2 Run `./gradlew cleanTest test` and `scripts/check-scenario-coverage.sh`; verify the full suite is green and the approved tests are unchanged except R18-S19
+- [x] 3.1 In `MailDeliveryGuard`, refuse `response` mode unless the parsed `APP_BASE_URL` host is `localhost`, `127.0.0.1` or `[::1]` (case-insensitive), requiring the `http` scheme (case-insensitive) and keeping the message naming `teachdash.mail.delivery` and `APP_BASE_URL` (design D1); update the class Javadoc and the `application.properties` comment (about line 81) that say "https APP_BASE_URL"; verify R17-S1 to R17-S12 and R18-S19 pass
+- [x] 3.2 Run `./gradlew cleanTest test` and `scripts/check-scenario-coverage.sh`; verify the full suite is green and the approved tests are unchanged except R18-S19
 
 ## 4. Docs
 
-- [ ] 4.1 Add one line to `docs/deployment.md` (next to the `TEACHDASH_MAIL_DELIVERY` text) saying `response` mode starts only when the `APP_BASE_URL` host is `localhost`, `127.0.0.1` or `[::1]` with the `http` scheme
+- [x] 4.1 Add one line to `docs/deployment.md` (next to the `TEACHDASH_MAIL_DELIVERY` text) saying `response` mode starts only when the `APP_BASE_URL` host is `localhost`, `127.0.0.1` or `[::1]` with the `http` scheme

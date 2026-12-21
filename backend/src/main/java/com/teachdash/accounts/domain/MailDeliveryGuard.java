@@ -1,14 +1,22 @@
 package com.teachdash.accounts.domain;
 
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.Locale;
+import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 
-/** Refuses to start in response mode with an https base URL, so links never leak in a response in production (R17). */
+/**
+ * Refuses to start in response mode unless APP_BASE_URL is an http loopback URL (localhost, 127.0.0.1 or [::1]),
+ * so links never leak in a response in production (R17).
+ */
 @Component
 public class MailDeliveryGuard {
+
+	private static final Set<String> LOOPBACK_HOSTS = Set.of("localhost", "127.0.0.1", "[::1]");
 
 	MailDeliveryGuard(
 			MailDeliveryProperties properties,
@@ -19,10 +27,23 @@ public class MailDeliveryGuard {
 		if (raw != null && raw.isBlank()) {
 			throw new IllegalStateException("teachdash.mail.delivery must not be blank");
 		}
-		if (properties.delivery() == MailDelivery.RESPONSE
-				&& baseUrl.trim().toLowerCase(Locale.ROOT).startsWith("https://")) {
+		if (properties.delivery() == MailDelivery.RESPONSE && !isHttpLoopback(baseUrl)) {
 			throw new IllegalStateException(
-					"teachdash.mail.delivery=response is not allowed with an https APP_BASE_URL");
+					"teachdash.mail.delivery=response is allowed only with an http loopback APP_BASE_URL");
 		}
+	}
+
+	private static boolean isHttpLoopback(String baseUrl) {
+		URI uri;
+		try {
+			uri = new URI(baseUrl.trim());
+		}
+		catch (URISyntaxException e) {
+			return false;
+		}
+		String host = uri.getHost();
+		return "http".equalsIgnoreCase(uri.getScheme())
+				&& host != null
+				&& LOOPBACK_HOSTS.contains(host.toLowerCase(Locale.ROOT));
 	}
 }
