@@ -36,6 +36,13 @@ public class MailService {
 		enqueue(to, template, locale, params, true);
 	}
 
+	// STUB: ignores the origin until pass 2 (mail-throttle-origins)
+	@Transactional(propagation = Propagation.MANDATORY)
+	public void enqueue(
+			String to, String template, MailLocale locale, Map<String, String> params, MailOrigin origin) {
+		enqueue(to, template, locale, params, true);
+	}
+
 	/** As above; {@code throttled=false} skips the per-address throttle, for the self-service reset only. */
 	@Transactional(propagation = Propagation.MANDATORY)
 	public void enqueue(

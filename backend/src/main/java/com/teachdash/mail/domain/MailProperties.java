@@ -14,13 +14,14 @@ public record MailProperties(
 
 	public record Throttle(
 			@DefaultValue("5") int max,
+			@DefaultValue("3") int teacherMax,
 			@DefaultValue("1h") Duration window) {
 	}
 
 	public MailProperties {
 		from = from == null ? "" : from;
 		host = host == null ? "" : host;
-		throttle = throttle == null ? new Throttle(5, Duration.ofHours(1)) : throttle;
+		throttle = throttle == null ? new Throttle(5, 3, Duration.ofHours(1)) : throttle;
 	}
 
 	public boolean configured() {

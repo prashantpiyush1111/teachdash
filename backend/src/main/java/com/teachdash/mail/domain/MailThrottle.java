@@ -29,6 +29,11 @@ public class MailThrottle {
 		this.limit = properties.throttle();
 	}
 
+	// STUB: ignores the origin until pass 2 (mail-throttle-origins)
+	public synchronized void check(String to, MailOrigin origin) {
+		check(to);
+	}
+
 	public synchronized void check(String to) {
 		Instant now = clock.instant();
 		Duration window = limit.window();
