@@ -13,7 +13,7 @@ import org.springframework.test.context.TestPropertySource;
 import com.teachdash.accounts.support.EmailCorrectionTest;
 import com.teachdash.support.TestClient;
 
-/** accounts R23-S13 and R23-S14: the per-teacher budget of mailed links (student-enrolment R16) in smtp mode. */
+/** accounts R23-S13, R23-S14, R23-S17 and R23-S18: the per-teacher budget of mailed links (student-enrolment R16) in smtp mode. */
 @TestPropertySource(properties = {
 		"teachdash.rate-limit.teacher-mail.max=2",
 		"teachdash.rate-limit.teacher-mail.window=1h"
@@ -94,5 +94,72 @@ class StudentEmailCorrectionBudgetTest extends EmailCorrectionTest {
 		lockedResponse.then().statusCode(409).body("code", equalTo("EMAIL_LOCKED"));
 		corrected.then().statusCode(200).body("mailedTo", equalTo(newEmail));
 		assertEquals(1, sender.sentTo(newEmail).size());
+	}
+
+	@Test
+	@DisplayName("[accounts/R23-S17] A taken address spends a slot")
+	void aTakenAddressSpendsASlot() {
+		// given smtp mode, a teacher budget of 2 per hour with one slot left, two assigned students with no password,
+		// and another account with its own address
+		TestClient teacher = teacher();
+		spend(teacher, 1);
+		String firstEmail = address("mia.r23s17");
+		String secondEmail = address("nina.r23s17");
+		String otherEmail = address("bea.r23s17");
+		UUID first = accountWithoutPassword("STUDENT", firstEmail, "en");
+		UUID second = accountWithoutPassword("STUDENT", secondEmail, "en");
+		assignStudent(teacherId, first);
+		assignStudent(teacherId, second);
+		createTeacher(otherEmail, "teacher-pass-2");
+		String firstLink = createToken(first, "SET_PASSWORD", false, teacherId);
+		String secondLink = createToken(second, "SET_PASSWORD", false, teacherId);
+		int jobsBefore = mailJobs().size();
+
+		// when the teacher corrects the email of the first student to the address of the other account, and then of
+		// the second student to a new address
+		var taken = correct(teacher, path(first), otherEmail);
+		var throttled = correct(teacher, path(second), address("new.r23s17"));
+		worker.runDue();
+
+		// then the first response is 409 with code EMAIL_TAKEN and the second is 429 with code RATE_LIMITED
+		assertEmailTaken(taken);
+		assertMailThrottled(throttled);
+		// and the first student's email and unused set-password link are unchanged after the 409
+		assertNothingChanged(first, firstEmail, firstLink);
+		// and the second student's email is unchanged
+		assertNothingChanged(second, secondEmail, secondLink);
+		// and no mail is queued
+		assertEquals(jobsBefore, mailJobs().size());
+		assertEquals(0, sender.calls());
+	}
+
+	@Test
+	@DisplayName("[accounts/R23-S18] Over the budget a taken address answers 429")
+	void overTheBudgetATakenAddressAnswers429() {
+		// given smtp mode, a teacher budget of 2 per hour, a teacher who has used it, an assigned student with no
+		// password and an unused set-password link, and another account with its own address
+		TestClient teacher = teacher();
+		spend(teacher, 2);
+		String email = address("mia.r23s18");
+		String otherEmail = address("bea.r23s18");
+		UUID student = accountWithoutPassword("STUDENT", email, "en");
+		assignStudent(teacherId, student);
+		createTeacher(otherEmail, "teacher-pass-2");
+		String older = createToken(student, "SET_PASSWORD", false, teacherId);
+		int jobsBefore = mailJobs().size();
+		long callsBefore = sender.calls();
+
+		// when the teacher corrects the email of the student to the address of the other account
+		var response = correct(teacher, path(student), otherEmail);
+		worker.runDue();
+
+		// then the response is 429 with code RATE_LIMITED and a Retry-After between 1 and the window in seconds
+		assertMailThrottled(response);
+		// and the email and the link are unchanged and no new link is stored
+		assertNothingChanged(student, email, older);
+		// and no mail is queued or sent
+		assertEquals(jobsBefore, mailJobs().size());
+		assertTrue(jobsFor(otherEmail).isEmpty());
+		assertEquals(callsBefore, sender.calls());
 	}
 }

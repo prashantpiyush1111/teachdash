@@ -291,7 +291,8 @@ class StudentEmailCorrectionTest extends EmailCorrectionTest {
 	@DisplayName("[accounts/R23-S11] Students that are not the caller's are not found")
 	void studentsThatAreNotTheCallersAreNotFound() {
 		// given smtp mode, a logged-in teacher A, a student assigned to teacher B and a student with no teacher, each
-		// with no password and an unused set-password link, a teacher B account, and an id with no account
+		// with no password and an unused set-password link, a student assigned to teacher B with a password and an
+		// unused reset link, a teacher B account, and an id with no account
 		TestClient teacher = teacher();
 		UUID adminId = createAdmin("admin@example.com", "admin-password-1");
 		String teacherBEmail = address("bea.r23s11");
@@ -304,23 +305,31 @@ class StudentEmailCorrectionTest extends EmailCorrectionTest {
 		String teacherBLink = createToken(teacherB, "SET_PASSWORD", false, adminId);
 		String ofBLink = createToken(ofB, "SET_PASSWORD", false, teacherB);
 		String freeLink = createToken(free, "SET_PASSWORD", false, adminId);
+		String lockedOfBEmail = address("bo.r23s11");
+		UUID lockedOfB = createStudent(lockedOfBEmail, "student-password-1");
+		assignStudent(teacherB, lockedOfB);
+		createToken(lockedOfB, "RESET_PASSWORD", false, teacherB);
 
-		// when teacher A corrects the email of each of the two students, of teacher B, of the unknown id and of the
+		// when teacher A corrects the email of each of the three students, of teacher B, of the unknown id and of the
 		// id "not-a-uuid"
 		List<Response> responses = List.of(
 				correct(teacher, path(ofB), address("new1.r23s11")),
 				correct(teacher, path(free), address("new2.r23s11")),
+				correct(teacher, path(lockedOfB), address("new6.r23s11")),
 				correct(teacher, path(teacherB), address("new3.r23s11")),
 				correct(teacher, path(UUID.randomUUID()), address("new4.r23s11")),
 				correct(teacher, path("not-a-uuid"), address("new5.r23s11")));
 		worker.runDue();
 
-		// then all five responses are 404 with code NOT_FOUND
+		// then all six responses are 404 with code NOT_FOUND
 		responses.forEach(r -> r.then().statusCode(404).body("code", equalTo("NOT_FOUND")));
 		// and the accounts keep their email and their unused link
 		assertNothingChanged(ofB, ofBEmail, ofBLink);
 		assertNothingChanged(free, freeEmail, freeLink);
 		assertNothingChanged(teacherB, teacherBEmail, teacherBLink);
+		assertEquals(lockedOfBEmail, emailOf(lockedOfB));
+		assertEquals(1, tokenCount(lockedOfB));
+		assertEquals(1, unusedTokens(lockedOfB));
 		// and no mail.send job exists
 		assertNoMailQueued();
 	}

@@ -3,6 +3,7 @@ package com.teachdash.enrolment.api;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Map;
@@ -17,7 +18,7 @@ import com.teachdash.support.TestClient;
 
 import io.restassured.response.Response;
 
-/** accounts R23-S3: the test profile runs in response mode. */
+/** accounts R23-S3 and R23-S16: the test profile runs in response mode. */
 class StudentEmailCorrectionResponseModeTest extends MailTest {
 
 	private Response setPassword(String token, String password) {
@@ -56,5 +57,36 @@ class StudentEmailCorrectionResponseModeTest extends MailTest {
 		// and no mail is sent and no mail.send job exists
 		assertTrue(sender.sent().isEmpty(), sender.sent().toString());
 		assertEquals(0, mailJobs().size());
+	}
+
+	@Test
+	@DisplayName("[accounts/R23-S16] Response mode answers 404 for another teacher's student")
+	void responseModeAnswers404ForAnotherTeachersStudent() {
+		// given response mode, a logged-in teacher A and a student assigned to teacher B with no password and an
+		// unused set-password link
+		createTeacher("a@example.com", "teacher-pass-1");
+		TestClient teacher = loggedInAs("a@example.com");
+		UUID teacherB = createTeacher("b@example.com", "teacher-pass-1");
+		String email = address("nina.r23s16");
+		UUID student = createUser("STUDENT", "Nina", email, null, true);
+		assignStudent(teacherB, student);
+		String older = createToken(student, "SET_PASSWORD", false, teacherB);
+
+		// when teacher A corrects the email of that student
+		var response = teacher.post("/api/teacher/students/" + student + "/email",
+				Map.of("email", address("new.r23s16")));
+		worker.runDue();
+
+		// then the response is 404 with code NOT_FOUND and the body contains no setPasswordLink
+		response.then().statusCode(404).body("code", equalTo("NOT_FOUND"));
+		assertFalse(response.getBody().asString().contains("setPasswordLink"), response.getBody().asString());
+		// and the email and the link are unchanged and no new link is stored
+		assertEquals(email, jdbc.sql("select email from users where id = :id").param("id", student)
+				.query(String.class).single());
+		assertEquals(1L, jdbc.sql("select count(*) from one_time_tokens where user_id = :id").param("id", student)
+				.query(Long.class).single());
+		assertEquals(1L, jdbc.sql("select count(*) from one_time_tokens where user_id = :id and used_at is null")
+				.param("id", student).query(Long.class).single());
+		setPassword(older, "older-password-1").then().statusCode(200);
 	}
 }
