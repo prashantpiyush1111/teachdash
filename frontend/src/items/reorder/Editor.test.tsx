@@ -2284,7 +2284,10 @@ test.each(UIS)(
 test.each(UIS)(
   '[web-item-reorder/R2-S37] A message about a hint or the mode stays until the next Save, as in the twins, UI language $ui',
   async ({ ui }) => {
-    const stored = payloadOf('words', e(['I', 'like', 'tea'], 'h'.repeat(101)))
+    const stored = payloadOf(
+      'words',
+      e(['I', 'like', 'tea', 'I', 'like', 'milk'], 'h'.repeat(101)),
+    )
     let answers = 0
     await start(ui, stored, {
       [patch]: (init) =>
@@ -2296,7 +2299,7 @@ test.each(UIS)(
           : savesAs(init),
     })
     // an unsaved change that keeps the hint and the mode as they are
-    typeText(1, 'I like tea')
+    typeText(1, 'I like tea\nI like milk')
     await press()
     await waitFor(() =>
       expect(hintInput(1).getAttribute('aria-invalid')).toBe('true'),
@@ -2310,7 +2313,7 @@ test.each(UIS)(
     )
     // the hint is shortened and the mode is checked: both messages stay
     fireEvent.change(hintInput(1), { target: { value: 'h'.repeat(100) } })
-    typeText(1, 'I like tea\nShe reads')
+    typeText(1, 'I like tea\nI like milk')
     pick(ui, 'sentences')
     expect(hintInput(1).getAttribute('aria-invalid')).toBe('true')
     expect(describedTexts(hintInput(1))).toContain(
