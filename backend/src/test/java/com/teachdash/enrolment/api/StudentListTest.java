@@ -346,7 +346,8 @@ class StudentListTest extends ApiTest {
 		details.then().body("name", equalTo("Anna")).body("email", equalTo("anna@example.com"))
 				.body("timeZone", equalTo("Europe/Berlin")).body("active", equalTo(true))
 				.body("nativeLanguage", equalTo("fr"));
-		patch.then().body("name", equalTo("Anna")).body("email", equalTo("anna@example.com"))
+		patch.then().body("id", equalTo(student.toString())).body("name", equalTo("Anna"))
+				.body("email", equalTo("anna@example.com")).body("timeZone", equalTo("Europe/Berlin"))
 				.body("active", equalTo(true)).body("nativeLanguage", equalTo("de"));
 	}
 
@@ -416,7 +417,7 @@ class StudentListTest extends ApiTest {
 		var used = useLink(token, "new-password-1");
 		var afterUse = teacher.get(STUDENTS + "/" + student);
 
-		// then the link response is 200
+		// then the reset-link response is 201
 		issued.then().statusCode(201);
 		// and the list item and the details have hasPassword true
 		list.then().statusCode(200).body(listItem(student, "hasPassword"), equalTo(true));
