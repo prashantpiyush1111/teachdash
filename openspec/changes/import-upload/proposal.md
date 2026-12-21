@@ -28,6 +28,7 @@ Decided by the main agent on the engineer's delegation (each with its reason and
 - **D13 Page image headers (routine).** No Range and no ETag; `Cache-Control: private, no-store`; `X-Content-Type-Options: nosniff` and `Content-Security-Policy: sandbox; default-src 'none'`.
 - **D14 Languages (routine).** The change handles no text content, so there are no `en` and `ru` scenarios (constitution section 9).
 - **D15 Pixel cap error (Routine).** The pixel cap gives the plain 415 `UNSUPPORTED_FILE_TYPE` with no extra field; reason: the issue fixes the same code; undo: add a field later.
+- **D16 R1-S20 file size (routine, pass 1).** The count-only case of R1-S20 uploads valid PNG files of 100 bytes, not 10 bytes: a valid PNG is at least 67 bytes. The count limit still binds (1 held plus 2 equals the limit 3; 600 bytes stay under the 5000-byte test quota). Undo: none needed; the THEN is unchanged.
 
 Research (done, unattended, agreed by the orchestrator): two angles, A (storage, limits, cleanup) and B (API, infra), with the conclusions in `design.md` "Context". The blocker found by both: the `@Primary` plan of the issue conflicts with the test storage configs (D1).
 
