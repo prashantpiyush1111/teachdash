@@ -47,3 +47,24 @@ export TEACHDASH_MAIL_DELIVERY=smtp MAIL_HOST=mailpit MAIL_PORT=1025 MAIL_FROM=d
 ```
 
 A root `.env` does not work for this: `compose.yaml` interpolates the included files from `infra/dev.env` and the shell only, and the dev value of `TEACHDASH_MAIL_DELIVERY` is `${TEACHDASH_MAIL_DELIVERY:-response}`, so a shell value wins.
+
+## LLM
+
+The backend calls a language model through one HTTP adapter that speaks OpenAI-compatible chat completions (`POST {LLM_BASE_URL}/chat/completions`, Bearer key, images as `data:` URIs). No provider is chosen yet. Going to production later needs only these variables in the server environment; the variables are optional:
+
+| Variable | Meaning |
+| --- | --- |
+| `LLM_BASE_URL` | Provider base URL without `/chat/completions`. Empty means not configured. |
+| `LLM_MODEL` | Model name sent in each request. Empty means not configured. |
+| `LLM_API_KEY` | Provider key, sent as a Bearer token. A production secret (SOPS file, see Production secrets); never logged. Empty means not configured. |
+| `LLM_MAX_TOKENS_FIELD` | `max_tokens` (default when unset, empty or blank) or `max_completion_tokens`. Any other value stops the backend at start. |
+
+When any of the first three is blank, the backend starts and logs one warning, the rest of the application is unaffected, and every LLM call answers 503 `LLM_UNAVAILABLE` at once without a request to any provider. The LLM is not part of `/actuator/health`. Timeouts are 5 s to connect and 60 s to read (`teachdash.llm.connect-timeout` and `teachdash.llm.read-timeout`).
+
+Data location: provider not chosen yet; record its data location when chosen.
+
+Candidate providers that accept OpenAI-style chat completions with `image_url` data URIs (none chosen): Mistral, Scaleway (EU), Gemini (`/v1beta/openai`), Azure OpenAI in an EU region, OpenAI, OpenRouter. Anthropic's compatibility endpoint is for testing only. Gotchas:
+
+1. Newer OpenAI and reasoning models reject `max_tokens` and want `max_completion_tokens`: set `LLM_MAX_TOKENS_FIELD`.
+2. Reasoning tokens count as output and can exhaust a small limit, giving an empty answer; that is a 502 `LLM_PROVIDER_ERROR`, and its tokens are still counted.
+3. Azure OpenAI uses the deployment name as `LLM_MODEL`, and whether a static key works as a Bearer token is unverified.
