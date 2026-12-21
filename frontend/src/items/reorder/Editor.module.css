@@ -224,6 +224,17 @@
   display: none;
 }
 
+/* What a failed Save scrolls to (`revealMessage` in `Editor.tsx`, then the pane's own scroll to
+   the first message): the entry's head stops short of the window's edge by the room the focus
+   ring of the text area under it needs, so neither the head nor the ring is cut, whatever the
+   height the teacher gave the text area. The R2-S34 browser test (`e2e/itemReorder.spec.ts`)
+   checks this rule. */
+.head {
+  scroll-margin-block-start: calc(
+    var(--focus-offset) + var(--border-width-strong)
+  );
+}
+
 /* A field scrolled into view stops a little short of the window's edge, so that its focus ring
    is clear of the sticky footer too (as the phone editor view does for every field). */
 .block :is(input, textarea) {
