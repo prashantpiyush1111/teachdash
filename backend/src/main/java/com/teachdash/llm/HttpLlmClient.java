@@ -97,7 +97,15 @@ public class HttpLlmClient implements LlmClient {
 	}
 
 	private static boolean accepted(LlmRequest request, Reported reported) {
-		return request.validator() == null || request.validator().test(reported.answer);
+		if (request.validator() == null) {
+			return true;
+		}
+		try {
+			return request.validator().test(reported.answer);
+		}
+		catch (RuntimeException e) {
+			return false;
+		}
 	}
 
 	private Reported send(LlmRequest request, String feature) {
