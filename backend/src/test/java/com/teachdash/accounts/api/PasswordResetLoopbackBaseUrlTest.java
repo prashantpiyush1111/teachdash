@@ -14,13 +14,13 @@ import com.teachdash.accounts.support.PasswordResetBase;
 
 import io.restassured.response.Response;
 
-/** R18-S19: in response mode on a base URL that is not loopback no reset link is returned or stored. */
+/** R18-S19: in response mode on a loopback base URL no reset link is returned or stored. */
 @TestPropertySource(properties = { "teachdash.mail.delivery=response", "APP_BASE_URL=http://127.0.0.1:5173" })
-class PasswordResetNonLocalBaseUrlTest extends PasswordResetBase {
+class PasswordResetLoopbackBaseUrlTest extends PasswordResetBase {
 
 	@Test
-	@DisplayName("[accounts/R18-S19] Response mode on a base URL that is not loopback returns nothing")
-	void responseModeOnANonLoopbackBaseUrlReturnsNoLink() {
+	@DisplayName("[accounts/R18-S19] Response mode on a loopback base URL returns no link")
+	void responseModeOnALoopbackBaseUrlReturnsNoLink() {
 		// given response mode, APP_BASE_URL http://127.0.0.1:5173, an active teacher, the admin, a deactivated teacher and an unknown address
 		String active = address("anna.r18s19");
 		String deactivated = address("bea.r18s19");
