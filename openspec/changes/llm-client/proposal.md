@@ -2,7 +2,7 @@
 
 ## Clarifications
 
-Issue #419. The run is unattended; every gate and question is delegated to the main agent. E1-E3 are the engineer's decisions; D1-D12 were decided by the main agent on the engineer's delegation (unattended run), taking the option easiest to undo.
+Issue #419. The run is unattended; every gate and question is delegated to the main agent. E1-E3 are the engineer's decisions; D1-D13 were decided by the main agent on the engineer's delegation (unattended run), taking the option easiest to undo.
 
 Engineer's decisions:
 
@@ -20,9 +20,10 @@ Decided by the main agent on the engineer's delegation (unattended run):
 - **D6** Any timeout (connect or read) is 504 `LLM_TIMEOUT`; a refused or reset connection is 502 `LLM_PROVIDER_ERROR`. The scenario uses the read timeout.
 - **D7** Metrics: counter `llm.calls` with tags `feature` and `outcome` (`ok`, `unavailable`, `timeout`, `provider_error`, `bad_answer`); counter `llm.tokens` with tags `feature` and `kind` (`input`, `output`). No user tags.
 - **D8** The validator is an optional `java.util.function.Predicate<String>` (null accepts everything); `false` is a rejection.
-- **D9** `FakeLlmClient` is `@Primary @Component` in `com.teachdash.support` of the test source set, not imported by `ApiTest`; a test that needs it imports it. It returns scripted answers, errors and token counts, records the requests, and applies the validator the same way (one retry). It is test support and has no spec scenario; a small unit test of its own covers it.
+- **D9** `FakeLlmClient` is in `com.teachdash.support` of the test source set with `@TestComponent` (or no stereotype) so component scan skips it; a test opts in with `@Import` and it is `@Primary` then. It returns scripted answers, errors and token counts, records the requests, and applies the validator the same way (one retry). It is test support and has no spec scenario; a small unit test of its own covers it.
 - **D10** No LLM health indicator; `/actuator/health` is unchanged whatever the configuration.
 - **D11** Logs never carry the prompt, images, answer, key or provider response body; an error log line names only the outcome, the HTTP status and the exception class.
+- **D13** (spec-critic round 1, F1-F5, decided by the main agent on the engineer's delegation) A 200 answer that is not JSON or does not parse, and any other `RestClient` failure including a malformed base URL, is 502 `LLM_PROVIDER_ERROR` (R2-S10). A trailing slash on `LLM_BASE_URL` is removed before joining `/chat/completions` (R1-S9). A retry that times out after a rejection is 504 `LLM_TIMEOUT`, the first attempt's tokens still go to the token metric (R2-S11). R2-S9 has explicit per-outcome counts. `userId` stays in `LlmRequest` (the issue lists it) for #420.
 - **D12** `docs/deployment.md` gets a "## LLM" section: the variables table, the not-configured outcome, the data location (E3) and a list of compatible provider candidates with their gotchas; no choice is made.
 
 Research: one angle, the codebase patterns (exceptions, configuration properties, mail not-configured handling, metrics, test fakes and log capture) plus the compatible providers; the conclusions are in `design.md` "Context".

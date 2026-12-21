@@ -7,7 +7,7 @@ Research of the codebase (2026-12-21) and of compatible providers:
 - `ApiException` has a public `(HttpStatus, String code)` constructor and no subclasses yet; `LlmBadAnswerException` is the first.
 - Mail is the pattern for "not configured": a record `@ConfigurationProperties("teachdash.mail")` with `configured()`, a `@PostConstruct` WARN in `MailConfig` (mail R1-S4), a check at call time, no conditional bean, and `management.health.mail.enabled=false` for health. The LLM client copies the first three and needs no health switch because it registers no indicator (proposal D10).
 - Micrometer comes with Actuator; counters are created from an injected `MeterRegistry` (the `jobs.finished` style).
-- No `RestClient` or JDK `HttpServer` use exists yet. Test fakes are `@Primary @Component` classes in `com.teachdash.support` (`RecordingMailSender`); log capture is `MailLogCapture` (a logback `ListAppender`), template scenario mail/R3-S6.
+- No `RestClient` or JDK `HttpServer` use exists yet. Test fakes are `@Primary @Component` classes in `com.teachdash.support` (`RecordingMailSender`, which is both scanned and imported); log capture is `MailLogCapture` (a logback `ListAppender`), template scenario mail/R3-S6.
 - Java 25, Spring Boot 4.1.2, Jackson 3 (`tools.jackson`).
 
 Provider candidates (design record only; none is chosen, E1). Providers that accept OpenAI-style chat completions with `image_url` data URIs: Mistral, Scaleway (EU), Gemini (`/v1beta/openai`), Azure OpenAI in an EU region, OpenAI, OpenRouter. Anthropic's compatibility endpoint is for testing only. Gotchas that shaped the design:
@@ -24,7 +24,7 @@ Goals: one interface other changes code against; an HTTP adapter that works with
 
 ### D1. Interface and records
 
-`com.teachdash.llm`: `LlmClient.complete(LlmRequest)` returns `LlmResponse`. `LlmRequest`: `systemText`, `userText`, `List<LlmImage>` (bytes, media type; may be empty), `maxOutputTokens`, `feature`, `userId`, `Predicate<String> validator` (nullable). `LlmResponse`: `answer`, `inputTokens`, `outputTokens`. Records, one field per line. The `LlmClient` bean is the HTTP adapter and the only bean of that type; `MeteredLlmClient` of #420 is a separate class and not an `LlmClient` bean.
+`com.teachdash.llm`: `LlmClient.complete(LlmRequest)` returns `LlmResponse`. `LlmRequest`: `systemText`, `userText`, `List<LlmImage>` (bytes, media type; may be empty), `maxOutputTokens`, `feature`, `userId` (not used in this change; carried for the per-user budget of #420), `Predicate<String> validator` (nullable). `LlmResponse`: `answer`, `inputTokens`, `outputTokens`. Records, one field per line. The `LlmClient` bean is the HTTP adapter and the only bean of that type; `MeteredLlmClient` of #420 is a separate class and not an `LlmClient` bean.
 
 ### D2. Configuration
 
@@ -32,11 +32,11 @@ Goals: one interface other changes code against; an HTTP adapter that works with
 
 ### D3. HTTP adapter
 
-`RestClient` built from `LlmProperties` with a `JdkClientHttpRequestFactory`/`SimpleClientHttpRequestFactory` carrying the connect and read timeouts; no logging interceptor, wire logging off. The body is a `Map`/record tree serialised by Jackson 3; images are base64 data URIs. The response is read as a `JsonNode` and `choices[0].message.content`, `usage.prompt_tokens` and `usage.completion_tokens` are checked by hand: content null, missing or blank, or a missing count, is `LLM_PROVIDER_ERROR` (proposal D5). `ResourceAccessException` caused by a `SocketTimeoutException` or `HttpTimeoutException` is `LLM_TIMEOUT`; any other `ResourceAccessException` and any `RestClientResponseException` is `LLM_PROVIDER_ERROR`. The exceptions are rethrown as `ApiException` without a cause message, so no provider text reaches the error body or the logs.
+`RestClient` built from `LlmProperties` with a `JdkClientHttpRequestFactory`/`SimpleClientHttpRequestFactory` carrying the connect and read timeouts; no logging interceptor, wire logging off. The body is a `Map`/record tree serialised by Jackson 3; images are base64 data URIs. The response is read as a `JsonNode` and `choices[0].message.content`, `usage.prompt_tokens` and `usage.completion_tokens` are checked by hand: content null, missing or blank, or a missing count, is `LLM_PROVIDER_ERROR` (proposal D5). `ResourceAccessException` caused by a `SocketTimeoutException` or `HttpTimeoutException` is `LLM_TIMEOUT`; any other `ResourceAccessException`, any `RestClientResponseException`, any other `RestClientException` (an unreadable or non-JSON 200 body), a `JacksonException` and an `IllegalArgumentException` from a malformed base URL are `LLM_PROVIDER_ERROR` (R2-S10). The base URL has one trailing `/` removed before `/chat/completions` is joined (R1-S9). The exceptions are rethrown as `ApiException` without a cause message, so no provider text reaches the error body or the logs.
 
 ### D4. Retry on rejection
 
-After a successful 200, a non-null validator is applied to the answer. On `false` the same request is sent once more; the token counts of both attempts are summed. A second `false` throws `LlmBadAnswerException` (status 502, code `LLM_BAD_ANSWER`) carrying the summed counts. A timeout or provider error on either attempt propagates at once and is not retried.
+After a successful 200, a non-null validator is applied to the answer. On `false` the same request is sent once more; the token counts of both attempts are summed. A second `false` throws `LlmBadAnswerException` (status 502, code `LLM_BAD_ANSWER`) carrying the summed counts. A timeout or provider error on either attempt propagates at once and is not retried; on a retry it replaces the rejection and the first attempt's tokens still go to `llm.tokens` (R2-S11) though the exception does not carry them.
 
 ### D5. Metrics
 
@@ -48,7 +48,7 @@ The adapter logs nothing on success. On failure it logs one line at WARN naming 
 
 ### D7. FakeLlmClient
 
-`com.teachdash.support.FakeLlmClient`, `@Primary @Component` in the test source set, not imported by `ApiTest`; a test that needs it imports it. It holds a queue of scripted outcomes (answer with token counts, or an `ApiException`), records every `LlmRequest`, and applies the validator exactly as the adapter does (one retry, summed counts, `LlmBadAnswerException`). A small `FakeLlmClientTest` in the style of `EchoCheckTest` covers it; it has no spec scenario (test support).
+`com.teachdash.support.FakeLlmClient`, in the test source set with `@TestComponent` (or no stereotype), so component scan of the test classpath never picks it up; a test that needs it opts in with `@Import`, and it is `@Primary` then. R3-S3 therefore runs on the real adapter bean. It holds a queue of scripted outcomes (answer with token counts, or an `ApiException`), records every `LlmRequest`, and applies the validator exactly as the adapter does (one retry, summed counts, `LlmBadAnswerException`). A small `FakeLlmClientTest` in the style of `EchoCheckTest` covers it; it has no spec scenario (test support).
 
 ### D8. Going to production
 
