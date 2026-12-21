@@ -33,24 +33,26 @@ public class StudentEmailService {
 	/** Stores the address and returns a new set-password link; nothing is mailed. */
 	@Transactional
 	public String correct(UUID studentId, String newEmail, UUID teacherId) {
-		requireCorrectable(studentId, teacherId, newEmail);
+		requireOwnStudent(studentId, teacherId);
+		emails.requireCorrectable(studentId, newEmail);
 		return emails.correct(studentId, newEmail, teacherId);
 	}
 
 	/** Stores the address and mails a new set-password link; returns the stored address. */
 	@Transactional
 	public String correctMailed(UUID studentId, String newEmail, UUID teacherId) {
-		requireCorrectable(studentId, teacherId, newEmail);
+		requireOwnStudent(studentId, teacherId);
+		emails.requireCorrectableState(studentId);
 		mailLimiter.take(teacherId);
+		emails.requireEmailFree(studentId, newEmail);
 		return emails.correctMailed(studentId, newEmail, teacherId);
 	}
 
-	private void requireCorrectable(UUID studentId, UUID teacherId, String newEmail) {
+	private void requireOwnStudent(UUID studentId, UUID teacherId) {
 		users.findActiveByIdForUpdate(teacherId)
 				.orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED"));
 		if (!assignments.exists(teacherId, studentId)) {
 			throw ApiException.notFound();
 		}
-		emails.requireCorrectable(studentId, newEmail);
 	}
 }
