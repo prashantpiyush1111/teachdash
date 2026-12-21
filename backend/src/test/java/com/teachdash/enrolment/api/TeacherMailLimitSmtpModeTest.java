@@ -107,6 +107,7 @@ class TeacherMailLimitSmtpModeTest extends SmtpModeTest {
 
 		// when the teacher registers a student with a new email and the worker runs due jobs
 		var response = register(teacher, email);
+		assertEquals(0, jobsFor(email).size());
 		worker.runDue();
 
 		// then the response is 429 with code RATE_LIMITED and a Retry-After between 1 and the window in seconds
@@ -118,6 +119,7 @@ class TeacherMailLimitSmtpModeTest extends SmtpModeTest {
 		// and no mail is queued or sent
 		assertEquals(0, jobsFor(email).size());
 		assertTrue(sender.sentTo(email).isEmpty());
+		assertEquals(0, sender.callsTo(email));
 	}
 
 	@Test
@@ -130,10 +132,11 @@ class TeacherMailLimitSmtpModeTest extends SmtpModeTest {
 		UUID student = ownStudent(email);
 		String older = createToken(student, "RESET_PASSWORD", false, teacherId);
 		spend(teacher, 2);
-		int jobsBefore = jobsFor(email).size();
+		assertEquals(0, jobsFor(email).size());
 
 		// when the teacher requests a reset link for the student and the worker runs due jobs
 		var response = teacher.post(resetLink(student));
+		assertEquals(0, jobsFor(email).size());
 		worker.runDue();
 
 		// then the response is 429 with code RATE_LIMITED and a Retry-After between 1 and the window in seconds
@@ -141,9 +144,9 @@ class TeacherMailLimitSmtpModeTest extends SmtpModeTest {
 		// and no new link is stored
 		assertEquals(1, tokenCount(student));
 		// and no mail is queued or sent
-		assertEquals(jobsBefore, jobsFor(email).size());
-		assertTrue(jobsFor(email).isEmpty());
+		assertEquals(0, jobsFor(email).size());
 		assertTrue(sender.sentTo(email).isEmpty());
+		assertEquals(0, sender.callsTo(email));
 		// and the older link still sets the password
 		setPassword(SET_PASSWORD_PREFIX + older, "older-password-1").then().statusCode(200);
 	}
@@ -313,6 +316,7 @@ class TeacherMailLimitSmtpModeTest extends SmtpModeTest {
 
 		// when the teacher registers the student's email and the worker runs due jobs
 		var response = register(teacher, email);
+		assertEquals(0, jobsFor(email).size());
 		worker.runDue();
 
 		// then the response is 429 with code RATE_LIMITED and a Retry-After between 1 and the window in seconds
@@ -324,5 +328,6 @@ class TeacherMailLimitSmtpModeTest extends SmtpModeTest {
 		// and no mail is queued or sent
 		assertEquals(0, jobsFor(email).size());
 		assertTrue(sender.sentTo(email).isEmpty());
+		assertEquals(0, sender.callsTo(email));
 	}
 }
