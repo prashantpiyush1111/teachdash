@@ -91,7 +91,7 @@
 #### Scenario: student-enrolment/R2-S17 A reset link does not clear the flag
 - **GIVEN** a student with a password, assigned to teacher A
 - **WHEN** teacher A requests a reset link for the student (R12) and then lists students and requests the details
-- **THEN** the link response is 200 and the list item and the details have `hasPassword` `true`, and after the link is used to set a new password the details still have `true`
+- **THEN** the reset-link response is 201 and the list item and the details have `hasPassword` `true`, and after the link is used to set a new password the details still have `true`
 
 #### Scenario: student-enrolment/R2-S18 A deactivated student shows the real value
 - **GIVEN** teacher A with two students, one with a password and one without, both deactivated by `update users set active = false`
