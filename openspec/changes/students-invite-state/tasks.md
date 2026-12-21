@@ -13,9 +13,9 @@
 
 ## 3. Implementation (backend)
 
-- [ ] 3.1 Persistence: the second row mapper in `TeacherStudentRepository` for `findStudentsPage` and `findStudent`, selecting `u.password_hash is not null as has_password` (design D-2); verify R2-S14 to R2-S19, R2-S21 and R2-S22 for the list and the details pass
-- [ ] 3.2 Domain: `StudentLanguageService.change` passes the flag into its answer (design D-3); verify the `PATCH` parts of R2-S14, R2-S15, R2-S19 and R2-S21 pass
-- [ ] 3.3 Run `./gradlew cleanTest test` and `scripts/check-scenario-coverage.sh`; verify the full suite is green, the approved tests are unchanged, R2-S20 and R2-S1 to R2-S13 still pass, and nothing logs the flag or the hash
+- [x] 3.1 Persistence: the second row mapper in `TeacherStudentRepository` for `findStudentsPage` and `findStudent`, selecting `u.password_hash is not null as has_password` (design D-2); verify R2-S14 to R2-S19, R2-S21 and R2-S22 for the list and the details pass
+- [x] 3.2 Domain: `StudentLanguageService.change` passes the flag into its answer (design D-3); verify the `PATCH` parts of R2-S14, R2-S15, R2-S19 and R2-S21 pass
+- [x] 3.3 Run `./gradlew cleanTest test` and `scripts/check-scenario-coverage.sh`; verify the full suite is green, the approved tests are unchanged, R2-S20 and R2-S1 to R2-S13 still pass, and nothing logs the flag or the hash
 
 ## Workflow follow-up
 
