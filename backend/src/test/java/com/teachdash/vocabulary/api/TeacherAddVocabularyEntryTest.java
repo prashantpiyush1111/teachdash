@@ -179,7 +179,7 @@ class TeacherAddVocabularyEntryTest extends TeacherVocabularyApiTest {
 				error("courseId", "REQUIRED"),
 				error("text", "INVALID_TYPE"),
 				error("text", "INVALID_FORMAT"),
-				error("courseId", "INVALID_TYPE"));
+				error("courseId", "INVALID_FORMAT"));
 		for (int i = 0; i < expected.size(); i++) {
 			assertValidationFailed(responses.get(i), expected.get(i));
 			assertAbsent(responses.get(i), "Ж", "Я", badText);

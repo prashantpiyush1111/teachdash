@@ -21,9 +21,9 @@ import com.teachdash.vocabulary.support.TeacherVocabularyApiTest;
 class TeacherVocabularyCoursesTest extends TeacherVocabularyApiTest {
 
 	@Test
-	@DisplayName("[vocabulary/R9-S1] The courses are the teacher's own, assigned, with a usable pair, by title then id")
-	void theCoursesAreTheTeachersOwnAssignedWithAUsablePairByTitleThenId() {
-		// given a student of teacher A with native language ru and the assigned courses of A that have a usable pair
+	@DisplayName("[vocabulary/R9-S1] The courses are the teacher's own, assigned, with a usable pair, by title")
+	void theCoursesAreTheTeachersOwnAssignedWithAUsablePairByTitle() {
+		// given a student of teacher A with native language ru and the assigned courses of A "Beta", "Alpha a", "alpha b" and "Ёж" that have a usable pair
 		UUID teacher = createTeacher("a@example.com", TEACHER_PASSWORD);
 		UUID teacherB = createTeacher("b@example.com", TEACHER_PASSWORD);
 		UUID student = student(teacher, "Anna", "anna@example.com", "ru");
@@ -34,7 +34,7 @@ class TeacherVocabularyCoursesTest extends TeacherVocabularyApiTest {
 		for (UUID course : List.of(beta, alphaUpper, alphaLower, yo)) {
 			assignCourse(course, student);
 		}
-		// and the excluded courses: target ru, no target, not assigned, and an assigned course of B
+		// and the excluded courses: target ru, no target, not assigned, and a course of B assigned to a student of B
 		UUID sameLanguage = createCourse(teacher, "Excluded Same Language", "en", "ru");
 		UUID noTarget = createCourse(teacher, "Excluded No Target", "ru", null);
 		createCourse(teacher, "Excluded Not Assigned", "ru", "en");
