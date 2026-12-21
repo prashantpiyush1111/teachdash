@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: R2 Teacher sees only own students
-`GET /api/teacher/students` SHALL return a page `{items, total}` (list-paging R1) of the teacher's own students, by name then `id`; `q` matches name or email. Each item, the details and the `PATCH` answer have id, name, email, time zone, active, native language and `hasPassword`: `false` until the student sets a password, never the hash. Any teacher request about an id that is not a student assigned to them, even malformed, MUST return 404. Teacher endpoints SHALL be allowed only for teachers.
+`GET /api/teacher/students` SHALL return a page `{items, total}` (list-paging R1) of the teacher's students, by name (ignoring case, per alphabet) then `id`; `q` matches name or email. Items, details and `PATCH` answers have id, name, email, time zone, active, native language and `hasPassword`: `false` until a password is set, never the hash. Any teacher request about an id that is not their assigned student, even malformed, MUST return 404. Teacher endpoints SHALL be allowed only for teachers.
 
 #### Scenario: student-enrolment/R2-S1 List shows only own students
 - **GIVEN** teacher A with students S1 and S2, and teacher B with student S3
