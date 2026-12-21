@@ -1593,6 +1593,21 @@ async function tokensOf(page: Page) {
     section: await px(page, '--space-section'),
     control: await px(page, '--control-height'),
     border: await px(page, '--border-width'),
+    // the height of one line of a reading unit and of a letters tile, without their padding
+    readingLine: parseFloat(
+      await resolved(
+        page,
+        'width',
+        'calc(var(--text-reading) * var(--line-height-reading))',
+      ),
+    ),
+    largeLine: parseFloat(
+      await resolved(
+        page,
+        'width',
+        'calc(var(--text-large) * var(--line-height-large))',
+      ),
+    ),
   }
 }
 
@@ -1600,9 +1615,11 @@ async function tokensOf(page: Page) {
 // button, with what a wrap rule needs (text outside a button, overflow, the wrap property).
 function readView(view: Locator, startName: string) {
   return view.evaluate((root, startName) => {
+    const top = root.getBoundingClientRect().y
+    // y counts from the top of the View, so a scroll of the pane does not move it
     const rect = (el: Element) => {
       const r = el.getBoundingClientRect()
-      return { x: r.x, y: r.y, width: r.width, height: r.height }
+      return { x: r.x, y: r.y - top, width: r.width, height: r.height }
     }
     const number = (value: string) => parseFloat(value) || 0
     const list = (el: Element) => {
@@ -1679,10 +1696,12 @@ function expectRule(read: ViewRead, t: Tokens, at: string, mode: Mode) {
   expect(read.exercises.length, at).toBeGreaterThan(0)
   read.exercises.forEach((ex, index) => {
     const where = `${at} exercise ${index + 1}`
-    // the line box keeps its minimum height: a control, the padding and the edge around it
+    // the line box keeps its minimum height: one unit of one line (a control at the least, a
+    // reading unit or a tile with its padding and edge) and the box's own padding and edge
+    const edges = 2 * t.group + 2 * t.border
     near2(
       ex.box.minHeight,
-      t.control + 2 * t.group + 2 * t.border,
+      edges + Math.max(t.control, t.readingLine + edges, t.largeLine + edges),
       `${where}: box minimum`,
     )
     expect(ex.box.height, `${where}: box`).toBeGreaterThanOrEqual(
@@ -2042,45 +2061,57 @@ for (const lang of ['en', 'ru'] as const) {
   })
 }
 
-// The line box holds its height and the bank does not move at the first pick (R3-S11).
-test('[web-item-reorder/R3-S11] The first pick moves nothing under the line box', async ({
-  page,
-  playwright,
-  baseURL,
-}) => {
-  // QUESTION for the engineer: the box is 66 CSS px (`--control-height` plus twice `--space-group`
-  // plus its edge) and a one-line unit is 53.19 high (`--text-reading` at `--line-height-reading`
-  // plus its padding and edge), so the box grows to 79.19 on the first pick and the controls under
-  // it move 13.19 CSS px, against "the controls under it do not jump on the first pick".
-  test.fixme(
-    true,
-    'R3-S1 and R3-S11 disagree: the box minimum is shorter than one unit',
-  )
-  // given a words item in the preview box with a short word in the bank
-  const lesson = await setup(page, playwright, baseURL)
-  const made = await post(page, lesson.itemsPath, {
-    type: 'reorder',
-    payload: viewContent('en', 'words'),
+// The line box holds its height and the bank does not move at the first pick (R3-S11), in each
+// mode (a reading unit in words and sentences, a tile in letters).
+for (const mode of modes) {
+  test(`[web-item-reorder/R3-S11] The first pick moves nothing under the line box (${mode})`, async ({
+    page,
+    playwright,
+    baseURL,
+  }) => {
+    // given an item in the preview box with a one-line unit in the bank
+    const lesson = await setup(page, playwright, baseURL)
+    const made = await post(page, lesson.itemsPath, {
+      type: 'reorder',
+      payload: {
+        mode,
+        entries: [
+          {
+            units:
+              mode === 'sentences'
+                ? ['First.', 'Then.', 'Last.']
+                : mode === 'letters'
+                  ? ['a', 'b', 'c']
+                  : ['a', 'my', 'friend'],
+          },
+          { units: ['x', 'y', 'z'] },
+        ],
+      },
+    })
+    await lesson.open(`?item=${made.id}`)
+    const view = viewOf(pane(page), 'en', mode)
+    const bank = bankOf(view, 'en', mode)
+    await expect(unitsIn(bank)).not.toHaveCount(0)
+    await settle(page)
+    const before = await readView(view, en.items.reorder.view.startAgain)
+
+    // when the first one-line unit is placed
+    await unitsIn(bank).first().click()
+    await expect(unitsIn(lineOf(view, 'en'))).toHaveCount(1)
+    await settle(page)
+
+    // then the box keeps its height and the controls under it stay where they were
+    const after = await readView(view, en.items.reorder.view.startAgain)
+    near2(after.exercises[0].box.height, before.exercises[0].box.height, 'box')
+    near2(
+      after.exercises[0].box.height,
+      after.exercises[0].box.minHeight,
+      'min',
+    )
+    near2(after.exercises[0].bank.y, before.exercises[0].bank.y, 'bank')
+    near2(after.exercises[1].exercise.y, before.exercises[1].exercise.y, 'next')
   })
-  await lesson.open(`?item=${made.id}`)
-  const view = viewOf(pane(page), 'en', 'words')
-  const bank = bankOf(view, 'en', 'words')
-  await expect(unitsIn(bank)).not.toHaveCount(0)
-  await settle(page)
-  const before = await readView(view, en.items.reorder.view.startAgain)
-
-  // when the first short unit is placed
-  await unitsIn(bank).getByText('a', { exact: true }).click()
-  await expect(unitsIn(lineOf(view, 'en'))).toHaveCount(1)
-  await settle(page)
-
-  // then the box keeps its height and the controls under it stay where they were
-  const after = await readView(view, en.items.reorder.view.startAgain)
-  near2(after.exercises[0].box.height, before.exercises[0].box.height, 'box')
-  near2(after.exercises[0].box.height, after.exercises[0].box.minHeight, 'min')
-  near2(after.exercises[0].bank.y, before.exercises[0].bank.y, 'bank')
-  near2(after.exercises[1].exercise.y, before.exercises[1].exercise.y, 'next')
-})
+}
 
 for (const lang of ['en', 'ru'] as const) {
   test(`[web-item-reorder/R3-S11] The units wrap by the same rule on the lesson preview page (${lang})`, async ({

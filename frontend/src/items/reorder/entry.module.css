@@ -56,15 +56,24 @@
   min-inline-size: 0;
 }
 
-/* The answer line box: it bounds the empty state and keeps its minimum height (one control and
-   the padding and the edge around it), so the controls under it never jump on the first pick. */
+/* The answer line box: it bounds the empty state and keeps its minimum height: one unit of one
+   line (the larger of a control, a one-line reading unit and a one-line letters tile, each with
+   its own padding and edge) and the box's own padding and edge around it, so the controls under
+   it never jump on the first pick. */
 .box {
   display: flex;
   flex-direction: column;
   justify-content: center;
   box-sizing: border-box;
   min-block-size: calc(
-    var(--control-height) + 2 * var(--space-group) + 2 * var(--border-width)
+    2 * var(--space-group) + 2 * var(--border-width) +
+      max(
+        var(--control-height),
+        var(--text-reading) * var(--line-height-reading) + 2 *
+          var(--space-group) + 2 * var(--border-width),
+        var(--text-large) * var(--line-height-large) + 2 * var(--space-group) +
+          2 * var(--border-width)
+      )
   );
   padding: var(--space-group);
   background: var(--color-surface);
