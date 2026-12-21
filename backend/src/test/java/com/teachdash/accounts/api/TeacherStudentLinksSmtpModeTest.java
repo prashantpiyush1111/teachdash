@@ -18,8 +18,8 @@ import com.teachdash.support.TestClient;
 class TeacherStudentLinksSmtpModeTest extends SmtpModeTest {
 
 	@Test
-	@DisplayName("[accounts/R17-S6] The teacher's student endpoints return the link in every mode")
-	void theTeachersStudentEndpointsReturnTheLinkInEveryMode() {
+	@DisplayName("[accounts/R17-S6] The teacher's student endpoints mail the links in smtp mode")
+	void theTeachersStudentEndpointsMailTheLinksInSmtpMode() {
 		// given smtp mode and a logged-in teacher
 		createTeacher("teacher.r17s6@example.com", "teacher-pass-1");
 		TestClient teacher = loggedInAs("teacher.r17s6@example.com");
