@@ -70,6 +70,7 @@ class TeacherEditVocabularyEntryTest extends TeacherVocabularyApiTest {
 		testClock().advance(Duration.ofMinutes(1));
 		Response empty = teacherEdit(client, student, apple, fields());
 		Response unknown = teacherEdit(client, student, apple, fields("foo", 1, "courseId", other.toString()));
+		UUID appleTeacher = teacherOf(apple);
 		// and patches the second with Cyrillic texts
 		testClock().advance(Duration.ofMinutes(1));
 		Response cyrillic = teacherEdit(client, student, yolka,
@@ -95,6 +96,7 @@ class TeacherEditVocabularyEntryTest extends TeacherVocabularyApiTest {
 		// and the second clears the context and sets the text
 		assertEquals("Pear", blankContext.jsonPath().getString("text"));
 		assertNull(blankContext.jsonPath().get("context"));
+		assertEquals("яблочко", blankContext.jsonPath().getString("translation"));
 		assertTrue(instant(blankContext, "updatedAt").isAfter(instant(translationOnly, "updatedAt")));
 		// and the {} and unknown-property patches change nothing, the course stays
 		assertEquals(blankContext.jsonPath().getMap("$"), empty.jsonPath().getMap("$"));
@@ -110,6 +112,7 @@ class TeacherEditVocabularyEntryTest extends TeacherVocabularyApiTest {
 		assertEquals("STUDENT", blankContext.jsonPath().getString("addedBy"));
 		assertEquals("TEACHER", cyrillic.jsonPath().getString("addedBy"));
 		assertEquals(instant(translationOnly, "createdAt"), instant(blankContext, "createdAt"));
+		assertEquals(teacher, appleTeacher);
 		assertEquals(teacher, teacherOf(yolka));
 		// and the first delete is 204 with no-store, the list holds "Ёж" only with total 1
 		deleted.then().statusCode(204).header("Cache-Control", containsString("no-store"));

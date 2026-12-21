@@ -333,31 +333,33 @@ class TeacherAddVocabularyEntryTest extends TeacherVocabularyApiTest {
 	@DisplayName("[vocabulary/R5-S14] A removal or an unassignment racing an add leaves no entry")
 	void aRemovalOrAnUnassignmentRacingAnAddLeavesNoEntry() throws Exception {
 		for (boolean removal : List.of(true, false)) {
-			// given a student of teacher A with one assigned course of A, a fresh fixture for each run
-			String suffix = removal ? "1" : "2";
-			UUID teacher = createTeacher("a" + suffix + "@example.com", TEACHER_PASSWORD);
-			UUID course = createCourse(teacher, "Russian A2", "en", "ru");
-			UUID student = assignedStudent(teacher, course, "Anna", "anna" + suffix + "@example.com", "en");
-			TestClient remover = loggedInAs("a" + suffix + "@example.com");
-			TestClient adder = loggedInAs("a" + suffix + "@example.com");
-			String path = removal
-					? "/api/teacher/students/" + student
-					: "/api/teacher/courses/" + course + "/students/" + student;
-			List<Callable<Response>> calls = new ArrayList<>();
-			calls.add(() -> remover.delete(path));
-			calls.add(() -> teacherAdd(adder, student, course, "Ёлка", "fir tree"));
+			for (int attempt = 0; attempt < 8; attempt++) {
+				// given a student of teacher A with one assigned course of A, a fresh fixture for each run
+				String suffix = (removal ? "r" : "u") + attempt;
+				UUID teacher = createTeacher("a" + suffix + "@example.com", TEACHER_PASSWORD);
+				UUID course = createCourse(teacher, "Russian A2", "en", "ru");
+				UUID student = assignedStudent(teacher, course, "Anna", "anna" + suffix + "@example.com", "en");
+				TestClient remover = loggedInAs("a" + suffix + "@example.com");
+				TestClient adder = loggedInAs("a" + suffix + "@example.com");
+				String path = removal
+						? "/api/teacher/students/" + student
+						: "/api/teacher/courses/" + course + "/students/" + student;
+				List<Callable<Response>> calls = new ArrayList<>();
+				calls.add(() -> remover.delete(path));
+				calls.add(() -> teacherAdd(adder, student, course, "Ёлка", "fir tree"));
 
-			// when A removes the student (or unassigns the course) in parallel with an add of "Ёлка"
-			List<Response> responses = Parallel.run(calls);
+				// when A removes the student (or unassigns the course) in parallel with an add of "Ёлка"
+				List<Response> responses = Parallel.run(calls);
 
-			// then the removal or unassignment is 204 and the add is 201 or 404, never 500
-			assertEquals(204, responses.get(0).statusCode());
-			int addStatus = responses.get(1).statusCode();
-			assertTrue(addStatus == 201 || addStatus == 404, "The add was " + addStatus);
-			// and the number of stored entries equals the number of 201 responses
-			assertEquals(addStatus == 201 ? 1 : 0, countEntries(student));
-			// and a further add after both calls finished is 404
-			assertNotFound(teacherAdd(adder, student, course, "Дом", "house"));
+				// then the removal or unassignment is 204 and the add is 201 or 404, never 500
+				assertEquals(204, responses.get(0).statusCode());
+				int addStatus = responses.get(1).statusCode();
+				assertTrue(addStatus == 201 || addStatus == 404, "The add was " + addStatus);
+				// and the number of stored entries equals the number of 201 responses
+				assertEquals(addStatus == 201 ? 1 : 0, countEntries(student));
+				// and a further add after both calls finished is 404
+				assertNotFound(teacherAdd(adder, student, course, "Дом", "house"));
+			}
 		}
 	}
 }
