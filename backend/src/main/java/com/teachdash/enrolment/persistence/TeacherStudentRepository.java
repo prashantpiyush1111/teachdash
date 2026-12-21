@@ -23,7 +23,7 @@ public class TeacherStudentRepository {
 			rs.getString("time_zone"),
 			rs.getBoolean("active"),
 			rs.getString("native_language"),
-			null);
+			null); // STUB: pass 2 maps has_password (D-2)
 
 	private final JdbcClient jdbc;
 

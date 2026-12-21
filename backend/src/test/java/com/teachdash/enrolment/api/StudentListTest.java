@@ -493,7 +493,7 @@ class StudentListTest extends ApiTest {
 	@Test
 	@DisplayName("[student-enrolment/R2-S21] Another teacher cannot read or change the flag")
 	void anotherTeacherCannotReadOrChangeTheFlag() {
-		// given a student without a password assigned only to teacher A, and teacher B with another student
+		// given a student without a password assigned only to teacher A, and teacher B with another student who has a password
 		UUID teacherA = createTeacher("a@example.com", "teacher-pass-1");
 		UUID teacherB = createTeacher("b@example.com", "teacher-pass-1");
 		UUID student = createUser("STUDENT", "Anna", "anna@example.com", null, true);
@@ -507,7 +507,7 @@ class StudentListTest extends ApiTest {
 		var details = teacher.get(STUDENTS + "/" + student);
 		var patch = patchLanguage(teacher, student);
 
-		// then the list holds teacher B's student only, with its own flag
+		// then the list holds teacher B's student only, with its own hasPassword true
 		list.then().statusCode(200).body("items.id", contains(bStudent.toString()))
 				.body(listItem(bStudent, "hasPassword"), equalTo(true));
 		// and the details and the PATCH responses are 404 with code NOT_FOUND, and the 404 bodies have no hasPassword property
