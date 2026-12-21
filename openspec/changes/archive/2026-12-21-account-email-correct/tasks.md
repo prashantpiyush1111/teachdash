@@ -25,6 +25,13 @@
 - [x] 4.3 Move the teacher budget check before the `EMAIL_TAKEN` check in the teacher path (design D2, proposal D15); verify R23-S13, R23-S14, R23-S17 and R23-S18 pass
 - [x] 4.4 Run `./gradlew cleanTest test` and `scripts/check-scenario-coverage.sh`; verify the full suite and the coverage script are green
 
+## 5. Final review fixes, round 2 (2026-12-21)
+
+- [x] 5.1 Spec edits: R22 and R23 text, R22-S15, R23-S19, proposal D16, design (D2, Context, Risks)
+- [ ] 5.2 Write failing tests for R22-S15 and R23-S19
+- [ ] 5.3 Cancel the pending link mails to the old address in `store()` (design D2, D16)
+- [ ] 5.4 Run `./gradlew cleanTest test` and `scripts/check-scenario-coverage.sh`; verify both are green
+
 ## Workflow follow-up
 
 - Code review gate: the review runs, then the engineer approves the code in the PR.
