@@ -99,7 +99,7 @@
 .count {
   display: flex;
   align-items: center;
-  gap: var(--space-adjacent);
+  gap: var(--space-inline);
   margin: 0;
   font-size: var(--text-small);
   line-height: var(--line-height-small);
@@ -131,7 +131,7 @@
 .counter {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-adjacent);
+  gap: var(--space-inline);
   font-size: var(--text-small);
   color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;

@@ -71,6 +71,9 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-block);
+  /* The bank and the columns are two blocks: `--space-block` between them, not the group gap of
+     the View ("Start again" stays a group gap below the columns). */
+  margin-block-start: calc(var(--space-block) - var(--space-group));
   min-inline-size: 0;
 }
 
@@ -107,6 +110,7 @@
   font-weight: var(--weight-strong);
   line-height: var(--line-height-reading);
   color: var(--color-text);
+  text-wrap: balance;
 }
 
 .count {
