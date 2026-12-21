@@ -1,5 +1,6 @@
 package com.teachdash.common;
 
+import org.springframework.boot.web.server.autoconfigure.ServerProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -41,9 +42,15 @@ class SecurityConfig {
 	}
 
 	@Bean
-	CsrfTokenRepository csrfTokenRepository() {
+	CsrfTokenRepository csrfTokenRepository(ServerProperties serverProperties) {
+		Boolean secure = serverProperties.getServlet().getSession().getCookie().getSecure();
 		CookieCsrfTokenRepository repository = CookieCsrfTokenRepository.withHttpOnlyFalse();
-		repository.setCookieCustomizer(cookie -> cookie.sameSite("Lax"));
+		repository.setCookieCustomizer(cookie -> {
+			cookie.sameSite("Lax");
+			if (secure != null) {
+				cookie.secure(secure);
+			}
+		});
 		return repository;
 	}
 

@@ -8,14 +8,14 @@
 
 ## 2. Test review
 
-- [ ] 2.1 Engineer approves tests in the PR. HARD STOP: no production code before approval
+- [x] 2.1 Engineer approves tests in the PR. HARD STOP: no production code before approval
 
 ## 3. Implementation (backend)
 
-- [ ] 3.1 In `common/SecurityConfig` read `ServerProperties` `servlet.session.cookie.secure` in the `CookieCsrfTokenRepository` customizer: apply it when set, leave the request-based default when unset (design); verify R24-S1, R24-S2 and R24-S3 pass
-- [ ] 3.2 Add `spring.datasource.hikari.data-source-properties.logServerErrorDetail=false` to `application.properties`; verify R25-S1 passes. Only if it still fails: make `LastResortErrorFilter` log the exception class and the SQLSTATE only, and verify R25-S1 passes
-- [ ] 3.3 Compose and docs: set `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `ADMIN_NAME` to `${VAR:-}` in `infra/docker-compose.yml`; edit `.env.example` (the `ADMIN_*` are needed only for the first start, when no admin exists) and add one sentence to `docs/deployment.md` to the same effect, with the risk that a fresh deploy without them starts with a WARN and no admin; verify `env -i PATH="$PATH" HOME="$HOME" POSTGRES_DB=a POSTGRES_USER=b POSTGRES_PASSWORD=c APP_BASE_URL=http://x docker compose -f infra/docker-compose.yml config` exits 0 (it fails before the edit) and record the output in the PR; the behaviour the optional variables rely on is proven by the existing `BootstrapTest` R1-S2 and R1-S3 (admin exists: nothing changes); the case of empty variables on a fresh database has no test (known gap, design.md), and no test is added
-- [ ] 3.4 Run `./gradlew cleanTest test` and `scripts/check-scenario-coverage.sh`; verify the full suite is green
+- [x] 3.1 In `common/SecurityConfig` read `ServerProperties` `servlet.session.cookie.secure` in the `CookieCsrfTokenRepository` customizer: apply it when set, leave the request-based default when unset (design); verify R24-S1, R24-S2 and R24-S3 pass
+- [x] 3.2 Add `spring.datasource.hikari.data-source-properties.logServerErrorDetail=false` to `application.properties`; verify R25-S1 passes. Only if it still fails: make `LastResortErrorFilter` log the exception class and the SQLSTATE only, and verify R25-S1 passes
+- [x] 3.3 Compose and docs: set `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `ADMIN_NAME` to `${VAR:-}` in `infra/docker-compose.yml`; edit `.env.example` (the `ADMIN_*` are needed only for the first start, when no admin exists) and add one sentence to `docs/deployment.md` to the same effect, with the risk that a fresh deploy without them starts with a WARN and no admin; verify `env -i PATH="$PATH" HOME="$HOME" POSTGRES_DB=a POSTGRES_USER=b POSTGRES_PASSWORD=c APP_BASE_URL=http://x docker compose -f infra/docker-compose.yml config` exits 0 (it fails before the edit) and record the output in the PR; the behaviour the optional variables rely on is proven by the existing `BootstrapTest` R1-S2 and R1-S3 (admin exists: nothing changes); the case of empty variables on a fresh database has no test (known gap, design.md), and no test is added
+- [x] 3.4 Run `./gradlew cleanTest test` and `scripts/check-scenario-coverage.sh`; verify the full suite is green
 
 ## Workflow follow-up
 
