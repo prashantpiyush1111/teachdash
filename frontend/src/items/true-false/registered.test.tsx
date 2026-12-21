@@ -50,8 +50,9 @@ test.each(['en', 'ru'])(
       'true-false',
       'reorder',
       'sort',
+      'gap-fill-word-box',
     ])
-    expect(ITEM_TYPES).toHaveLength(10)
+    expect(ITEM_TYPES).toHaveLength(11)
     expect(ITEM_TYPES[7]).toBe(trueFalseEntry)
     expect(ITEM_TYPES[6].code).toBe('free-text')
     expect(entryFor('true-false')).toBe(trueFalseEntry)
@@ -104,12 +105,12 @@ test.each([
     expect(buttons[1].querySelector('svg')).not.toBeNull()
     // and the group "Order and match" follows it, holding Matching, Ordering and Sorting into columns
     const all = within(list).getAllByRole('button')
-    expect(all).toHaveLength(10)
+    expect(all).toHaveLength(11)
     const orderMatch = within(list).getByRole('list', {
       name: texts.items.groups.orderMatch,
     })
-    expect(orderMatch.contains(all[7])).toBe(true)
     expect(orderMatch.contains(all[8])).toBe(true)
     expect(orderMatch.contains(all[9])).toBe(true)
+    expect(orderMatch.contains(all[10])).toBe(true)
   },
 )
