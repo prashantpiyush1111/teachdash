@@ -74,6 +74,33 @@ class FakeLlmClientTest {
 	}
 
 	@Test
+	@DisplayName("[llm-fake/helper] A blank answer is LLM_PROVIDER_ERROR without a retry")
+	void aBlankAnswerIsAProviderError() {
+		fake.willAnswer("  ", 10, 2);
+		fake.willAnswer("good", 20, 5);
+
+		ApiException thrown = assertThrows(ApiException.class, () -> fake.complete(request(null)));
+
+		assertEquals(HttpStatus.BAD_GATEWAY, thrown.status());
+		assertEquals("LLM_PROVIDER_ERROR", thrown.code());
+		assertEquals(1, fake.requests().size());
+	}
+
+	@Test
+	@DisplayName("[llm-fake/helper] A negative token count is LLM_PROVIDER_ERROR without a retry")
+	void aNegativeCountIsAProviderError() {
+		fake.willAnswer("good", -1, 2);
+		fake.willAnswer("good", 20, -5);
+
+		ApiException first = assertThrows(ApiException.class, () -> fake.complete(request(null)));
+		ApiException second = assertThrows(ApiException.class, () -> fake.complete(request(null)));
+
+		assertEquals("LLM_PROVIDER_ERROR", first.code());
+		assertEquals("LLM_PROVIDER_ERROR", second.code());
+		assertEquals(2, fake.requests().size());
+	}
+
+	@Test
 	@DisplayName("[llm-fake/helper] An error on the retry replaces the rejection")
 	void anErrorOnTheRetryPropagates() {
 		fake.willAnswer("bad", 10, 2);

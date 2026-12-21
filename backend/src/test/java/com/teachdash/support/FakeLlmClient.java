@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.springframework.boot.test.context.TestComponent;
 import org.springframework.context.annotation.Primary;
+import org.springframework.http.HttpStatus;
 
 import com.teachdash.common.ApiException;
 import com.teachdash.llm.LlmBadAnswerException;
@@ -14,7 +15,8 @@ import com.teachdash.llm.LlmResponse;
 
 /**
  * Test support: opt in with @Import; then it is the LlmClient of the context. Each attempt takes the next scripted
- * outcome; the validator, the one retry and the summed token counts work as in HttpLlmClient.
+ * outcome; the validator, the one retry, the summed token counts and the provider error for a blank answer or
+ * negative counts (no retry) work as in HttpLlmClient.
  */
 @TestComponent
 @Primary
@@ -64,7 +66,14 @@ public class FakeLlmClient implements LlmClient {
 		if (outcome.error() != null) {
 			throw outcome.error();
 		}
-		return outcome.response();
+		LlmResponse response = outcome.response();
+		if (response.answer() == null
+				|| response.answer().isBlank()
+				|| response.inputTokens() < 0
+				|| response.outputTokens() < 0) {
+			throw new ApiException(HttpStatus.BAD_GATEWAY, "LLM_PROVIDER_ERROR");
+		}
+		return response;
 	}
 
 	private static boolean accepted(LlmRequest request, LlmResponse response) {
