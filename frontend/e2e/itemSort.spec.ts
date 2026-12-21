@@ -10,6 +10,7 @@ import ru from '../src/i18n/ru.json' with { type: 'json' }
 import { chooseLanguage, createTeacherAndLoginInUi, tabKey } from './accounts'
 import { post } from './itemSetup'
 import { settle } from './layout'
+import { lessonUrl, seedStudent } from './studentSetup'
 
 // The "Sorting into columns" item type (web-item-sort R1, R2) against the real backend: the row
 // in the outline, the picker's group, the draft flow, the layout of a column, the keys of the
@@ -425,6 +426,10 @@ for (const lang of ['en', 'ru'] as const) {
       const group = picker.getByRole('list', { name: t.groups.orderMatch })
       const buttons = group.getByRole('button')
       await expect(buttons, at).toHaveCount(3)
+      // and it is the last entry of the picker, so the Tab order ends there (R2-S20)
+      await expect(picker.getByRole('button').last(), at).toContainText(
+        t.types.sort.full,
+      )
       for (const [at2, code] of (
         ['matching', 'reorder', 'sort'] as const
       ).entries()) {
@@ -1367,3 +1372,1203 @@ test('[web-item-sort/R2-S23] Ten columns of 5 words are accepted by the real bac
     }),
   ).toBeVisible()
 })
+
+// ---- The View: the preview box, the lesson preview page and the student page (R3, R4) ----
+
+const viewOf = (scope: Locator | Page, lang: Lang) =>
+  scope
+    .getByText(copy(lang).items.sort.view.hint, { exact: true })
+    .locator('xpath=..')
+const bankOf = (view: Locator, lang: Lang) =>
+  view.getByRole('list', {
+    name: copy(lang).items.sort.view.bankName,
+    exact: true,
+  })
+const bankWords = (view: Locator, lang: Lang) =>
+  bankOf(view, lang).getByRole('button')
+const putOf = (view: Locator, lang: Lang, title: string) =>
+  view.getByRole('button', {
+    name: name(copy(lang).items.sort.view.targetFor, { title }),
+    exact: true,
+  })
+const againOf = (view: Locator, lang: Lang) =>
+  view.getByRole('button', {
+    name: copy(lang).items.sort.view.startAgain,
+    exact: true,
+  })
+const namedWord = (view: Locator, text: string) =>
+  view.getByRole('listitem').getByRole('button', { name: text, exact: true })
+
+type Tokens = Awaited<ReturnType<typeof tokensOf>>
+async function tokensOf(page: Page) {
+  return {
+    adjacent: await px(page, '--space-adjacent'),
+    inline: await px(page, '--space-inline'),
+    group: await px(page, '--space-group'),
+    block: await px(page, '--space-block'),
+    control: await px(page, '--control-height'),
+    border: await px(page, '--border-width'),
+    strong: await px(page, '--border-width-strong'),
+    // one line of a reading word without its padding and edge
+    readingLine: parseFloat(
+      await resolved(
+        page,
+        'width',
+        'calc(var(--text-reading) * var(--line-height-reading))',
+      ),
+    ),
+  }
+}
+
+// What the layout of one View is: the grid of the columns, each column box with its heading,
+// "Put here" and body, the bank and every word button, with what a wrap rule needs.
+function readSort(view: Locator, startName: string) {
+  return view.evaluate((root, startName) => {
+    const rect = (el: Element) => {
+      const r = el.getBoundingClientRect()
+      return { x: r.x, y: r.y, width: r.width, height: r.height }
+    }
+    const number = (value: string) => parseFloat(value) || 0
+    const lines = (el: Element) => {
+      const range = document.createRange()
+      range.selectNodeContents(el)
+      const rects = [...range.getClientRects()]
+      return {
+        lines: new Set(rects.map((each) => Math.round(each.top))).size,
+        textRight: Math.max(0, ...rects.map((each) => each.right)),
+      }
+    }
+    const list = (el: Element) => {
+      const style = getComputedStyle(el)
+      const own = rect(el)
+      return {
+        ...own,
+        columnGap: number(style.columnGap),
+        rowGap: number(style.rowGap),
+        contentLeft:
+          own.x + number(style.paddingLeft) + number(style.borderLeftWidth),
+        contentRight:
+          own.x +
+          own.width -
+          number(style.paddingRight) -
+          number(style.borderRightWidth),
+        overflow: el.scrollWidth - el.clientWidth,
+        buttons: [...el.querySelectorAll('button')].map((button) => {
+          const outer = rect(button)
+          const label = button.firstElementChild ?? button
+          const read = lines(button)
+          return {
+            ...outer,
+            text: button.textContent ?? '',
+            overflow: button.scrollWidth - button.clientWidth,
+            lines: read.lines,
+            lineHeight: number(getComputedStyle(label).lineHeight),
+            textOutside: read.textRight > outer.x + outer.width + 0.5,
+            wrap: getComputedStyle(label).overflowWrap,
+          }
+        }),
+      }
+    }
+    const grid = root.querySelector('[role="group"]')!.parentElement!
+    const gridStyle = getComputedStyle(grid)
+    const bankBox = root.children[1]
+    const bankList = bankBox.querySelector('ul')
+    const columns = [...grid.children].map((box) => {
+      const style = getComputedStyle(box)
+      const heading = box.querySelector('h4')!
+      const body = box.lastElementChild!
+      const put = box.querySelector('button')!
+      const inner = lines(heading)
+      const own = rect(box)
+      return {
+        box: own,
+        overflow: box.scrollWidth - box.clientWidth,
+        contentLeft:
+          own.x + number(style.paddingLeft) + number(style.borderLeftWidth),
+        contentRight:
+          own.x +
+          own.width -
+          number(style.paddingRight) -
+          number(style.borderRightWidth),
+        heading: {
+          ...rect(heading),
+          text: heading.textContent ?? '',
+          overflow: heading.scrollWidth - heading.clientWidth,
+          lines: inner.lines,
+          textRight: inner.textRight,
+        },
+        put: rect(put),
+        body: {
+          ...rect(body),
+          minHeight: number(getComputedStyle(body).minBlockSize),
+        },
+        list:
+          body.querySelector('ul') === null
+            ? null
+            : list(body.querySelector('ul')!),
+      }
+    })
+    const start = [...root.querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === startName,
+    )!
+    return {
+      view: rect(root),
+      viewOverflow: root.scrollWidth - root.clientWidth,
+      containerType: getComputedStyle(root).containerType,
+      rem: number(getComputedStyle(document.documentElement).fontSize),
+      grid: {
+        ...rect(grid),
+        columnGap: number(gridStyle.columnGap),
+        rowGap: number(gridStyle.rowGap),
+        overflow: grid.scrollWidth - grid.clientWidth,
+      },
+      bank: {
+        list: bankList === null ? null : list(bankList),
+        empty:
+          bankList === null && bankBox.children[1] !== undefined
+            ? {
+                ...rect(bankBox.children[1]),
+                text: bankBox.children[1].textContent ?? '',
+              }
+            : null,
+      },
+      columns,
+      start: rect(start),
+    }
+  }, startName)
+}
+type SortRead = Awaited<ReturnType<typeof readSort>>
+
+const near2 = (a: number, b: number, message: string) =>
+  expect(Math.abs(a - b), `${message}: ${a} against ${b}`).toBeLessThanOrEqual(
+    1,
+  )
+
+// R3-S10: the rule of the columns, from the View's own width read from the DOM. `stacked`, when
+// given, is the side of 28rem the scenario says the width is on.
+function expectColumns(
+  read: SortRead,
+  t: Tokens,
+  at: string,
+  stacked?: boolean,
+) {
+  expect(read.containerType, `${at}: the View is its own container`).toBe(
+    'inline-size',
+  )
+  const narrow = read.view.width < 28 * read.rem
+  if (stacked !== undefined) {
+    expect(narrow, `${at}: ${read.view.width} against 28rem`).toBe(stacked)
+  }
+  const perRow = narrow ? 1 : 2
+  const { columns } = read
+  expect(columns.length, at).toBeGreaterThan(1)
+  near2(read.grid.columnGap, t.block, `${at}: column gap`)
+  near2(read.grid.rowGap, t.block, `${at}: row gap`)
+  expect(read.grid.overflow, `${at}: grid overflow`).toBeLessThanOrEqual(0)
+  // the DOM order is the visual order, row by row and left to right
+  const order = columns
+    .map((each, index) => ({ index, ...each.box }))
+    .sort((p, q) => (Math.abs(p.y - q.y) < 1 ? p.x - q.x : p.y - q.y))
+  expect(
+    order.map((each) => each.index),
+    at,
+  ).toEqual(columns.map((_, index) => index))
+  const rows: (typeof order)[] = []
+  for (const each of order) {
+    const last = rows.at(-1)
+    if (last !== undefined && Math.abs(last[0].y - each.y) < 1) last.push(each)
+    else rows.push([each])
+  }
+  expect(
+    rows.map((row) => row.length),
+    `${at}: columns per row`,
+  ).toEqual(
+    Array.from({ length: Math.ceil(columns.length / perRow) }, (_, at2) =>
+      Math.min(perRow, columns.length - at2 * perRow),
+    ),
+  )
+  rows.forEach((row, at2) => {
+    if (row.length === 2) {
+      near2(row[0].width, row[1].width, `${at} row ${at2}: widths`)
+      expect(row[1].x, `${at} row ${at2}`).toBeGreaterThan(row[0].x + 1)
+    }
+    if (at2 > 0) {
+      const above = Math.max(...rows[at2 - 1].map(bottom))
+      near2(row[0].y - above, t.block, `${at} row ${at2}: gap under the row`)
+    }
+  })
+  for (const [index, each] of columns.entries()) {
+    expect(each.box.x, `${at} column ${index}`).toBeGreaterThanOrEqual(
+      read.view.x - 0.5,
+    )
+    expect(right(each.box), `${at} column ${index}`).toBeLessThanOrEqual(
+      right(read.view) + 0.5,
+    )
+    expect(
+      each.overflow,
+      `${at} column ${index}: overflow`,
+    ).toBeLessThanOrEqual(0)
+    for (const other of columns.slice(index + 1))
+      expect(touches(each.box, other.box), `${at} column ${index}`).toBe(false)
+  }
+}
+
+// The rules of one list of word buttons (R3-S11).
+function expectList(
+  each: NonNullable<SortRead['bank']['list']>,
+  t: Tokens,
+  here: string,
+) {
+  near2(each.columnGap, t.inline, `${here}: column gap`)
+  near2(each.rowGap, t.inline, `${here}: row gap`)
+  expect(each.overflow, `${here}: overflow`).toBeLessThanOrEqual(0)
+  for (const button of each.buttons) {
+    const label = `${here} "${button.text.slice(0, 12)}"`
+    expect(button.x, label).toBeGreaterThanOrEqual(each.contentLeft - 0.5)
+    expect(right(button), label).toBeLessThanOrEqual(each.contentRight + 0.5)
+    expect(button.height, label).toBeGreaterThanOrEqual(t.control - 0.5)
+    expect(button.overflow, label).toBeLessThanOrEqual(0)
+    expect(button.textOutside, label).toBe(false)
+    expect(button.wrap, label).toBe('anywhere')
+    // a word of a hundred letters wraps inside its own button, never clamped
+    if (button.text.length >= 100) {
+      expect(button.lines, label).toBeGreaterThanOrEqual(2)
+      expect(button.height, label).toBeGreaterThan(button.lineHeight * 1.5)
+    }
+  }
+  for (const [at, one] of each.buttons.entries()) {
+    for (const two of each.buttons.slice(at + 1)) {
+      const across = Math.max(one.x - right(two), two.x - right(one))
+      const down = Math.max(one.y - bottom(two), two.y - bottom(one))
+      const label = `${here} "${one.text.slice(0, 8)}" and "${two.text.slice(0, 8)}"`
+      if (down < 0) expect(across, label).toBeGreaterThanOrEqual(t.inline - 0.5)
+      else expect(down, label).toBeGreaterThanOrEqual(t.inline - 0.5)
+    }
+  }
+}
+
+// R3-S11: the wrap rule, read from the boxes; no count of lines or of buttons per line.
+function expectWrap(read: SortRead, t: Tokens, at: string) {
+  expect(read.viewOverflow, `${at}: view overflow`).toBeLessThanOrEqual(0)
+  expect(read.grid.overflow, `${at}: grid overflow`).toBeLessThanOrEqual(0)
+  if (read.bank.list !== null) expectList(read.bank.list, t, `${at} bank`)
+  expect(read.start.height, `${at}: start again`).toBeGreaterThanOrEqual(
+    t.control - 0.5,
+  )
+  for (const [index, each] of read.columns.entries()) {
+    const here = `${at} column ${index + 1}`
+    if (each.list !== null) expectList(each.list, t, here)
+    expect(each.put.height, `${here}: put here`).toBeGreaterThanOrEqual(
+      t.control - 0.5,
+    )
+    // the title wraps inside its heading and never leaves the column's content box
+    expect(each.heading.overflow, `${here}: heading`).toBeLessThanOrEqual(0)
+    expect(each.heading.textRight, `${here}: heading text`).toBeLessThanOrEqual(
+      each.contentRight + 0.5,
+    )
+    if (each.heading.text.length >= 100)
+      expect(each.heading.lines, `${here}: heading`).toBeGreaterThanOrEqual(2)
+    // "Put here" is as wide as its column's content box
+    near2(each.put.width, each.contentRight - each.contentLeft, `${here}: put`)
+    expect(each.overflow, `${here}: overflow`).toBeLessThanOrEqual(0)
+  }
+}
+
+const wordsIn = (lang: Lang) => ({
+  ten: {
+    columns: Array.from({ length: 10 }, (_, column) => ({
+      title: `${lang === 'ru' ? 'Группа' : 'Group'} ${column + 1}`,
+      words: Array.from(
+        { length: 5 },
+        (__, word) =>
+          `${lang === 'ru' ? 'слово' : 'word'}${column + 1}${'abcde'[word]}`,
+      ),
+    })),
+  },
+  // twelve short words in two columns, a word of 100 letters and a title of 100 letters
+  wrap: {
+    columns: [
+      {
+        title: hundred(lang),
+        words: [
+          hundred(lang),
+          ...(lang === 'ru'
+            ? ['кот', 'пёс', 'сова', 'лиса']
+            : ['cat', 'dog', 'owl', 'fox']),
+        ],
+      },
+      {
+        title: lang === 'ru' ? 'Фрукты' : 'Fruit',
+        words: layoutPayload(lang).columns[1].words,
+      },
+    ],
+  },
+})
+
+// Part of the words placed: the first word of the bank into the first column, twice, then one
+// into the second.
+async function placeSome(view: Locator, lang: Lang, titles: string[]) {
+  for (const column of [0, 0, 1]) {
+    await bankWords(view, lang).first().click()
+    await putOf(view, lang, titles[column]).click()
+  }
+}
+
+type Kind = 'ten' | 'wrap'
+const kinds: {
+  id: 'R3-S10' | 'R3-S11'
+  kind: Kind
+  what: string
+}[] = [
+  {
+    id: 'R3-S10',
+    kind: 'ten',
+    what: 'columns stack under 28rem and go two across',
+  },
+  { id: 'R3-S11', kind: 'wrap', what: 'words and titles wrap by a rule' },
+]
+
+const previewRuns = () =>
+  phone
+    ? [{ name: 'at 360', width: 360, cited: 312, hide: false }]
+    : [
+        { name: 'at 360', width: 360, cited: 312, hide: false },
+        { name: 'at 1280', width: 1280, cited: 527, hide: false },
+        {
+          name: 'at 1280, the tree hidden',
+          width: 1280,
+          cited: 616,
+          hide: true,
+        },
+        { name: 'at 1440', width: 1440, cited: 616, hide: false },
+        {
+          name: 'at 1440, the tree hidden',
+          width: 1440,
+          cited: 427.5,
+          hide: true,
+        },
+        { name: 'at 1600', width: 1600, cited: 395.5, hide: false },
+        {
+          name: 'at 1600, the tree hidden',
+          width: 1600,
+          cited: 507.5,
+          hide: true,
+        },
+        { name: 'at 1920', width: 1920, cited: 555.5, hide: false },
+        {
+          name: 'at 1920, the tree hidden',
+          width: 1920,
+          cited: 667.5,
+          hide: true,
+        },
+      ]
+
+// One read of a View by the rule of its scenario, whole and with a part placed.
+async function checkView(
+  page: Page,
+  view: Locator,
+  lang: Lang,
+  kind: Kind,
+  at: string,
+  stacked?: boolean,
+) {
+  const t = await tokensOf(page)
+  const titles = wordsIn(lang)[kind].columns.map((column) => column.title)
+  const startName = copy(lang).items.sort.view.startAgain
+  await expect(bankWords(view, lang).first()).toBeVisible()
+  await settle(page)
+  const rule = (read: SortRead, where: string) =>
+    kind === 'ten'
+      ? expectColumns(read, t, where, stacked)
+      : expectWrap(read, t, where)
+  const whole = await readSort(view, startName)
+  rule(whole, `${at} whole`)
+  await placeSome(view, lang, titles)
+  await settle(page)
+  rule(await readSort(view, startName), `${at} part`)
+  await noSideScroll(page)
+  return whole.view.width
+}
+
+for (const { id, kind, what } of kinds) {
+  for (const lang of ['en', 'ru'] as const) {
+    test(`[web-item-sort/${id}] The ${what} in the preview box at every width (${lang})`, async ({
+      page,
+      playwright,
+      baseURL,
+    }, info) => {
+      test.setTimeout(300_000)
+      // given the content in a part, the editor open at each width, the tree shown and hidden
+      const lesson = await setup(page, playwright, baseURL, lang, 360)
+      const made = await post(page, lesson.itemsPath, {
+        type: 'sort',
+        payload: wordsIn(lang)[kind],
+      })
+      for (const run of previewRuns()) {
+        await page.setViewportSize({ width: run.width, height: 800 })
+        await lesson.open(`?item=${made.id}`)
+        if (run.hide) {
+          const hide = page.getByRole('button', {
+            name: copy(lang).tree.hide,
+            exact: true,
+          })
+          if (await hide.isVisible()) await hide.click()
+        }
+        const view = viewOf(pane(page, lang), lang)
+        const at = `${lang} ${run.name}`
+        // when the View is shown whole, then with a part of the words placed, then the rule
+        // of the scenario holds
+        const width = await checkView(
+          page,
+          view,
+          lang,
+          kind,
+          at,
+          run.cited < 448,
+        )
+        info.annotations.push({
+          type: 'measured',
+          description: `${at}: view ${width} (cited ${run.cited})`,
+        })
+      }
+    })
+
+    test(`[web-item-sort/${id}] The ${what} on the lesson preview page (${lang})`, async ({
+      page,
+      playwright,
+      baseURL,
+    }, info) => {
+      test.skip(phone, 'a desktop run at 1280')
+      // given a lesson with the item, the lesson preview page at 1280
+      const lesson = await setup(page, playwright, baseURL, lang)
+      await post(page, lesson.itemsPath, {
+        type: 'sort',
+        title: 'Sort them',
+        payload: wordsIn(lang)[kind],
+      })
+      await page.goto(`${lesson.url}/preview`)
+      await expect(
+        page.getByRole('heading', { name: 'Sort them' }),
+      ).toBeVisible()
+      const view = viewOf(page.locator('main'), lang)
+      const width = await checkView(
+        page,
+        view,
+        lang,
+        kind,
+        `${lang} lesson preview page`,
+      )
+      info.annotations.push({
+        type: 'measured',
+        description: `${lang} lesson preview page: view ${width}`,
+      })
+    })
+
+    test(`[web-item-sort/${id}] The ${what} on the student page (${lang})`, async ({
+      page,
+      playwright,
+      baseURL,
+    }, info) => {
+      test.setTimeout(180_000)
+      // given an open lesson with the item, the student's page at 360 and at 1280
+      const seed = await seedStudent(
+        page,
+        playwright,
+        baseURL,
+        [
+          {
+            title: 'Greetings',
+            open: true,
+            parts: [
+              {
+                title: 'Warm-up',
+                items: [
+                  {
+                    type: 'sort',
+                    title: 'Sort them',
+                    payload: wordsIn(lang)[kind],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+        { instructionLanguage: lang },
+      )
+      if (lang === 'ru') await chooseLanguage(page, 'ru')
+      for (const width of phone ? [360] : [1280, 360]) {
+        await page.setViewportSize({ width, height: 800 })
+        await page.goto(lessonUrl(seed))
+        await expect(
+          page.getByRole('heading', { name: 'Sort them' }),
+        ).toBeVisible()
+        const at = `${lang} student page at ${width}`
+        const read = await checkView(
+          page,
+          viewOf(page.locator('main'), lang),
+          lang,
+          kind,
+          at,
+          width === 360,
+        )
+        info.annotations.push({
+          type: 'measured',
+          description: `${at}: item column ${read} (cited ${width === 360 ? 336 : 640})`,
+        })
+      }
+    })
+  }
+}
+
+// ---- The heights of an empty column and an empty bank (R3-S16) ----
+
+const plain = {
+  en: {
+    titles: ['Animals', 'Fruit'],
+    columns: [
+      { title: 'Animals', words: ['cat', 'dog'] },
+      { title: 'Fruit', words: ['pear', 'apple'] },
+    ],
+  },
+  ru: {
+    titles: ['Животные', 'Фрукты'],
+    columns: [
+      { title: 'Животные', words: ['кот', 'пёс'] },
+      { title: 'Фрукты', words: ['груша', 'яблоко'] },
+    ],
+  },
+}
+
+for (const lang of ['en', 'ru'] as const) {
+  test(`[web-item-sort/R3-S16] An empty column keeps the height of a word row and an empty bank has a text (${lang})`, async ({
+    page,
+    playwright,
+    baseURL,
+  }) => {
+    // given the View in the preview, idle
+    const lesson = await setup(page, playwright, baseURL, lang)
+    const t = copy(lang).items.sort.view
+    const { titles, columns } = plain[lang]
+    const made = await post(page, lesson.itemsPath, {
+      type: 'sort',
+      payload: { columns },
+    })
+    await lesson.open(`?item=${made.id}`)
+    const view = viewOf(pane(page, lang), lang)
+    await expect(bankWords(view, lang)).toHaveCount(4)
+    await settle(page)
+    const tokens = await tokensOf(page)
+    const startName = t.startAgain
+    const idle = await readSort(view, startName)
+
+    // then each empty column shows its title, the count line, the disabled "Put here" and a
+    // body of the height of one word row, with no text beyond them
+    const row = idle.bank.list!.buttons[0].height
+    near2(row, tokens.readingLine + 2 * tokens.group + 2 * tokens.border, 'row')
+    for (const [index, title] of titles.entries()) {
+      near2(idle.columns[index].body.height, row, `${title}: body`)
+      expect(idle.columns[index].body.height).toBeGreaterThanOrEqual(
+        tokens.control - 0.5,
+      )
+      await expect(putOf(view, lang, title)).toBeDisabled()
+      const lines = await view
+        .getByRole('group', {
+          name: new RegExp(`^${title} `),
+        })
+        .evaluate((box) =>
+          (box as HTMLElement).innerText
+            .split('\n')
+            .map((line) => line.trim())
+            .filter(Boolean),
+        )
+      expect(lines).toEqual([
+        title,
+        lang === 'ru' ? '0\u00a0слов' : '0\u00a0words',
+        t.target,
+      ])
+    }
+
+    // when the first word is placed, nothing below its column moves
+    const first = await bankWords(view, lang).first().textContent()
+    await bankWords(view, lang).first().click()
+    await putOf(view, lang, titles[0]).click()
+    await expect(namedWord(view, first!)).toBeVisible()
+    await settle(page)
+    const one = await readSort(view, startName)
+    const at = (read: SortRead, y: number) => y - read.view.y
+    near2(one.columns[0].box.height, idle.columns[0].box.height, 'empty column')
+    near2(
+      at(one, one.columns[1].box.y),
+      at(idle, idle.columns[1].box.y),
+      'second column',
+    )
+    near2(at(one, one.start.y), at(idle, idle.start.y), 'start again')
+    expect(one.columns[0].list).not.toBeNull()
+
+    // and when every word is placed the empty bank shows its muted line at the height of a
+    // word row, so "Start again" and the columns stay where they were
+    while ((await bankWords(view, lang).count()) > 0) {
+      await bankWords(view, lang).first().click()
+      await putOf(view, lang, titles[1]).click()
+    }
+    await expect(view.getByText(t.bankEmpty, { exact: true })).toBeVisible()
+    await settle(page)
+    const done = await readSort(view, startName)
+    expect(done.bank.empty!.text).toBe(t.bankEmpty)
+    expect(done.bank.empty!.height).toBeGreaterThanOrEqual(row - 1)
+    near2(
+      at(done, done.columns[0].box.y),
+      at(idle, idle.columns[0].box.y),
+      'first column',
+    )
+  })
+}
+
+// ---- The look of the words, the picked word, "Put here" and the columns (R3-S12) ----
+
+// Whether an ancestor of `control` inside the View clips what lies outside its own box.
+const clippedInside = async (control: Locator, view: Locator) =>
+  control.evaluate(
+    (el, root) => {
+      const found: string[] = []
+      for (
+        let node = el.parentElement;
+        node !== null && node !== root.parentElement;
+        node = node.parentElement
+      ) {
+        const style = getComputedStyle(node)
+        if (style.overflowX !== 'visible' || style.overflowY !== 'visible')
+          found.push(node.tagName)
+      }
+      return found
+    },
+    (await view.elementHandle())!,
+  )
+
+test('[web-item-sort/R3-S12] The look of the words, the picked word, "Put here" and the columns', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  test.skip(phone, 'a desktop run at 1280 with a pointer')
+  // given the View in the preview at 1280 with one word placed and another picked
+  const lesson = await setup(page, playwright, baseURL)
+  const t = copy('en').items.sort.view
+  const made = await post(page, lesson.itemsPath, {
+    type: 'sort',
+    payload: { columns: plain.en.columns },
+  })
+  await lesson.open(`?item=${made.id}`)
+  const view = viewOf(pane(page), 'en')
+  await expect(bankWords(view, 'en')).toHaveCount(4)
+  await settle(page)
+  const [surface, divider, controlBorder, muted, accent, subtle, text, ring] =
+    await Promise.all(
+      [
+        ['background-color', '--color-surface'],
+        ['border-top-color', '--color-divider'],
+        ['border-top-color', '--color-control-border'],
+        ['border-top-color', '--color-text-muted'],
+        ['border-top-color', '--color-accent'],
+        ['background-color', '--color-accent-subtle'],
+        ['color', '--color-text'],
+        ['outline-color', '--color-focus-ring'],
+      ].map(([property, token]) => resolved(page, property, `var(${token})`)),
+    )
+  const tokens = await tokensOf(page)
+  const radius = `${await px(page, '--radius')}px`
+  const reading = `${await px(page, '--text-reading')}px`
+  const disabledOpacity = String(
+    parseFloat(await resolved(page, 'opacity', 'var(--opacity-disabled)')),
+  )
+
+  // while nothing is picked every "Put here" is disabled with the disabled opacity, and
+  // "Start again" is disabled while nothing is placed
+  for (const title of plain.en.titles) {
+    const put = putOf(view, 'en', title)
+    await expect(put).toBeDisabled()
+    await expect(put).toHaveCSS('opacity', disabledOpacity)
+    await expect(put).toHaveCSS('cursor', 'not-allowed')
+  }
+  await expect(againOf(view, 'en')).toBeDisabled()
+
+  // when one word is placed and another picked
+  const words = await bankWords(view, 'en').allTextContents()
+  await namedWord(view, words[0]).click()
+  await putOf(view, 'en', 'Animals').click()
+  const idle = namedWord(view, words[2])
+  const placed = namedWord(view, words[0])
+  const picked = namedWord(view, words[1])
+  const all = view.getByRole('button')
+  const rects = () =>
+    all.evaluateAll((list) =>
+      list.map((each) => {
+        const r = each.getBoundingClientRect()
+        return [r.x, r.y, r.width, r.height]
+      }),
+    )
+  const before = await rects()
+  const pickedBefore = await rectOf(picked)
+  await picked.click()
+  await settle(page)
+
+  // then an idle word has the surface fill, the control border, the radius, the reading text,
+  // the minimum height, the group padding and `touch-action: manipulation`, a placed word
+  // alike
+  for (const word of [idle, placed]) {
+    await expect(word).toHaveCSS('background-color', surface)
+    await expect(word).toHaveCSS('border-top-width', `${tokens.border}px`)
+    await expect(word).toHaveCSS('border-top-style', 'solid')
+    await expect(word).toHaveCSS('border-top-color', controlBorder)
+    await expect(word).toHaveCSS('border-top-left-radius', radius)
+    await expect(word).toHaveCSS('font-size', reading)
+    await expect(word).toHaveCSS('color', text)
+    await expect(word).toHaveCSS('min-height', `${tokens.control}px`)
+    await expect(word).toHaveCSS('padding-top', `${tokens.group}px`)
+    await expect(word).toHaveCSS('padding-left', `${tokens.group}px`)
+    await expect(word).toHaveCSS('touch-action', 'manipulation')
+  }
+  // and a column box has the surface fill, the divider edge, the radius and the padding
+  const box = view.getByRole('group', { name: /^Animals / })
+  await expect(box).toHaveCSS('background-color', surface)
+  await expect(box).toHaveCSS('border-top-width', `${tokens.border}px`)
+  await expect(box).toHaveCSS('border-top-color', divider)
+  await expect(box).toHaveCSS('border-top-left-radius', radius)
+  await expect(box).toHaveCSS('padding-top', `${tokens.group}px`)
+  await expect(box).toHaveCSS('padding-left', `${tokens.group}px`)
+
+  // and the picked word has aria-pressed, the subtle fill and the strong accent edge, with the
+  // padding compensated so its size and its text stay where they were, and no other word has it
+  await expect(picked).toHaveAttribute('aria-pressed', 'true')
+  await expect(picked).toHaveCSS('background-color', subtle)
+  await expect(picked).toHaveCSS('border-top-width', `${tokens.strong}px`)
+  await expect(picked).toHaveCSS('border-top-color', accent)
+  await expect(picked).toHaveCSS(
+    'padding-top',
+    `${tokens.group - tokens.strong + tokens.border}px`,
+  )
+  const pickedAfter = await rectOf(picked)
+  near2(pickedAfter.width, pickedBefore.width, 'picked width')
+  near2(pickedAfter.height, pickedBefore.height, 'picked height')
+  await expect(
+    bankWords(view, 'en').and(page.locator('[aria-pressed="true"]')),
+  ).toHaveCount(1)
+  expect((await rects()).length).toBe(before.length)
+
+  // and "Put here" is the secondary button, as wide as its column, enabled at full opacity
+  // while a word is picked, and "Start again" has the word only and is enabled
+  const put = putOf(view, 'en', 'Animals')
+  await expect(put).toBeEnabled()
+  await expect(put).toHaveCSS('opacity', '1')
+  await expect(put).toHaveCSS('background-color', surface)
+  await expect(put).toHaveCSS('border-top-color', controlBorder)
+  const read = await readSort(view, t.startAgain)
+  near2(
+    read.columns[0].put.width,
+    read.columns[0].contentRight - read.columns[0].contentLeft,
+    'put here',
+  )
+  const again = againOf(view, 'en')
+  await expect(again).toBeEnabled()
+  await expect(again).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  await expect(again.locator('svg')).toHaveCount(0)
+  await expect(again).toHaveText(t.startAgain)
+
+  // and under a pointer the border of a word is muted, the picked word keeps its accent edge
+  await idle.hover()
+  await expect(idle).toHaveCSS('border-top-color', muted)
+  await picked.hover()
+  await expect(picked).toHaveCSS('border-top-color', accent)
+  await page.mouse.move(0, 0)
+
+  // and the focus ring of the keyboard is 2px with an offset of 2px, complete, in the gap, and
+  // never touches a neighbouring button
+  for (const control of [idle, placed, picked, put, again]) {
+    const shown = await ringOf(control)
+    expect(shown.style).toBe('solid')
+    expect(shown.outline).toBe(2)
+    expect(shown.offset).toBe(2)
+    await expect(control).toHaveCSS('outline-color', ring)
+    expect(await clippedInside(control, view)).toEqual([])
+    const others = await all.evaluateAll(
+      (list, own) =>
+        list
+          .filter((each) => each !== own)
+          .map((each) => {
+            const r = each.getBoundingClientRect()
+            return { x: r.x, y: r.y, width: r.width, height: r.height }
+          }),
+      await control.elementHandle(),
+    )
+    for (const other of others) expect(touches(shown, other)).toBe(false)
+  }
+  await page.keyboard.press('Escape')
+
+  // and a pressed word shifts no layout
+  const idleBox = (await idle.boundingBox())!
+  const resting = await rects()
+  await page.mouse.move(
+    idleBox.x + idleBox.width / 2,
+    idleBox.y + idleBox.height / 2,
+  )
+  await page.mouse.down()
+  const pressed = await rects()
+  await page.mouse.up()
+  expect(pressed).toEqual(resting)
+
+  // and the colour changes are not animated under prefers-reduced-motion
+  const durations = () =>
+    view
+      .getByRole('listitem')
+      .getByRole('button')
+      .evaluateAll((list) =>
+        list.map((each) => getComputedStyle(each).transitionDuration),
+      )
+  expect((await durations()).every((each) => each !== '0s')).toBe(true)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  expect((await durations()).every((each) => each === '0s')).toBe(true)
+})
+
+// ---- The keys (R3-S13) ----
+
+test("[web-item-sort/R3-S13] The keys are the browser's: Enter and Space on a button, and the Tab order is the DOM order", async ({
+  page,
+  playwright,
+  baseURL,
+  browserName,
+}) => {
+  test.skip(phone, 'a desktop run: the keys')
+  test.skip(browserName === 'webkit', 'the Tab key differs in WebKit')
+  // given the View in the preview at 1280, the page's last enabled control before it focused
+  const lesson = await setup(page, playwright, baseURL)
+  const made = await post(page, lesson.itemsPath, {
+    type: 'sort',
+    payload: { columns: plain.en.columns },
+  })
+  await lesson.open(`?item=${made.id}`)
+  const view = viewOf(pane(page), 'en')
+  await expect(bankWords(view, 'en')).toHaveCount(4)
+  await settle(page)
+  const bank = await bankWords(view, 'en').allTextContents()
+  const sent = recordRequests(page)
+  const address = page.url()
+  const word = (text: string) => namedWord(view, text)
+  const column = view.getByRole('group', { name: /^Animals / })
+  const key = (press: string, times = 1) => {
+    return (async () => {
+      for (let each = 0; each < times; each++) await page.keyboard.press(press)
+    })()
+  }
+  await pane(page)
+    .locator('footer')
+    .locator('button:not([disabled])')
+    .last()
+    .focus()
+
+  // when Tab is pressed, then Enter on the first word, then Tab to "Put here: Animals" and Enter
+  await key('Tab')
+  await expect(word(bank[0])).toBeFocused()
+  await key('Enter')
+  await expect(word(bank[0])).toHaveAttribute('aria-pressed', 'true')
+  // then the Tab order is the DOM order: the next Tab moves to the next bank word, not to a column
+  await key('Tab')
+  await expect(word(bank[1])).toBeFocused()
+  await key('Tab')
+  await expect(word(bank[2])).toBeFocused()
+  await key('Tab')
+  await expect(word(bank[3])).toBeFocused()
+  await key('Tab')
+  await expect(putOf(view, 'en', 'Animals')).toBeFocused()
+  // and Enter places the picked word and focus goes to the word that took its place
+  await key('Enter')
+  await expect(column.getByRole('button', { name: bank[0] })).toBeVisible()
+  await expect(bankWords(view, 'en')).toHaveText(bank.slice(1))
+  await expect(word(bank[1])).toBeFocused()
+  await expect(putOf(view, 'en', 'Animals')).toBeDisabled()
+
+  // when three Tabs follow ("Put here: Animals" is disabled and skipped) and Space on the placed word
+  await key('Tab')
+  await expect(word(bank[2])).toBeFocused()
+  await key('Tab')
+  await expect(word(bank[3])).toBeFocused()
+  await key('Tab')
+  await expect(column.getByRole('button', { name: bank[0] })).toBeFocused()
+  await key('Space')
+  // then the word is taken back as a click does
+  await expect(bankWords(view, 'en')).toHaveText(bank)
+  await expect(column.getByRole('button', { name: bank[0] })).toHaveCount(0)
+  await expect(word(bank[0])).toBeFocused()
+
+  // when Escape is pressed, then it does nothing of the page's
+  await key('Escape')
+  await settle(page)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect(page.url()).toBe(address)
+  await expect(word(bank[0])).toBeFocused()
+  await expect(bankWords(view, 'en')).toHaveText(bank)
+  expect(sent.map((request) => request.url())).toEqual([])
+})
+
+// ---- The lesson preview page and the student page (R4-S4, R4-S5) ----
+
+// Every attribute name in a View that is a data attribute.
+const dataAttributes = (view: Locator) =>
+  view.evaluate((root) =>
+    [root, ...root.querySelectorAll('*')].flatMap((el) =>
+      el.getAttributeNames().filter((name) => name.startsWith('data-')),
+    ),
+  )
+
+const threeColumns = {
+  columns: [
+    { title: 'Animals', words: ['cat', 'dog', 'owl'] },
+    { title: 'Fruit', words: ['pear', 'apple'] },
+    { title: 'Colours', words: ['red', 'blue'] },
+  ],
+}
+
+// The `words` lists of every object that also holds `titles` in a JSON document.
+function wordLists(json: unknown): string[][] {
+  if (Array.isArray(json)) return json.flatMap(wordLists)
+  if (typeof json !== 'object' || json === null) return []
+  const fields = json as Record<string, unknown>
+  if ('titles' in fields && Array.isArray(fields.words))
+    return [fields.words as string[]]
+  return Object.values(fields).flatMap(wordLists)
+}
+
+test('[web-item-sort/R4-S4] The lesson preview page shows the columns and sends nothing', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  // given a lesson with a theory item and a titled sort item of three columns
+  const lesson = await setup(page, playwright, baseURL)
+  await post(page, lesson.itemsPath, {
+    type: 'theory',
+    payload: { text: 'Say hello.' },
+  })
+  await post(page, lesson.itemsPath, {
+    type: 'sort',
+    title: 'Sort the words',
+    payload: threeColumns,
+  })
+  const stored = threeColumns.columns.flatMap((column) => column.words)
+  const titles = threeColumns.columns.map((column) => column.title)
+
+  for (const width of phone ? [360] : [1280, 360]) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto(`${lesson.url}/preview`)
+    const view = viewOf(page.locator('main'), 'en')
+    await expect(bankWords(view, 'en')).toHaveCount(stored.length)
+    await settle(page)
+    const sent = recordRequests(page)
+    const at = `at ${width}`
+
+    // then the item shows its title, the instruction line, the bank and the columns with their
+    // count, "Put here" and "Start again" in the reading column, and no "cannot be shown" line
+    await expect(
+      page.getByRole('heading', { name: 'Sort the words' }),
+    ).toBeVisible()
+    await expect(page.getByText(en.studentLesson.unsupported)).toHaveCount(0)
+    expect((await bankWords(view, 'en').allTextContents()).sort(), at).toEqual(
+      [...stored].sort(),
+    )
+    for (const title of titles) {
+      await expect(putOf(view, 'en', title)).toBeVisible()
+      await expect(
+        view.getByRole('group', { name: new RegExp(`^${title} 0 words$`) }),
+      ).toBeVisible()
+    }
+    await expect(againOf(view, 'en')).toBeVisible()
+    if (width === 1280) {
+      expect((await rectOf(view)).width, at).toBeLessThanOrEqual(
+        (await px(page, '--reading-width')) + 0.5,
+      )
+    }
+    await noSideScroll(page)
+
+    // when the teacher picks a word, places it, takes it back, places two words and presses
+    // "Start again"
+    const first = (await bankWords(view, 'en').first().textContent())!
+    await bankWords(view, 'en').first().click()
+    await putOf(view, 'en', 'Fruit').click()
+    await expect(namedWord(view, first)).toHaveCount(1)
+    await expect(
+      view.getByRole('group', { name: /^Fruit 1 word$/ }),
+    ).toBeVisible()
+    await view
+      .getByRole('group', { name: /^Fruit / })
+      .getByRole('button', { name: first, exact: true })
+      .click()
+    await expect(bankWords(view, 'en')).toHaveCount(stored.length)
+    for (const title of ['Animals', 'Colours']) {
+      await bankWords(view, 'en').first().click()
+      await putOf(view, 'en', title).click()
+    }
+    await expect(bankWords(view, 'en')).toHaveCount(stored.length - 2)
+    await againOf(view, 'en').click()
+    await expect(bankWords(view, 'en')).toHaveCount(stored.length)
+    await expect(againOf(view, 'en')).toBeDisabled()
+
+    // then no request was sent for the presses, only the hidden status is announced, there is
+    // no form and no button besides the words, "Put here" and "Start again", and no data
+    // attribute tells which column a word belongs to
+    await settle(page)
+    expect(
+      sent.map((request) => request.url()),
+      at,
+    ).toEqual([])
+    await expect(
+      view.locator('[aria-live], [role="status"], [role="alert"]'),
+    ).toHaveCount(1)
+    await expect(page.locator('main form')).toHaveCount(0)
+    const names = [
+      ...titles.map((title) => name(en.items.sort.view.targetFor, { title })),
+      en.items.sort.view.startAgain,
+    ]
+    expect(
+      await view
+        .getByRole('button')
+        .evaluateAll(
+          (all, own) =>
+            all.filter(
+              (each) =>
+                each.closest('ul') === null &&
+                !own.includes(
+                  each.getAttribute('aria-label') ?? each.textContent ?? '',
+                ),
+            ).length,
+          names,
+        ),
+      at,
+    ).toBe(0)
+    expect(await dataAttributes(view), at).toEqual([])
+  }
+})
+
+for (const lang of ['en', 'ru'] as const) {
+  test(`[web-item-sort/R4-S5] Until #538 a student sees the live View and no Send button (${lang})`, async ({
+    page,
+    playwright,
+    baseURL,
+  }, info) => {
+    test.setTimeout(120_000)
+    // given an open lesson with a theory item and a sort item of two columns, the student's
+    // words received shuffled
+    const payload = wordsIn(lang).wrap
+    const seed = await seedStudent(
+      page,
+      playwright,
+      baseURL,
+      [
+        {
+          title: 'Greetings',
+          open: true,
+          parts: [
+            {
+              title: 'Warm-up',
+              items: [
+                {
+                  type: 'theory',
+                  title: 'Hello',
+                  payload: { text: 'Say **hello**.' },
+                },
+                { type: 'sort', title: 'Sort them', payload },
+              ],
+            },
+          ],
+        },
+      ],
+      { instructionLanguage: lang },
+    )
+    if (lang === 'ru') await chooseLanguage(page, 'ru')
+    const titles = payload.columns.map((column) => column.title)
+
+    for (const width of phone ? [360] : [1280, 360]) {
+      await page.setViewportSize({ width, height: 800 })
+      const at = `${lang} at ${width}`
+      const lessonResponse = page.waitForResponse(
+        (response) =>
+          response.request().method() === 'GET' &&
+          /\/api\/student\/courses\/[^/]+\/lessons\/[^/]+$/.test(
+            new URL(response.url()).pathname,
+          ),
+      )
+      await page.goto(lessonUrl(seed))
+      const received = wordLists(await (await lessonResponse).json())
+      const main = page.locator('main')
+      await expect(
+        page.getByRole('heading', { name: 'Sort them' }),
+      ).toBeVisible()
+      const view = viewOf(main, lang)
+      await expect(bankWords(view, lang).first()).toBeVisible()
+      await settle(page)
+      const sent = recordRequests(page)
+
+      // then the words stand in exactly the order received, the columns in the order of the
+      // titles with their count and "Put here", "Start again", and no "Send" button
+      expect(received.length, at).toBe(1)
+      expect(await bankWords(view, lang).allTextContents(), at).toEqual(
+        received[0],
+      )
+      expect(
+        await view.getByRole('heading', { level: 4 }).allTextContents(),
+        at,
+      ).toEqual(titles)
+      for (const title of titles)
+        await expect(putOf(view, lang, title)).toBeVisible()
+      await expect(againOf(view, lang)).toBeVisible()
+      await expect(
+        page.getByRole('button', {
+          name: copy(lang).studentLesson.send,
+          exact: true,
+        }),
+      ).toHaveCount(0)
+      await expect(
+        page.getByText(copy(lang).studentLesson.unsupported),
+      ).toHaveCount(0)
+      await expect(
+        main.getByText('hello', { exact: false }).first(),
+      ).toBeVisible()
+
+      // and the columns are stacked at 360 and two across at 1280, the wrap follows the rule
+      // read from the DOM, with no horizontal scroll
+      const t = await tokensOf(page)
+      const read = await readSort(view, copy(lang).items.sort.view.startAgain)
+      expectColumns(read, t, at, width === 360)
+      expectWrap(read, t, at)
+      info.annotations.push({
+        type: 'measured',
+        description: `${at}: item column ${read.view.width} (cited ${width === 360 ? 336 : 640})`,
+      })
+      await noSideScroll(page)
+
+      // when the student picks, places and takes back words, the placements show in the
+      // columns and no request is sent
+      const first = received[0][0]
+      await namedWord(view, first).click()
+      await putOf(view, lang, titles[1]).click()
+      await expect(
+        view
+          .getByRole('group', { name: new RegExp(`^${titles[1]} `) })
+          .getByRole('button', { name: first, exact: true }),
+      ).toBeVisible()
+      await expect(bankWords(view, lang)).toHaveCount(received[0].length - 1)
+      await view
+        .getByRole('group', { name: new RegExp(`^${titles[1]} `) })
+        .getByRole('button', { name: first, exact: true })
+        .click()
+      await expect(bankWords(view, lang)).toHaveCount(received[0].length)
+      expect(await bankWords(view, lang).allTextContents(), at).toEqual(
+        received[0],
+      )
+      await settle(page)
+      expect(
+        sent.map((request) => request.url()),
+        at,
+      ).toEqual([])
+      expect(await dataAttributes(view), at).toEqual([])
+    }
+  })
+}
