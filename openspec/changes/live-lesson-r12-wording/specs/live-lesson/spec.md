@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: R12 A teacher's change to an answer is announced to the student and to the teacher's streams after commit
-A teacher's verdict set or taken back, comment set or removed, or reset (`answers` R10, R12, R16) SHALL after commit send `answer-updated` with only `{itemId}` to each student stream, one per change or deleted answer, only if the student is in an active session on that lesson; a verdict or comment also sends `answer-saved` to the teacher's streams (reset: R11). Other streams get nothing. A clear with nothing set still announces; a refused (409 `ANSWER_CHANGED`) or rolled-back one sends nothing.
+A teacher's verdict or comment set or removed, or reset (`answers` R10, R12, R16) SHALL after commit send `answer-updated` with only `{itemId}` to every stream of the student, one per change or deleted answer, only when the student takes part in an active session on that lesson; a verdict or comment also sends `answer-saved` to the teacher's streams (reset: R11). Other streams get nothing. An empty clear still announces; a refused (e.g. 409 `ANSWER_CHANGED`) or rolled-back change sends nothing.
 
 #### Scenario: live-lesson/R12-S1 A verdict set reaches the student and the teacher's streams
 - **GIVEN** an active session of teacher A on the lesson "Greetings" with the students "Anna" and "Boris", open streams of teacher A (two tabs), "Anna" (two tabs) and "Boris", and a voice-recording item answered by both
