@@ -1006,13 +1006,13 @@
           "tooLongWord_one": "{{count, number}}\u00a0word is longer than {{max, number}}\u00a0characters. Shorten it.",
           "tooLongWord_other": "{{count, number}}\u00a0words are longer than {{max, number}}\u00a0characters. Shorten it.",
           "repeat_one": "“{{word}}” is already in {{where}}. A word can be in one column only.",
-          "repeat_other": "{{count, number}} words are repeated, for example “{{word}}” in {{where}}. A word can be in one column only.",
+          "repeat_other": "{{count, number}}\u00a0words are repeated, for example “{{word}}” in {{where}}. A word can be in one column only.",
           "where": "column {{number}}",
           "whereHere": "this column"
         },
         "columnsTooFew": "Add at least {{min, number}}\u00a0columns.",
-        "columnsTooMany": "Use at most {{max, number}} columns.",
-        "totalTooMany": "Use at most {{max, number}} words in all columns."
+        "columnsTooMany": "Use at most {{max, number}}\u00a0columns.",
+        "totalTooMany": "Use at most {{max, number}}\u00a0words in all columns."
       },
       "view": {
         "hint": "Select a word, then select the column it belongs to. Select a placed word to take it back.",
@@ -1030,7 +1030,8 @@
           "placed": "“{{word}}” put in “{{title}}”. It has {{count}}.",
           "allPlaced": "All words are placed.",
           "taken": "“{{word}}” taken back. “{{title}}” has {{count}}.",
-          "reset": "Started again. 0 of {{total, number}} words placed."
+          "reset_one": "Started again. 0 of {{count, number}}\u00a0word placed.",
+          "reset_other": "Started again. 0 of {{count, number}}\u00a0words placed."
         }
       }
     },

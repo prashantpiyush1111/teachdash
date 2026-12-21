@@ -90,6 +90,15 @@ const sameList = (a: readonly string[], b: readonly string[]) =>
 
 // A word placed: its slot (an index into the received words, so equal texts stay apart) and the
 // index of its column. The list is in the order of the placing.
+// The index of the column removed when `now` is `before` without one title.
+function removedColumn(
+  before: readonly string[],
+  now: readonly string[],
+): number {
+  const at = now.findIndex((title, index) => title !== before[index])
+  return at === -1 ? before.length - 1 : at
+}
+
 type Placement = { slot: number; column: number }
 
 // Where focus goes after a press: a word of the bank or a placed word, by its slot, and whether
@@ -213,6 +222,7 @@ function SortView({ content, lang }: ViewProps<SortContent, unknown>) {
   const titles = shown?.titles ?? []
   const words = shown?.words ?? []
   const [seen, setSeen] = useState(words)
+  const [seenTitles, setSeenTitles] = useState(titles)
   const [picked, setPicked] = useState<number | null>(null)
   const [placements, setPlacements] = useState<readonly Placement[]>([])
   const [status, setStatus] = useState('')
@@ -229,9 +239,28 @@ function SortView({ content, lang }: ViewProps<SortContent, unknown>) {
     setPicked(null)
     setPlacements([])
   }
-  const own = unchanged ? placements : []
+  // The titles shrinking by one with the words unchanged is the removal of one column: the first
+  // index whose title differs from the old ones (the last when none does). Its placements go and
+  // the later columns' move down with their column. Any other change of the titles keeps the
+  // placements by the index of the column.
+  const removed =
+    unchanged && titles.length === seenTitles.length - 1
+      ? removedColumn(seenTitles, titles)
+      : null
+  if (!sameList(seenTitles, titles)) setSeenTitles(titles)
+  let own = unchanged ? placements : []
+  if (removed !== null) {
+    own = own
+      .filter((placement) => placement.column !== removed)
+      .map((placement) =>
+        placement.column > removed
+          ? { ...placement, column: placement.column - 1 }
+          : placement,
+      )
+    setPlacements(own)
+  }
   const live = own.filter((placement) => placement.column < titles.length)
-  if (unchanged && live.length !== placements.length) setPlacements(live)
+  if (unchanged && live.length !== own.length) setPlacements(live)
   const pick = unchanged ? picked : null
 
   // Focus goes to the control the press computed, once the DOM holds it; a control the content
@@ -336,7 +365,7 @@ function SortView({ content, lang }: ViewProps<SortContent, unknown>) {
     target.current = { part: 'bank', slot: 0, pointer: byPointer(event) }
     setPlacements([])
     setPicked(null)
-    announce(t('items.sort.view.live.reset', { total: words.length }))
+    announce(t('items.sort.view.live.reset', { count: words.length }))
   }
 
   return (

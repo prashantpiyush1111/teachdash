@@ -146,7 +146,29 @@ test('[web-item-sort/R1-S2] `project` gives the student shape, one shuffle of al
     const stored = columns.flatMap((column) => column.words)
     expect(sortedOf(result)).toEqual(['apple', 'cat', 'dog', 'pear'])
     expect(same(result, stored)).toBe(false)
+    // the one shuffle, or its rotation by one when it equals the stored arrangement
+    expect(result).toEqual(
+      same(first.words, stored)
+        ? [...first.words.slice(1), first.words[0]]
+        : first.words,
+    )
   }
+
+  // the same in Russian: another arrangement of the same words gives the same list
+  const russian = project({
+    columns: [
+      { title: 'Животные', words: ['кошка', 'собака'] },
+      { title: 'Фрукты', words: ['яблоко', 'груша'] },
+    ],
+  }).words
+  const rearranged = [
+    { title: 'Животные', words: ['груша', 'кошка'] },
+    { title: 'Фрукты', words: ['собака', 'яблоко'] },
+  ]
+  const storedRu = rearranged.flatMap((column) => column.words)
+  expect(project({ columns: rearranged }).words).toEqual(
+    same(russian, storedRu) ? [...russian.slice(1), russian[0]] : russian,
+  )
 
   // a payload with one word only has that word and no word under Fruit
   expect(
@@ -1053,6 +1075,23 @@ test.each(LANGS)(
     expect(columnEls()).toHaveLength(2)
     expect(placedTexts(0)).toEqual([l.words[1]])
     expect(bankTexts()).toContain(l.words[2])
+
+    // when the second of three columns is removed (a word in the second, one in the third): the
+    // second's word returns to the bank, the first's stays, and the third's moves down with its
+    // column, which is now the second
+    view({ ...base, titles: ['Changed', l.titles[1], 'Third'] })
+    press(bankButton(l.words[2]))
+    press(screen.getByRole('button', { name: `${l.here}: ${l.titles[1]}` }))
+    press(bankButton(l.words[3]))
+    press(screen.getByRole('button', { name: `${l.here}: Third` }))
+    expect(placedTexts(1)).toEqual([l.words[2]])
+    expect(placedTexts(2)).toEqual([l.words[3]])
+    view({ ...base, titles: ['Changed', 'Third'] })
+    expect(columnEls()).toHaveLength(2)
+    expect(placedTexts(0)).toEqual([l.words[1]])
+    expect(placedTexts(1)).toEqual([l.words[3]])
+    expect(bankTexts()).toContain(l.words[2])
+    expect(bankTexts()).not.toContain(l.words[3])
 
     // when the text of one word changes: every placement and the pick are dropped
     press(bankButton(l.words[2]))

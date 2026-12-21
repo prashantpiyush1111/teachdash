@@ -113,7 +113,7 @@ test('[web-item-sort/R2-S14] The repeat line names the word and the column, and 
     '“dog” is already in column 1. A word can be in one column only.',
   )
   expect(repeat(2, i18next.t('items.sort.errors.words.whereHere'))).toBe(
-    '2 words are repeated, for example “dog” in this column. A word can be in one column only.',
+    '2\u00a0words are repeated, for example “dog” in this column. A word can be in one column only.',
   )
   await i18next.changeLanguage('ru')
   expect(repeat(1, where(1))).toBe(
@@ -125,3 +125,38 @@ test('[web-item-sort/R2-S14] The repeat line names the word and the column, and 
     )
   }
 })
+
+test('[web-item-sort/R2-S15] The list-level limit lines join the number and its noun by U+00A0 only', async () => {
+  const codeAfter = (text: string, number: string) =>
+    text.charCodeAt(text.indexOf(number) + number.length)
+  await i18next.changeLanguage('en')
+  expect(
+    codeAfter(i18next.t('items.sort.errors.columnsTooMany', { max: 10 }), '10'),
+  ).toBe(0xa0)
+  expect(
+    codeAfter(i18next.t('items.sort.errors.totalTooMany', { max: 50 }), '50'),
+  ).toBe(0xa0)
+  await i18next.changeLanguage('ru')
+  expect(
+    codeAfter(i18next.t('items.sort.errors.columnsTooMany', { max: 10 }), '10'),
+  ).toBe(0xa0)
+  expect(
+    codeAfter(i18next.t('items.sort.errors.totalTooMany', { max: 50 }), '50'),
+  ).toBe(0xa0)
+})
+
+test.each([
+  ['en', 1, `0 of 1${NBSP}word placed.`],
+  ['en', 4, `0 of 4${NBSP}words placed.`],
+  ['ru', 1, `0 из 1${NBSP}слова.`],
+  ['ru', 21, `0 из 21${NBSP}слова.`],
+  ['ru', 22, `0 из 22${NBSP}слов.`],
+  ['ru', 5, `0 из 5${NBSP}слов.`],
+])(
+  '[web-item-sort/R3-S14] The reset line in %s for %i words takes the plural form of the total and joins it to the noun by U+00A0',
+  async (lang, count, tail) => {
+    await i18next.changeLanguage(lang)
+    const text = i18next.t('items.sort.view.live.reset', { count })
+    expect(text.endsWith(tail)).toBe(true)
+  },
+)
