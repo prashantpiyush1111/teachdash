@@ -34,10 +34,6 @@ class StudentMailFailureSmtpModeTest extends SmtpModeTest {
 			invocation.callRealMethod();
 			throw new IllegalStateException("failure after the mail is queued");
 		}).when(target).enqueue(eq(email), any(), any(), any(), any());
-		doAnswer(invocation -> {
-			invocation.callRealMethod();
-			throw new IllegalStateException("failure after the mail is queued");
-		}).when(target).enqueue(eq(email), any(), any(), any());
 	}
 
 	@Test
