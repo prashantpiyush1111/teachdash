@@ -1,4 +1,11 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import {
+  useEffect,
+  useLayoutEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { jsonEqual } from '../../pages/useItemDraft'
 import { Button } from '../../ui/Button'
@@ -273,6 +280,16 @@ export function ReorderEditor({
     focusNext.current = null
     controls.current.get(target)?.focus()
   })
+  // Add focuses its new row in the commit that renders it: a passive effect can run after a
+  // later flush has moved the page on (the Remove and Move focus stays passive, a closing
+  // dialog hands focus back first).
+  const focusAdded = useRef<string | null>(null)
+  useLayoutEffect(() => {
+    const target = focusAdded.current
+    if (target === null) return
+    focusAdded.current = null
+    controls.current.get(target)?.focus()
+  })
   // Where the focus goes when the dialog closes over an opener that is gone or disabled (a
   // resync shrank the list): the first entry's text.
   const listRef = useRef<HTMLOListElement>(null)
@@ -371,7 +388,8 @@ export function ReorderEditor({
 
   function addEntry() {
     const row: Row = { id: newId(), text: '', hint: '', units: [] }
-    change([...rows, row], mode, key('text', row.id))
+    focusAdded.current = key('text', row.id)
+    change([...rows, row])
   }
 
   function confirmRemove(id: number) {
