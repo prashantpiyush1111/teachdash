@@ -44,6 +44,10 @@ Spec-critic round 1 (decided by the main agent on the engineer's delegation, una
 - **F6 Body texts.** NUL, lone surrogate and wrong-type texts are covered in R1-S5 and R3-S2 (D3).
 - **F7 Shared files.** Accepted, no follow-up issue: the one-line `application.properties` conflict and the V34 number are handled at merge.
 
+Spec-critic round 2 (decided by the main agent on the engineer's delegation, unattended):
+
+- **F8 Source ids.** `itemId` needs `lessonId` (400 `REQUIRED` on `lessonId`), stated in the R1 text; a `lessonId` alone is allowed (an entry from a lesson with no item, R1-S2).
+
 ## Why
 
 A student reading a course in a language they learn wants to keep the words they meet, with a translation in their own language and a sentence of context, and to find them again. The dictionary is the base of the translation, practice and teacher-view features that follow (#434, #436, #576, #591).
