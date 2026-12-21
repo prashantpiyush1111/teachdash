@@ -50,7 +50,7 @@ An address typed wrongly when an account is created leaves its owner without a l
 
 - New `POST /api/admin/teachers/{id}/email` (R22): the admin corrects a teacher's email while the account has no password.
 - New `POST /api/teacher/students/{id}/email` (R23): a teacher corrects an assigned student's email while the account has no password.
-- Both void the account's unused links and send a new set-password link to the new address (`smtp` mail, or the link in the body in `response` mode); the old address gets nothing, and its pending set-password and reset-password mails are cancelled (D16).
+- Both void the account's unused links and send a new set-password link to the new address (`smtp` mail, or the link in the body in `response` mode); the old address gets nothing, and its pending mails are cancelled (D16).
 - Pending `mail.send` link mails to the old address are deleted in the same transaction (R22-S15, R22-S16, R23-S19, R23-S20).
 - Any account with a password answers 409 `EMAIL_LOCKED`.
 - student-enrolment R16 names accounts R23 among the calls that spend the teacher mail budget; a taken address (409 `EMAIL_TAKEN`) spends a slot, so the check cannot be used as a free probe.
