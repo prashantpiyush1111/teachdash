@@ -22,7 +22,7 @@
 
 - [x] 4.1 Spec edits: R22-S14, R23-S11 extended, R23-S16 to R23-S18, R23 text, student-enrolment R16 delta, proposal and design (proposal items 3-5, D15)
 - [x] 4.2 Write tests for R22-S14, R23-S11 (extended), R23-S16, R23-S17 and R23-S18, and a unit test of `AccountEmailService` for the duplicate-key race (`DuplicateKeyException` gives 409 `EMAIL_TAKEN`); verify the new ones fail or pass as expected before 4.3
-- [ ] 4.3 Move the teacher budget check before the `EMAIL_TAKEN` check in the teacher path (design D2, proposal D15); verify R23-S13, R23-S14, R23-S17 and R23-S18 pass
+- [x] 4.3 Move the teacher budget check before the `EMAIL_TAKEN` check in the teacher path (design D2, proposal D15); verify R23-S13, R23-S14, R23-S17 and R23-S18 pass
 - [ ] 4.4 Run `./gradlew cleanTest test` and `scripts/check-scenario-coverage.sh`; verify the full suite and the coverage script are green
 
 ## Workflow follow-up
