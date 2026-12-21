@@ -14,6 +14,7 @@ Unattended run (orchestrator mode): the engineer delegated every gate and questi
 8. Fix round of frontend-spec-critic-1 (decided by the main agent's orchestrator on the engineer's delegation, unattended): F1 the added AND of R2-S34 holds for any failed Save whatever the height of the first marked text area, so it covers both tests that call `expectRingAndHead` (the third R2-S34 test does not).
 9. F2: design.md names the 0.5 px ring allowance as scroll rounding, the footer and tab bar clearance as the existing R2-S34 AND, and the test's window-top measure as a known limit at 1280 (covered by the live check; option D-like tightening on the engineer's request).
 10. F3: the Linux proof reads the e2e jobs of all three projects (desktop-chromium, phone-chrome, phone-safari); fallback (b) unchanged.
+11. Code phase (orchestrator, unattended): the Linux proof ran as item 6 says, run 50862344921 on d2149464, R2-S34 green on all three projects. The fix commit d2149464 holds the frontend-implementer's working-tree edit, committed by the orchestrator after it checked the edit against 78ee6dfc and ran lint, format check, unit tests, build and the strict scenario coverage itself, because the implementer's early summaries named commits that did not exist yet (PR "Decisions to check" D8).
 
 ## Research
 
