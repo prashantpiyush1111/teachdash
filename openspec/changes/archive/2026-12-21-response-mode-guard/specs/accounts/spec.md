@@ -29,7 +29,7 @@
 - **WHEN** the application starts with each
 - **THEN** the start fails
 
-#### Scenario: accounts/R17-S6 The teacher's student endpoints return the link in every mode
+#### Scenario: accounts/R17-S6 The teacher's student endpoints mail the links in smtp mode
 - **GIVEN** `smtp` mode and a logged-in teacher
 - **WHEN** the teacher registers a student with a new email and requests a reset link for that student (student-enrolment R1, R12), and the worker runs due jobs
 - **THEN** the responses are 201 with exactly `id` and `mailedTo` and 202 with exactly `mailedTo`, neither has a link, and one set-password mail and one reset-password mail are sent to the student's address
