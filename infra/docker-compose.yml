@@ -38,6 +38,7 @@ services:
       LLM_MAX_TOKENS_FIELD: ${LLM_MAX_TOKENS_FIELD:-max_tokens}
     volumes:
       - media:/data/media
+      - imports:/data/imports
     depends_on:
       postgres:
         condition: service_healthy
@@ -73,3 +74,4 @@ services:
 volumes:
   pgdata:
   media:
+  imports:

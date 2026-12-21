@@ -42,6 +42,19 @@
 		reverse_proxy {$BACKEND_UPSTREAM:backend:8080}
 	}
 
+	# Import upload (a PDF or page images) takes the same large body as the media upload.
+	@importUpload {
+		method POST
+		path /api/teacher/imports
+	}
+	handle @importUpload {
+		encode zstd gzip
+		request_body {
+			max_size 32MB
+		}
+		reverse_proxy {$BACKEND_UPSTREAM:backend:8080}
+	}
+
 	handle /api/* {
 		encode zstd gzip
 		request_body {
