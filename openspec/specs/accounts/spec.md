@@ -1291,9 +1291,14 @@ The link check SHALL be limited per client IP key as in R14, before CSRF and val
 - **THEN** all three responses are 404 with code `NOT_FOUND`, the two accounts keep their email and their unused link, no new link is stored and no body contains `setPasswordLink`
 
 #### Scenario: accounts/R22-S15 A mail to the old address that waits for a retry is never sent
-- **GIVEN** `smtp` mode, a logged-in admin, a teacher created by the admin as "old.r22s15@example.com" (no password) whose set-password mail failed with a temporary error and waits for its retry, and a second pending set-password mail to the old address that has not run yet
-- **WHEN** the admin corrects the email to "new.r22s15@example.com" and the worker runs due jobs after the retry delay has passed
-- **THEN** no mail goes to the old address, exactly one set-password mail goes to the new address, and no `mail.send` job for the old address is left
+- **GIVEN** `smtp` mode, a logged-in admin, a teacher created by the admin as "old.r22s15@example.com" (no password) whose set-password mail failed once with a temporary error when the worker ran, so it is queued with a later retry time, a second pending set-password mail queued after that worker run, to the old address in another case ("OLD.R22S15@example.com"), that has not run, and a pending set-password mail of another account to its own address
+- **WHEN** the admin corrects the email to "new.r22s15@example.com", the clock is moved past the retry delay and the worker runs due jobs
+- **THEN** no mail goes to the old address in any case, exactly one set-password mail goes to the new address, the mail of the other account is still sent to its address, and no `mail.send` job for the old address is left
+
+#### Scenario: accounts/R22-S16 A throttled correction keeps the pending mail to the old address
+- **GIVEN** `smtp` mode, a logged-in admin, a teacher with no password and a pending set-password mail to its address, and a new address that has already used its 5 mails of the hour (mail R3)
+- **WHEN** the admin corrects the email to that address, and then the worker runs due jobs
+- **THEN** the response is 429 with code `RATE_LIMITED`, the email is unchanged, and the pending mail to the old address is still queued and is sent to it when the worker runs
 
 ### Requirement: R23 A teacher corrects an assigned student's email while it has no password
 `POST /api/teacher/students/{id}/email` with `{email}` SHALL do for a student assigned to the caller what R22 does for a teacher, mailing in the student's language (student-enrolment R13). In `smtp` mode it spends one slot of the teacher budget (student-enrolment R16) after the 404, deactivated and locked checks and before the `EMAIL_TAKEN` check; over it: 429 `RATE_LIMITED`, nothing changes. A student not assigned to the caller MUST return 404 (student-enrolment R2). Teacher only.
@@ -1389,6 +1394,11 @@ The link check SHALL be limited per client IP key as in R14, before CSRF and val
 - **THEN** the response is 429 with code `RATE_LIMITED` and a `Retry-After` between 1 and the window in seconds, not 409, the email and the link are unchanged, no new link is stored and no mail is queued or sent
 
 #### Scenario: accounts/R23-S19 A mail to the old address that waits for a retry is never sent
-- **GIVEN** `smtp` mode, a logged-in teacher A, a student registered by teacher A as "old.r23s19@example.com" (no password) whose set-password mail failed with a temporary error and waits for its retry, and a second pending set-password mail to the old address that has not run yet
-- **WHEN** teacher A corrects the email to "new.r23s19@example.com" and the worker runs due jobs after the retry delay has passed
-- **THEN** no mail goes to the old address, exactly one set-password mail goes to the new address, and no `mail.send` job for the old address is left
+- **GIVEN** `smtp` mode, a logged-in teacher A, a student registered by teacher A as "old.r23s19@example.com" (no password) whose set-password mail failed once with a temporary error when the worker ran, so it is queued with a later retry time, a second pending set-password mail queued after that worker run, to the old address in another case ("OLD.R23S19@example.com"), that has not run, and a pending set-password mail of another account to its own address
+- **WHEN** teacher A corrects the email to "new.r23s19@example.com", the clock is moved past the retry delay and the worker runs due jobs
+- **THEN** no mail goes to the old address in any case, exactly one set-password mail goes to the new address, the mail of the other account is still sent to its address, and no `mail.send` job for the old address is left
+
+#### Scenario: accounts/R23-S20 A case-only correction sends only the new link
+- **GIVEN** `smtp` mode, a logged-in teacher A and an assigned student "case.r23s20@example.com" with no password and a pending set-password mail to that address
+- **WHEN** teacher A corrects the email to "Case.R23S20@example.com" and the worker runs due jobs
+- **THEN** exactly one mail goes to the address, with the new link, and the older link gets 410 with code `LINK_INVALID`
