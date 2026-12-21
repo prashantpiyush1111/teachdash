@@ -19,3 +19,7 @@ create unique index vocabulary_entries_dedup_uq
     on vocabulary_entries (student_id, source_language, translation_language, translate(lower(text), 'ё', 'е'));
 
 create index vocabulary_entries_student_idx on vocabulary_entries (student_id, created_at desc, id);
+create index vocabulary_entries_teacher_idx on vocabulary_entries (teacher_id);
+create index vocabulary_entries_course_idx on vocabulary_entries (course_id);
+create index vocabulary_entries_lesson_idx on vocabulary_entries (lesson_id);
+create index vocabulary_entries_item_idx on vocabulary_entries (item_id);
