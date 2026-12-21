@@ -72,4 +72,8 @@ public interface UserRepository extends CrudRepository<User, UUID> {
 	@Modifying
 	@Query("update users set native_language = :nativeLanguage where id = :id")
 	void updateNativeLanguage(@Param("id") UUID id, @Param("nativeLanguage") String nativeLanguage);
+
+	@Modifying
+	@Query("update users set email = :email where id = :id")
+	void updateEmail(@Param("id") UUID id, @Param("email") String email);
 }

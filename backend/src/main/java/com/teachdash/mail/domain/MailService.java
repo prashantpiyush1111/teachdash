@@ -54,4 +54,10 @@ public class MailService {
 		payload.put("template", template);
 		queue.enqueue(MailSendHandler.TYPE, payload, clock.instant());
 	}
+
+	/** Deletes the queued and running mail.send jobs to the address, ignoring case; returns how many. */
+	@Transactional(propagation = Propagation.MANDATORY)
+	public int cancelPending(String to) {
+		return queue.cancelPendingByRecipient(MailSendHandler.TYPE, to);
+	}
 }

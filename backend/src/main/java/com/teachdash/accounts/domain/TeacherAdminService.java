@@ -22,6 +22,7 @@ public class TeacherAdminService {
 	private final TeacherListRepository teacherList;
 	private final AccountService accounts;
 	private final PasswordLinkService links;
+	private final AccountEmailService emailCorrection;
 	private final ApplicationEventPublisher events;
 
 	TeacherAdminService(
@@ -29,11 +30,13 @@ public class TeacherAdminService {
 			TeacherListRepository teacherList,
 			AccountService accounts,
 			PasswordLinkService links,
+			AccountEmailService emailCorrection,
 			ApplicationEventPublisher events) {
 		this.users = users;
 		this.teacherList = teacherList;
 		this.accounts = accounts;
 		this.links = links;
+		this.emailCorrection = emailCorrection;
 		this.events = events;
 	}
 
@@ -104,6 +107,20 @@ public class TeacherAdminService {
 		}
 		users.reactivate(id);
 		return mailed ? Optional.of(teacher.getEmail()) : Optional.empty();
+	}
+
+	/** Corrects the address of a teacher without a password; returns a new set-password link. */
+	@Transactional
+	public String correctTeacherEmail(UUID id, String email, UUID adminId) {
+		requireTeacher(id);
+		return emailCorrection.correct(id, email, adminId);
+	}
+
+	/** As above, but mails the link; returns the stored address. */
+	@Transactional
+	public String correctTeacherEmailMailed(UUID id, String email, UUID adminId) {
+		requireTeacher(id);
+		return emailCorrection.correctMailed(id, email, adminId);
 	}
 
 	private User requireTeacher(UUID id) {

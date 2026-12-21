@@ -264,6 +264,17 @@ public class JobRepository {
 				.update();
 	}
 
+	/** Deletes the queued and running jobs of the type whose payload recipient is the address, ignoring case. */
+	public int deletePendingByRecipient(String type, String to) {
+		return jdbc.sql("""
+				delete from jobs
+				where type = :type and status in ('queued', 'running') and lower(payload->>'to') = lower(:to)
+				""")
+				.param("type", type)
+				.param("to", to)
+				.update();
+	}
+
 	private static Instant micros(Instant instant) {
 		return instant.truncatedTo(ChronoUnit.MICROS);
 	}
