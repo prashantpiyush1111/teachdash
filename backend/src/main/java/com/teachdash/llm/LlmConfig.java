@@ -21,6 +21,9 @@ public class LlmConfig {
 
 	@PostConstruct
 	public void checkConfigured() {
-		// STUB: pass 2 logs the start-up WARN when not configured
+		if (!properties.configured()) {
+			log.warn(
+					"LLM is not configured: set LLM_BASE_URL, LLM_MODEL and LLM_API_KEY; LLM calls answer LLM_UNAVAILABLE");
+		}
 	}
 }

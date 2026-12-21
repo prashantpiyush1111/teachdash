@@ -15,6 +15,13 @@ public record LlmProperties(
 		@DefaultValue("60s") Duration readTimeout,
 		@DefaultValue("max_tokens") String maxTokensField) {
 
+	public LlmProperties {
+		if (!maxTokensField.equals("max_tokens") && !maxTokensField.equals("max_completion_tokens")) {
+			throw new IllegalArgumentException(
+					"teachdash.llm.max-tokens-field must be max_tokens or max_completion_tokens");
+		}
+	}
+
 	public boolean configured() {
 		return !baseUrl.isBlank() && !model.isBlank() && !apiKey.isBlank();
 	}

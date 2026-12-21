@@ -15,9 +15,9 @@
 
 ## 3. Implementation (backend)
 
-- [ ] 3.1 Implement `HttpLlmClient` (remove the `STUB` marker): `RestClient` with the timeouts, the request body, the response checks, the error mapping, the one retry on a validator rejection and the summed counts (design D3, D4); verify R1-S1 to R1-S3, R1-S5 to R1-S7, R1-S9 and R2-S1 to R2-S8, R2-S10 and R2-S11 pass
-- [ ] 3.2 Add the metrics (design D5) and the log rules (design D6); verify R1-S8, R2-S9 and R3-S4 pass
-- [ ] 3.3 Add the not-configured check, the start-up WARN in `LlmConfig`, the field-name binding check and the absence of a health indicator (design D2); verify R1-S4 and R3-S1 to R3-S3 pass
+- [x] 3.1 Implement `HttpLlmClient` (remove the `STUB` marker): `RestClient` with the timeouts, the request body, the response checks, the error mapping, the one retry on a validator rejection and the summed counts (design D3, D4); verify R1-S1 to R1-S3, R1-S5 to R1-S7, R1-S9 and R2-S1 to R2-S8, R2-S10 and R2-S11 pass
+- [x] 3.2 Add the metrics (design D5) and the log rules (design D6); verify R1-S8, R2-S9 and R3-S4 pass
+- [x] 3.3 Add the not-configured check, the start-up WARN in `LlmConfig`, the field-name binding check and the absence of a health indicator (design D2); verify R1-S4 and R3-S1 to R3-S3 pass
 - [ ] 3.4 Implement `FakeLlmClient` and add `FakeLlmClientTest` in the style of `EchoCheckTest` (scripted answers and errors, recorded requests, the same retry and summed counts as the adapter); verify the test passes
 - [ ] 3.5 Add the `teachdash.llm.*` entries to `application.properties` (append-only, a comment pointing to `docs/deployment.md`), the `LLM_*` lines to `.env.example` and `infra/docker-compose.yml` (empty defaults), and the "## LLM" section to `docs/deployment.md` (variables table, not-configured outcome, data location per proposal E3, candidates and gotchas of design "Context"); verify the application starts with no `LLM_*` values and `docker compose config` keeps working
 - [ ] 3.6 Run `./gradlew cleanTest test` and `scripts/check-scenario-coverage.sh`; verify the full suite is green and the approved tests are unchanged
