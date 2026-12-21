@@ -69,6 +69,11 @@ class MailDeliveryGuardTest {
 					assertTrue(messages.contains("teachdash.mail.delivery"), messages);
 					assertTrue(messages.contains("APP_BASE_URL"), messages);
 				});
+
+		// and the same for an https URL that points at the loopback host
+		for (String baseUrl : new String[] { "https://localhost", "HTTPS://127.0.0.1" }) {
+			assertRefused("response", baseUrl);
+		}
 	}
 
 	@Test
