@@ -147,6 +147,11 @@ public abstract class ApiTest {
 		return new TestClient(port);
 	}
 
+	/** A client for another running instance of the application, such as one started with other properties. */
+	protected TestClient newClientOn(int serverPort) {
+		return new TestClient(serverPort);
+	}
+
 	protected long countRows(String table) {
 		return jdbc.sql("select count(*) from " + table).query(Long.class).single();
 	}
