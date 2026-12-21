@@ -5,15 +5,15 @@
 Research of the codebase (2026-12-21) and of compatible providers:
 
 - `ApiException` has a public `(HttpStatus, String code)` constructor and no subclasses yet; `LlmBadAnswerException` is the first.
-- Mail is the pattern for "not configured": a record `@ConfigurationProperties("teachdash.mail")` with `configured()`, a `@PostConstruct` WARN in `MailConfig` (mail R1-S4), a check at call time, no conditional bean, and `management.health.mail.enabled=false` for health. The LLM client copies the first three and needs no health switch because it registers no indicator (D10).
+- Mail is the pattern for "not configured": a record `@ConfigurationProperties("teachdash.mail")` with `configured()`, a `@PostConstruct` WARN in `MailConfig` (mail R1-S4), a check at call time, no conditional bean, and `management.health.mail.enabled=false` for health. The LLM client copies the first three and needs no health switch because it registers no indicator (proposal D10).
 - Micrometer comes with Actuator; counters are created from an injected `MeterRegistry` (the `jobs.finished` style).
 - No `RestClient` or JDK `HttpServer` use exists yet. Test fakes are `@Primary @Component` classes in `com.teachdash.support` (`RecordingMailSender`); log capture is `MailLogCapture` (a logback `ListAppender`), template scenario mail/R3-S6.
 - Java 25, Spring Boot 4.1.2, Jackson 3 (`tools.jackson`).
 
 Provider candidates (design record only; none is chosen, E1). Providers that accept OpenAI-style chat completions with `image_url` data URIs: Mistral, Scaleway (EU), Gemini (`/v1beta/openai`), Azure OpenAI in an EU region, OpenAI, OpenRouter. Anthropic's compatibility endpoint is for testing only. Gotchas that shaped the design:
 
-1. Newer OpenAI and reasoning models reject `max_tokens` and want `max_completion_tokens`: the field name is configuration (D4).
-2. Reasoning tokens count as output and can exhaust a small limit, giving an empty `content`: an empty answer is `LLM_PROVIDER_ERROR` and its usage is still counted (D5).
+1. Newer OpenAI and reasoning models reject `max_tokens` and want `max_completion_tokens`: the field name is configuration (proposal D4).
+2. Reasoning tokens count as output and can exhaust a small limit, giving an empty `content`: an empty answer is `LLM_PROVIDER_ERROR` and its usage is still counted (proposal D5).
 3. Azure OpenAI uses the deployment name as `model`, and whether a static key works as a Bearer token is unverified.
 
 ## Goals / Non-Goals
@@ -28,11 +28,11 @@ Goals: one interface other changes code against; an HTTP adapter that works with
 
 ### D2. Configuration
 
-`LlmProperties` record (see proposal D2), enabled with `@EnableConfigurationProperties` in an `LlmConfig` that holds the start-up WARN. `max-tokens-field` is an enum-like value bound from `max_tokens` or `max_completion_tokens`; anything else fails binding (R1-S4). `configured()` is true when base URL, model and key are all non-blank. The adapter checks it first in every call.
+`LlmProperties` record (proposal D2), enabled with `@EnableConfigurationProperties` in an `LlmConfig` that holds the start-up WARN. `max-tokens-field` is an enum-like value bound from `max_tokens` or `max_completion_tokens`; anything else fails binding (R1-S4). `configured()` is true when base URL, model and key are all non-blank. The adapter checks it first in every call.
 
 ### D3. HTTP adapter
 
-`RestClient` built from `LlmProperties` with a `JdkClientHttpRequestFactory`/`SimpleClientHttpRequestFactory` carrying the connect and read timeouts; no logging interceptor, wire logging off. The body is a `Map`/record tree serialised by Jackson 3; images are base64 data URIs. The response is read as a `JsonNode` and `choices[0].message.content`, `usage.prompt_tokens` and `usage.completion_tokens` are checked by hand: content null, missing or blank, or a missing count, is `LLM_PROVIDER_ERROR` (D5). `ResourceAccessException` caused by a `SocketTimeoutException` or `HttpTimeoutException` is `LLM_TIMEOUT`; any other `ResourceAccessException` and any `RestClientResponseException` is `LLM_PROVIDER_ERROR`. The exceptions are rethrown as `ApiException` without a cause message, so no provider text reaches the error body or the logs.
+`RestClient` built from `LlmProperties` with a `JdkClientHttpRequestFactory`/`SimpleClientHttpRequestFactory` carrying the connect and read timeouts; no logging interceptor, wire logging off. The body is a `Map`/record tree serialised by Jackson 3; images are base64 data URIs. The response is read as a `JsonNode` and `choices[0].message.content`, `usage.prompt_tokens` and `usage.completion_tokens` are checked by hand: content null, missing or blank, or a missing count, is `LLM_PROVIDER_ERROR` (proposal D5). `ResourceAccessException` caused by a `SocketTimeoutException` or `HttpTimeoutException` is `LLM_TIMEOUT`; any other `ResourceAccessException` and any `RestClientResponseException` is `LLM_PROVIDER_ERROR`. The exceptions are rethrown as `ApiException` without a cause message, so no provider text reaches the error body or the logs.
 
 ### D4. Retry on rejection
 
@@ -52,7 +52,7 @@ The adapter logs nothing on success. On failure it logs one line at WARN naming 
 
 ### D8. Going to production
 
-Setting `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` (and `LLM_MAX_TOKENS_FIELD` where the provider needs it) in the server environment is all it takes; `.env.example`, `infra/docker-compose.yml` (empty defaults, the mail style) and `docs/deployment.md` "## LLM" list them. `LLM_API_KEY` is a production secret listed in #8 and never logged (constitution section 4). The deployment doc records the data location as "provider not chosen yet; record its data location when chosen" (E3) and lists the candidates and gotchas above. Constitution section 10 does not apply: the browser never talks to the provider, the backend does.
+Setting `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` (and `LLM_MAX_TOKENS_FIELD` where the provider needs it) in the server environment is all it takes; `.env.example`, `infra/docker-compose.yml` (empty defaults, the mail style) and `docs/deployment.md` "## LLM" list them. `LLM_API_KEY` is a production secret listed in #8 and never logged (constitution section 4). The deployment doc records the data location as "provider not chosen yet; record its data location when chosen" (proposal E3) and lists the candidates and gotchas above. Constitution section 10 does not apply: the browser never talks to the provider, the backend does.
 
 ### D9. Tests
 
