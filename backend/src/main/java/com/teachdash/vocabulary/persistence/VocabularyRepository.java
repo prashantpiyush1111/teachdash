@@ -34,7 +34,7 @@ public class VocabularyRepository {
 	private static final String SELECT_VIEW = """
 			select e.id, e.text, e.translation, e.context, e.source_language, e.translation_language,
 			    c.id as course_id, c.title as course_title, l.id as lesson_id, l.title as lesson_title,
-			    e.item_id, e.added_by, e.created_at, e.updated_at
+			    case when l.id is not null then e.item_id end as item_id, e.added_by, e.created_at, e.updated_at
 			from vocabulary_entries e
 			left join course_assignments ca on ca.course_id = e.course_id and ca.student_id = e.student_id
 			left join courses c on c.id = ca.course_id
@@ -73,8 +73,14 @@ public class VocabularyRepository {
 		this.jdbc = jdbc;
 	}
 
-	public Optional<CourseSource> findCourse(UUID courseId) {
-		return jdbc.sql("select teacher_id, target_language from courses where id = :courseId")
+	public Optional<CourseSource> findAssignedCourse(UUID studentId, UUID courseId) {
+		return jdbc.sql("""
+				select c.teacher_id, c.target_language
+				from courses c
+				join course_assignments ca on ca.course_id = c.id and ca.student_id = :studentId
+				where c.id = :courseId
+				""")
+				.param("studentId", studentId)
 				.param("courseId", courseId)
 				.query((rs, rowNum) -> new CourseSource(
 						rs.getObject("teacher_id", UUID.class),
@@ -174,7 +180,7 @@ public class VocabularyRepository {
 	public void update(UUID id, String text, String translation, String context, Instant now) {
 		jdbc.sql("""
 				update vocabulary_entries
-				set text = :text, translation = :translation, context = :context, updated_at = :now
+				set text = :text, translation = :translation, context = :context, updated_at = greatest(:now, updated_at + interval '1 millisecond')
 				where id = :id
 				""")
 				.param("id", id)

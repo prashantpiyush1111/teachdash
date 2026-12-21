@@ -86,7 +86,7 @@ public class VocabularyService {
 			throw ApiException.required("lessonId");
 		}
 		UUID courseId = request.courseId();
-		CourseSource course = entries.findCourse(courseId).orElseThrow(ApiException::notFound);
+		CourseSource course = entries.findAssignedCourse(studentId, courseId).orElseThrow(ApiException::notFound);
 		if (!entries.lockTeacherShared(course.teacherId())) {
 			throw ApiException.notFound();
 		}
