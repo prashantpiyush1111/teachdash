@@ -68,8 +68,13 @@
 - **WHEN** the admin corrects the email of the deactivated teacher to a new address, and of the other teacher to the address of the other account
 - **THEN** the first response is 409 with code `TARGET_ACCOUNT_DEACTIVATED` and the second is 409 with code `EMAIL_LOCKED`, both emails are unchanged, both older links are still unused, no new link is stored and no `mail.send` job exists
 
+#### Scenario: accounts/R22-S14 Response mode answers 404 for ids that are not teachers
+- **GIVEN** `response` mode, a logged-in admin, a student and a second admin with an unused set-password link each, and an id with no account
+- **WHEN** the admin corrects the email of the student, of the second admin and of the unknown id
+- **THEN** all three responses are 404 with code `NOT_FOUND`, the two accounts keep their email and their unused link, no new link is stored and no body contains `setPasswordLink`
+
 ### Requirement: R23 A teacher corrects an assigned student's email while it has no password
-`POST /api/teacher/students/{id}/email` with `{email}` SHALL do for a student assigned to the caller what R22 does for a teacher, mailing in the student's language (student-enrolment R13). In `smtp` mode it spends one slot of the teacher budget (student-enrolment R16) after the 404 and 409 checks; over it: 429 `RATE_LIMITED`, nothing changes. A student not assigned to the caller MUST return 404 as in student-enrolment R2. Teacher only.
+`POST /api/teacher/students/{id}/email` with `{email}` SHALL do for a student assigned to the caller what R22 does for a teacher, mailing in the student's language (student-enrolment R13). In `smtp` mode it spends one slot of the teacher budget (student-enrolment R16) after the 404, deactivated and locked checks and before the `EMAIL_TAKEN` check; over it: 429 `RATE_LIMITED`, nothing changes. A student not assigned to the caller MUST return 404 as in student-enrolment R2. Teacher only.
 
 #### Scenario: accounts/R23-S1 A corrected address gets a set-password link and the old one nothing
 - **GIVEN** `smtp` mode, a logged-in teacher A and a student "old.r23s1@example.com" with the native language "en" and no password, assigned to teacher A, with an unused set-password link issued by teacher A and an older unused one issued by an admin
@@ -122,9 +127,9 @@
 - **THEN** the response is 422 with code `EMAIL_NOT_DELIVERABLE`, the email is unchanged, the older link still sets the password, no new link is stored and no `mail.send` job exists
 
 #### Scenario: accounts/R23-S11 Students that are not the caller's are not found
-- **GIVEN** `smtp` mode, a logged-in teacher A, a student assigned to teacher B and a student with no teacher, each with no password and an unused set-password link, a teacher B account, and an id with no account
-- **WHEN** teacher A corrects the email of each of the two students, of teacher B, of the unknown id and of the id "not-a-uuid"
-- **THEN** all five responses are 404 with code `NOT_FOUND`, the accounts keep their email and their unused link, and no `mail.send` job exists
+- **GIVEN** `smtp` mode, a logged-in teacher A, a student assigned to teacher B and a student with no teacher, each with no password and an unused set-password link, a student assigned to teacher B with a password and an unused reset link, a teacher B account, and an id with no account
+- **WHEN** teacher A corrects the email of each of the three students, of teacher B, of the unknown id and of the id "not-a-uuid"
+- **THEN** all six responses are 404 with code `NOT_FOUND`, the accounts keep their email and their unused link, and no `mail.send` job exists
 
 #### Scenario: accounts/R23-S12 Only a teacher with a session and a CSRF token may correct a student's email
 - **GIVEN** `smtp` mode, a student assigned to teacher A with no password and an unused set-password link, a logged-in admin, a logged-in student, teacher A with no CSRF token and a client with a CSRF token and no session
@@ -145,3 +150,18 @@
 - **GIVEN** `smtp` mode, a logged-in teacher, a deactivated assigned student with a password and an unused reset link, and an assigned student with a password and an unused reset link, and another account with its own address
 - **WHEN** the teacher corrects the email of the deactivated assigned student to a new address, and of the other student to the address of the other account
 - **THEN** the first response is 409 with code `TARGET_ACCOUNT_DEACTIVATED` and the second is 409 with code `EMAIL_LOCKED`, both emails are unchanged, both older links are still unused, no new link is stored and no `mail.send` job exists
+
+#### Scenario: accounts/R23-S16 Response mode answers 404 for another teacher's student
+- **GIVEN** `response` mode, a logged-in teacher A and a student assigned to teacher B with no password and an unused set-password link
+- **WHEN** teacher A corrects the email of that student
+- **THEN** the response is 404 with code `NOT_FOUND`, the email and the link are unchanged, no new link is stored and the body contains no `setPasswordLink`
+
+#### Scenario: accounts/R23-S17 A taken address spends a slot
+- **GIVEN** `smtp` mode, a teacher budget of 2 per hour with one slot left, two assigned students with no password, and another account with its own address
+- **WHEN** the teacher corrects the email of the first student to the address of the other account, and then of the second student to a new address
+- **THEN** the first response is 409 with code `EMAIL_TAKEN` and the second is 429 with code `RATE_LIMITED`, the second student's email is unchanged and no mail is queued
+
+#### Scenario: accounts/R23-S18 Over the budget a taken address answers 429
+- **GIVEN** `smtp` mode, a teacher budget of 2 per hour, a teacher who has used it, an assigned student with no password and an unused set-password link, and another account with its own address
+- **WHEN** the teacher corrects the email of the student to the address of the other account
+- **THEN** the response is 429 with code `RATE_LIMITED` and a `Retry-After` between 1 and the window in seconds, not 409, the email and the link are unchanged, no new link is stored and no mail is queued or sent

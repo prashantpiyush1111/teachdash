@@ -880,7 +880,7 @@ changes their own through it.
 - **THEN** both of the teacher's responses show `nativeLanguage` "es", and the admin's responses have no `nativeLanguage` property
 
 ### Requirement: R16 Teacher-triggered mail is limited per teacher
-In `smtp` mode each call of a teacher that would mail a link (R1 register or assign, R12 reset link) SHALL spend one slot of a budget per teacher, shared by both endpoints and not tied to a student or address. The default is 30 per hour (`teachdash.rate-limit.teacher-mail.max`, `.window`). Over it the call MUST answer 429 `RATE_LIMITED` with `Retry-After` and store, assign and mail nothing. A 404 or 409 spends no slot. `response` mode and other callers are not counted.
+In `smtp` mode each call of a teacher that would mail a link (R1 register or assign, R12 reset link, accounts R23 email correction) SHALL spend one slot of a budget per teacher, shared by these endpoints. The default is 30 per hour (`teachdash.rate-limit.teacher-mail.max`, `.window`). Over it the call MUST answer 429 `RATE_LIMITED` with `Retry-After` and change nothing. A 404 or 409 spends no slot, except the 409 `EMAIL_TAKEN` of accounts R23. `response` mode and other callers are not counted.
 
 #### Scenario: student-enrolment/R16-S1 Registering over the budget is refused
 - **GIVEN** `smtp` mode, a teacher budget of 2 per hour and a teacher who has used it
