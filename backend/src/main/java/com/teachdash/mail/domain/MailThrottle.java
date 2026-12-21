@@ -36,11 +36,7 @@ public class MailThrottle {
 		windows.values().removeIf(entry -> !now.isBefore(entry.start().plus(window)));
 		String key = to.toLowerCase(Locale.ROOT);
 		boolean teacher = origin == MailOrigin.TEACHER;
-		Window current = windows.get(key);
-		if (current == null) {
-			windows.put(key, new Window(now, 1, teacher ? 1 : 0));
-			return;
-		}
+		Window current = windows.getOrDefault(key, new Window(now, 0, 0));
 		if (current.total() >= limit.max() || teacher && current.teacher() >= limit.teacherMax()) {
 			long millis = Duration.between(now, current.start().plus(window)).toMillis();
 			throw ApiException.rateLimited(Math.max(1, (millis + 999) / 1000));
