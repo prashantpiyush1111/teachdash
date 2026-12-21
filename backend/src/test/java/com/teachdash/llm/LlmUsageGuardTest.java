@@ -6,6 +6,7 @@ import static com.teachdash.llm.support.LlmTestData.properties;
 import static com.teachdash.llm.support.LlmTestData.request;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.DisplayName;
@@ -111,5 +112,22 @@ class LlmUsageGuardTest {
 		// then
 		assertEquals("max_tokens", bound.maxTokensField());
 		assertEquals("max_tokens", empty.maxTokensField());
+	}
+
+	@Test
+	@DisplayName("[llm/helper] A request with a null system text or a null user text is rejected on construction")
+	void nullTextsAreRejected() {
+		// given
+		java.util.function.Predicate<String> any = answer -> true;
+
+		// when
+		NullPointerException nullSystem = assertThrows(NullPointerException.class,
+				() -> new LlmRequest(null, "user", java.util.List.of(), 100, FEATURE, null, any));
+		NullPointerException nullUser = assertThrows(NullPointerException.class,
+				() -> new LlmRequest("system", null, java.util.List.of(), 100, FEATURE, null, any));
+
+		// then
+		assertEquals("systemText", nullSystem.getMessage());
+		assertEquals("userText", nullUser.getMessage());
 	}
 }
