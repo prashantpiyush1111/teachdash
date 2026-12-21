@@ -1009,30 +1009,55 @@ test('[web-client/R36-S23] A short phone viewport keeps all Profile actions reac
       await menu.evaluate((node) => {
         node.scrollTop = 0
       })
+      await settle(page)
       const session = await page.context().newCDPSession(page)
       const x = Math.round(box.x + box.width / 2)
       const y = Math.round(box.y + box.height - inset)
+      // One swipe by touch events: Input.synthesizeScrollGesture sent a
+      // touchstart and a touchend without a touchmove in Linux Chromium, so
+      // nothing scrolled. The listener is added (awaited) before the swipe, and
+      // the menu is closed only after the browser reports the scroll ended: a
+      // swipe still ending while the menu closes cut the next one short.
+      const flag = `scrollEnded${width}`
+      await menu.evaluate((node, key) => {
+        Object.assign(window, { [key]: false })
+        node.addEventListener(
+          'scrollend',
+          () => Object.assign(window, { [key]: true }),
+          { once: true },
+        )
+      }, flag)
       await session.send('Input.dispatchTouchEvent', {
         type: 'touchStart',
         touchPoints: [{ x, y }],
       })
-      for (const offset of [24, 64, 112, 156]) {
+      for (let step = 1; step <= 40; step++) {
         await session.send('Input.dispatchTouchEvent', {
           type: 'touchMove',
-          touchPoints: [{ x, y: y - offset }],
+          touchPoints: [{ x, y: y - step * 15 }],
         })
       }
       await session.send('Input.dispatchTouchEvent', {
         type: 'touchEnd',
         touchPoints: [],
       })
+      await expect
+        .poll(() =>
+          page.evaluate((key) => Reflect.get(window, key) === true, flag),
+        )
+        .toBe(true)
+      await expect
+        .poll(() => menu.evaluate((node) => node.scrollTop + node.clientHeight))
+        .toBe(await menu.evaluate((node) => node.scrollHeight))
       await session.detach()
     } else {
       await page.keyboard.press('End')
       await expect(logout).toBeFocused()
     }
     await expect(logout).toBeInViewport({ ratio: 1 })
-    expect(await menu.evaluate((node) => node.scrollTop)).toBeGreaterThan(0)
+    await expect
+      .poll(() => menu.evaluate((node) => node.scrollTop))
+      .toBeGreaterThan(0)
     await page.keyboard.press('Escape')
     await expect(menu).toBeHidden()
     await expect(trigger).toBeFocused()

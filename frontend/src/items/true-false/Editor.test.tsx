@@ -503,6 +503,10 @@ test.each([
     expect(region.contains(counter())).toBe(false)
     expect(writes()).toEqual([])
   },
+  // 24 statements are added one click at a time, each a render of the whole list and four
+  // accessible-name lookups: 2.2 to 5.4 s here under a machine load of 30 or more (10 cores),
+  // over the 5 s default on a loaded runner. The GIVEN is one statement, so the list cannot be seeded.
+  30_000,
 )
 
 test('[web-item-true-false/R2-S4] Typing emits the statements as typed, mounting emits nothing', async () => {
@@ -1934,6 +1938,10 @@ test.each(UIS)(
     expect(listMessages()).toEqual([generic('INVALID_TYPE')])
     expect(marked()).toEqual([])
   },
+  // Five full open, save and cleanup rounds in one test: 0.4 to 0.6 s alone, 5.2 s once
+  // under 20 CPU burners (10 cores) and 2.3 to 3.4 s under 30, over the 5 s default on a
+  // loaded runner. The rounds are the GIVENs of the codes, so they cannot be seeded.
+  30_000,
 )
 
 test.each([

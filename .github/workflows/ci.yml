@@ -8,7 +8,8 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.sha }}
+  # One running CI for main, the newest pending push replaces an older pending one.
+  group: ${{ github.event_name == 'push' && 'ci-main' || format('ci-{0}', github.event.pull_request.number || github.sha) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -18,10 +19,18 @@ jobs:
   backend:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # The suite runs on three runners, split by a hash of the class name (testShard in backend/build.gradle.kts).
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    env:
+      TESTCONTAINERS_RYUK_DISABLED: "true"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: ./.github/actions/docker-mirror
       - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
         with:
           distribution: temurin
@@ -29,12 +38,25 @@ jobs:
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
           cache-provider: basic
-      - name: Check formatting
+      - name: Resolve dependencies
         working-directory: backend
-        run: ./gradlew spotlessCheck
+        run: |
+          # Maven Central answers 429 now and then when the Gradle cache misses: compile the tests,
+          # download the test runtime and configure the test task (no test runs) with retries, so the Test step fails only on tests.
+          for attempt in 1 2 3; do
+            ./gradlew testClasses resolveTestDependencies && ./gradlew test --dry-run && exit 0
+            echo "dependency resolution failed (attempt $attempt)"
+            sleep 30
+          done
+          exit 1
       - name: Test
         working-directory: backend
-        run: ./gradlew cleanTest test
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          # Pull the Postgres image of ApiTest while Gradle starts; Testcontainers pulls it anyway if this fails.
+          docker pull postgres:17-alpine >/dev/null 2>&1 &
+          ./gradlew cleanTest test -PtestShard="$SHARD/3"
       - name: Count tests
         run: |
           total=0
@@ -54,9 +76,35 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: backend-test-reports
+          name: backend-test-reports-${{ matrix.shard }}
           path: backend/build/reports/tests/
           retention-days: 7
+      # Per-class times of every run, to see where the Test step's time goes.
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backend-test-results-${{ matrix.shard }}
+          path: backend/build/test-results/**/*.xml
+          retention-days: 7
+
+  format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-provider: basic
+      - name: Check formatting
+        working-directory: backend
+        run: ./gradlew spotlessCheck
 
   frontend:
     runs-on: ubuntu-latest
@@ -144,64 +192,140 @@ jobs:
           grep -q 'design-code.md#Brand new section' "$tmp/out"
 
   e2e:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [desktop-chromium, phone-chrome, phone-safari]
+        include:
+          # The desktop project also launches WebKit for the native dialog check.
+          - project: desktop-chromium
+            browsers: chromium webkit
+          - project: phone-chrome
+            browsers: chromium
+          - project: phone-safari
+            browsers: webkit
     env:
-      # Pull requests run one desktop project; main and manual runs run all three.
-      PROJECT_ARGS: ${{ github.event_name == 'pull_request' && '--project=desktop-chromium' || '' }}
+      PROJECT: ${{ matrix.project }}
+      BROWSERS: ${{ matrix.browsers }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: ./.github/actions/docker-mirror
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: frontend/.nvmrc
           cache: npm
           cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-provider: basic
+      - name: Build the backend jar
+        working-directory: backend
+        run: |
+          # Maven Central answers 429 now and then when the Gradle cache misses: try again.
+          for attempt in 1 2 3; do
+            ./gradlew bootJar -x test && exit 0
+            echo "bootJar failed (attempt $attempt)"
+            sleep 30
+          done
+          exit 1
       - name: Start the stack
-        run: docker compose up --build --wait
+        run: docker compose -f compose.yaml -f infra/docker-compose.ci.yml up --build --wait
       - name: Install frontend dependencies
         working-directory: frontend
         run: npm ci
+      - name: Read the Playwright version
+        id: playwright
+        working-directory: frontend
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-${{ matrix.project }}
+      - name: Install browser system deps
+        timeout-minutes: 8
+        working-directory: frontend
+        run: |
+          echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-retries >/dev/null
+          sudo rm -f /etc/apt/sources.list.d/microsoft-*.list /etc/apt/sources.list.d/microsoft-*.sources
+          # shellcheck disable=SC2086
+          npx --no-install playwright install-deps $BROWSERS
       - name: Install browsers
         timeout-minutes: 5
         working-directory: frontend
-        # The desktop project also launches WebKit for the native dialog check.
-        run: npx --no-install playwright install --with-deps chromium webkit
+        run: |
+          # shellcheck disable=SC2086
+          npx --no-install playwright install $BROWSERS
       - name: Run Playwright
-        timeout-minutes: 10
+        timeout-minutes: 20
         working-directory: frontend
-        run: npm run test:e2e -- $PROJECT_ARGS
+        run: npm run test:e2e -- --project="$PROJECT"
       - name: Upload Playwright output
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-output
+          name: playwright-output-${{ matrix.project }}
           path: |
             frontend/playwright-report/
             frontend/test-results/
           retention-days: 7
       - name: Print compose logs
         if: failure()
-        run: docker compose logs --no-color
+        run: docker compose -f compose.yaml -f infra/docker-compose.ci.yml logs --no-color
 
   ci-ok:
     runs-on: ubuntu-latest
-    needs: [backend, frontend, coverage, e2e]
+    needs: [backend, format, frontend, coverage, e2e]
     if: always()
     timeout-minutes: 2
     steps:
       - name: Require every job to succeed
         env:
           BACKEND: ${{ needs.backend.result }}
+          FORMAT: ${{ needs.format.result }}
           FRONTEND: ${{ needs.frontend.result }}
           COVERAGE: ${{ needs.coverage.result }}
           E2E: ${{ needs.e2e.result }}
+          EVENT: ${{ github.event_name }}
         run: |
-          echo "backend=$BACKEND frontend=$FRONTEND coverage=$COVERAGE e2e=$E2E"
-          for result in "$BACKEND" "$FRONTEND" "$COVERAGE" "$E2E"; do
+          echo "event=$EVENT backend=$BACKEND format=$FORMAT frontend=$FRONTEND coverage=$COVERAGE e2e=$E2E"
+          for result in "$BACKEND" "$FORMAT" "$FRONTEND" "$COVERAGE"; do
             if [ "$result" != "success" ]; then
               echo "A required job did not succeed."
               exit 1
             fi
           done
+          # A pull request does not run e2e (it runs after the merge); every other event needs it.
+          if [ "$EVENT" = pull_request ]; then
+            [ "$E2E" = success ] || [ "$E2E" = skipped ] || { echo "e2e did not succeed or skip."; exit 1; }
+          else
+            [ "$E2E" = success ] || { echo "e2e did not succeed."; exit 1; }
+          fi
+
+  main-red:
+    runs-on: ubuntu-latest
+    needs: [backend, format, frontend, coverage, e2e, ci-ok]
+    if: always() && github.event_name == 'push' && contains(needs.*.result, 'failure')
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+      actions: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: File or update the red main issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/flow/main-red

@@ -305,6 +305,20 @@ export function ItemPicker({
     if (open && !latest.current.busy) closeToTrigger()
   })
 
+  // A press that is released or cancelled outside the picker (dragged out) ends here too.
+  useEffect(() => {
+    function release() {
+      pressingTrigger.current = false
+      pressingPanel.current = false
+    }
+    document.addEventListener('pointerup', release, true)
+    document.addEventListener('pointercancel', release, true)
+    return () => {
+      document.removeEventListener('pointerup', release, true)
+      document.removeEventListener('pointercancel', release, true)
+    }
+  }, [])
+
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     pressingTrigger.current = false
     pressingPanel.current = false
@@ -330,12 +344,13 @@ export function ItemPicker({
   }
 
   // A panel whose button had scrolled out, locked, is brought back when focus returns to it.
-  // Only the floating panel: the inline panel below 64rem scrolls with the page, and scrolling
-  // the page on the focus a press takes moves the entry from under the finger, so the tap
-  // lands on the entry above it.
-  function onPanelFocus() {
+  // A tap on an entry focuses it on pointerdown: scrolling then moves the page before the
+  // click, which misses. Focus that moves inside the panel keeps the page where it is.
+  function onPanelFocus(event: FocusEvent<HTMLDivElement>) {
     const anchor = trigger.current
-    if (!anchor || !wide) return
+    if (!anchor || pressingPanel.current) return
+    const from = event.relatedTarget
+    if (from instanceof Node && event.currentTarget.contains(from)) return
     const width = document.documentElement.clientWidth
     const height = document.documentElement.clientHeight
     if (

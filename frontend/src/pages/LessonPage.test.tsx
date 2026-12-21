@@ -8,7 +8,7 @@ import {
   within,
 } from '@testing-library/react'
 import i18next from 'i18next'
-import { useEffect, useLayoutEffect, type ReactNode } from 'react'
+import { useLayoutEffect, type ReactNode } from 'react'
 import {
   MemoryRouter,
   useLocation,
@@ -28,6 +28,7 @@ import {
   type PayloadErrors,
 } from '../items/registry'
 import { theoryEntry } from '../items/theory/entry'
+import { waitForFocus } from '../test-focus'
 
 // jsdom has no layout: the profile menu's placement would find its opener off screen and close
 // it at once (as in frame.test.tsx); R17-S5 opens that menu.
@@ -228,12 +229,12 @@ function LocationProbe() {
   const location = useLocation()
   const navigation = useNavigationType()
   const navigate = useNavigate()
-  useEffect(() => {
+  useLayoutEffect(() => {
     seen.navigate = navigate
     seen.location = location
     seen.navigation = navigation
   })
-  useEffect(() => {
+  useLayoutEffect(() => {
     seen.log.push(`${navigation} ${location.search}`)
   }, [location, navigation])
   return null
@@ -398,7 +399,7 @@ test('[web-content-structure/R9-S5] A failed load can be retried', async () => {
     ).toBeTruthy()
     expect(within(main()).queryByRole('alert')).toBeNull()
     // focus was on "Try again", which is gone: "Add part" takes it
-    expect(document.activeElement).toBe(
+    await waitForFocus(() =>
       within(main()).getByRole('button', { name: en.parts.add }),
     )
     view.unmount()
@@ -458,7 +459,7 @@ test('[web-content-structure/R9-S5] A failed load can be retried', async () => {
   broken = false
   fireEvent.click(again)
   await screen.findByRole('list', { name: en.parts.listLabel })
-  expect(document.activeElement).toBe(h1())
+  await waitForFocus(() => h1())
   cleanup()
 
   // run 5: the tree's own "Try again" for the current lesson keeps focus in the tree, on
@@ -473,7 +474,7 @@ test('[web-content-structure/R9-S5] A failed load can be retried', async () => {
   broken = false
   fireEvent.click(inTree)
   await screen.findByRole('list', { name: en.parts.listLabel })
-  expect(document.activeElement).toBe(treeButton('Show parts: Greetings'))
+  await waitForFocus(() => treeButton('Show parts: Greetings'))
 })
 
 test('[web-content-structure/R9-S5] On a phone the parent line reads "Course" when only the course request fails', async () => {
@@ -2415,8 +2416,11 @@ test('[web-content-items/R14-S8] Both links read in Russian', async () => {
   await screen.findByRole('region', { name: ru.items.editor.label })
 
   // then both links read the Russian text
-  const links = screen.getAllByRole('link', { name: ru.items.editor.skip })
-  expect(links).toHaveLength(2)
+  await waitFor(() =>
+    expect(
+      screen.getAllByRole('link', { name: ru.items.editor.skip }),
+    ).toHaveLength(2),
+  )
   expect(ru.items.editor.skip).toBe('Перейти к редактору элемента')
 })
 
@@ -2436,7 +2440,7 @@ function DraftEditor({ payload, onChange, errors }: EditorProps<DraftPayload>) {
       saved: document.querySelectorAll('[data-item-id]').length,
     })
   })
-  useEffect(() => {
+  useLayoutEffect(() => {
     draftErrors.push(errors)
   })
   const own = errors['payload.value']
@@ -3979,6 +3983,9 @@ function openProfileMenu() {
   if (button.getAttribute('aria-expanded') !== 'true') fireEvent.click(button)
 }
 
+// Five exits, each a full page mount with two dialogs: 0.8 to 1 s alone, 1.5 to 2.5 s under 10
+// CPU burners (10 cores; once 5.06 s) and over 5 s under 30, so the 5 s default fails on a
+// loaded runner.
 test('[web-content-items/R17-S5] Links, the profile menu and "Log out" ask first when the draft is edited', async () => {
   const exits = [
     {
@@ -4140,7 +4147,7 @@ test('[web-content-items/R17-S5] Links, the profile menu and "Log out" ask first
   await waitFor(() =>
     expect(seen.location?.pathname).toBe('/teacher/courses/c1/lessons/l2'),
   )
-})
+}, 30_000)
 
 test('[web-content-items/R17-S6] Closing or reloading the tab asks only while the draft is edited', async () => {
   const unload = () => {

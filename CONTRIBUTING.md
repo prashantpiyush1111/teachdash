@@ -84,9 +84,12 @@ draft PR, red is expected until the code phase, and only as follows: `coverage` 
 the spec phase (scenarios with no tests yet); `backend` (the `Test` step) in the
 tests phase of a backend change (tests fail by design); in a frontend change
 `coverage` stays red from the first ticked task until the last task group lands its
-tests (a frontend change has no tests phase). A format failure (`Check formatting`)
-is not expected red. Pull requests run Playwright on desktop Chromium only. `main`
-runs all 3 projects, and a phone failure there is fixed later.
+tests (a frontend change has no tests phase). A format failure (the `format` job)
+is not expected red. A PR runs the whole backend suite, in three shards (`backend (1)`, `backend (2)`, `backend (3)`): each runs the classes whose hashed name falls in its shard (`-PtestShard=<i>/<n>`; leave it out locally to run everything), plus frontend, coverage and format. Pull requests run no Playwright tests, so `ci-ok` on a PR does
+not include e2e. After a merge, `main` runs the e2e suite on all 3 projects (desktop
+Chromium, phone Chrome, phone Safari), and `ci-ok` on `main` needs it. A red `main`
+opens an issue titled `main red: <name>`, one per failed test or step; fix it
+at once. Run the Playwright tests of a frontend change locally.
 
 **Specs reach `main` only at the end.** A change's spec is not on `main` until
 its whole PR merges. A change that depends on another unmerged change branches
@@ -114,7 +117,7 @@ THEN, per-teacher data scoping, no secrets.
 Java in `backend/` is formatted by Spotless with the Eclipse profile
 `backend/config/eclipse-formatter.xml`. Run `./gradlew spotlessApply` before every
 commit that touches Java (agents too). `./gradlew spotlessCheck` is the check CI runs
-in the `Check formatting` step; a format failure is not expected red. In IntelliJ,
+in the `format` job; a format failure is not expected red. In IntelliJ,
 install the Eclipse Code Formatter plugin and point it at that profile.
 
 ## Run locally

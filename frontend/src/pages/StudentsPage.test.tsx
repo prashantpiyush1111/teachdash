@@ -593,7 +593,7 @@ test('[web-teacher-students/R3-S4] A refused clipboard asks to copy by hand', as
 
   // then
   expect(await screen.findByText(en.issuedLink.copyByHand)).toBeTruthy()
-  expect(document.activeElement).toBe(field)
+  await waitForFocus(() => field)
   expect(field.selectionEnd! - field.selectionStart!).toBe(field.value.length)
 })
 
@@ -1283,4 +1283,59 @@ test('A bare-array student list answer shows the load-error state, not the empty
   expect(await screen.findByText(en.students.loadFailed)).toBeTruthy()
   expect(screen.queryByText(en.students.empty)).toBeNull()
   expect(screen.getByRole('button', { name: en.ui.tryAgain })).toBeTruthy()
+})
+
+test('smtp mode: adding a student shows no link and no error, and reloads the list', async () => {
+  // given the backend mails the link and answers mailedTo
+  let added = false
+  backend({
+    [LIST]: () =>
+      jsonPage(
+        added
+          ? [student(), student({ id: '30', name: 'Zoe Young' })]
+          : [student()],
+      ),
+    [LANGUAGES]: () => languages(),
+    [ADD]: () => {
+      added = true
+      return json({ id: '30', mailedTo: 'zoe@example.com' }, 201)
+    },
+  })
+  open()
+  await rowOf('Anna Smith')
+  await fillForm()
+
+  // when
+  fireEvent.click(submitButton())
+
+  // then
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  await rowOf('Zoe Young')
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(screen.queryByDisplayValue(/https?:\/\//)).toBeNull()
+  expect(screen.queryByRole('button', { name: en.issuedLink.copy })).toBeNull()
+  expect(screen.queryByRole('button', { name: en.issuedLink.close })).toBeNull()
+  expect(calls(LIST).length).toBeGreaterThan(1)
+})
+
+test('smtp mode: a reset link request shows no link and no error', async () => {
+  // given
+  backend({
+    [LIST]: () => jsonPage([student()]),
+    [RESET]: () => json({ mailedTo: 'anna@example.com' }, 202),
+  })
+  open()
+  const anna = await rowOf('Anna Smith')
+
+  // when
+  fireEvent.click(resetButton(anna))
+
+  // then
+  await waitFor(() => expect(calls(RESET)).toHaveLength(1))
+  await waitFor(() => expect(calls(LIST).length).toBeGreaterThan(1))
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(screen.queryByDisplayValue(/https?:\/\//)).toBeNull()
+  expect(screen.queryByRole('button', { name: en.issuedLink.copy })).toBeNull()
+  expect(screen.queryByRole('button', { name: en.issuedLink.close })).toBeNull()
+  await waitFor(() => expect(resetButton(anna).disabled).toBe(false))
 })

@@ -6,13 +6,18 @@ import java.net.UnknownHostException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.locks.ReentrantLock;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
@@ -40,6 +45,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
 	private static final String PASSWORD_CHANGE_PATH = "/api/me/password";
 	private static final String PASSWORD_LINK_PATH = "/api/password-links";
 	private static final String PASSWORD_LINK_CHECK_PATH = "/api/password-links/check";
+	private static final String PASSWORD_RESET_PATH = "/api/password-resets";
 	private static final Duration FULL_MAP_WARN_INTERVAL = Duration.ofMinutes(1);
 
 	private static final Logger log = LoggerFactory.getLogger(RateLimitFilter.class);
@@ -47,6 +53,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
 	private final Clock clock;
 	private final Map<String, Limiter> limiters;
 
+	@Autowired
 	RateLimitFilter(
 			Clock clock,
 			@Value("${teachdash.rate-limit.preview.max}") int previewMax,
@@ -63,22 +70,52 @@ public class RateLimitFilter extends OncePerRequestFilter {
 			@Value("${teachdash.rate-limit.password-link-ip.window}") Duration passwordLinkWindow,
 			@Value("${teachdash.rate-limit.password-link-check.max}") int passwordLinkCheckMax,
 			@Value("${teachdash.rate-limit.password-link-check.window}") Duration passwordLinkCheckWindow,
+			@Value("${teachdash.rate-limit.password-reset-ip.max}") int passwordResetMax,
+			@Value("${teachdash.rate-limit.password-reset-ip.window}") Duration passwordResetWindow,
 			@Value("${teachdash.rate-limit.max-keys}") int maxKeys) {
 		this.clock = clock;
 		// Both share preview endpoints, the share copy and the share copy-course spend one per-IP budget.
-		Limiter sharePreview = new Limiter(sharePreviewMax, sharePreviewWindow, maxKeys, false);
-		this.limiters = Map.of(
-				SHARE_PREVIEW_PATH, sharePreview,
-				SHARE_PREVIEW_LESSON_PATH, sharePreview,
-				SHARE_COPY_PATH, sharePreview,
-				SHARE_COPY_COURSE_PATH, sharePreview,
-				PREVIEW_PATH, new Limiter(previewMax, previewWindow, maxKeys, false),
-				JOIN_PATH, new Limiter(joinMax, joinWindow, maxKeys, false),
-				PASSWORD_LINK_CHECK_PATH,
-				new Limiter(passwordLinkCheckMax, passwordLinkCheckWindow, maxKeys, false),
-				LOGIN_PATH, new Limiter(loginMax, loginWindow, maxKeys, true),
-				PASSWORD_CHANGE_PATH, new Limiter(passwordChangeMax, passwordChangeWindow, maxKeys, true),
-				PASSWORD_LINK_PATH, new Limiter(passwordLinkMax, passwordLinkWindow, maxKeys, true));
+		Limiter sharePreview = new Limiter("share-preview", sharePreviewMax, sharePreviewWindow, maxKeys, false);
+		this.limiters = Map.ofEntries(
+				Map.entry(SHARE_PREVIEW_PATH, sharePreview),
+				Map.entry(SHARE_PREVIEW_LESSON_PATH, sharePreview),
+				Map.entry(SHARE_COPY_PATH, sharePreview),
+				Map.entry(SHARE_COPY_COURSE_PATH, sharePreview),
+				Map.entry(PREVIEW_PATH, new Limiter("preview", previewMax, previewWindow, maxKeys, false)),
+				Map.entry(JOIN_PATH, new Limiter("join", joinMax, joinWindow, maxKeys, false)),
+				Map.entry(PASSWORD_LINK_CHECK_PATH,
+						new Limiter("password-link-check", passwordLinkCheckMax, passwordLinkCheckWindow, maxKeys,
+								false)),
+				Map.entry(LOGIN_PATH, new Limiter("login", loginMax, loginWindow, maxKeys, true)),
+				Map.entry(PASSWORD_CHANGE_PATH,
+						new Limiter("password-change", passwordChangeMax, passwordChangeWindow, maxKeys, true)),
+				Map.entry(PASSWORD_LINK_PATH,
+						new Limiter("password-link", passwordLinkMax, passwordLinkWindow, maxKeys, true)),
+				Map.entry(PASSWORD_RESET_PATH,
+						new Limiter("password-reset", passwordResetMax, passwordResetWindow, maxKeys, true)));
+	}
+
+	/** Keeps the password reset limit at its default for callers that tune only the older limits. */
+	RateLimitFilter(
+			Clock clock,
+			int previewMax,
+			Duration previewWindow,
+			int joinMax,
+			Duration joinWindow,
+			int sharePreviewMax,
+			Duration sharePreviewWindow,
+			int loginMax,
+			Duration loginWindow,
+			int passwordChangeMax,
+			Duration passwordChangeWindow,
+			int passwordLinkMax,
+			Duration passwordLinkWindow,
+			int passwordLinkCheckMax,
+			Duration passwordLinkCheckWindow,
+			int maxKeys) {
+		this(clock, previewMax, previewWindow, joinMax, joinWindow, sharePreviewMax, sharePreviewWindow, loginMax,
+				loginWindow, passwordChangeMax, passwordChangeWindow, passwordLinkMax, passwordLinkWindow,
+				passwordLinkCheckMax, passwordLinkCheckWindow, 10, Duration.ofMinutes(10), maxKeys);
 	}
 
 	/** IPv4 and IPv4-mapped IPv6 by the address, IPv6 by its /64 prefix, anything else by the raw string. */
@@ -169,6 +206,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
 	private static final class Limiter {
 
+		private final String name;
 		private final int max;
 		private final Duration window;
 		private final int maxKeys;
@@ -177,8 +215,11 @@ public class RateLimitFilter extends OncePerRequestFilter {
 		private final ConcurrentHashMap<String, Window> windows = new ConcurrentHashMap<>();
 		private final AtomicReference<Instant> lastSweep = new AtomicReference<>(Instant.MIN);
 		private final AtomicReference<Instant> lastFullLog = new AtomicReference<>(Instant.MIN);
+		private final ReentrantLock evictionLock = new ReentrantLock();
+		private volatile Instant evictionSuppressedUntil = Instant.MIN;
 
-		Limiter(int max, Duration window, int maxKeys, boolean failOpenWhenFull) {
+		Limiter(String name, int max, Duration window, int maxKeys, boolean failOpenWhenFull) {
+			this.name = name;
 			this.max = max;
 			this.window = window;
 			this.maxKeys = maxKeys;
@@ -189,6 +230,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
 		/** Retry-After is 0 when the request is allowed; firstHit is true for the first rejection in a window. */
 		Limit acquire(String key, Instant now) {
 			sweepIfFull(now);
+			if (!failOpenWhenFull && windows.size() >= maxKeys && !windows.containsKey(key)) {
+				makeRoom(now);
+			}
 			long[] retryAfter = { 0 };
 			boolean[] firstHit = { false };
 			boolean[] uncounted = { false };
@@ -229,6 +273,67 @@ public class RateLimitFilter extends OncePerRequestFilter {
 				return;
 			}
 			windows.values().removeIf(w -> expired(w, now));
+		}
+
+		/** Drops expired windows, then below-limit windows by lowest count and oldest start; never a window at its limit. */
+		private void makeRoom(Instant now) {
+			if (now.isBefore(evictionSuppressedUntil)) {
+				return;
+			}
+			evictionLock.lock();
+			try {
+				if (windows.size() < maxKeys || now.isBefore(evictionSuppressedUntil)) {
+					return;
+				}
+				int target = maxKeys - Math.max(1, maxKeys / 100);
+				int expiredDropped = dropExpired(now);
+				int belowLimitDropped = 0;
+				if (windows.size() > target) {
+					belowLimitDropped = dropBelowLimit(now, target);
+				}
+				if (belowLimitDropped > 0) {
+					log.warn("IP rate limit map was full, dropped {} below-limit windows: {}", belowLimitDropped, name);
+				}
+				if (expiredDropped + belowLimitDropped == 0) {
+					evictionSuppressedUntil = now.plus(SWEEP_INTERVAL);
+				}
+			}
+			finally {
+				evictionLock.unlock();
+			}
+		}
+
+		private int dropExpired(Instant now) {
+			int dropped = 0;
+			for (Map.Entry<String, Window> entry : windows.entrySet()) {
+				if (expired(entry.getValue(), now) && windows.remove(entry.getKey(), entry.getValue())) {
+					dropped++;
+				}
+			}
+			return dropped;
+		}
+
+		private int dropBelowLimit(Instant now, int target) {
+			List<Map.Entry<String, Window>> candidates = new ArrayList<>();
+			for (Map.Entry<String, Window> entry : windows.entrySet()) {
+				Window w = entry.getValue();
+				if (w.count() < max && !expired(w, now)) {
+					candidates.add(Map.entry(entry.getKey(), w));
+				}
+			}
+			candidates.sort(Comparator
+					.comparingInt((Map.Entry<String, Window> e) -> e.getValue().count())
+					.thenComparing(e -> e.getValue().start()));
+			int dropped = 0;
+			for (Map.Entry<String, Window> candidate : candidates) {
+				if (windows.size() <= target) {
+					break;
+				}
+				if (windows.remove(candidate.getKey(), candidate.getValue())) {
+					dropped++;
+				}
+			}
+			return dropped;
 		}
 
 		private boolean expired(Window w, Instant now) {

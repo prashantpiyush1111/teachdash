@@ -6,7 +6,7 @@ import {
   screen,
   within,
 } from '@testing-library/react'
-import { useEffect } from 'react'
+import { useLayoutEffect } from 'react'
 import i18next from 'i18next'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import '../i18n'
@@ -28,7 +28,7 @@ const picked = vi.fn<(type: string, partId: string) => void>()
 
 function Harness() {
   const pickers = useItemPicker()
-  useEffect(() => {
+  useLayoutEffect(() => {
     api = pickers
   })
   return (
@@ -873,4 +873,52 @@ test('[web-content-items/R12-S9] A later type issue only adds its registry entry
     'true-false',
     'reorder',
   ])
+})
+
+test('[web-content-items/R2-S23] Focus that returns to the panel scrolls "Add item" into view, but a tap on an entry and focus moving inside the panel leave the page where it is', () => {
+  render(<Harness />)
+  open()
+  const scroll = vi.mocked(Element.prototype.scrollIntoView)
+  scroll.mockClear()
+  // the button has scrolled out of the visible area
+  box = { left: 100, top: -500, right: 220, bottom: -460 }
+  const second = entries()[1]
+
+  // a press inside the panel focuses the entry on pointerdown: no scroll before the click
+  // (the focus was outside the panel before the press, as after a tap on the banner text)
+  act(() => (document.activeElement as HTMLElement).blur())
+  fireEvent.pointerDown(second)
+  act(() => second.focus())
+  expect(scroll).not.toHaveBeenCalled()
+  fireEvent.pointerUp(second)
+
+  // focus moving from one entry to another stays inside the panel
+  act(() => entries()[2].focus())
+  expect(scroll).not.toHaveBeenCalled()
+
+  // a script focus from outside the panel still brings the button back
+  fireEvent.focusIn(second, {
+    relatedTarget: screen.getByRole('button', { name: 'Next' }),
+  })
+  expect(scroll).toHaveBeenCalledTimes(1)
+})
+
+test('[web-content-items/R2-S23] A press that starts in the panel and is released outside it does not leave the scroll-back off', () => {
+  render(<Harness />)
+  open()
+  const scroll = vi.mocked(Element.prototype.scrollIntoView)
+  scroll.mockClear()
+  box = { left: 100, top: -500, right: 220, bottom: -460 }
+  const second = entries()[1]
+
+  // press inside, drag out, release on the page
+  act(() => (document.activeElement as HTMLElement).blur())
+  fireEvent.pointerDown(second)
+  fireEvent.pointerUp(document.body)
+
+  // focus coming back from outside scrolls "Add item" into view again
+  fireEvent.focusIn(second, {
+    relatedTarget: screen.getByRole('button', { name: 'Next' }),
+  })
+  expect(scroll).toHaveBeenCalledTimes(1)
 })

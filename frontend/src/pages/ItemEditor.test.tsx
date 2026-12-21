@@ -8,7 +8,13 @@ import {
   within,
 } from '@testing-library/react'
 import i18next from 'i18next'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import '../i18n'
@@ -209,7 +215,7 @@ function escape(text: string) {
 type StubPayload = { value: number }
 const editorCalls: EditorProps<StubPayload>[] = []
 function StubEditor(props: EditorProps<StubPayload>) {
-  useEffect(() => {
+  useLayoutEffect(() => {
     editorCalls.push(props)
   })
   return (
@@ -231,7 +237,7 @@ function StubEditor(props: EditorProps<StubPayload>) {
 const viewCalls: Record<string, unknown>[] = []
 function StubView(props: ViewProps<unknown, unknown>) {
   const [picked, setPicked] = useState(false)
-  useEffect(() => {
+  useLayoutEffect(() => {
     viewCalls.push({ ...props })
   })
   return (
@@ -861,7 +867,7 @@ type ListPayload = { items: { text: string }[] }
 const listErrors: PayloadErrors[] = []
 function listEntry(paths: readonly string[]): ItemTypeEntry<ListPayload> {
   function ListEditor({ payload, onChange, errors }: EditorProps<ListPayload>) {
-    useEffect(() => {
+    useLayoutEffect(() => {
       listErrors.push(errors)
     })
     return (
@@ -1371,6 +1377,81 @@ test('[web-content-items/R8-S30] Within the pause a confirmed Discard or another
   expect(writes()).toEqual([])
 })
 
+test('A confirmed Discard focuses the Title field in the pass of the confirm, before the render that shows the saved text', async () => {
+  // given the item A open with unsaved changes, and a record of the box's text whenever the
+  // Title field takes the focus
+  backend([item('a1', 'theory', { text: 'Item A' })])
+  open('?item=a1')
+  await waitFor(() => expect(textArea().value).toBe('Item A'))
+  const title = titleField()
+  fireEvent.change(textArea(), { target: { value: 'Item A typed' } })
+  fireEvent.click(discardButton())
+  const dialog = await screen.findByRole('dialog')
+  const focusedWith: string[] = []
+  title.addEventListener('focus', () => focusedWith.push(textArea().value))
+
+  // when the teacher activates "Discard changes"
+  fireEvent.click(
+    within(dialog).getByRole('button', { name: en.items.discard.confirm }),
+  )
+
+  // then the Title field holds the focus once, and took it while the box still held the typed
+  // text: the focus does not wait for a later render, where a focus change could precede it
+  await waitFor(() => expect(textArea().value).toBe('Item A'))
+  await waitFor(() => expect(document.activeElement).toBe(title))
+  expect(focusedWith).toEqual(['Item A typed'])
+})
+
+// A 409 of the Save of the item A typed, the banner with "Load saved version" shown.
+async function openConflict() {
+  backend([item('a1', 'theory', { text: 'Item A' })], undefined, {
+    [`PATCH ${itemsPath}/a1`]: () => problem(409, 'VERSION_CONFLICT'),
+  })
+  open('?item=a1')
+  await waitFor(() => expect(textArea().value).toBe('Item A'))
+  const title = titleField()
+  fireEvent.change(textArea(), { target: { value: 'Item A typed' } })
+  fireEvent.click(saveButton())
+  const load = await screen.findByRole('button', {
+    name: en.items.editor.conflict.load,
+  })
+  const focusedWith: string[] = []
+  title.addEventListener('focus', () => focusedWith.push(textArea().value))
+  return { title, load, focusedWith }
+}
+
+test('A confirmed "Load saved version" focuses the Title field in the pass of the confirm, before the render that shows the saved text', async () => {
+  // given a conflict banner over unsaved changes, and a record of the box's text whenever
+  // the Title field takes the focus
+  const { title, load, focusedWith } = await openConflict()
+  fireEvent.click(load)
+  const dialog = await screen.findByRole('dialog')
+
+  // when the teacher confirms "Discard changes"
+  fireEvent.click(
+    within(dialog).getByRole('button', { name: en.items.discard.confirm }),
+  )
+
+  // then the Title field holds the focus once, and took it while the box still held the typed
+  // text
+  await waitFor(() => expect(textArea().value).toBe('Item A'))
+  await waitFor(() => expect(document.activeElement).toBe(title))
+  expect(focusedWith).toEqual(['Item A typed'])
+})
+
+test('"Load saved version" with nothing unsaved asks nothing and focuses the Title field', async () => {
+  // given a conflict banner and the text typed back to the saved one
+  const { title, load } = await openConflict()
+  fireEvent.change(textArea(), { target: { value: 'Item A' } })
+
+  // when the teacher presses "Load saved version"
+  fireEvent.click(load)
+
+  // then no question is asked and the Title field holds the focus
+  await waitFor(() => expect(document.activeElement).toBe(title))
+  expect(screen.queryByRole('dialog')).toBeNull()
+})
+
 // The F1 to F3 fixes of the bug-hunting pass (M27, M33): the open item is gone for a list
 // answer, a Save that answered 404 after a leave, and the note of the gone state.
 const twoItems = () => [
@@ -1532,7 +1613,7 @@ function CheckEditor({
     })
     return () => registerCheck(null)
   }, [registerCheck])
-  useEffect(() => {
+  useLayoutEffect(() => {
     checkErrors.push(errors)
   })
   return (

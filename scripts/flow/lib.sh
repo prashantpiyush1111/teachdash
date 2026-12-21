@@ -280,10 +280,10 @@ gate_delegated() {
 # Task ticks and review reports: the files that need no review in any range.
 TICKS_AND_REPORTS='openspec/changes/[^/]+/tasks\.md$|\.agents/reports/'
 
-# The proposal and design of the change itself (active or archived folder) may change inside
+# The proposal, design and tasks of the change itself (active or archived folder) may change inside
 # a tests range; CHANGE is replaced by the change name (gate-check). only_bookkeeping does not use it.
 # shellcheck disable=SC2034
-TESTS_RANGE_EXTRA='openspec/changes/(archive/[0-9-]+-)?CHANGE/(proposal|design)\.md$'
+TESTS_RANGE_EXTRA='openspec/changes/(archive/[0-9-]+-)?CHANGE/(proposal|design|tasks)\.md$'
 
 # retry <command>...: runs a gh read up to three times with a pause (FLOW_RETRY_SLEEP seconds,
 # default 2). Prints the output of the first success and returns 0, else returns the last
@@ -632,4 +632,18 @@ commit_of() {
     fi
   fi
   git rev-parse --verify -q "$1^{commit}" 2>/dev/null || true
+}
+
+# Reduces a test name to [A-Za-z0-9_.$ -]: other characters (a display name starts with `[` here) become a space.
+reduce_name() {
+  tr -c 'A-Za-z0-9_.$ \n-' ' ' | tr -s ' ' | sed -E 's/^ //; s/ +$//' | cut -c1-150
+}
+
+# Extracts the failed tests of a Gradle log as `<Class>.<name>` lines (the simple class name, the
+# reduced display name: everything Gradle prints between `<Class> > ` and ` FAILED`).
+failed_tests() {
+  local tab=$'\t'
+  sed -E "s/^[^${tab}]*${tab}[^${tab}]*${tab}[^ ]* //" |
+    sed -nE "s/^([A-Za-z0-9_.\$]+) > (.+) FAILED\$/\\1${tab}\\2/p" |
+    awk -F'\t' '{ n = split($1, p, "."); print p[n] "." $2 }' | reduce_name | sed -E 's/^([^. ]+)\. /\1./' | LC_ALL=C sort -u
 }

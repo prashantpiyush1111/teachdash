@@ -40,19 +40,6 @@ read_gh() {
 
 tab=$'\t'
 
-# Reduces a test name to [A-Za-z0-9_.$ -]: other characters (a display name starts with `[` here) become a space.
-reduce_name() {
-  tr -c 'A-Za-z0-9_.$ \n-' ' ' | tr -s ' ' | sed -E 's/^ //; s/ +$//' | cut -c1-150
-}
-
-# Extracts the failed tests of a Gradle log as `<Class>.<name>` lines (the simple class name, the
-# reduced display name: everything Gradle prints between `<Class> > ` and ` FAILED`).
-failed_tests() {
-  sed -E "s/^[^${tab}]*${tab}[^${tab}]*${tab}[^ ]* //" |
-    sed -nE "s/^([A-Za-z0-9_.\$]+) > (.+) FAILED\$/\\1${tab}\\2/p" |
-    awk -F'\t' '{ n = split($1, p, "."); print p[n] "." $2 }' | reduce_name | sed -E 's/^([^. ]+)\. /\1./' | sort -u
-}
-
 read_gh "the pull request" pr view "$pr" --json headRefOid,headRefName,author
 pr_json=$out
 head=$(jq -r .headRefOid <<<"$pr_json")
@@ -107,7 +94,9 @@ done
 # A full page of matches may hide the real one: refuse then.
 issue=""
 find_issue() {
-  read_gh "the issues" issue list --state open --search "$name in:title" --json number,title --limit 200
+  # The name is searched as one quoted phrase, so a `-`, `:` or quote in it is no search syntax; jq matches the exact title.
+  phrase=${name//[\"\\]/ }
+  read_gh "the issues" issue list --state open --search "\"$phrase\" in:title" --json number,title --limit 200
   [ "$(jq 'length' <<<"$out")" -lt 200 ] || die "200 open issues match $name: cannot tell which is the issue of the test, look by hand"
   issue=$(jq -r --arg n "$name" '[.[] | select(.title == $n or .title == "Flaky test: " + $n) | .number] | .[0] // empty' <<<"$out")
 }

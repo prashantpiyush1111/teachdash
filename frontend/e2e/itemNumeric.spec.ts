@@ -854,12 +854,42 @@ for (const run of layoutRuns) {
       near(two.y - bottom(one), space.section)
       // "Add question" and its counter are `--space-group` apart
       const add = await rectOf(addQuestion(page, lang))
-      const counter = await rectOf(
-        pane(page, lang).getByText(
-          lang === 'ru' ? /^Вопросов: / : /^Questions: /,
-        ),
+      // (or `--space-inline` under it when the row wraps, by the widths: the button, the gap
+      // and the counter's own text against the row)
+      const counterText = pane(page, lang).getByText(
+        lang === 'ru' ? /^Вопросов: / : /^Questions: /,
       )
-      near(counter.x - right(add), space.group)
+      const counter = await rectOf(counterText)
+      const rowWidth = (
+        await rectOf(addQuestion(page, lang).locator('xpath=..'))
+      ).width
+      const counterWidth = await counterText.evaluate((element) => {
+        const range = document.createRange()
+        range.selectNodeContents(element)
+        return range.getBoundingClientRect().width
+      })
+      const rowNeeded = add.width + space.group + counterWidth
+      test.info().annotations.push({
+        type: 'add row',
+        description: `${run.name}: needs ${rowNeeded.toFixed(1)} of ${rowWidth.toFixed(1)} CSS px`,
+      })
+      // no dead zone: one of the two branches runs in every run; at 1280 (en and ru) the
+      // counter fits the row, and the wrap is the other branch, taken where it does not fit
+      expect(
+        Math.abs(rowNeeded - rowWidth),
+        'the add row is clearly wrapped or clearly one row',
+      ).toBeGreaterThan(1)
+      if (run.width === 1280) expect(rowNeeded).toBeLessThan(rowWidth)
+      // fonts differ by platform: on Linux (CI, the Playwright image) the ru counter wraps at 360
+      if (run.width === 360 && lang === 'ru' && process.platform === 'linux')
+        expect(rowNeeded).toBeGreaterThan(rowWidth)
+      if (rowNeeded > rowWidth + 1) {
+        expect(counter.y).toBeGreaterThanOrEqual(bottom(add) - 1)
+        near(counter.y - bottom(add), space.inline)
+        near(counter.x, add.x)
+      } else {
+        near(counter.x - right(add), space.group)
+      }
     }
 
     // when the editor is shown, then the layout is the one of the width of the container
