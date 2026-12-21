@@ -158,6 +158,22 @@ public abstract class VocabularyApiTest extends StudentContentApiTest {
 				.list();
 	}
 
+	/** GET of the list with query parameters given as name, value pairs. */
+	protected static Response listEntries(TestClient client, String... namesAndValues) {
+		return client.getWithQuery(PATH, namesAndValues);
+	}
+
+	/** The texts of the items of a list response, in the order returned. */
+	protected static List<String> textsOf(Response response) {
+		return response.jsonPath().getList("items.text");
+	}
+
+	/** The item of a list response with the given text. */
+	protected static Map<String, Object> itemWithText(Response response, String text) {
+		List<Map<String, Object>> items = response.jsonPath().getList("items");
+		return items.stream().filter(item -> text.equals(item.get("text"))).findFirst().orElseThrow();
+	}
+
 	protected static Map<String, String> error(String field, String code) {
 		return Map.of("field", field, "code", code);
 	}
