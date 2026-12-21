@@ -775,7 +775,7 @@ In `smtp` mode (R17), creating a teacher, reactivating one with no password and 
 - **THEN** all three responses are 401 and no mail is sent
 
 ### Requirement: R17 Delivery mode and the start-up guard
-`teachdash.mail.delivery` SHALL be `smtp` (the default) or `response`. In `response` mode nothing is mailed and the endpoints that issue a set-password link return it, as does any other that uses the same mode check. The application MUST refuse to start with `response` unless the `APP_BASE_URL` scheme is `http` and its host, parsed as a URI, is `localhost`, `127.0.0.1` or `[::1]` (case-insensitive), and with a blank or unknown mode value. Scenarios of other requirements without a mode run in `response` mode.
+`teachdash.mail.delivery` SHALL be `smtp` (the default) or `response`. In `response` mode nothing is mailed and the endpoints that issue a set-password link (R16, R22, R23 and student-enrolment R1 and R12) return it, as does any other that uses the same mode check. The application MUST refuse to start with `response` unless the `APP_BASE_URL` scheme is `http` and its host, parsed as a URI, is `localhost`, `127.0.0.1` or `[::1]` (case-insensitive), and with a blank or unknown mode value. Scenarios of other requirements without a mode run in `response` mode.
 
 #### Scenario: accounts/R17-S1 Response mode returns the links and mails nothing
 - **GIVEN** `response` mode, a logged-in admin, and a logged-in teacher A with a student assigned to them
