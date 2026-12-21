@@ -15,7 +15,7 @@ import com.teachdash.llm.LlmResponse;
 
 /**
  * Test support: opt in with @Import; then it is the LlmClient of the context. Each attempt takes the next scripted
- * outcome; the validator, the one retry, the summed token counts and the provider error for a blank answer or
+ * outcome; the validator (one that throws is a rejection), the one retry, the summed token counts and the provider error for a blank answer or
  * negative counts (no retry) work as in HttpLlmClient.
  */
 @TestComponent
@@ -77,7 +77,15 @@ public class FakeLlmClient implements LlmClient {
 	}
 
 	private static boolean accepted(LlmRequest request, LlmResponse response) {
-		return request.validator() == null || request.validator().test(response.answer());
+		if (request.validator() == null) {
+			return true;
+		}
+		try {
+			return request.validator().test(response.answer());
+		}
+		catch (RuntimeException e) {
+			return false;
+		}
 	}
 
 	private record Outcome(

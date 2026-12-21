@@ -5,6 +5,8 @@ import static com.teachdash.llm.support.LlmTestData.count;
 import static com.teachdash.llm.support.LlmTestData.properties;
 import static com.teachdash.llm.support.LlmTestData.request;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -14,6 +16,7 @@ import org.springframework.boot.context.properties.source.MapConfigurationProper
 import org.springframework.http.HttpStatus;
 
 import com.teachdash.llm.support.LlmTestData.Attempt;
+import com.teachdash.llm.support.LlmLogCapture;
 import com.teachdash.llm.support.StubLlmServer;
 import com.teachdash.llm.support.StubLlmServer.Reply;
 
@@ -53,6 +56,43 @@ class LlmUsageGuardTest {
 			wrappingPrompt.expectError(HttpStatus.BAD_GATEWAY, "LLM_PROVIDER_ERROR");
 			assertEquals(0, count(registry, "llm.tokens", "feature", FEATURE, "kind", "input"));
 			assertEquals(0, count(registry, "llm.tokens", "feature", FEATURE, "kind", "output"));
+		}
+	}
+
+	@Test
+	@DisplayName("[llm/helper] A validator that throws is a rejection: retried once, then LLM_BAD_ANSWER, no message logged")
+	void aThrowingValidatorIsARejection() {
+		try (StubLlmServer stub = new StubLlmServer(); LlmLogCapture logs = new LlmLogCapture()) {
+			// given
+			stub.reply(
+					Reply.completion("bad", 10, 2),
+					Reply.completion("good", 20, 5),
+					Reply.completion("bad", 1, 1),
+					Reply.completion("worse", 2, 3));
+			HttpLlmClient client = new HttpLlmClient(properties(stub.baseUrl() + "/v1"), new SimpleMeterRegistry());
+			java.util.function.Predicate<String> throwing = answer -> {
+				if (!"good".equals(answer)) {
+					throw new IllegalStateException("leaky parse message " + answer);
+				}
+				return true;
+			};
+
+			// when
+			Attempt recovered = Attempt.of(client, request(throwing));
+			Attempt rejected = Attempt.of(client, request(throwing));
+
+			// then
+			assertEquals(new com.teachdash.llm.LlmResponse("good", 30, 7), recovered.response());
+			rejected.expectError(HttpStatus.BAD_GATEWAY, "LLM_BAD_ANSWER");
+			LlmBadAnswerException bad = (LlmBadAnswerException) rejected.error();
+			assertEquals(3, bad.inputTokens());
+			assertEquals(4, bad.outputTokens());
+			assertEquals(4, stub.requests().size());
+			assertTrue(logs.allMessages().stream().anyMatch(line -> line.contains("LLM_BAD_ANSWER")
+					|| line.contains("bad_answer")));
+			for (String line : logs.allMessages()) {
+				assertFalse(line.contains("leaky parse message"), line);
+			}
 		}
 	}
 

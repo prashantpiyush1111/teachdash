@@ -74,6 +74,32 @@ class FakeLlmClientTest {
 	}
 
 	@Test
+	@DisplayName("[llm-fake/helper] A validator that throws is a rejection: retried once, then the summed counts")
+	void aThrowingValidatorIsARejection() {
+		java.util.function.Predicate<String> throwing = answer -> {
+			if (!"good".equals(answer)) {
+				throw new IllegalStateException("parse failed near " + answer);
+			}
+			return true;
+		};
+		fake.willAnswer("bad", 10, 2);
+		fake.willAnswer("good", 20, 5);
+		fake.willAnswer("bad", 1, 1);
+		fake.willAnswer("worse", 2, 3);
+
+		LlmResponse recovered = fake.complete(request(throwing));
+		LlmBadAnswerException thrown = assertThrows(LlmBadAnswerException.class,
+				() -> fake.complete(request(throwing)));
+
+		assertEquals(new LlmResponse("good", 30, 7), recovered);
+		assertEquals("LLM_BAD_ANSWER", thrown.code());
+		assertEquals(3, thrown.inputTokens());
+		assertEquals(4, thrown.outputTokens());
+		assertEquals(null, thrown.getCause());
+		assertEquals(4, fake.requests().size());
+	}
+
+	@Test
 	@DisplayName("[llm-fake/helper] A blank answer is LLM_PROVIDER_ERROR without a retry")
 	void aBlankAnswerIsAProviderError() {
 		fake.willAnswer("  ", 10, 2);
