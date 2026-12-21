@@ -208,9 +208,8 @@ function notHidden(locator: Locator) {
   })
 }
 
-// How far the box of `locator` reaches under the footer of the pane and, at 360, the tab bar,
-// in CSS px (0 or less: clear of both).
-async function overlaps(page: Page, locator: Locator, lang: Lang = 'en') {
+// The boxes that can cover a field: the footer of the pane and, at 360, the tab bar.
+async function coversOf(page: Page, lang: Lang = 'en') {
   const covers = [(await pane(page).locator('footer').boundingBox())!]
   if (phone) {
     covers.push(
@@ -219,6 +218,13 @@ async function overlaps(page: Page, locator: Locator, lang: Lang = 'en') {
         .boundingBox())!,
     )
   }
+  return covers
+}
+
+// How far the box of `locator` reaches under the footer of the pane and, at 360, the tab bar,
+// in CSS px (0 or less: clear of both).
+async function overlaps(page: Page, locator: Locator, lang: Lang = 'en') {
+  const covers = await coversOf(page, lang)
   const box = (await locator.boundingBox())!
   return covers.map(
     (cover) =>
@@ -1406,6 +1412,15 @@ test('[web-item-reorder/R2-S19] "Add entry" at the end of a long page scrolls th
   ).toBeVisible()
   await expectClear(page, textOf(page, 10))
   await expect(textOf(page, 10)).toBeInViewport({ ratio: 1 })
+  // the whole focus ring under the text area is clear of the footer (and of the tab bar)
+  const ring =
+    (await px(page, '--focus-offset')) +
+    (await px(page, '--border-width-strong'))
+  const box = (await textOf(page, 10).boundingBox())!
+  for (const cover of await coversOf(page))
+    expect(box.y + box.height + ring, 'the ring').toBeLessThanOrEqual(
+      cover.y + 0.5,
+    )
   await expect(pane(page).locator('[aria-invalid="true"]')).toHaveCount(0)
   expect(sent.map((request) => request.url())).toEqual([])
 })

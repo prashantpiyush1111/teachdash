@@ -2472,3 +2472,57 @@ test.each(UIS)(
     expect(modeLine()).toBeNull()
   },
 )
+
+// ---- The focus scroll of a marked field (R2-S33, R2-S34): the guards of the pane's own ----
+
+async function markedEntry() {
+  await start('en', payloadOf('words', e([])))
+  await press()
+  expect(area(1).getAttribute('aria-invalid')).toBe('true')
+  const scroll = vi.mocked(Element.prototype.scrollIntoView)
+  scroll.mockClear()
+  return scroll
+}
+
+test('[web-item-reorder/R2-S34] A marked field that gets the focus back with the window is not scrolled, and one that gets it after a press anywhere is', async () => {
+  const scroll = await markedEntry()
+
+  // the window loses the focus, then the field gets it back: nothing is scrolled
+  window.dispatchEvent(new Event('blur'))
+  area(1).blur()
+  area(1).focus()
+  expect(scroll).not.toHaveBeenCalled()
+
+  // the window loses the focus, a press on "Save" follows, and the field is focused by the
+  // failed Save: that is a new focus, and it is scrolled
+  window.dispatchEvent(new Event('blur'))
+  area(1).blur()
+  fireEvent.pointerDown(saveButton())
+  fireEvent.pointerUp(saveButton())
+  area(1).focus()
+  expect(scroll).toHaveBeenCalled()
+})
+
+test('[web-item-reorder/R2-S34] A marked field that takes the focus on a press is not scrolled before the click; after the release and for a key it is', async () => {
+  const scroll = await markedEntry()
+
+  // a press on the field: no scroll while it is under way
+  area(1).blur()
+  fireEvent.pointerDown(area(1))
+  area(1).focus()
+  expect(scroll).not.toHaveBeenCalled()
+
+  // a key ends the press: the next focus is scrolled
+  fireEvent.keyDown(area(1), { key: 'Tab' })
+  area(1).blur()
+  area(1).focus()
+  expect(scroll).toHaveBeenCalled()
+
+  // after the release the next focus is scrolled too
+  scroll.mockClear()
+  area(1).blur()
+  fireEvent.pointerDown(area(1))
+  fireEvent.pointerUp(area(1))
+  area(1).focus()
+  expect(scroll).toHaveBeenCalled()
+})
