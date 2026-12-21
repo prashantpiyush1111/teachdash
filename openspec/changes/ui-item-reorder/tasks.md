@@ -45,7 +45,7 @@ This is a frontend-only change: no "Failing tests" section and no test review ta
 
 ## 8. Shots, live check, review
 
-- [ ] 8.1 Capture the shot list of design.md "UI design" (5 full screens and 13 crops: C1 to C13) in `frontend/screenshots/ui-item-reorder/` by `.agents/zshots.md`; all shots are 1280x800.
+- [x] 8.1 Capture the shot list of design.md "UI design" (5 full screens and 13 crops: C1 to C13) in `frontend/screenshots/ui-item-reorder/` by `.agents/zshots.md`; all shots are 1280x800.
 - [ ] 8.2 Write the live-check content for L1 to L11 of design.md for the PR block (L1 also reports the measured top of the first text area; L8 names the accounts and the state per route; L2 reads the Russian copy; L4 the letters-mode inputs and the Firefox fallback; L5 the screen readers on the mode-change status and the View's focus cases); run the bug hunt (`.agents/reports/bug-hunt/ui-item-reorder-1.md`), which looks for timing and cross-tab bugs (a mode change during a Save in flight, a remove during a Save, the status after a resync, a View pick during a preview re-projection).
 - [ ] 8.3 Run the code review gate with `code-gate-reviewer` and `visual-reviewer` together (the review range, the screenshot folder and the live-check plan); a fresh `reviewer` checks the diff of the existing tests named in design.md against their scenarios (no assertion dropped, no THEN weakened) and that the "Must not change" files are untouched.
 
