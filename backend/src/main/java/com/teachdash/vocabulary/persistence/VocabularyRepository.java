@@ -1,0 +1,218 @@
+package com.teachdash.vocabulary.persistence;
+
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+import com.teachdash.vocabulary.domain.VocabularyEntry;
+
+@Repository
+public class VocabularyRepository {
+
+	public record CourseSource(
+			UUID teacherId,
+			String targetLanguage) {
+	}
+
+	public record StoredTexts(
+			String text,
+			String translation,
+			String context) {
+
+		@Override
+		public String toString() {
+			return "StoredTexts[]";
+		}
+	}
+
+	private static final String SELECT_VIEW = """
+			select e.id, e.text, e.translation, e.context, e.source_language, e.translation_language,
+			    c.id as course_id, c.title as course_title, l.id as lesson_id, l.title as lesson_title,
+			    e.item_id, e.added_by, e.created_at, e.updated_at
+			from vocabulary_entries e
+			left join course_assignments ca on ca.course_id = e.course_id and ca.student_id = e.student_id
+			left join courses c on c.id = ca.course_id
+			left join lessons l on l.id = e.lesson_id and l.course_id = ca.course_id
+			""";
+
+	private static final String FILTER = """
+			where e.student_id = :studentId
+			    and (:courseId::uuid is null or e.course_id = :courseId::uuid)
+			    and (:lessonId::uuid is null or e.lesson_id = :lessonId::uuid)
+			    and (:pattern::text is null
+			        or translate(lower(e.text), 'ё', 'е') like translate(lower(:pattern), 'ё', 'е') escape '\\'
+			        or translate(lower(e.translation), 'ё', 'е') like translate(lower(:pattern), 'ё', 'е') escape '\\'
+			        or translate(lower(e.context), 'ё', 'е') like translate(lower(:pattern), 'ё', 'е') escape '\\')
+			""";
+
+	private static final RowMapper<VocabularyEntry> VIEW = (rs, rowNum) -> new VocabularyEntry(
+			rs.getObject("id", UUID.class),
+			rs.getString("text"),
+			rs.getString("translation"),
+			rs.getString("context"),
+			rs.getString("source_language"),
+			rs.getString("translation_language"),
+			rs.getObject("course_id", UUID.class),
+			rs.getString("course_title"),
+			rs.getObject("lesson_id", UUID.class),
+			rs.getString("lesson_title"),
+			rs.getObject("item_id", UUID.class),
+			rs.getString("added_by"),
+			rs.getTimestamp("created_at").toInstant(),
+			rs.getTimestamp("updated_at").toInstant());
+
+	private final JdbcClient jdbc;
+
+	VocabularyRepository(JdbcClient jdbc) {
+		this.jdbc = jdbc;
+	}
+
+	public Optional<CourseSource> findCourse(UUID courseId) {
+		return jdbc.sql("select teacher_id, target_language from courses where id = :courseId")
+				.param("courseId", courseId)
+				.query((rs, rowNum) -> new CourseSource(
+						rs.getObject("teacher_id", UUID.class),
+						rs.getString("target_language")))
+				.optional();
+	}
+
+	public boolean itemInLesson(UUID itemId, UUID lessonId) {
+		return jdbc.sql("""
+				select 1
+				from items i
+				join parts p on p.id = i.part_id
+				where i.id = :itemId and p.lesson_id = :lessonId
+				""")
+				.param("itemId", itemId)
+				.param("lessonId", lessonId)
+				.query(Integer.class)
+				.optional()
+				.isPresent();
+	}
+
+	public long count(UUID studentId) {
+		return jdbc.sql("select count(*) from vocabulary_entries where student_id = :studentId")
+				.param("studentId", studentId)
+				.query(Long.class)
+				.single();
+	}
+
+	public void insert(
+			UUID id,
+			UUID studentId,
+			UUID teacherId,
+			UUID courseId,
+			UUID lessonId,
+			UUID itemId,
+			String text,
+			String translation,
+			String context,
+			String sourceLanguage,
+			String translationLanguage,
+			Instant now) {
+		jdbc.sql("""
+				insert into vocabulary_entries (id, student_id, teacher_id, course_id, lesson_id, item_id, text,
+				    translation, context, source_language, translation_language, added_by, created_at, updated_at)
+				values (:id, :studentId, :teacherId, :courseId, :lessonId, :itemId, :text, :translation, :context,
+				    :sourceLanguage, :translationLanguage, 'STUDENT', :now, :now)
+				""")
+				.param("id", id)
+				.param("studentId", studentId)
+				.param("teacherId", teacherId)
+				.param("courseId", courseId)
+				.param("lessonId", lessonId)
+				.param("itemId", itemId)
+				.param("text", text)
+				.param("translation", translation)
+				.param("context", context)
+				.param("sourceLanguage", sourceLanguage)
+				.param("translationLanguage", translationLanguage)
+				.param("now", Timestamp.from(now))
+				.update();
+	}
+
+	public Optional<VocabularyEntry> findView(UUID id, UUID studentId) {
+		return jdbc.sql(SELECT_VIEW + " where e.id = :id and e.student_id = :studentId")
+				.param("id", id)
+				.param("studentId", studentId)
+				.query(VIEW)
+				.optional();
+	}
+
+	/** The stored texts of the student's entry; the row stays locked until the commit. */
+	public Optional<StoredTexts> findForUpdate(UUID id, UUID studentId) {
+		return jdbc.sql("""
+				select text, translation, context
+				from vocabulary_entries
+				where id = :id and student_id = :studentId
+				for update
+				""")
+				.param("id", id)
+				.param("studentId", studentId)
+				.query((rs, rowNum) -> new StoredTexts(
+						rs.getString("text"),
+						rs.getString("translation"),
+						rs.getString("context")))
+				.optional();
+	}
+
+	public void update(UUID id, String text, String translation, String context, Instant now) {
+		jdbc.sql("""
+				update vocabulary_entries
+				set text = :text, translation = :translation, context = :context, updated_at = :now
+				where id = :id
+				""")
+				.param("id", id)
+				.param("text", text)
+				.param("translation", translation)
+				.param("context", context)
+				.param("now", Timestamp.from(now))
+				.update();
+	}
+
+	public int delete(UUID id, UUID studentId) {
+		return jdbc.sql("delete from vocabulary_entries where id = :id and student_id = :studentId")
+				.param("id", id)
+				.param("studentId", studentId)
+				.update();
+	}
+
+	public List<VocabularyEntry> findPage(
+			UUID studentId,
+			String pattern,
+			UUID courseId,
+			UUID lessonId,
+			int size,
+			long offset) {
+		return jdbc.sql(SELECT_VIEW + FILTER + """
+				order by (l.id is null),
+				    case when l.id is not null then max(e.created_at) over (partition by l.id) end desc nulls last,
+				    l.id, e.created_at desc, e.id
+				limit :size offset :offset
+				""")
+				.param("studentId", studentId)
+				.param("pattern", pattern)
+				.param("courseId", courseId)
+				.param("lessonId", lessonId)
+				.param("size", size)
+				.param("offset", offset)
+				.query(VIEW)
+				.list();
+	}
+
+	public long countFiltered(UUID studentId, String pattern, UUID courseId, UUID lessonId) {
+		return jdbc.sql("select count(*) from vocabulary_entries e " + FILTER)
+				.param("studentId", studentId)
+				.param("pattern", pattern)
+				.param("courseId", courseId)
+				.param("lessonId", lessonId)
+				.query(Long.class)
+				.single();
+	}
+}

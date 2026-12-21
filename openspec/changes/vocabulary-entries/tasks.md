@@ -14,9 +14,9 @@
 
 ## 3. Implementation (backend)
 
-- [ ] 3.1 Persistence: `VocabularyRepository` (`JdbcClient`) with insert, find by id and student `FOR UPDATE`, update, delete, count by student, and the list query with the group order, `q`, filters and total (design D-4); verify R2-S1 to R2-S7 pass
-- [ ] 3.2 Domain: `VocabularyService` with the create flow and check order (design D-2), the inline `TRANSLATION_NOT_APPLICABLE`, the limit under the user-row lock, the duplicate translation of `DuplicateKeyException`, and edit and delete (design D-3); verify R1-S1 to R1-S11 and R3-S1 to R3-S5 pass
-- [ ] 3.3 API: the controller (remove the stub marker) with `no-store` on every answer, the request and response records hiding texts in `toString`, the `PATCH` handling of absent, null and blank fields (D9, no absent-versus-null mechanism) and the paging validation (design D-3 to D-5); verify R1-S12, R2-S8, R3-S6 and the lifecycle scenarios R3-S7 to R3-S9 pass
+- [x] 3.1 Persistence: `VocabularyRepository` (`JdbcClient`) with insert, find by id and student `FOR UPDATE`, update, delete, count by student, and the list query with the group order, `q`, filters and total (design D-4); verify R2-S1 to R2-S7 pass
+- [x] 3.2 Domain: `VocabularyService` with the create flow and check order (design D-2), the inline `TRANSLATION_NOT_APPLICABLE`, the limit under the user-row lock, the duplicate translation of `DuplicateKeyException`, and edit and delete (design D-3); verify R1-S1 to R1-S11 and R3-S1 to R3-S5 pass
+- [x] 3.3 API: the controller (remove the stub marker) with `no-store` on every answer, the request and response records hiding texts in `toString`, the `PATCH` handling of absent, null and blank fields (D9, no absent-versus-null mechanism) and the paging validation (design D-3 to D-5); verify R1-S12, R2-S8, R3-S6 and the lifecycle scenarios R3-S7 to R3-S9 pass
 - [ ] 3.4 Run `./gradlew cleanTest test` and `scripts/check-scenario-coverage.sh`; verify the full suite is green, the approved tests are unchanged, and no log, span or metric in the new code carries entry texts
 
 ## Workflow follow-up
