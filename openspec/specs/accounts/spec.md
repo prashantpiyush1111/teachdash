@@ -1174,7 +1174,7 @@ The link check SHALL be limited per client IP key as in R14, before CSRF and val
 - **WHEN** a visitor requests a password reset for the teacher and the worker runs due jobs
 - **THEN** the response is 202 with an empty body and the same headers as for an unknown address, no link is stored, and no `mail.send` job exists
 
-#### Scenario: accounts/R18-S19 Response mode on a base URL that is not loopback returns no link
+#### Scenario: accounts/R18-S19 Response mode on a loopback base URL returns no link
 - **GIVEN** `response` mode, `APP_BASE_URL` `http://127.0.0.1:5173`, an active teacher with a password, the admin account, a deactivated teacher and an address with no account
 - **WHEN** a visitor requests a password reset for each of the four addresses
 - **THEN** all four responses are 202 with the same headers (apart from `Date`) and an empty body, no link is stored for any of them, no `mail.send` job exists and no mail is sent
