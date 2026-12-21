@@ -4,7 +4,7 @@ A student's personal dictionary: words and phrases of a course's target language
 ## ADDED Requirements
 
 ### Requirement: R1 A student adds an entry
-A student SHALL add an entry with `POST /api/student/vocabulary`: `courseId`, `text` (1-200), `translation` (1-500), optional `context` (up to 1000), `lessonId`, `itemId`; 201 with the entry, texts as sent. The course must be assigned. The pair (course target language, student native language) is fixed at create; none or equal is 409 `TRANSLATION_NOT_APPLICABLE`. A duplicate (same pair, `text` equal ignoring case, ё = е) is 409 `DUPLICATE_ENTRY`; over 2000 is 409 `VOCABULARY_LIMIT_REACHED`.
+A student SHALL add an entry with `POST /api/student/vocabulary`: `courseId`, `text` (1-200), `translation` (1-500), optional `context` (up to 1000), `lessonId`, `itemId` (needs `lessonId`); 201, texts as sent. The course must be assigned. The pair (course target language, student native language) is fixed at create; none or equal is 409 `TRANSLATION_NOT_APPLICABLE`. A duplicate (same pair, `text` equal ignoring case, ё = е) is 409 `DUPLICATE_ENTRY`; over 2000 is 409 `VOCABULARY_LIMIT_REACHED`.
 
 #### Scenario: vocabulary/R1-S1 An entry is added with the exact properties, texts as sent and a blank context as null
 - **GIVEN** a student with native language `ru` and a course with target language `en` of teacher A assigned to the student, and a second assigned course with target language `ru` for a student with native language `en` (a second student)
@@ -18,6 +18,7 @@ A student SHALL add an entry with `POST /api/student/vocabulary`: `courseId`, `t
 - **WHEN** the student adds an entry with that `lessonId` and the first item's `itemId` and a `context` that is not in the item's text
 - **THEN** the response is 201 with `lesson` the lesson's `id` and `title`, `itemId` the item's id and the `context` as sent
 - **AND** an entry with the same `lessonId` and the second item's id is 404
+- **AND** an entry with only that `lessonId` and no `itemId` is 201 with `lesson` the lesson's `id` and `title` and `itemId` null
 
 #### Scenario: vocabulary/R1-S3 A course that is not assigned is not found
 - **GIVEN** a student, a course of the student's teacher that is not assigned to the student, a course of teacher B, an unknown course id, and a course the teacher removed the student from
