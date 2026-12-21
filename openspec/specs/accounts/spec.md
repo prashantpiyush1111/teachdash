@@ -775,11 +775,11 @@ In `smtp` mode (R17), creating a teacher, reactivating one with no password and 
 - **THEN** all three responses are 401 and no mail is sent
 
 ### Requirement: R17 Delivery mode and the start-up guard
-`teachdash.mail.delivery` SHALL be `smtp` (the default) or `response`. In `response` mode nothing is mailed and the endpoints that issue links (R16, student-enrolment R1 and R12) return the link as before. The application MUST refuse to start with `response` when `APP_BASE_URL` starts with `https://` (case-insensitive) and with any other or a blank value. Scenarios of other requirements without a mode run in `response` mode.
+`teachdash.mail.delivery` SHALL be `smtp` (the default) or `response`. In `response` mode nothing is mailed and the endpoints that issue a set-password link (R16, R22, R23 and student-enrolment R1 and R12) return it, as does any other that uses the same mode check. The application MUST refuse to start with `response` unless the `APP_BASE_URL` scheme is `http` and its host, parsed as a URI, is `localhost`, `127.0.0.1` or `[::1]` (case-insensitive), and with a blank or unknown mode value. Scenarios of other requirements without a mode run in `response` mode.
 
 #### Scenario: accounts/R17-S1 Response mode returns the links and mails nothing
 - **GIVEN** `response` mode, a logged-in admin, and a logged-in teacher A with a student assigned to them
-- **WHEN** the admin creates a teacher, reactivates a deactivated teacher with no password and requests a reset link, teacher A registers a student with a new email and requests a reset link for the assigned student (student-enrolment R1, R12), and the worker runs due jobs
+- **WHEN** the admin creates a teacher (`POST /api/admin/teachers`), reactivates a deactivated teacher with no password (`POST /api/admin/teachers/{id}/reactivate`) and requests a reset link (`POST /api/admin/users/{id}/reset-link`), teacher A registers a student with a new email (`POST /api/teacher/students`) and requests a reset link for the assigned student (`POST /api/teacher/students/{id}/reset-link`; student-enrolment R1, R12), and the worker runs due jobs
 - **THEN** the admin's responses are 201 with `id` and `setPasswordLink`, 200 with `setPasswordLink` and 201 with `link`, teacher A's responses are 201 with `id` and `setPasswordLink` and 201 with `link`, none has `mailedTo`, and no mail is sent and no `mail.send` job exists
 
 #### Scenario: accounts/R17-S2 The default mode is smtp
@@ -789,8 +789,8 @@ In `smtp` mode (R17), creating a teacher, reactivating one with no password and 
 
 #### Scenario: accounts/R17-S3 Response mode with an https base URL stops start-up
 - **GIVEN** `teachdash.mail.delivery=response`
-- **WHEN** the application starts with `APP_BASE_URL` "https://teachdash.example" and, in turn, " HTTPS://teachdash.example"
-- **THEN** both starts fail with a message that names `teachdash.mail.delivery` and `APP_BASE_URL`
+- **WHEN** the application starts with `APP_BASE_URL` "https://teachdash.example", " HTTPS://teachdash.example", "https://localhost" and "HTTPS://127.0.0.1" in turn
+- **THEN** all four starts fail with a message that names `teachdash.mail.delivery` and `APP_BASE_URL`
 
 #### Scenario: accounts/R17-S4 Allowed combinations start
 - **GIVEN** no other problem in the configuration
@@ -802,10 +802,40 @@ In `smtp` mode (R17), creating a teacher, reactivating one with no password and 
 - **WHEN** the application starts with each
 - **THEN** the start fails
 
-#### Scenario: accounts/R17-S6 The teacher's student endpoints return the link in every mode
+#### Scenario: accounts/R17-S6 The teacher's student endpoints mail the links in smtp mode
 - **GIVEN** `smtp` mode and a logged-in teacher
 - **WHEN** the teacher registers a student with a new email and requests a reset link for that student (student-enrolment R1, R12), and the worker runs due jobs
 - **THEN** the responses are 201 with exactly `id` and `mailedTo` and 202 with exactly `mailedTo`, neither has a link, and one set-password mail and one reset-password mail are sent to the student's address
+
+#### Scenario: accounts/R17-S7 Response mode with a host that is not loopback stops start-up
+- **GIVEN** `teachdash.mail.delivery=response`
+- **WHEN** the application starts with `APP_BASE_URL` "http://school.example" and, in turn, "http://192.168.1.10:8081"
+- **THEN** both starts fail with a message that names `teachdash.mail.delivery` and `APP_BASE_URL`
+
+#### Scenario: accounts/R17-S8 A host that only looks like loopback stops start-up
+- **GIVEN** `teachdash.mail.delivery=response`
+- **WHEN** the application starts with `APP_BASE_URL` "http://localhost.evil.example" and, in turn, "http://localhost@evil.example"
+- **THEN** both starts fail with a message that names `teachdash.mail.delivery` and `APP_BASE_URL`
+
+#### Scenario: accounts/R17-S9 Loopback hosts start in response mode
+- **GIVEN** `teachdash.mail.delivery=response` and no other problem in the configuration
+- **WHEN** the application starts with `APP_BASE_URL` "http://127.0.0.1:5173", "http://[::1]:8081" and "HTTP://LOCALHOST:8081" in turn
+- **THEN** all three starts succeed
+
+#### Scenario: accounts/R17-S10 A base URL with no host or that cannot be parsed stops start-up
+- **GIVEN** `teachdash.mail.delivery=response`
+- **WHEN** the application starts with `APP_BASE_URL` "localhost:8081" (no scheme), a blank value, "http://school example" (cannot be parsed) and "http:///x" (no host) in turn
+- **THEN** all four starts fail with a message that names `teachdash.mail.delivery` and `APP_BASE_URL`
+
+#### Scenario: accounts/R17-S12 A scheme other than http stops start-up
+- **GIVEN** `teachdash.mail.delivery=response`
+- **WHEN** the application starts with `APP_BASE_URL` "ftp://localhost" and, in turn, "//localhost"
+- **THEN** both starts fail with a message that names `teachdash.mail.delivery` and `APP_BASE_URL`
+
+#### Scenario: accounts/R17-S11 Smtp mode starts on any base URL
+- **GIVEN** `smtp` mode and no other problem in the configuration
+- **WHEN** the application starts with `APP_BASE_URL` "http://school.example" and, in turn, "https://teachdash.example"
+- **THEN** both starts succeed
 
 ### Requirement: R26 A failure Spring wraps or answers itself returns the coded 500
 A failure that reaches the servlet filter as a `ServletException`, and a failed write of a
@@ -1052,7 +1082,7 @@ The link check SHALL be limited per client IP key as in R14, before CSRF and val
 - **THEN** the use from IP 2 is 200, not 429, and the request from IP 1 is 429 with code `RATE_LIMITED`
 
 ### Requirement: R18 A forgotten password is reset by a mailed link
-`POST /api/password-resets` SHALL need no session (CSRF applies) and answer 202 for every well-formed address. In `smtp` mode an active account gets a mailed reset link (R7) using no mail R3 slot (R19 limits it); others get nothing. In `smtp` mode (R17) the body is empty, sent before the lookup. In `response` mode the body is empty too and, after the R19 limits, the endpoint does no lookup, stores no link and sends nothing, on any `APP_BASE_URL`; it never returns a link or token. Bad input: 400 (R11).
+`POST /api/password-resets` SHALL need no session (CSRF applies) and answer 202 for every well-formed address. In `smtp` mode an active account gets a mailed reset link (R7) using no mail R3 slot (R19 limits it); others get nothing. In `smtp` mode (R17) the body is empty, sent before the lookup. In `response` mode the body is empty too and, after the R19 limits, the endpoint does no lookup, stores no link and sends nothing, on any base URL response mode starts with (R17); it never returns a link or token. Bad input: 400 (R11).
 
 #### Scenario: accounts/R18-S1 Known, unknown and deactivated addresses get the same answer
 - **GIVEN** `smtp` mode, an active teacher with a password, a deactivated teacher with a password, and an address with no account
@@ -1144,8 +1174,8 @@ The link check SHALL be limited per client IP key as in R14, before CSRF and val
 - **WHEN** a visitor requests a password reset for the teacher and the worker runs due jobs
 - **THEN** the response is 202 with an empty body and the same headers as for an unknown address, no link is stored, and no `mail.send` job exists
 
-#### Scenario: accounts/R18-S19 Response mode on a base URL that is not loopback returns no link
-- **GIVEN** `response` mode, `APP_BASE_URL` `http://school.example`, an active teacher with a password, the admin account, a deactivated teacher and an address with no account
+#### Scenario: accounts/R18-S19 Response mode on a loopback base URL returns no link
+- **GIVEN** `response` mode, `APP_BASE_URL` `http://127.0.0.1:5173`, an active teacher with a password, the admin account, a deactivated teacher and an address with no account
 - **WHEN** a visitor requests a password reset for each of the four addresses
 - **THEN** all four responses are 202 with the same headers (apart from `Date`) and an empty body, no link is stored for any of them, no `mail.send` job exists and no mail is sent
 

@@ -34,7 +34,9 @@ The backend sends mail as `mail.send` jobs through SMTP. The variables are optio
 | `MAIL_PASSWORD` | SMTP password. |
 | `MAIL_FROM` | Sender address. Empty means mail is not configured. |
 
-When `MAIL_HOST` or `MAIL_FROM` is blank, the backend starts and logs a warning, and every mail job fails at once with the code `MAIL_NOT_CONFIGURED` in `jobs.last_error` and no retry. Production sends through Resend over SMTP; #520 sets that up. Which features send mail, and when, is decided by `TEACHDASH_MAIL_DELIVERY` (#417).
+When `MAIL_HOST` or `MAIL_FROM` is blank, the backend starts and logs a warning, and every mail job fails at once with the code `MAIL_NOT_CONFIGURED` in `jobs.last_error` and no retry. Production sends through Resend over SMTP; #520 sets that up. Which features send mail, and when, is decided by `TEACHDASH_MAIL_DELIVERY` (#417). The `response` mode starts only when the `APP_BASE_URL` host is `localhost`, `127.0.0.1` or `[::1]` with the `http` scheme.
+
+> **Warning:** the guard checks only the configured value, not the network. Never make a `response`-mode instance reachable from other machines. The dev stack publishes its ports on 127.0.0.1 only; do not change that mapping, put a reverse proxy in front of it or tunnel to it while in `response` mode. Otherwise every admin or teacher can read set-password links (for example from `POST /api/teacher/students/{id}/reset-link`) and take over accounts. Production uses the default `smtp`.
 
 ### Local flow
 
