@@ -13,8 +13,8 @@ RUN printf 'Acquire::Retries "5";\n' > /etc/apt/apt.conf.d/80-retries \
  && rm -rf /var/lib/apt/lists/*
 RUN groupadd --system --gid 10001 teachdash \
  && useradd --system --no-create-home --uid 10001 --gid 10001 teachdash \
- && mkdir -p /data/media \
- && chown teachdash:teachdash /data/media
+ && mkdir -p /data/media /data/imports \
+ && chown teachdash:teachdash /data/media /data/imports
 WORKDIR /app
 COPY --from=build /app/build/libs/*.jar app.jar
 USER teachdash

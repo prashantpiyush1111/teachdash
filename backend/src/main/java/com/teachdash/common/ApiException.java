@@ -15,6 +15,7 @@ public class ApiException extends RuntimeException {
 	private final List<FieldErrorDetail> errors;
 	private final Long limitBytes;
 	private final Long retryAfterSeconds;
+	private final Long maxImports;
 
 	public ApiException(HttpStatus status, String code) {
 		this(status, code, List.of(), null);
@@ -34,7 +35,18 @@ public class ApiException extends RuntimeException {
 			List<FieldErrorDetail> errors,
 			Long limitBytes,
 			Long retryAfterSeconds) {
+		this(status, code, errors, limitBytes, retryAfterSeconds, null);
+	}
+
+	private ApiException(
+			HttpStatus status,
+			String code,
+			List<FieldErrorDetail> errors,
+			Long limitBytes,
+			Long retryAfterSeconds,
+			Long maxImports) {
 		super(code);
+		this.maxImports = maxImports;
 		this.retryAfterSeconds = retryAfterSeconds;
 		this.status = status;
 		this.code = code;
@@ -109,6 +121,11 @@ public class ApiException extends RuntimeException {
 		return new ApiException(HttpStatus.CONFLICT, "MEDIA_QUOTA_EXCEEDED", List.of(), limitBytes);
 	}
 
+	public static ApiException importQuotaExceeded(long limitBytes, long maxImports) {
+		return new ApiException(
+				HttpStatus.CONFLICT, "IMPORT_QUOTA_EXCEEDED", List.of(), limitBytes, null, maxImports);
+	}
+
 	public static ApiException mediaQuotaExceededWithoutLimit() {
 		return new ApiException(HttpStatus.CONFLICT, "MEDIA_QUOTA_EXCEEDED", List.of(), null);
 	}
@@ -140,6 +157,11 @@ public class ApiException extends RuntimeException {
 	/** The limit that was exceeded, or null for errors that have none. */
 	public Long limitBytes() {
 		return limitBytes;
+	}
+
+	/** The most imports a teacher may hold, for an import quota error; null for other errors. */
+	public Long maxImports() {
+		return maxImports;
 	}
 
 	/** The Retry-After seconds for a rate-limited error, or null for other errors. */

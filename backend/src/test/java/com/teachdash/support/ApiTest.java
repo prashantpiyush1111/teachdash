@@ -58,11 +58,14 @@ public abstract class ApiTest {
 	private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
 
 	/** One media directory per JVM; the media tests empty it before each test and touch nothing else. */
-	private static final String MEDIA_DIR = createMediaDir();
+	private static final String MEDIA_DIR = createTempDir("teachdash-media-test-");
 
-	private static String createMediaDir() {
+	/** One import directory per JVM, beside the media one; the import tests empty it before each test. */
+	private static final String IMPORT_DIR = createTempDir("teachdash-import-test-");
+
+	private static String createTempDir(String prefix) {
 		try {
-			Path dir = Files.createTempDirectory("teachdash-media-test-");
+			Path dir = Files.createTempDirectory(prefix);
 			Runtime.getRuntime().addShutdownHook(new Thread(() -> deleteRecursively(dir)));
 			return dir.toString();
 		}
@@ -90,6 +93,7 @@ public abstract class ApiTest {
 		registry.add("spring.datasource.username", POSTGRES::getUsername);
 		registry.add("spring.datasource.password", POSTGRES::getPassword);
 		registry.add("teachdash.media.dir", () -> MEDIA_DIR);
+		registry.add("teachdash.import.dir", () -> IMPORT_DIR);
 	}
 
 	// low cost keeps tests fast; the app's delegating encoder verifies the {bcrypt} prefix
@@ -141,6 +145,11 @@ public abstract class ApiTest {
 
 	protected TestClient newClient() {
 		return new TestClient(port);
+	}
+
+	/** A client for another running instance of the application, such as one started with other properties. */
+	protected TestClient newClientOn(int serverPort) {
+		return new TestClient(serverPort);
 	}
 
 	protected long countRows(String table) {

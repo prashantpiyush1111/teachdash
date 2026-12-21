@@ -36,6 +36,7 @@ public class MediaService implements UploadLimit {
 	private static final int HEAD_BYTES = 64;
 
 	private static final String STUDENT_UPLOAD_PATH = "/api/student/media";
+	private static final String IMPORT_UPLOAD_PATH = "/api/teacher/imports";
 
 	private final MediaFileRepository files;
 	private final UserRepository users;
@@ -52,6 +53,7 @@ public class MediaService implements UploadLimit {
 	private final long studentQuotaBytes;
 	private final long teacherAnswerQuotaBytes;
 	private final long answerUploadAllowanceBytes;
+	private final long importImageMaxBytes;
 
 	MediaService(
 			MediaFileRepository files,
@@ -68,7 +70,8 @@ public class MediaService implements UploadLimit {
 			@Value("${teachdash.media.answer-max-bytes}") long answerMaxBytes,
 			@Value("${teachdash.media.student-quota-bytes}") long studentQuotaBytes,
 			@Value("${teachdash.media.teacher-answer-quota-bytes}") long teacherAnswerQuotaBytes,
-			@Value("${teachdash.media.answer-upload-allowance-bytes}") long answerUploadAllowanceBytes) {
+			@Value("${teachdash.media.answer-upload-allowance-bytes}") long answerUploadAllowanceBytes,
+			@Value("${teachdash.import.image-max-bytes:10485760}") long importImageMaxBytes) {
 		this.files = files;
 		this.users = users;
 		this.sniffer = sniffer;
@@ -84,13 +87,17 @@ public class MediaService implements UploadLimit {
 		this.studentQuotaBytes = studentQuotaBytes;
 		this.teacherAnswerQuotaBytes = teacherAnswerQuotaBytes;
 		this.answerUploadAllowanceBytes = answerUploadAllowanceBytes;
+		this.importImageMaxBytes = importImageMaxBytes;
 	}
 
-	/** The limit reported when a request exceeds the multipart limit: the answer limit on the student path, else the largest library one. */
+	/** The limit reported when a request exceeds the multipart limit: the answer limit on the student path, on the import path the import image one, else the largest library one. */
 	@Override
 	public long limitFor(String path) {
 		if (STUDENT_UPLOAD_PATH.equals(path)) {
 			return answerMaxBytes;
+		}
+		if (IMPORT_UPLOAD_PATH.equals(path)) {
+			return importImageMaxBytes;
 		}
 		return Math.max(imageMaxBytes, audioMaxBytes);
 	}

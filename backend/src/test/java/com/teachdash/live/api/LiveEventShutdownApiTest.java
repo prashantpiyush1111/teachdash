@@ -90,6 +90,8 @@ class LiveEventShutdownApiTest extends LiveEventApiTest {
 						"spring.datasource.password=" + environment.getProperty("spring.datasource.password"),
 						"teachdash.media.dir=" + environment.getProperty("teachdash.media.dir"),
 						"teachdash.media.cleanup.enabled=false",
+						"teachdash.import.cleanup.enabled=false",
+						"teachdash.import.dir=" + environment.getProperty("teachdash.import.dir"),
 						"APP_BASE_URL=" + environment.getProperty("APP_BASE_URL"),
 						"teachdash.live.heartbeat=1s",
 						"server.shutdown=graceful",
