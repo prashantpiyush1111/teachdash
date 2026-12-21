@@ -113,7 +113,9 @@ class StudentEmailCorrectionBudgetTest extends EmailCorrectionTest {
 		createTeacher(otherEmail, "teacher-pass-2");
 		String firstLink = createToken(first, "SET_PASSWORD", false, teacherId);
 		String secondLink = createToken(second, "SET_PASSWORD", false, teacherId);
+		worker.runDue();
 		int jobsBefore = mailJobs().size();
+		long callsBefore = sender.calls();
 
 		// when the teacher corrects the email of the first student to the address of the other account, and then of
 		// the second student to a new address
@@ -130,7 +132,7 @@ class StudentEmailCorrectionBudgetTest extends EmailCorrectionTest {
 		assertNothingChanged(second, secondEmail, secondLink);
 		// and no mail is queued
 		assertEquals(jobsBefore, mailJobs().size());
-		assertEquals(0, sender.calls());
+		assertEquals(callsBefore, sender.calls());
 	}
 
 	@Test
@@ -146,6 +148,7 @@ class StudentEmailCorrectionBudgetTest extends EmailCorrectionTest {
 		assignStudent(teacherId, student);
 		createTeacher(otherEmail, "teacher-pass-2");
 		String older = createToken(student, "SET_PASSWORD", false, teacherId);
+		worker.runDue();
 		int jobsBefore = mailJobs().size();
 		long callsBefore = sender.calls();
 
