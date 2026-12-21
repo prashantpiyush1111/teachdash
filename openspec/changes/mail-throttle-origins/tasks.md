@@ -2,11 +2,11 @@
 
 ## 1. Failing tests
 
-- [ ] 1.1 Add the stub: `MailOrigin`, `Throttle.teacherMax` (default 3) and `MailService.enqueue(..., origin)` that still ignores the origin, so the tests fail at their THEN step and not on compilation; verify by compiling and running one test
-- [ ] 1.2 Write tests for mail R3-S9 to R3-S12 (the clock fixed and moved as in R3-S4 and R3-S5), with the scenario ID in `@DisplayName` and `// given`, `// when`, `// then`
-- [ ] 1.3 Write the tests for R3-S13 (teacher reset-link endpoint, then admin reset-link endpoint, `smtp` mode), R3-S14 (teacher register endpoint, then admin create teacher) and R3-S15 (teacher assigns an existing student, the `issueMailedLink` path)
-- [ ] 1.4 Update the fixtures that fill an address (the shared `SmtpModeTest.useUpTheThrottle` and its users: student-enrolment R1-S24, R12-S13, accounts R16-S9 to S11, the admin correction R22 scenarios, R23-S9, and R16 of student-enrolment; R18-S21 is unchanged, design D-4) to use admin-origin mails and, where one teacher mails one address more than 3 times an hour, other addresses; scenario texts stay (design D-4)
-- [ ] 1.5 Run `./gradlew test` and `scripts/check-scenario-coverage.sh`; verify every new test fails at its THEN step, every other test passes, and report any new test that passes anyway
+- [x] 1.1 Add the stub: `MailOrigin`, `Throttle.teacherMax` (default 3) and `MailService.enqueue(..., origin)` that still ignores the origin, so the tests fail at their THEN step and not on compilation; verify by compiling and running one test
+- [x] 1.2 Write tests for mail R3-S9 to R3-S12 (the clock fixed and moved as in R3-S4 and R3-S5), with the scenario ID in `@DisplayName` and `// given`, `// when`, `// then`
+- [x] 1.3 Write the tests for R3-S13 (teacher reset-link endpoint, then admin reset-link endpoint, `smtp` mode), R3-S14 (teacher register endpoint, then admin create teacher) and R3-S15 (teacher assigns an existing student, the `issueMailedLink` path)
+- [x] 1.4 Update the fixtures that fill an address (the shared `SmtpModeTest.useUpTheThrottle` and its users: student-enrolment R1-S24, R12-S13, accounts R16-S9 to S11, the admin correction R22 scenarios, R23-S9, and R16 of student-enrolment; R18-S21 is unchanged, design D-4) to use admin-origin mails and, where one teacher mails one address more than 3 times an hour, other addresses; scenario texts stay (design D-4)
+- [x] 1.5 Run `./gradlew test` and `scripts/check-scenario-coverage.sh`; verify every new test fails at its THEN step, every other test passes, and report any new test that passes anyway
 
 ## 2. Test review
 
