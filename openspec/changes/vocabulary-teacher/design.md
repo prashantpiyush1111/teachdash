@@ -2,7 +2,7 @@
 
 ## Context
 
-See `proposal.md` for the decisions D1-D13. The `vocabulary` package (`api`, `domain`, `persistence`, constitution section 3) already serves the student side over `vocabulary_entries` (V34, columns `student_id`, `teacher_id`, `added_by`, `course_id`, `lesson_id`, `item_id`). The teacher side is added to the same package. Reused: `/api/teacher/**` needs `TEACHER` in `SecurityConfig`, so 401 and 403 come before any 404; `EnrolmentQueryService.studentOfTeacher` for the student 404; `CourseRepository.findByIdAndTeacher` for an own course; `course_assignments` for the assignment; `LikePattern`, `PagedResponse<T>` and the list query of #433; the `TITLE_TAKEN`-style duplicate translation already in `VocabularyService`; `CacheControl.noStore()` on 2xx answers. Teacher scoping (constitution section 8): the teacher reaches a student through `teacher_students` and an entry through `teacher_id`; admin never reads dictionaries (the filter chain gives 403).
+See `proposal.md` for the decisions D1-D16. The `vocabulary` package (`api`, `domain`, `persistence`, constitution section 3) already serves the student side over `vocabulary_entries` (V34, columns `student_id`, `teacher_id`, `added_by`, `course_id`, `lesson_id`, `item_id`). The teacher side is added to the same package. Reused: `/api/teacher/**` needs `TEACHER` in `SecurityConfig`, so 401 and 403 come before any 404; `EnrolmentQueryService.studentOfTeacher` for the student 404; `CourseRepository.findByIdAndTeacher` for an own course; `course_assignments` for the assignment; `LikePattern`, `PagedResponse<T>` and the list query of #433; the `TITLE_TAKEN`-style duplicate translation already in `VocabularyService`; `CacheControl.noStore()` on 2xx answers. Teacher scoping (constitution section 8): the teacher reaches a student through `teacher_students` and an entry through `teacher_id`; admin never reads dictionaries (the filter chain gives 403).
 
 ## Goals / Non-Goals
 
@@ -29,7 +29,7 @@ One transaction, one method with the teacher, the student and the course as inpu
 
 ### D-5 Courses query (R9)
 
-One query over `courses` joined with `course_assignments` for the student, `c.teacher_id = :teacherId`, `c.target_language is not null and c.target_language <> :nativeLanguage`, `order by c.title collate "und-x-icu", c.id` (the collation of the other teacher lists, so "alpha" and "Alpha" are adjacent, lowercase first, with the id only breaking exact ties, and Cyrillic after Latin); `nativeLanguage` is the student's. No paging, no cap filter (D4).
+One query over `courses` joined with `course_assignments` for the student, `c.teacher_id = :teacherId`, `c.target_language is not null and c.target_language <> :nativeLanguage`, `order by c.title collate "und-x-icu", c.id` (the collation of the other teacher lists: case does not decide before the letters do, and Cyrillic after Latin; `id` is a deterministic second key never reached for one teacher, since `courses_teacher_title_uq` makes titles unique ignoring case); `nativeLanguage` is the student's. No paging, no cap filter (D4).
 
 ### D-6 Logging
 
