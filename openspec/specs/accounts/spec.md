@@ -1376,7 +1376,7 @@ The link check SHALL be limited per client IP key as in R14, before CSRF and val
 #### Scenario: accounts/R23-S17 A taken address spends a slot
 - **GIVEN** `smtp` mode, a teacher budget of 2 per hour with one slot left, two assigned students with no password, and another account with its own address
 - **WHEN** the teacher corrects the email of the first student to the address of the other account, and then of the second student to a new address
-- **THEN** the first response is 409 with code `EMAIL_TAKEN` and the second is 429 with code `RATE_LIMITED`, the second student's email is unchanged and no mail is queued
+- **THEN** the first response is 409 with code `EMAIL_TAKEN` and the second is 429 with code `RATE_LIMITED`, the first student's email and unused set-password link are unchanged after the 409, the second student's email is unchanged and no mail is queued
 
 #### Scenario: accounts/R23-S18 Over the budget a taken address answers 429
 - **GIVEN** `smtp` mode, a teacher budget of 2 per hour, a teacher who has used it, an assigned student with no password and an unused set-password link, and another account with its own address

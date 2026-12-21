@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: R16 Teacher-triggered mail is limited per teacher
-In `smtp` mode each call of a teacher that would mail a link (R1 register or assign, R12 reset link, accounts R23 email correction) SHALL spend one slot of a budget per teacher, shared by these endpoints. The default is 30 per hour (`teachdash.rate-limit.teacher-mail.max`, `.window`). Over it the call MUST answer 429 `RATE_LIMITED` with `Retry-After` and change nothing. A 404 or 409 spends no slot, except the 409 `EMAIL_TAKEN` of accounts R23. `response` mode and other callers are not counted.
+In `smtp` mode a teacher's call that would mail a link (R1 register or assign, R12 reset link, accounts R23 correction) SHALL spend one slot of a budget per teacher, shared by these endpoints, not per student or address. Default: 30 per hour (`teachdash.rate-limit.teacher-mail.max`, `.window`). Over it the call MUST answer 429 `RATE_LIMITED` with `Retry-After` and change nothing. A 404 or 409 spends no slot, except accounts R23's 409 `EMAIL_TAKEN`. `response` mode and other callers are free.
 
 #### Scenario: student-enrolment/R16-S1 Registering over the budget is refused
 - **GIVEN** `smtp` mode, a teacher budget of 2 per hour and a teacher who has used it
