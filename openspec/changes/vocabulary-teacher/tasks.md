@@ -2,11 +2,11 @@
 
 ## 1. Failing tests
 
-- [ ] 1.1 Add stubs so the tests fail at their THEN step and not on a 404 or a missing class: `TeacherVocabularyController` with the five endpoints under `/api/teacher/students/{studentId}/vocabulary` that return 501 marked `STUB`, and the empty request records (the response is the existing `VocabularyEntryResponse`); verify by compiling and running one test
-- [ ] 1.2 Write tests for vocabulary R4-S1 to R4-S6 with the scenario ID in `@DisplayName` and `// given`, `// when`, `// then`; create teachers, students, courses, assignments, entries and sessions directly in GIVEN (the `ApiTest` helpers); entries with another `teacher_id` are inserted directly; R4-S5 uses the existing remove-student endpoint
-- [ ] 1.3 Write tests for vocabulary R5-S1 to R5-S14 the same way; R5-S7 and R5-S14 use `Parallel`; R5-S13 uses a deactivated student created directly; R5-S6 and R5-S7 set `teachdash.vocabulary.max-per-student` with `@TestPropertySource`; R5-S12 uses the student endpoints
-- [ ] 1.4 Write tests for vocabulary R9-S1 to R9-S3 the same way
-- [ ] 1.5 Run `./gradlew test` and `scripts/check-scenario-coverage.sh`; verify every new test fails at its THEN step (not in setup), every other test passes, and the coverage script passes. Report any new test that passes anyway
+- [x] 1.1 Add stubs so the tests fail at their THEN step and not on a 404 or a missing class: `TeacherVocabularyController` with the five endpoints under `/api/teacher/students/{studentId}/vocabulary` that return 501 marked `STUB`, and the empty request records (the response is the existing `VocabularyEntryResponse`); verify by compiling and running one test
+- [x] 1.2 Write tests for vocabulary R4-S1 to R4-S6 with the scenario ID in `@DisplayName` and `// given`, `// when`, `// then`; create teachers, students, courses, assignments, entries and sessions directly in GIVEN (the `ApiTest` helpers); entries with another `teacher_id` are inserted directly; R4-S5 uses the existing remove-student endpoint
+- [x] 1.3 Write tests for vocabulary R5-S1 to R5-S14 the same way; R5-S7 and R5-S14 use `Parallel`; R5-S13 uses a deactivated student created directly; R5-S6 and R5-S7 set `teachdash.vocabulary.max-per-student` with `@TestPropertySource`; R5-S12 uses the student endpoints
+- [x] 1.4 Write tests for vocabulary R9-S1 to R9-S3 the same way
+- [x] 1.5 Run `./gradlew test` and `scripts/check-scenario-coverage.sh`; verify every new test fails at its THEN step (not in setup), every other test passes, and the coverage script passes. Report any new test that passes anyway
 
 ## 2. Test review
 
