@@ -4,8 +4,8 @@ Frontend-only change: no "Failing tests" section and no test review task. The ad
 
 ## 1. Restore the head scroll margin
 
-- [ ] 1.1 In `frontend/src/items/reorder/Editor.module.css` restore `.head { scroll-margin-block-start: calc(var(--focus-offset) + var(--border-width-strong)) }` with its comment from commit 78ee6dfc (`git show 78ee6dfc`), adding that the R2-S34 browser test (`itemReorder.spec.ts`) checks the rule. No other file changes.
-- [ ] 1.2 Run lint, format check and build; run `npx playwright test e2e/itemReorder.spec.ts -g R2-S34` on `desktop-chromium`, `phone-chrome` and `phone-safari`, and `scripts/check-scenario-coverage.sh --strict`.
+- [x] 1.1 In `frontend/src/items/reorder/Editor.module.css` restore `.head { scroll-margin-block-start: calc(var(--focus-offset) + var(--border-width-strong)) }` with its comment from commit 78ee6dfc (`git show 78ee6dfc`), adding that the R2-S34 browser test (`itemReorder.spec.ts`) checks the rule. No other file changes.
+- [x] 1.2 Run lint, format check and build; run `npx playwright test e2e/itemReorder.spec.ts -g R2-S34` on `desktop-chromium`, `phone-chrome` and `phone-safari`, and `scripts/check-scenario-coverage.sh --strict`.
 - [ ] 1.3 Live check (design.md "UI design"): the phone 360 x 640 and 412 case with a tall text area, and the 1280 pane scrolled mid in `ru`.
 
 ## Workflow follow-up
