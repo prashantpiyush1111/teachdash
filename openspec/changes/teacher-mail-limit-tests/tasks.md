@@ -5,7 +5,7 @@ A tooling change with `skip_specs: true`: no "Failing tests" section and no test
 ## 1. Test change
 
 - [ ] 1.1 In `backend/src/test/java/com/teachdash/enrolment/api/TeacherMailLimitSmtpModeTest.java` replace the global `assignmentCount()` in R16-S10 with a count of `teacher_students` rows for this teacher and this student (0 before and after), and in R16-S1 with a count of the acting teacher's rows (equal before and after); remove `assignmentCount()` if unused; THEN comments unchanged (design: Scoped assignment check). Proof: the diff; `./gradlew test --tests '*TeacherMailLimitSmtpModeTest'` from `backend/` passes; `scripts/check-scenario-coverage.sh` passes.
-- [ ] 1.2 A fresh `reviewer` checks the test diff against R16-S1 and R16-S10 in `openspec/specs/student-enrolment/spec.md`. Proof: the report has no findings or a `closes` entry; the changed approved test is logged under "Engineer must look".
+- [ ] 1.2 A fresh `reviewer` checks the test diff against R16-S1 and R16-S10 in `openspec/specs/student-enrolment/spec.md`. Proof: the reviewer confirms S10 asserts 0 `teacher_students` rows for the (teacher, student) pair before the call (given) and after; S1 counts `teacher_students` by `teacher_id` of the acting teacher, equal before and after, with the existing `usersWithEmail == 0` check kept; the global `assignmentCount()` helper is gone; the report has no findings or a `closes` entry; the changed approved test is logged under "Engineer must look".
 
 ## 2. Archived wording
 

@@ -11,7 +11,11 @@ Constitution section 2: a test proves its scenario's THEN, not more or less. Sec
 - R16-S10: the student exists and has no teacher. The check counts `teacher_students` rows for this teacher and this student: expected 0 before the call and 0 after. Equal before and after is not enough on its own; the pair must have no row.
 - R16-S1: the student does not exist, so no pair is possible. The check counts the acting teacher's rows (`teacher_id = teacherId`): equal before and after (the two `spend` students stay). The existing `usersWithEmail(email) == 0` check stays and covers "no student with that email".
 - The helper is a private method taking the teacher id (and the student id for S10) with a named parameter query, in the style of `usersWithEmail`. The implementer picks the exact signature from the test support. `assignmentCount()` is removed if no test uses it.
-- The THEN comments of both scenarios stay as they are; assertions only get stricter.
+- The THEN comments of both scenarios stay as they are; the assertions are scoped to this teacher (S1) and this teacher and student (S10); the THEN text stays.
+
+### Not changed
+
+The other global counts in R16-S1 and R16-S10 (`one_time_tokens` in S1, `mailJobs().size()` in S1 and S10) stay: the issue names only the assignment check, #584 changes R16 tests next, and in S1 no student exists, so a token count cannot be scoped to it. They can be scoped in a later change.
 
 ### Archived wording
 
