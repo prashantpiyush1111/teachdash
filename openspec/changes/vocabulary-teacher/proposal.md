@@ -1,0 +1,51 @@
+# Proposal: vocabulary-teacher
+
+## Clarifications
+
+Issue #434. The run is unattended; every gate and question is delegated to the main agent (the orchestrator acts for the main agent). The issue's Scope and Decisions are the engineer's written decisions and the main source of this change: teacher scoping at student, course and entry level, admin never reads dictionaries (constitution section 8), no entry text in logs (constitution section 5), the teacher may edit and delete every entry visible to them, `en` and `ru` content in scenarios, only the reserved requirement numbers R4, R5 and R9 (R6-R8 belong to #576, R10-R11 to #591; unused numbers stay unused). Items A and B are research conclusions; D1-D10 were decided by the main agent on the engineer's delegation (unattended run), taking the option easiest to undo.
+
+Engineer's run notes: all review and critic findings are fixed in the same PR with no follow-up issue; no migration in this batch; no merge of main unless GitHub reports a conflict; a CI failure in an untouched job may be rerun once.
+
+Research (two angles, done; unattended, agreed by the orchestrator):
+
+- **A, vocabulary code and spec R1-R3.** No migration: V34 has `teacher_id` NOT NULL (the course's teacher at create, frozen) and `added_by` STUDENT or TEACHER. The dedup unique index is per student and pair, not per teacher; the cap counts all of the student's entries. The student side filters by `student_id` only, so it already lists, edits and deletes teacher-added entries: no R2 or R3 behaviour changes. The Purpose line says "by the student only". The service and the repository need teacher-scoped variants (a `teacher_id` filter) and a create with an `added_by` parameter.
+- **B, scoping patterns and consumers.** `/api/teacher/**` is TEACHER only in the filter chain (403 `FORBIDDEN`, 401 `UNAUTHENTICATED` before the controller). The student check is `EnrolmentQueryService.studentOfTeacher` (404); a malformed path id is 404. An own course is `CourseRepository.findByIdAndTeacher`; assignment is in `course_assignments`. `Cache-Control: no-store` is set per controller. Lock order is the teacher's user row first (`CourseAssignmentService`). A student's `native_language` is never null; a course's `target_language` may be. Consumers: #576 adds `practice` to the R4 items; #591 reuses the R5 create path; #499 and #592 use the R9 answer.
+
+Decided by the main agent on the engineer's delegation (unattended run):
+
+- **D1 Edit and delete.** The teacher may edit and delete every entry visible to them, including the student's own (the issue's decision).
+- **D2 Visibility.** An entry is visible to a teacher when the student is theirs (`teacher_students`) and the entry's `teacher_id` is theirs. An entry of the same student with another `teacher_id` is not listed and is 404 on PATCH and DELETE. Such entries still count toward the per-student cap and the duplicate rule (the existing per-student index; no schema change). Easiest to undo. Engineer must look (access, API behaviour).
+- **D3 Check order.** 401/403 (role), then student 404 (another teacher's, unknown, malformed), then for PATCH and DELETE entry 404 before body 400; for POST body 400, then course 404 (foreign, unknown or not assigned), then 409 `TRANSLATION_NOT_APPLICABLE`, `VOCABULARY_LIMIT_REACHED`, `DUPLICATE_ENTRY` in R1's order. Student scoping comes before validation so a foreign student id never gets a field error. Routine.
+- **D4 Course filter.** R9 filters by the pair rule only (target language set and not equal to the student's native language); no cap filter; an empty list is allowed.
+- **D5 Teacher-added entry.** `teacher_id` is the current teacher, `addedBy` `TEACHER`, the course is set, lesson and item are null; `lessonId` and `itemId` in the body are ignored like any unknown property. Routine.
+- **D6 Unassigned course.** An entry whose course was unassigned stays listed (`course` null as in R2) and editable and deletable. Routine.
+- **D7 Removed student.** A student removed from the teacher is 404 on every teacher endpoint. Routine.
+- **D8 Student side unchanged.** The student's endpoints do not change; one scenario shows the student listing, editing and deleting a teacher-added entry. R4 items share the student entry shape so #576 can add `practice`. Routine.
+- **D9 Shared create path.** The teacher create is one service method with the `added_by` and course-ownership inputs, so #591 bulk import reuses it; lock order teacher row first. Routine.
+- **D10 Languages and migration.** `en` and `ru` content in the scenarios (constitution section 9); no migration.
+
+## Why
+
+A teacher who sees a student's difficulties wants to read the student's dictionary and to add, correct and remove words for them, in the pair the student learns. This is the teacher side of the dictionary of #433, and the base of the practice (#576), add dialog (#499) and import (#591, #592) features.
+
+## What changes
+
+- `GET /api/teacher/students/{studentId}/vocabulary` lists the entries of an own student visible to the teacher, with the paging, search, filters and order of R2 (R4).
+- `POST` adds an entry in the teacher's own course assigned to the student, `addedBy` `TEACHER`; `PATCH` and `DELETE` on `.../vocabulary/{id}` edit and delete any visible entry (R5).
+- `GET .../vocabulary/courses` gives `{nativeLanguage, courses}` for the add dialog (R9).
+- Scoping at student, course and entry level, tested with another teacher at each level; admin and student get 403, no session 401, `Cache-Control: no-store`.
+- The student's endpoints are unchanged; the archive sync updates the Purpose sentence of the `vocabulary` spec (see design).
+
+## Out of scope
+
+- Notifications to the student; adding many words from pasted lines (#591); the trainer and the `practice` field (#576); the translation endpoint (#436); any frontend; a teacher reading entries of another teacher's student or of another teacher's course.
+
+## Capabilities
+
+- New requirements in `vocabulary`: R4 list, R5 add, edit and delete, R9 courses. Backend only, one layer, 3 requirements (the limit is 3). Modified: none.
+
+## Impact
+
+- Backend: the `vocabulary` package (teacher controller, teacher-scoped service and repository methods); no migration, no new dependency, no new property.
+- API: new endpoints under `/api/teacher/students/{studentId}/vocabulary`.
+- Docs: none beyond the artifacts. Logs, traces and metrics carry ids, sizes and outcomes only, never entry texts.
