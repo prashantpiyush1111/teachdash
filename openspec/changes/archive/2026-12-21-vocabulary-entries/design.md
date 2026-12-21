@@ -13,7 +13,7 @@ See `proposal.md` for the motivation, the decisions and D1-D14. A student's dict
 
 ### D-1 Migration `V34__vocabulary_entries.sql`
 
-Added by this change (the only one; renumber at merge if another lands first):
+Added by this change, with `V35__teacher_students_cascade.sql` (C5); renumber at merge if another migration lands first:
 
 ```sql
 create table vocabulary_entries (
@@ -35,9 +35,15 @@ create table vocabulary_entries (
 create unique index vocabulary_entries_dedup_uq
     on vocabulary_entries (student_id, source_language, translation_language, translate(lower(text), 'ё', 'е'));
 create index vocabulary_entries_student_idx on vocabulary_entries (student_id, created_at desc, id);
+create index vocabulary_entries_teacher_idx on vocabulary_entries (teacher_id);
+create index vocabulary_entries_course_idx on vocabulary_entries (course_id);
+create index vocabulary_entries_lesson_idx on vocabulary_entries (lesson_id);
+create index vocabulary_entries_item_idx on vocabulary_entries (item_id);
 ```
 
 `teacher_id` is `courses.teacher_id` at create (D13 pair and owner fixed); a teacher's deletion cascades from it and from the course (`courses.teacher_id` cascades too). The `added_by` check allows `TEACHER` already so #434 needs no migration change; this change writes only `STUDENT`. The dedup index uses a `translate(lower(...))` expression, which is immutable, so it is allowed in an index; the same expression is used by the search. Length rules are in the request records (D3), not in the table, as for items.
+
+The four indexes serve the foreign-key actions (set null on item, lesson and course delete; cascade on teacher delete) so they do not scan the table (C4). V35 makes the `teacher_students` foreign keys to `users` cascade (C5, #800), so deleting a user no longer needs the `teacher_students` rows removed first.
 
 ### D-2 Create flow (one transaction)
 
@@ -69,7 +75,7 @@ One response record `VocabularyEntryResponse` (`id`, `text`, `translation`, `con
 
 ### D-7 Scenario coverage notes
 
-The lifecycle scenarios (R3-S7 to R3-S9) prove the foreign-key actions of the migration through the existing endpoints (close lesson, remove the student from the course, delete item, lesson and course); the user deletions of R3-S8 and the native-language change of R1-S8 have no endpoint on main and are done by direct SQL in the test fixture; no test only proves that the migration ran. The teacher-scoping scenarios (R2-S7, R3-S5) cover students of two teachers. Texts are stored as sent and the dedup index does not trim (proposal D3), so " apple" and "apple" are two entries.
+The lifecycle scenarios (R3-S7 to R3-S9) prove the foreign-key actions of the migration through the existing endpoints (close lesson, remove the student from the course, delete item, lesson and course); the user deletions of R3-S8 and the native-language change of R1-S8 have no endpoint on main and are done by direct SQL in the test fixture, and the R3-S8 user deletes also prove the V35 cascade (C6); no test only proves that the migration ran. The teacher-scoping scenarios (R2-S7, R3-S5) cover students of two teachers. Texts are stored as sent and the dedup index does not trim (proposal D3), so " apple" and "apple" are two entries.
 
 ## Risks / Trade-offs
 
