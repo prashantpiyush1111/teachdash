@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: R2 Teacher sees only own students
-`GET /api/teacher/students` SHALL return a page `{items, total}` (list-paging R1) of the teacher's own students, by name (ignoring case, each alphabet) then `id`; `q` matches name or email. Each item, the details and the `PATCH` answer (R14) have id, name, email, time zone, active, native language (R15) and `hasPassword`: `false` until the student sets a password, never the hash. An id that is not the teacher's student, even malformed, MUST return 404. Only teachers SHALL use these endpoints.
+`GET /api/teacher/students` SHALL return a page `{items, total}` (list-paging R1) of the teacher's own students, by name then `id`; `q` matches name or email. Each item, the details and the `PATCH` answer have id, name, email, time zone, active, native language and `hasPassword`: `false` until the student sets a password, never the hash. Any teacher request about an id that is not a student assigned to them, even malformed, MUST return 404. Teacher endpoints SHALL be allowed only for teachers.
 
 #### Scenario: student-enrolment/R2-S1 List shows only own students
 - **GIVEN** teacher A with students S1 and S2, and teacher B with student S3
@@ -79,9 +79,14 @@
 - **THEN** the link response is 200 and the list item, the details and the `PATCH` answer each have `hasPassword` `true`
 
 #### Scenario: student-enrolment/R2-S16 A passwordless student assigned through registration shows false
-- **GIVEN** a student without a password and with no teacher, and teacher A
+- **GIVEN** a student without a password and with no teacher (made by registering the student with teacher B and then removing the student, R4), and teacher A
 - **WHEN** teacher A registers a student with that student's email (R1) and then lists students and requests the details
 - **THEN** the registration response is 201, and the list item and the details have `hasPassword` `false`
+
+#### Scenario: student-enrolment/R2-S22 A student with a password joining through a join link shows true
+- **GIVEN** a student with a password and no teacher, and an active join link of teacher A
+- **WHEN** the student uses the join link (R10) and teacher A then lists students and requests the student's details
+- **THEN** the join response is 200 and the list item and the details have `hasPassword` `true`
 
 #### Scenario: student-enrolment/R2-S17 A reset link does not clear the flag
 - **GIVEN** a student with a password, assigned to teacher A
@@ -89,14 +94,14 @@
 - **THEN** the link response is 200 and the list item and the details have `hasPassword` `true`, and after the link is used to set a new password the details still have `true`
 
 #### Scenario: student-enrolment/R2-S18 A deactivated student shows the real value
-- **GIVEN** teacher A with two deactivated students, one with a password and one without
+- **GIVEN** teacher A with two students, one with a password and one without, both deactivated by `update users set active = false`
 - **WHEN** teacher A lists students and requests each student's details
 - **THEN** both items have `active` `false`, and `hasPassword` is `true` for the first and `false` for the second, in the list and in the details
 
 #### Scenario: student-enrolment/R2-S19 No response carries the hash
 - **GIVEN** a student with a password and a student without one, both assigned to teacher A
 - **WHEN** teacher A lists students, requests each student's details and changes each student's native language
-- **THEN** no response body has a `passwordHash` property or the stored hash value, and each answer has exactly one of `hasPassword` `true` or `false`
+- **THEN** no response body has a `passwordHash` property, and no body contains the `password_hash` value the test reads from the database; each answer has `hasPassword` `true` for the student with a password and `false` for the other
 
 #### Scenario: student-enrolment/R2-S20 Admin student endpoints have no flag
 - **GIVEN** a student with a password and a student without one, both assigned to teacher A, and a logged-in admin
@@ -106,4 +111,4 @@
 #### Scenario: student-enrolment/R2-S21 Another teacher cannot read or change the flag
 - **GIVEN** a student without a password assigned only to teacher A, and teacher B with another student
 - **WHEN** teacher B lists students, requests the student's details and changes the student's native language
-- **THEN** the list holds teacher B's student only, the details and the `PATCH` responses are 404 with code `NOT_FOUND`, and no response mentions the student's flag
+- **THEN** the list holds teacher B's student only, the details and the `PATCH` responses are 404 with code `NOT_FOUND`, and the 404 bodies have no `hasPassword` property

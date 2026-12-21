@@ -2,7 +2,7 @@
 
 ## Clarifications
 
-Issue #582. The run is unattended; every gate and question is delegated to the main agent. Items 1-6 are the engineer's decisions (the issue's Decisions section, as written); D1-D4 were decided by the main agent on the engineer's delegation (unattended run).
+Issue #582. The run is unattended; every gate and question is delegated to the main agent. Items 1-6 are the engineer's decisions (the issue's Decisions section, as written); D1-D5 were decided by the main agent on the engineer's delegation (unattended run).
 
 Engineer's decisions:
 
@@ -16,7 +16,7 @@ Engineer's decisions:
 Research (agreed by the orchestrator, unattended; facts from the code and the specs):
 
 - R2 is at `openspec/specs/student-enrolment/spec.md`, scenarios R2-S1 to R2-S13; the wording model for the flag is `accounts` R12 (teacher list shows whether a password is set).
-- The password is set through `POST /api/password-links` (`{token, password}`). Registering a student who has no password and no teacher assigns that student (R1); a student with a password is refused with 409 `STUDENT_EXISTS`, so an assigned existing student always shows `false`.
+- The password is set through `POST /api/password-links` (`{token, password}`). Registering a student who has no password and no teacher assigns that student (R1); a student with a password is refused with 409 `STUDENT_EXISTS`, so a student assigned through registration shows `false`; a student with a password who joins through a join link (R10) keeps it and shows `true`.
 - `UserSummary` and `UserSummaryResponse` are shared by the three teacher endpoints and by three admin endpoints (`GET /api/admin/teachers/{id}/students`, `GET /api/admin/students/{id}/teachers`, `POST /api/admin/students/lookup`).
 
 Decided by the main agent on the engineer's delegation (unattended run):
@@ -24,6 +24,7 @@ Decided by the main agent on the engineer's delegation (unattended run):
 - **D1 PATCH answer.** The answer of `PATCH /api/teacher/students/{id}` carries `hasPassword`; it is stated in R2 with a scenario (R2-S14, R2-S15, R2-S19). R14 and R15 are not modified.
 - **D2 Mapping.** A nullable `Boolean hasPassword` with `@JsonInclude(NON_NULL)` on the summary and its response, set only by the teacher paths (list, details, `PATCH`); see `design.md`.
 - **D3 R2 length.** R2 with the new text stays below 500 characters (`validate --strict` proves it).
+- **D5 Join link.** `assignExisting` assigns only passwordless students (`false`), but the R10 join-link path can assign a student who already has a password, who shows `true`; covered by R2-S22.
 - **D4 Meaning.** `hasPassword` reflects `password_hash IS NOT NULL` only: issuing an invite or a reset link never clears it (a student with a password who gets a reset link stays `true`), and a deactivated student shows its real value, independent of `active` (as `accounts` R12).
 
 ## Why
@@ -33,7 +34,7 @@ With links by email (#417, #521) the teacher no longer holds the link and cannot
 ## What Changes
 
 - `GET /api/teacher/students` (each item), `GET /api/teacher/students/{id}` and the answer of `PATCH /api/teacher/students/{id}` carry a boolean `hasPassword`.
-- The admin responses that share the DTO and every entry for a teacher do not carry it; the student's own current-user data is unchanged.
+- The admin responses that share the DTO do not carry it, and no entry in a student's list of teachers does; the student's own current-user data is unchanged.
 - The hash is never read into a response and `hasPassword` is never logged.
 
 ## Capabilities
@@ -44,7 +45,7 @@ None.
 
 ### Modified Capabilities
 
-- `student-enrolment`: R2 (fields gain `hasPassword`; shortened below 500 characters; scenarios R2-S14 to R2-S21 added, no new requirement).
+- `student-enrolment`: R2 (fields gain `hasPassword`; shortened below 500 characters; scenarios R2-S14 to R2-S22 added, no new requirement).
 
 ## Impact
 

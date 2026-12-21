@@ -27,7 +27,7 @@ Alternative: a second DTO for the teacher. Rejected: it duplicates the record an
 
 ### D-4 Meaning of the flag
 
-`hasPassword` is `password_hash IS NOT NULL` and nothing else: an invite or a reset link never changes it, and `active` does not either (D4 of the proposal). A student assigned through registration (R1) has no password, so it is `false`.
+`hasPassword` is `password_hash IS NOT NULL` and nothing else: an invite or a reset link never changes it, and `active` does not either (D4 of the proposal). A student assigned through registration (R1, `assignExisting`) has no password, so it is `false`; a student with a password who joins through a join link (R10) keeps it and shows `true` right after assignment (R2-S22).
 
 ## Risks / Trade-offs
 
