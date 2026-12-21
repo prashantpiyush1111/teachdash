@@ -107,7 +107,7 @@ Lets a teacher put a photo of a page (JPEG or PNG) into a short-lived import sto
 #### Scenario: content-import/R1-S20 Parallel uploads cannot exceed the quota
 - **GIVEN** a logged-in teacher A whose imports hold 4750 bytes in 1 import, and 6 valid PNG files of 100 bytes
 - **WHEN** teacher A uploads the 6 files in parallel (`support/Parallel`)
-- **THEN** exactly 2 responses are 201, the other 4 are 409 `IMPORT_QUOTA_EXCEEDED`, none is 500, `usedBytes` is 4950, the bytes of every rejected upload are deleted before its 409 is sent, and the import storage holds exactly 2 new files; with the count limit alone (1 import held, 6 parallel uploads of valid PNG files of 100 bytes, limit 3) exactly 2 are 201 and 4 are 409
+- **THEN** exactly 2 responses are 201, the other 4 are 409 `IMPORT_QUOTA_EXCEEDED`, none is 500, `usedBytes` is 4950, the bytes of every rejected upload are deleted before its 409 is sent, and the import storage holds exactly 2 new files; with the count limit alone (1 import of 100 bytes held, 6 parallel uploads of valid PNG files of 100 bytes, limit 3) exactly 2 are 201 and 4 are 409
 
 #### Scenario: content-import/R1-S21 The checks run in the order type, size, quota, and an over-quota upload is rejected before any write
 - **GIVEN** a logged-in teacher A whose imports hold 4950 bytes, and an import storage that records every write
