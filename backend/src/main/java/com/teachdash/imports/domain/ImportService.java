@@ -236,7 +236,7 @@ public class ImportService {
 				storage.delete(key);
 			}
 			catch (IOException | RuntimeException e) {
-				log.warn("Could not delete the bytes of a deleted import", e);
+				log.warn("Could not delete the bytes of deleted import {}: {}", id, e.getClass().getSimpleName());
 			}
 		}
 	}
@@ -283,7 +283,7 @@ public class ImportService {
 			storage.delete(key);
 		}
 		catch (IOException e) {
-			log.warn("Could not delete import bytes after a failed upload", e);
+			log.warn("Could not delete import bytes after a failed upload: {}", e.getClass().getSimpleName());
 		}
 	}
 

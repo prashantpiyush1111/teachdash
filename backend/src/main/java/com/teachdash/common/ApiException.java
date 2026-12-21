@@ -15,7 +15,7 @@ public class ApiException extends RuntimeException {
 	private final List<FieldErrorDetail> errors;
 	private final Long limitBytes;
 	private final Long retryAfterSeconds;
-	private Long maxImports;
+	private final Long maxImports;
 
 	public ApiException(HttpStatus status, String code) {
 		this(status, code, List.of(), null);
@@ -35,7 +35,18 @@ public class ApiException extends RuntimeException {
 			List<FieldErrorDetail> errors,
 			Long limitBytes,
 			Long retryAfterSeconds) {
+		this(status, code, errors, limitBytes, retryAfterSeconds, null);
+	}
+
+	private ApiException(
+			HttpStatus status,
+			String code,
+			List<FieldErrorDetail> errors,
+			Long limitBytes,
+			Long retryAfterSeconds,
+			Long maxImports) {
 		super(code);
+		this.maxImports = maxImports;
 		this.retryAfterSeconds = retryAfterSeconds;
 		this.status = status;
 		this.code = code;
@@ -111,9 +122,8 @@ public class ApiException extends RuntimeException {
 	}
 
 	public static ApiException importQuotaExceeded(long limitBytes, long maxImports) {
-		ApiException e = new ApiException(HttpStatus.CONFLICT, "IMPORT_QUOTA_EXCEEDED", List.of(), limitBytes);
-		e.maxImports = maxImports;
-		return e;
+		return new ApiException(
+				HttpStatus.CONFLICT, "IMPORT_QUOTA_EXCEEDED", List.of(), limitBytes, null, maxImports);
 	}
 
 	public static ApiException mediaQuotaExceededWithoutLimit() {

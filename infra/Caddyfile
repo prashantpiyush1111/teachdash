@@ -42,7 +42,7 @@
 		reverse_proxy {$BACKEND_UPSTREAM:backend:8080}
 	}
 
-	# Import upload (a PDF or page images) takes the same large body as the media upload.
+	# Import upload (one JPEG or PNG page image) takes the same large body as the media upload.
 	@importUpload {
 		method POST
 		path /api/teacher/imports
