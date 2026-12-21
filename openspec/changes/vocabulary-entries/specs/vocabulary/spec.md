@@ -4,7 +4,7 @@ A student's personal dictionary: words and phrases of a course's target language
 ## ADDED Requirements
 
 ### Requirement: R1 A student adds an entry
-A student SHALL add an entry with `POST /api/student/vocabulary`: `courseId`, `text` (1-200), `translation` (1-500), optional `context` (up to 1000), `lessonId`, `itemId`; answered 201 with the entry, texts stored as sent. The course must be assigned. The pair (course target language, student native language) is fixed at create; none or equal is 409 `TRANSLATION_NOT_APPLICABLE`. A duplicate (same pair, `text` equal ignoring case and ё = е only) is 409 `DUPLICATE_ENTRY`; over 2000 entries is 409 `VOCABULARY_LIMIT_REACHED`.
+A student SHALL add an entry with `POST /api/student/vocabulary`: `courseId`, `text` (1-200), `translation` (1-500), optional `context` (up to 1000), `lessonId`, `itemId`; 201 with the entry, texts as sent. The course must be assigned. The pair (course target language, student native language) is fixed at create; none or equal is 409 `TRANSLATION_NOT_APPLICABLE`. A duplicate (same pair, `text` equal ignoring case, ё = е) is 409 `DUPLICATE_ENTRY`; over 2000 is 409 `VOCABULARY_LIMIT_REACHED`.
 
 #### Scenario: vocabulary/R1-S1 An entry is added with the exact properties, texts as sent and a blank context as null
 - **GIVEN** a student with native language `ru` and a course with target language `en` of teacher A assigned to the student, and a second assigned course with target language `ru` for a student with native language `en` (a second student)
@@ -115,7 +115,7 @@ A student SHALL list their own entries with `GET /api/student/vocabulary`: `{ite
 - **THEN** the teacher and the admin get 403 `FORBIDDEN`, the others get 401 `UNAUTHENTICATED`, and none gets 400
 
 ### Requirement: R3 A student edits and deletes their own entries
-A student SHALL edit an entry with `PATCH /api/student/vocabulary/{id}` (`text`, `translation`, `context`; the create rules and duplicate check) and delete it with `DELETE` (204). Absent or null keeps a value, a blank `text` or `translation` is 400 `REQUIRED`, a blank `context` clears it, unknown properties are ignored as on main. Another student's, unknown or malformed id is 404. Entries outlive a closed lesson and a removed student, go with the student or owning teacher, and lose source ids when the source is deleted.
+A student SHALL edit an entry with `PATCH /api/student/vocabulary/{id}` (`text`, `translation`, `context`; create rules) and delete it with `DELETE` (204). Absent or null keeps a value, a blank `text` or `translation` is 400 `REQUIRED`, a blank `context` clears it, unknown properties are ignored as on main. Another student's, unknown or malformed id is 404. Entries outlive a closed lesson and a removed student, go with the student or teacher, and lose source ids when the source is deleted.
 
 #### Scenario: vocabulary/R3-S1 An edit changes the given fields only, and a delete removes the entry
 - **GIVEN** a student with the entry "apple" / "яблоко" with context "An apple a day." in a lesson, the entry "Ёлка" / "fir tree" and a course for each language
