@@ -8,5 +8,6 @@ public record UserSummary(
 		String email,
 		String timeZone,
 		boolean active,
-		String nativeLanguage) {
+		String nativeLanguage,
+		Boolean hasPassword) {
 }

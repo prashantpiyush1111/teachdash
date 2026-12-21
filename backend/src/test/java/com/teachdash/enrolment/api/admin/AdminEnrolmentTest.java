@@ -3,7 +3,13 @@ package com.teachdash.enrolment.api.admin;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasKey;
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.not;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
@@ -172,5 +178,38 @@ class AdminEnrolmentTest extends ApiTest {
 
 		// then the response is 200 with an empty list
 		response.then().statusCode(200).body("$", empty());
+	}
+
+	@Test
+	@DisplayName("[student-enrolment/R2-S20] Admin student endpoints have no flag")
+	void adminStudentEndpointsHaveNoFlag() {
+		// given a student with a password and a student without one, both assigned to teacher A, and a logged-in admin
+		UUID teacherA = createTeacher("a@example.com", "teacher-pass-1");
+		UUID withPassword = createStudent("with@example.com", "student-pass-1");
+		UUID withoutPassword = createUser("STUDENT", "Other", "without@example.com", null, true);
+		assignStudent(teacherA, withPassword);
+		assignStudent(teacherA, withoutPassword);
+		TestClient admin = loggedInAdmin();
+
+		// when the admin lists teacher A's students, lists each student's teachers and looks each student up by email
+		var students = admin.get("/api/admin/teachers/" + teacherA + "/students");
+		var teachersWith = admin.get("/api/admin/students/" + withPassword + "/teachers");
+		var teachersWithout = admin.get("/api/admin/students/" + withoutPassword + "/teachers");
+		var lookupWith = admin.post("/api/admin/students/lookup", Map.of("email", "with@example.com"));
+		var lookupWithout = admin.post("/api/admin/students/lookup", Map.of("email", "without@example.com"));
+
+		// then all responses are 200 and none has a hasPassword property, and no teacher entry has it
+		students.then().statusCode(200).body("$", hasSize(2));
+		teachersWith.then().statusCode(200).body("$", hasSize(1));
+		teachersWithout.then().statusCode(200).body("$", hasSize(1));
+		lookupWith.then().statusCode(200);
+		lookupWithout.then().statusCode(200);
+		for (var response : List.of(students, teachersWith, teachersWithout)) {
+			for (Map<String, Object> entry : response.jsonPath().<Map<String, Object>>getList("$")) {
+				assertFalse(entry.containsKey("hasPassword"), response.asString());
+			}
+		}
+		lookupWith.then().body("$", not(hasKey("hasPassword")));
+		lookupWithout.then().body("$", not(hasKey("hasPassword")));
 	}
 }

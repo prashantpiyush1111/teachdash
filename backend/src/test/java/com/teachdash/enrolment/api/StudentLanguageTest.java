@@ -1,5 +1,6 @@
 package com.teachdash.enrolment.api;
 
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.not;
@@ -489,5 +490,30 @@ class StudentLanguageTest extends ApiTest {
 		// and the admin's responses have no nativeLanguage property
 		adminLogin.then().statusCode(200).body("$", not(hasKey("nativeLanguage")));
 		adminRead.then().statusCode(200).body("$", not(hasKey("nativeLanguage")));
+	}
+
+	@Test
+	@DisplayName("[student-enrolment/R2-S22] A student with a password joining through a join link shows true")
+	void aStudentWithAPasswordJoiningThroughAJoinLinkShowsTrue() {
+		// given a student with a password and no teacher, and an active join link of teacher A
+		UUID teacherA = createTeacher("a@example.com", "teacher-pass-1");
+		String token = createJoinLink(teacherA);
+		UUID student = createStudent("student@example.com", "student-pass-1", "it");
+		TestClient studentClient = loggedInAs("student@example.com");
+		TestClient teacher = loggedInAs("a@example.com");
+
+		// when the student uses the join link and teacher A then lists students and requests the student's details
+		Map<String, Object> body = joinBody(token, "student@example.com");
+		body.put("nativeLanguage", "es");
+		var joined = studentClient.post(JOIN, body);
+		var list = teacher.get(STUDENTS);
+		var details = teacher.get(studentPath(student));
+
+		// then the join response is 200
+		joined.then().statusCode(200);
+		// and the list item and the details have hasPassword true
+		list.then().statusCode(200).body("items.id", contains(student.toString()))
+				.body("items[0].hasPassword", equalTo(true));
+		details.then().statusCode(200).body("hasPassword", equalTo(true));
 	}
 }

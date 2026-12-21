@@ -22,7 +22,8 @@ public class TeacherStudentRepository {
 			rs.getString("email"),
 			rs.getString("time_zone"),
 			rs.getBoolean("active"),
-			rs.getString("native_language"));
+			rs.getString("native_language"),
+			null);
 
 	private final JdbcClient jdbc;
 
