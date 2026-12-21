@@ -29,10 +29,15 @@ class StudentMailFailureSmtpModeTest extends SmtpModeTest {
 
 	/** The spy sits behind the transaction proxy, whose MANDATORY check would reject the stubbing call. */
 	private void failAfterQueueing(String email) {
+		MailService target = AopTestUtils.<MailService>getUltimateTargetObject(failingMail);
 		doAnswer(invocation -> {
 			invocation.callRealMethod();
 			throw new IllegalStateException("failure after the mail is queued");
-		}).when(AopTestUtils.<MailService>getUltimateTargetObject(failingMail)).enqueue(eq(email), any(), any(), any());
+		}).when(target).enqueue(eq(email), any(), any(), any(), any());
+		doAnswer(invocation -> {
+			invocation.callRealMethod();
+			throw new IllegalStateException("failure after the mail is queued");
+		}).when(target).enqueue(eq(email), any(), any(), any());
 	}
 
 	@Test

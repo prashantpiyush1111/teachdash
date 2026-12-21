@@ -24,6 +24,7 @@ Decided in pass 1 by the orchestrator (unattended run; reviewed in `.agents/repo
 - **T2 S11 probe.** The R3-S11 test adds a 4th teacher mail before the admin mails, because 3 teacher plus 2 admin mails already make 5 and the test would be green without the sub-limit. Undo: drop the probe.
 - **T3 S13 order.** An admin reset request voids unused links, so the R3-S13 test checks the third teacher link between the refused 4th teacher request and the admin request.
 - **T4 R3-S10** passes on the stub (the total of 5 already refuses the 6th mail); kept as a regression guard, not counted in the red proof.
+- **T5 Failure spy (pass 2).** `StudentMailFailureSmtpModeTest.failAfterQueueing` stubs the origin overload of `MailService.enqueue`, because the teacher paths no longer call the 4-arg one (design D-2); assertions and THEN unchanged. Engineer must look (changed approved test). Undo: revert the stub.
 
 ## Why
 
