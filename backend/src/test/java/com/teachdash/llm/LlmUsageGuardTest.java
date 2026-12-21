@@ -130,4 +130,42 @@ class LlmUsageGuardTest {
 		assertEquals("systemText", nullSystem.getMessage());
 		assertEquals("userText", nullUser.getMessage());
 	}
+
+	@Test
+	@DisplayName("[llm/helper] An image with null bytes or a null media type is rejected on construction")
+	void nullImageFieldsAreRejected() {
+		// given
+		byte[] bytes = { 1, 2, 3 };
+
+		// when
+		NullPointerException nullBytes = assertThrows(NullPointerException.class,
+				() -> new LlmImage(null, "image/png"));
+		NullPointerException nullMediaType = assertThrows(NullPointerException.class,
+				() -> new LlmImage(bytes, null));
+
+		// then
+		assertEquals("bytes", nullBytes.getMessage());
+		assertEquals("mediaType", nullMediaType.getMessage());
+	}
+
+	@Test
+	@DisplayName("[llm/helper] A request whose images list holds a null element is rejected on construction")
+	void nullImageElementIsRejected() {
+		// given
+		java.util.List<LlmImage> images = java.util.Arrays.asList(new LlmImage(new byte[] { 1 }, "image/png"), null);
+
+		// when / then
+		assertThrows(NullPointerException.class,
+				() -> new LlmRequest("system", "user", images, 100, FEATURE, null, null));
+	}
+
+	@Test
+	@DisplayName("[llm/helper] A request with a null images list has no images")
+	void nullImagesListIsEmpty() {
+		// given / when
+		LlmRequest request = new LlmRequest("system", "user", null, 100, FEATURE, null, null);
+
+		// then
+		assertTrue(request.images().isEmpty());
+	}
 }
