@@ -392,12 +392,10 @@ class EditVocabularyEntryTest extends VocabularyApiTest {
 		}
 
 		// when X's user row is deleted and later teacher A's user row is deleted
-		jdbc.sql("delete from teacher_students where student_id = :id").param("id", x).update();
 		jdbc.sql("delete from users where id = :id").param("id", x).update();
 		long xAfterFirst = countEntries(x);
 		long yAfterFirst = countEntries(y);
 		long zAfterFirst = countEntries(z);
-		jdbc.sql("delete from teacher_students where teacher_id = :id").param("id", teacherA).update();
 		jdbc.sql("delete from users where id = :id").param("id", teacherA).update();
 
 		// then after the first deletion X's entries are gone and Y's and Z's remain
