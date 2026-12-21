@@ -35,6 +35,10 @@ public class AccountEmailService {
 	/** Locks the account and checks it exists, is active and has no password yet. */
 	@Transactional
 	public void requireCorrectableState(UUID userId) {
+		lockCorrectable(userId);
+	}
+
+	private User lockCorrectable(UUID userId) {
 		User user = users.findByIdForUpdate(userId).orElseThrow(ApiException::notFound);
 		if (!user.isActive()) {
 			throw new ApiException(HttpStatus.CONFLICT, "TARGET_ACCOUNT_DEACTIVATED");
@@ -42,6 +46,7 @@ public class AccountEmailService {
 		if (user.getPasswordHash() != null) {
 			throw new ApiException(HttpStatus.CONFLICT, "EMAIL_LOCKED");
 		}
+		return user;
 	}
 
 	/** Throws 409 EMAIL_TAKEN when another account has the address. */
@@ -70,7 +75,9 @@ public class AccountEmailService {
 	}
 
 	private void store(UUID userId, String newEmail) {
-		requireCorrectable(userId, newEmail);
+		User user = lockCorrectable(userId);
+		requireEmailFree(userId, newEmail);
+		String oldEmail = user.getEmail();
 		try {
 			users.updateEmail(userId, newEmail);
 		}
@@ -78,6 +85,7 @@ public class AccountEmailService {
 			throw emailTaken();
 		}
 		links.invalidateLinks(userId);
+		links.cancelPendingMails(userId, oldEmail);
 	}
 
 	private static ApiException emailTaken() {

@@ -55,9 +55,9 @@ public class MailService {
 		queue.enqueue(MailSendHandler.TYPE, payload, clock.instant());
 	}
 
-	/** STUB: deletes the queued and running mail.send jobs to the address, ignoring case; returns how many. */
+	/** Deletes the queued and running mail.send jobs to the address, ignoring case; returns how many. */
 	@Transactional(propagation = Propagation.MANDATORY)
 	public int cancelPending(String to) {
-		throw new UnsupportedOperationException("STUB");
+		return queue.cancelPendingByRecipient(MailSendHandler.TYPE, to);
 	}
 }

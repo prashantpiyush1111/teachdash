@@ -29,8 +29,8 @@
 
 - [x] 5.1 Spec edits: R22 and R23 text, R22-S15, R23-S19, proposal D16, design (D2, Context, Risks)
 - [x] 5.2 Write failing tests for R22-S15, R22-S16, R23-S19 and R23-S20, and a repository test of the delete (queued deleted, running deleted, other address kept, done job untouched)
-- [ ] 5.3 Cancel the pending mails to the old address in `store()`, `MANDATORY` transaction, one INFO log line (design D2, D16, D17)
-- [ ] 5.4 Run `./gradlew cleanTest test` and `scripts/check-scenario-coverage.sh`; verify both are green
+- [x] 5.3 Cancel the pending mails to the old address in `store()`, `MANDATORY` transaction, one INFO log line (design D2, D16, D17)
+- [x] 5.4 Run `./gradlew cleanTest test` and `scripts/check-scenario-coverage.sh`; verify both are green
 
 ## Workflow follow-up
 

@@ -12,6 +12,8 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
@@ -31,6 +33,8 @@ import com.teachdash.mail.domain.MailService;
 /** One-time set/reset password links (design D5); reusable for other roles. */
 @Service
 public class PasswordLinkService {
+
+	private static final Logger log = LoggerFactory.getLogger(PasswordLinkService.class);
 
 	private static final Duration VALIDITY = Duration.ofDays(7);
 	// Copy of the mail queue's address rule (MailService); a test keeps the two in step.
@@ -171,6 +175,14 @@ public class PasswordLinkService {
 	/** Makes all unused links of the account unusable. */
 	public void invalidateLinks(UUID userId) {
 		tokens.markUnusedAsUsed(userId, clock.instant());
+	}
+
+	/** Deletes the pending mails to the address an account no longer has; logs the count, never the address. */
+	public void cancelPendingMails(UUID userId, String oldEmail) {
+		int cancelled = mail.cancelPending(oldEmail);
+		if (cancelled > 0) {
+			log.info("Cancelled {} pending mails of account {} to its old address", cancelled, userId);
+		}
 	}
 
 	/** Makes the unused links that the issuer issued for any of the accounts unusable. */

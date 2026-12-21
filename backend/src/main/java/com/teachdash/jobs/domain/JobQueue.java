@@ -49,9 +49,9 @@ public class JobQueue {
 		return enqueue(type, mapper.valueToTree(payload), runAt, concurrencyKey);
 	}
 
-	/** STUB: deletes the pending jobs of the type for the recipient in the caller's transaction; returns how many. */
+	/** Deletes the pending jobs of the type for the recipient in the caller's transaction; returns how many. */
 	@Transactional(propagation = Propagation.MANDATORY)
 	public int cancelPendingByRecipient(String type, String to) {
-		throw new UnsupportedOperationException("STUB");
+		return jobs.deletePendingByRecipient(type, to);
 	}
 }
