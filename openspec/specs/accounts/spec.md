@@ -1291,9 +1291,9 @@ The link check SHALL be limited per client IP key as in R14, before CSRF and val
 - **THEN** all three responses are 404 with code `NOT_FOUND`, the two accounts keep their email and their unused link, no new link is stored and no body contains `setPasswordLink`
 
 #### Scenario: accounts/R22-S15 A mail to the old address that waits for a retry is never sent
-- **GIVEN** `smtp` mode, a logged-in admin, a teacher created by the admin as "old.r22s15@example.com" (no password) whose set-password mail failed once with a temporary error when the worker ran, so it is queued with a later retry time, a second pending set-password mail queued after that worker run, to the old address in another case ("OLD.R22S15@example.com"), that has not run, and a pending set-password mail of another account to its own address
+- **GIVEN** `smtp` mode, a logged-in admin, a teacher created by the admin as "old.r22s15@example.com" (no password) whose set-password mail failed once with a temporary error when the worker ran, so it is queued with a later retry time, a second pending mail queued after that worker run, to the old address in another case ("OLD.R22S15@example.com"), that has not run, and a pending mail to another address
 - **WHEN** the admin corrects the email to "new.r22s15@example.com", the clock is moved past the retry delay and the worker runs due jobs
-- **THEN** no mail goes to the old address in any case, exactly one set-password mail goes to the new address, the mail of the other account is still sent to its address, and no `mail.send` job for the old address is left
+- **THEN** no mail goes to the old address in any case, exactly one set-password mail goes to the new address, the mail to the other address is still sent, and no `mail.send` job for the old address is left
 
 #### Scenario: accounts/R22-S16 A throttled correction keeps the pending mail to the old address
 - **GIVEN** `smtp` mode, a logged-in admin, a teacher with no password and a pending set-password mail to its address, and a new address that has already used its 5 mails of the hour (mail R3)
@@ -1394,9 +1394,9 @@ The link check SHALL be limited per client IP key as in R14, before CSRF and val
 - **THEN** the response is 429 with code `RATE_LIMITED` and a `Retry-After` between 1 and the window in seconds, not 409, the email and the link are unchanged, no new link is stored and no mail is queued or sent
 
 #### Scenario: accounts/R23-S19 A mail to the old address that waits for a retry is never sent
-- **GIVEN** `smtp` mode, a logged-in teacher A, a student registered by teacher A as "old.r23s19@example.com" (no password) whose set-password mail failed once with a temporary error when the worker ran, so it is queued with a later retry time, a second pending set-password mail queued after that worker run, to the old address in another case ("OLD.R23S19@example.com"), that has not run, and a pending set-password mail of another account to its own address
+- **GIVEN** `smtp` mode, a logged-in teacher A, a student registered by teacher A as "old.r23s19@example.com" (no password) whose set-password mail failed once with a temporary error when the worker ran, so it is queued with a later retry time, a second pending mail queued after that worker run, to the old address in another case ("OLD.R23S19@example.com"), that has not run, and a pending mail to another address
 - **WHEN** teacher A corrects the email to "new.r23s19@example.com", the clock is moved past the retry delay and the worker runs due jobs
-- **THEN** no mail goes to the old address in any case, exactly one set-password mail goes to the new address, the mail of the other account is still sent to its address, and no `mail.send` job for the old address is left
+- **THEN** no mail goes to the old address in any case, exactly one set-password mail goes to the new address, the mail to the other address is still sent, and no `mail.send` job for the old address is left
 
 #### Scenario: accounts/R23-S20 A case-only correction sends only the new link
 - **GIVEN** `smtp` mode, a logged-in teacher A and an assigned student "case.r23s20@example.com" with no password and a pending set-password mail to that address

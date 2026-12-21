@@ -40,6 +40,8 @@ Spec-critic round 1 triage (main agent, delegated): F1 keep the D4 order, design
 
 Spec-critic round 5 triage (orchestrator, on the engineer's delegation): F12 the template filter is dropped from D16, the match is every pending `mail.send` to the old address ignoring case, and R22-S15 and R23-S19 get a differently cased old-address mail and a mail of another account that must still be sent; F13 new scenario R22-S16 (throttled correction keeps the pending mail), delete is `MANDATORY` transactional; F14 D16 and design D2 say the cancel runs in both modes, no new scenario; F15 GIVEN of R22-S15 and R23-S19 states the retry setup and the moved clock, `running` is proved by a repository test, the in-progress send is the stated exception; F16 new scenario R23-S20 (case-only correction), design D2 states the cancel-before-enqueue order; F17 and Q1 are D17 (INFO log line, accounts-only text).
 
+Code-gate round 3 triage (orchestrator, on the engineer's delegation): F1 (low) the GIVEN and THEN of R22-S15 and R23-S19 say "a pending mail" and "a mail to another address", as the approved tests queue them, instead of "set-password mail" and "another account"; the THEN is unchanged in substance, so no test changes.
+
 Research (two angles, done): A, the backend code paths (endpoints, link issue and void, delivery modes, throttle, error codes, security); B, the specs (accounts R5, R7, R8, R11, R16, R17, student-enrolment R12, R14, R16, mail R3, api-errors R1). Conclusions are in `design.md` "Context".
 
 ## Why
