@@ -2,7 +2,7 @@
 
 ## Clarifications
 
-Issue #434. The run is unattended; every gate and question is delegated to the main agent (the orchestrator acts for the main agent). The issue's Scope and Decisions are the engineer's written decisions and the main source of this change: teacher scoping at student, course and entry level, admin never reads dictionaries (constitution section 8), no entry text in logs (constitution section 5), the teacher may edit and delete every entry visible to them, `en` and `ru` content in scenarios, only the reserved requirement numbers R4, R5 and R9 (R6-R8 belong to #576, R10-R11 to #591; unused numbers stay unused). Items A and B are research conclusions; D1-D10 were decided by the main agent on the engineer's delegation (unattended run), taking the option easiest to undo.
+Issue #434. The run is unattended; every gate and question is delegated to the main agent (the orchestrator acts for the main agent). The issue's Scope and Decisions are the engineer's written decisions and the main source of this change: teacher scoping at student, course and entry level, admin never reads dictionaries (constitution section 8), no entry text in logs (constitution section 5), the teacher may edit and delete every entry visible to them, `en` and `ru` content in scenarios, only the reserved requirement numbers R4, R5 and R9 (R6-R8 belong to #576, R10-R11 to #591; unused numbers stay unused). Items A and B are research conclusions; D1-D13 were decided by the main agent on the engineer's delegation (unattended run), taking the option easiest to undo; D11-D13 after spec-critic round 1.
 
 Engineer's run notes: all review and critic findings are fixed in the same PR with no follow-up issue; no migration in this batch; no merge of main unless GitHub reports a conflict; a CI failure in an untouched job may be rerun once.
 
@@ -15,7 +15,7 @@ Decided by the main agent on the engineer's delegation (unattended run):
 
 - **D1 Edit and delete.** The teacher may edit and delete every entry visible to them, including the student's own (the issue's decision).
 - **D2 Visibility.** An entry is visible to a teacher when the student is theirs (`teacher_students`) and the entry's `teacher_id` is theirs. An entry of the same student with another `teacher_id` is not listed and is 404 on PATCH and DELETE. Such entries still count toward the per-student cap and the duplicate rule (the existing per-student index; no schema change). Easiest to undo. Engineer must look (access, API behaviour).
-- **D3 Check order.** 401/403 (role), then student 404 (another teacher's, unknown, malformed), then for PATCH and DELETE entry 404 before body 400; for POST body 400, then course 404 (foreign, unknown or not assigned), then 409 `TRANSLATION_NOT_APPLICABLE`, `VOCABULARY_LIMIT_REACHED`, `DUPLICATE_ENTRY` in R1's order. Student scoping comes before validation so a foreign student id never gets a field error. Routine.
+- **D3 Check order.** 401/403 (role), then student 404 (another teacher's, unknown, malformed), then for PATCH a missing or `null` body 400, entry 404, then field 400, 409; for DELETE entry 404; for POST body 400, then course 404 (foreign, unknown or not assigned), then 409 `TRANSLATION_NOT_APPLICABLE`, `VOCABULARY_LIMIT_REACHED`, `DUPLICATE_ENTRY` in R1's order. Student scoping comes before validation so a foreign student id never gets a field error. Routine.
 - **D4 Course filter.** R9 filters by the pair rule only (target language set and not equal to the student's native language); no cap filter; an empty list is allowed.
 - **D5 Teacher-added entry.** `teacher_id` is the current teacher, `addedBy` `TEACHER`, the course is set, lesson and item are null; `lessonId` and `itemId` in the body are ignored like any unknown property. Routine.
 - **D6 Unassigned course.** An entry whose course was unassigned stays listed (`course` null as in R2) and editable and deletable. Routine.
@@ -23,6 +23,9 @@ Decided by the main agent on the engineer's delegation (unattended run):
 - **D8 Student side unchanged.** The student's endpoints do not change; one scenario shows the student listing, editing and deleting a teacher-added entry. R4 items share the student entry shape so #576 can add `practice`. Routine.
 - **D9 Shared create path.** The teacher create is one service method with the `added_by` and course-ownership inputs, so #591 bulk import reuses it; lock order teacher row first. Routine.
 - **D10 Languages and migration.** `en` and `ru` content in the scenarios (constitution section 9); no migration.
+- **D11 Hidden-entry 409 accepted (decided on the engineer's delegation).** A teacher's 409 `DUPLICATE_ENTRY` or `VOCABULARY_LIMIT_REACHED` may be caused by the student's entries under another `teacher_id` (the per-student index and cap of #433). Accepted and recorded: the 409 carries only the code, no entry data; closing it needs a per-teacher index and cap (a migration, and a change of the student side). Easiest to undo. Engineer must look (access).
+- **D12 Deactivated student (decided on the engineer's delegation).** For a deactivated student of the teacher, list, courses, `PATCH` and `DELETE` work as for an active student; `POST` is 404 `NOT_FOUND` (no new data for a deactivated account), never 401. Easiest to undo. Engineer must look (API behaviour).
+- **D13 Stale main-spec sentence (decided on the engineer's delegation).** The `vocabulary` R1-S8 sentence "no endpoint on main changes a student's native language" is stale (`PATCH /api/teacher/students/{id}` does). It is fixed in this PR, not in an issue: the archive sync corrects it, like the Purpose sentence; no MODIFIED R1 (R1 is shared with #576 and #591). Routine.
 
 ## Why
 
@@ -33,7 +36,7 @@ A teacher who sees a student's difficulties wants to read the student's dictiona
 - `GET /api/teacher/students/{studentId}/vocabulary` lists the entries of an own student visible to the teacher, with the paging, search, filters and order of R2 (R4).
 - `POST` adds an entry in the teacher's own course assigned to the student, `addedBy` `TEACHER`; `PATCH` and `DELETE` on `.../vocabulary/{id}` edit and delete any visible entry (R5).
 - `GET .../vocabulary/courses` gives `{nativeLanguage, courses}` for the add dialog (R9).
-- Scoping at student, course and entry level, tested with another teacher at each level; admin and student get 403, no session 401, `Cache-Control: no-store`.
+- Scoping at student, course and entry level, tested with another teacher at each level; a deactivated student of the teacher is read and edited but gets no new entry (D12); admin and student get 403, no session 401, `Cache-Control: no-store`.
 - The student's endpoints are unchanged; the archive sync updates the Purpose sentence of the `vocabulary` spec (see design).
 
 ## Out of scope

@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: R4 A teacher lists the entries of an own student
-A teacher SHALL list an own student's entries with `GET /api/teacher/students/{studentId}/vocabulary`: `{items, total}`, items, `page`, `size`, `q`, filters and order as in R2, `Cache-Control: no-store`. Another teacher's, unknown or malformed `studentId` is 404 `NOT_FOUND`. Only entries with the teacher's `teacher_id` are visible; the student's other entries are neither listed nor counted. Admin and student get 403 `FORBIDDEN`, no session 401, before any 400 or 404.
+A teacher SHALL list an own student's entries with `GET /api/teacher/students/{studentId}/vocabulary`: `{items, total}`, `page`, `size`, `q`, filters and order as in R2, `Cache-Control: no-store`. Another teacher's, unknown or malformed `studentId` is 404 `NOT_FOUND`, before any 400 on the parameters; a deactivated student stays theirs. Only entries with the teacher's `teacher_id` are visible, listed and counted. Admin and student get 403 `FORBIDDEN`, no session 401, before any 400 or 404.
 
 #### Scenario: vocabulary/R4-S1 The list shows the student's and the teacher's own entries with the exact properties
 - **GIVEN** teacher A, a student of A with native language `ru`, a course of A with target language `en` and a course of A with target language `ru` for a second student of A with native language `en`, an entry "apple" / "яблоко" added by the first student, an entry "pear" / "груша" added by A, and for the second student an entry "Ёлка" / "fir tree" added by A
@@ -11,7 +11,7 @@ A teacher SHALL list an own student's entries with `GET /api/teacher/students/{s
 #### Scenario: vocabulary/R4-S2 Paging, search, filters and order follow R2
 - **GIVEN** a student of teacher A with 25 entries, among them the entries "pineapple" / "ананас" with context "A sweet fruit", "Ёлка" and "ЕЛЬ", and entries of two lessons of an assigned course in the groups and with the ties of R2-S5
 - **WHEN** A lists with `size` 10 and `page` 0, 1 and 2, with no parameters, with `page` -1, `size` 101 and `courseId` "abc", with `q` "  ананас  ", with `q` "SWEET", with `q` "елка", with `courseId` and `lessonId` of the groups, and with `q` of 201 Cyrillic letters ("Ж")
-- **THEN** the pages have 10, 10 and 5 items and `total` 25 with all items different, the list with no parameters has 20 items, the three bad parameters are 400 `VALIDATION_FAILED` with the same `errors` as R2-S2 and R2-S7, the searches match as in R2-S3 and R2-S4 ("Ёлка" is found by "елка"), the filtered lists hold only matching entries in the order of R2-S5, the `q` of 201 is 400 `TOO_LONG` on `q` and no body contains "Ж"
+- **THEN** the pages have 10, 10 and 5 items and `total` 25 with all items different, the list with no parameters has 20 items, the three bad parameters are 400 `VALIDATION_FAILED` with `errors` exactly `[{field: "page", code: "INVALID_FORMAT"}]`, `[{field: "size", code: "INVALID_FORMAT"}]` and `[{field: "courseId", code: "INVALID_TYPE"}]` in that order, the searches match as in R2-S3 and R2-S4 ("Ёлка" is found by "елка"), the filtered lists hold only matching entries in the order of R2-S5, the `q` of 201 is 400 `TOO_LONG` on `q` and no body contains "Ж"
 
 #### Scenario: vocabulary/R4-S3 Another teacher's student and another teacher's entries are not visible
 - **GIVEN** teachers A and B, a student X of A with an entry made while X had the course of A (`teacher_id` A) and an entry in a course of B (`teacher_id` B, stored directly in the fixture), and a student Z of B with an entry
@@ -21,7 +21,7 @@ A teacher SHALL list an own student's entries with `GET /api/teacher/students/{s
 #### Scenario: vocabulary/R4-S4 Only a teacher with an active session lists, before any 400 or 404
 - **GIVEN** a logged-in teacher, a logged-in admin, a student with an active session, a deactivated teacher with an old session and a client with no session, and a student id that the teacher does not own
 - **WHEN** each lists that student's entries with `size` 0
-- **THEN** the admin and the student get 403 `FORBIDDEN`, the deactivated teacher and the client get 401 `UNAUTHENTICATED`, and the teacher gets 404 only after the role check passes with a valid `size`; none of the first four gets 400 or 404
+- **THEN** the admin and the student get 403 `FORBIDDEN`, the deactivated teacher and the client get 401 `UNAUTHENTICATED`, none of these four gets 400 or 404, and the teacher gets 404 `NOT_FOUND` (not 400) because the student check comes before the paging check
 
 #### Scenario: vocabulary/R4-S5 A student removed from the teacher is not found by any teacher endpoint
 - **GIVEN** a student of teacher A with an entry added by A, a course of A assigned to the student, and A removing the student (`DELETE /api/teacher/students/{studentId}`, the same call as in student-enrolment)
@@ -34,13 +34,14 @@ A teacher SHALL list an own student's entries with `GET /api/teacher/students/{s
 - **THEN** the entry is listed with `course` null, `lesson` null and `itemId` null, and the body contains no title of the course
 
 ### Requirement: R5 A teacher adds, edits and deletes entries of an own student
-A teacher SHALL add an entry with `POST /api/teacher/students/{studentId}/vocabulary` (201) and edit or delete an entry visible under R4 (the student's too) with `PATCH` or `DELETE` (204) on `.../vocabulary/{id}`. The `courseId` must be an own course assigned to the student, else 404. Field, pair, duplicate and cap rules are R1, edit rules R3. The entry is `addedBy` `TEACHER` with no lesson or item (both ids ignored). Order: student 404; POST 400, course 404, 409; PATCH entry 404, 400, 409.
+A teacher SHALL `POST` (201), `PATCH` or `DELETE` (204) entries of an own student at `/api/teacher/students/{studentId}/vocabulary[/{id}]`; edit and delete reach any R4-visible entry. `courseId` is an own course assigned to the student, else 404; a deactivated student is 404 on POST; both are re-checked under the locks. R1, R3 rules; `addedBy` `TEACHER`; `lessonId`, `itemId` ignored. Order: student 404, missing body 400, then POST field 400, course 404, 409; PATCH entry 404, field 400, 409.
 
 #### Scenario: vocabulary/R5-S1 A teacher adds an entry with the exact properties and texts as sent
 - **GIVEN** teacher A, a student of A with native language `ru`, a course of A with target language `en` assigned to the student, and a second student of A with native language `en` and a course of A with target language `ru` assigned to them
-- **WHEN** A adds the entry `text` "  apple ", `translation` "яблоко", `context` "An apple a day." for the first student, with a `lessonId` and an `itemId` in the body, and adds "Ёлка" / "fir tree" with `context` "   " for the second student
+- **WHEN** A adds the entry `text` "  apple ", `translation` "яблоко", `context` "An apple a day." for the first student, with a valid `lessonId` and `itemId` in the body, and adds "Ёлка" / "fir tree" with `context` "   " for the second student, and adds "pear" for the first student with `lessonId` "abc" and `itemId` 5, and "plum" with an `itemId` and no `lessonId`
 - **THEN** the first response is 201 with `Cache-Control` containing `no-store` and exactly the properties of a student's list item, `text` "  apple " as sent, `sourceLanguage` "en", `translationLanguage` "ru", `course` the course's `id` and `title`, `lesson` null, `itemId` null, `addedBy` "TEACHER" and `updatedAt` equal to `createdAt`; the stored row has the student as owner and A as `teacher_id`
 - **AND** the second response is 201 with "Ёлка" keeping its ё, `sourceLanguage` "ru", `translationLanguage` "en" and `context` null
+- **AND** "pear" and "plum" are 201 with `lesson` and `itemId` null (malformed or lone ids are ignored, never 400)
 
 #### Scenario: vocabulary/R5-S2 A course that is foreign, unknown or not assigned is not found
 - **GIVEN** a student of teacher A, a course of A assigned to the student, a course of A not assigned to the student, a course of teacher B assigned to a student of B, a course of B, an unknown course id, and a course of A the student was removed from
@@ -50,8 +51,8 @@ A teacher SHALL add an entry with `POST /api/teacher/students/{studentId}/vocabu
 
 #### Scenario: vocabulary/R5-S3 Bad fields name the failing field and the student is checked first
 - **GIVEN** a student of teacher A, an assigned course of A with target language `ru`, and a student of teacher B
-- **WHEN** A adds entries for the student of A with a blank `text`, a `translation` of 501 Cyrillic letters ("Ж"), a `context` of 1001 letters, a `text` of 201 letters ("Я"), no `courseId`, a `text` that is the number 5, and a `text` containing NUL, and adds an entry with a blank `text` and an unknown `courseId` for the student of A, and with a blank `text` for the student of B
-- **THEN** the first seven responses are 400 `VALIDATION_FAILED` with the `errors` of R1-S5 for the same inputs, the entry with the blank `text` and the unknown course is 400 `REQUIRED` on `text` (not 404), the one for the student of B is 404, no body contains "Ж", "Я" or the NUL text, and no entry is stored
+- **WHEN** A adds entries for the student of A with a blank `text`, a `translation` of 501 Cyrillic letters ("Ж"), a `context` of 1001 letters, a `text` of 201 letters ("Я"), no `courseId`, a `text` that is the number 5, a `text` containing NUL, and a `courseId` "abc", and adds an entry with a blank `text` and an unknown `courseId` for the student of A, and with a blank `text` for the student of B
+- **THEN** the first eight responses are 400 `VALIDATION_FAILED` with `errors` exactly `[{field: "text", code: "REQUIRED"}]`, `[{field: "translation", code: "TOO_LONG"}]`, `[{field: "context", code: "TOO_LONG"}]`, `[{field: "text", code: "TOO_LONG"}]`, `[{field: "courseId", code: "REQUIRED"}]`, `[{field: "text", code: "INVALID_TYPE"}]`, `[{field: "text", code: "INVALID_FORMAT"}]` and `[{field: "courseId", code: "INVALID_TYPE"}]` in that order (the last is 400, not 404), the entry with the blank `text` and the unknown course is 400 `REQUIRED` on `text` (not 404), the one for the student of B is 404, no body contains "Ж", "Я" or the NUL text, and no entry is stored
 - **AND** a `text` of 200 and a `translation` of 500 Cyrillic letters and a `context` of 1000 are accepted
 
 #### Scenario: vocabulary/R5-S4 No target language or equal languages give no translation
@@ -82,18 +83,18 @@ A teacher SHALL add an entry with `POST /api/teacher/students/{studentId}/vocabu
 
 #### Scenario: vocabulary/R5-S9 An entry of another teacher or student, an unknown or malformed id is not found
 - **GIVEN** teachers A and B, a student X of A with an entry E1 with `teacher_id` A and an entry E2 with `teacher_id` B stored directly in the fixture, a student Z of B with an entry E3, and a student Y of A with an entry E4
-- **WHEN** A patches and deletes E2 and E4 for X, E3 for X, E1 for Y, E3 for Z, an unknown id and the id "abc", each with a valid body, and once E2 with an invalid body
-- **THEN** every response is 404 with `Cache-Control` containing `no-store`, none is 400, no body names an entry text, and E1 to E4 are unchanged and still listed for their owners
-- **AND** a PATCH of E1 with no body and one with the body `null` are 400 for E1 and for an unknown id alike
+- **WHEN** A patches and deletes E2 and E4 for X, E3 for X, E1 for Y, E3 for Z, an unknown id and the id "abc", each with a valid body, and once E2 with an invalid body, and B patches and deletes E1 and E2 for X
+- **THEN** every response is 404 with `Cache-Control` containing `no-store`, none is 400, no body names an entry text (B's answers are 404 because X is not B's student), and E1 to E4 are unchanged and still listed for their owners
+- **AND** a PATCH of E1 with no body and one with the body `null` are 400 `VALIDATION_FAILED` for E1 and for an unknown id alike, and the same two PATCHes for a student of B are 404
 
 #### Scenario: vocabulary/R5-S10 A bad edit changes nothing, and an edit cannot make a duplicate
 - **GIVEN** a student of teacher A with the entries "Ёлка" / "fir tree" and "Дом" / "house" (pair `ru` to `en`) added by the student and by A
 - **WHEN** A patches "Дом" with a blank `text`, with `translation` "  ", with `text` of 201 characters, with `context` of 1001 characters, with `text` 5, with a `translation` containing NUL, with `text` "елка", then patches "Ёлка" with `text` "ЁЛКА"
-- **THEN** the first six responses are 400 `VALIDATION_FAILED` with the `errors` of R3-S2, no body contains the rejected values, "елка" is 409 `DUPLICATE_ENTRY` with no `errors`, "Дом" is unchanged, and the last patch is 200
+- **THEN** the first six responses are 400 `VALIDATION_FAILED` with `errors` exactly `[{field: "text", code: "REQUIRED"}]`, `[{field: "translation", code: "REQUIRED"}]`, `[{field: "text", code: "TOO_LONG"}]`, `[{field: "context", code: "TOO_LONG"}]`, `[{field: "text", code: "INVALID_TYPE"}]` and `[{field: "translation", code: "INVALID_FORMAT"}]` in that order, no body contains the rejected values, "елка" is 409 `DUPLICATE_ENTRY` with no `errors`, "Дом" is unchanged, and the last patch is 200
 
 #### Scenario: vocabulary/R5-S11 Only a teacher with an active session writes, and a role or session error comes first
 - **GIVEN** a logged-in admin, a student with an active session, a deactivated teacher with an old session, a client with no session, an entry and a student id the caller does not own
-- **WHEN** each posts an invalid body, patches and deletes the entry's id, the id "abc" and an unknown id
+- **WHEN** each posts an invalid body and no body, patches (with a valid body and with no body) and deletes the entry's id, the id "abc" and an unknown id
 - **THEN** the admin and the student get 403 `FORBIDDEN`, the deactivated teacher and the client get 401 `UNAUTHENTICATED`, never 400 or 404, and the entry is unchanged and no entry is stored
 
 #### Scenario: vocabulary/R5-S12 The student works with a teacher-added entry through the student endpoints
@@ -101,13 +102,23 @@ A teacher SHALL add an entry with `POST /api/teacher/students/{studentId}/vocabu
 - **WHEN** the student lists their entries, patches the entry with `translation` "груша садовая", and deletes it, and A then lists the student's entries
 - **THEN** the list shows the entry with `addedBy` "TEACHER", the patch is 200 with `addedBy` "TEACHER" still and the new translation, the delete is 204, and A's list is empty with `total` 0
 
+#### Scenario: vocabulary/R5-S13 A deactivated student of the teacher can be read, edited and cleaned, but gets no new entry
+- **GIVEN** a deactivated student of teacher A with an entry "Ёлка" / "fir tree" added by A, an assigned course of A with target language `en` and native language `ru` of the student
+- **WHEN** A lists the entries, reads the courses, patches the entry with `translation` "ель", adds "apple" / "яблоко", and deletes the entry
+- **THEN** the list is 200 with the entry, the courses are 200 with the course, the patch is 200, the delete is 204, the add is 404 `NOT_FOUND` with `Cache-Control` containing `no-store` and no entry is stored; no response is 401
+
+#### Scenario: vocabulary/R5-S14 A removal or an unassignment racing an add leaves no entry
+- **GIVEN** a student of teacher A with one assigned course of A, run twice with a fresh fixture each time
+- **WHEN** in the first run A removes the student (`DELETE /api/teacher/students/{studentId}`) and in the second A unassigns the course, each in parallel with an add of "Ёлка" through `Parallel`
+- **THEN** in each run the removal or unassignment is 204, the add is 201 or 404 and never 500, the number of stored entries equals the number of 201 responses (0 or 1, so a 404 add stores nothing), and a further add after both calls finished is 404
+
 ### Requirement: R9 A teacher reads the courses where entries for an own student are allowed
-A teacher SHALL read the courses for the add dialog with `GET /api/teacher/students/{studentId}/vocabulary/courses`: `{nativeLanguage, courses: [{id, title, targetLanguage}]}`, unpaged, by `title` then `id`, `Cache-Control: no-store`. A course is listed when it is the teacher's, assigned to the student and its target language is set and differs from the student's native language; the cap does not filter. The list may be empty. Scoping and errors as in R4.
+A teacher SHALL read the courses for the add dialog with `GET /api/teacher/students/{studentId}/vocabulary/courses`: `{nativeLanguage, courses: [{id, title, targetLanguage}]}`, unpaged, by `title` (`und-x-icu`) then `id`, `Cache-Control: no-store`. A course is listed when it is the teacher's, assigned to the student, and its target language is set and differs from the student's native one; the cap does not filter. The list may be empty. Scoping and errors as in R4.
 
 #### Scenario: vocabulary/R9-S1 The courses are the teacher's own, assigned, with a usable pair, by title then id
-- **GIVEN** a student of teacher A with native language `ru`, assigned courses of A "Beta" (target `en`), "Alpha" (target `en`) and a second "Alpha" with a larger id (target `de`), assigned courses of A with target `ru` and with no target language, an unassigned course of A with target `en`, and an assigned course of teacher B with target `en`
+- **GIVEN** a student of teacher A with native language `ru`, assigned courses of A "Beta" (target `en`), "Alpha" (target `en`), a second "Alpha" with a larger id (target `de`), "alpha" (target `en`) and "Ёж" (target `en`), assigned courses of A with target `ru` and with no target language, an unassigned course of A with target `en`, and an assigned course of teacher B with target `en`
 - **WHEN** A reads the courses of the student
-- **THEN** the response is 200 with `Cache-Control` containing `no-store`, `nativeLanguage` "ru" and `courses` exactly the two "Alpha" courses in order of their `id` and then "Beta", each with exactly `id`, `title` and `targetLanguage`, and no body contains the title of an excluded course
+- **THEN** the response is 200 with `Cache-Control` containing `no-store`, `nativeLanguage` "ru" and `courses` exactly the two "Alpha" courses in order of their `id`, then "alpha", "Beta" and "Ёж" (case-insensitive ICU order, Cyrillic after Latin), each with exactly `id`, `title` and `targetLanguage`, and no body contains the title of an excluded course
 
 #### Scenario: vocabulary/R9-S2 No usable course gives an empty list, and a full dictionary does not hide a course
 - **GIVEN** a student of teacher A with native language `en` and only a course of A with target language `en` assigned, and a second student of A with the cap `teachdash.vocabulary.max-per-student` set to 1 and one entry, and an assigned course of A with target `ru`
