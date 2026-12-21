@@ -110,5 +110,6 @@ test.each([
     })
     expect(orderMatch.contains(all[7])).toBe(true)
     expect(orderMatch.contains(all[8])).toBe(true)
+    expect(orderMatch.contains(all[9])).toBe(true)
   },
 )
