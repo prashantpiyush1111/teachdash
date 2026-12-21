@@ -104,7 +104,7 @@ No log line carries bytes, the part's file name, a storage key, dimensions or th
 
 ## Risks / Trade-offs
 
-- [A decompression bomb] -> only the header is read through `ImageIO`; the pixel cap is checked before storing; the 10 MB limit bounds the read.
+- [A decompression bomb] -> only the header is read through `ImageIO`; the pixel cap is checked before storing; the header read goes through a stream bounded to the image size limit (`teachdash.import.image-max-bytes`), so it never caches more than that limit (code-gate F1).
 - [`ImageIO` plugins vary by JDK] -> no reader or an exception is 415, never 500 (D5); the tests use the JDK's own JPEG and PNG readers.
 - [Two cleanup jobs delete in two roots] -> each job lists only its own storage; R1-S14 proves the media run leaves import bytes alone.
 - [Quota race] -> the checks run again under the user-row lock; R1-S20 runs it in parallel.
