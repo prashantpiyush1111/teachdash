@@ -160,12 +160,10 @@ public class HttpLlmClient implements LlmClient {
 	private String body(LlmRequest request) {
 		List<Object> parts = new ArrayList<>();
 		parts.add(Map.of("type", "text", "text", request.userText()));
-		if (request.images() != null) {
-			for (LlmImage image : request.images()) {
-				String url = "data:" + image.mediaType() + ";base64,"
-						+ Base64.getEncoder().encodeToString(image.bytes());
-				parts.add(Map.of("type", "image_url", "image_url", Map.of("url", url)));
-			}
+		for (LlmImage image : request.images()) {
+			String url = "data:" + image.mediaType() + ";base64,"
+					+ Base64.getEncoder().encodeToString(image.bytes());
+			parts.add(Map.of("type", "image_url", "image_url", Map.of("url", url)));
 		}
 		Map<String, Object> body = new LinkedHashMap<>();
 		body.put("model", properties.model());

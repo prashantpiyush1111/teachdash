@@ -18,5 +18,6 @@ public record LlmRequest(
 	public LlmRequest {
 		Objects.requireNonNull(systemText, "systemText");
 		Objects.requireNonNull(userText, "userText");
+		images = images == null ? List.of() : List.copyOf(images);
 	}
 }
