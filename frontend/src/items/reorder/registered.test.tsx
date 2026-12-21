@@ -56,14 +56,14 @@ test.each([
       }),
     )
 
-    // then the group "Order and match" lists Matching and then Ordering, with their names and
+    // then the group "Order and match" lists Matching and then Ordering (Sorting into columns follows, web-item-sort R4-S1), with their names and
     // descriptions and an icon each
     const list = screen.getByRole('list', { name: texts.items.picker.label })
     const group = within(list).getByRole('list', {
       name: texts.items.groups.orderMatch,
     })
     const buttons = within(group).getAllByRole('button')
-    expect(buttons.map((button) => button.textContent)).toEqual(
+    expect(buttons.slice(0, 2).map((button) => button.textContent)).toEqual(
       [texts.items.types.matching, texts.items.types.reorder].map(
         (type) => `${type.full}${type.description}`,
       ),
@@ -77,14 +77,14 @@ test.each([
     expect(buttons[0].querySelector('svg')).not.toBeNull()
 
     // and the other groups are as before, "Questions" with its four entries, and Ordering is
-    // the last button of the panel
+    // the ninth button of the panel
     expect(
       within(
         within(list).getByRole('list', { name: texts.items.groups.questions }),
       ).getAllByRole('button'),
     ).toHaveLength(4)
     const all = within(list).getAllByRole('button')
-    expect(all).toHaveLength(9)
+    expect(all).toHaveLength(10)
     expect(all[8]).toBe(buttons[1])
 
     // and a pick of Ordering reports its code and its button

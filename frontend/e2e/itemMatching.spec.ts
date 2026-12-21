@@ -1818,7 +1818,6 @@ for (const run of rowRuns) {
     await expect(
       group.getByText(text.groups.orderMatch, { exact: true }),
     ).toBeVisible()
-    await expect(group.getByRole('button')).toHaveCount(2)
     await expect(
       group.getByRole('button', {
         name: new RegExp(`^${text.types.matching.full}`),
@@ -1829,6 +1828,13 @@ for (const run of rowRuns) {
         name: new RegExp(`^${text.types.reorder.full}`),
       }),
     ).toBeVisible()
+    // Matching comes before Ordering (no count of the group: a later type may follow)
+    await expect(group.getByRole('button').nth(0)).toHaveText(
+      new RegExp(`^${text.types.matching.full}`),
+    )
+    await expect(group.getByRole('button').nth(1)).toHaveText(
+      new RegExp(`^${text.types.reorder.full}`),
+    )
     await lesson.open()
     const row = outline(page, run.lang).getByRole('button', {
       name: `${run.short}, ${shown}`,

@@ -975,6 +975,66 @@
         }
       }
     },
+    "sort": {
+      "label": "Columns",
+      "hint": "Write one word per line. A word can be in one column only.",
+      "columnHeading": "Column {{number}}",
+      "titleLabel": "Column title",
+      "wordsLabel": "Words, one per line",
+      "wordCount": "{{count, number}} of {{max, number}}\u00a0words",
+      "addColumn": "Add column",
+      "removeColumn": "Remove column",
+      "removeColumnFor": "Remove column {{number}}",
+      "removeDialog": {
+        "title": "Remove column {{number}}?",
+        "body": "Column {{number}}, its title and its words are removed from the editor. The item changes when you save.",
+        "cancel": "Keep column",
+        "confirm": "Remove column"
+      },
+      "columnCounter": "Columns: {{count, number}} of {{max, number}}",
+      "totalCounter": "Words in all columns: {{count, number}} of {{max, number}}",
+      "errors": {
+        "title": {
+          "REQUIRED": "Enter a title for this column.",
+          "TOO_LONG": "The title is longer than {{max, number}}\u00a0characters. Shorten it.",
+          "INVALID_FORMAT": "Another column has this title. Use a different title."
+        },
+        "words": {
+          "REQUIRED": "Add at least one word.",
+          "blank": "A word is empty. Remove the empty line.",
+          "TOO_LONG": "A column has at most {{max, number}}\u00a0words. Remove the extra words.",
+          "tooLongWord_one": "{{count, number}}\u00a0word is longer than {{max, number}}\u00a0characters. Shorten it.",
+          "tooLongWord_other": "{{count, number}}\u00a0words are longer than {{max, number}}\u00a0characters. Shorten it.",
+          "repeat_one": "“{{word}}” is already in {{where}}. A word can be in one column only.",
+          "repeat_other": "{{count, number}}\u00a0words are repeated, for example “{{word}}” in {{where}}. A word can be in one column only.",
+          "where": "column {{number}}",
+          "whereHere": "this column"
+        },
+        "columnsTooFew": "Add at least {{min, number}}\u00a0columns.",
+        "columnsTooMany": "Use at most {{max, number}}\u00a0columns.",
+        "totalTooMany": "Use at most {{max, number}}\u00a0words in all columns."
+      },
+      "view": {
+        "hint": "Select a word, then select the column it belongs to. Select a placed word to take it back.",
+        "bankName": "Words to sort",
+        "bankEmpty": "All words are placed.",
+        "target": "Put here",
+        "targetFor": "Put here: {{title}}",
+        "count_one": "{{count, number}}\u00a0word",
+        "count_other": "{{count, number}}\u00a0words",
+        "untitled": "Column {{number}}",
+        "startAgain": "Start again",
+        "live": {
+          "selected": "“{{word}}” selected. Select a column to put it in.",
+          "unselected": "“{{word}}” is no longer selected.",
+          "placed": "“{{word}}” put in “{{title}}”. It has {{count}}.",
+          "allPlaced": "All words are placed.",
+          "taken": "“{{word}}” taken back. “{{title}}” has {{count}}.",
+          "reset_one": "Started again. 0 of {{count, number}}\u00a0word placed.",
+          "reset_other": "Started again. 0 of {{count, number}}\u00a0words placed."
+        }
+      }
+    },
     "gapFill": {
       "label": "Text with gaps",
       "hint": "Write each gap in square brackets and separate its accepted answers with a slash, for example: I have a [kitty/cat]. To use [ ] / or \\ as plain text, put a backslash before it.",

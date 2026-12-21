@@ -1,0 +1,192 @@
+/* The sort View in the preview box, on the lesson preview page and on the student page
+   (web-item-sort R3). The root is a size container: the columns stack under 28rem of its own
+   width and stand two across from it, never three, whatever the screen is (D2). */
+.view {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-group);
+  min-inline-size: 0;
+}
+
+/* The static instruction line: muted, small, never a live region. */
+.hint {
+  margin: 0;
+  font-size: var(--text-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-muted);
+  text-wrap: pretty;
+}
+
+/* The line shown for a content with no usable column or word (as the Theory view's). */
+.empty {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-base);
+  line-height: var(--line-height);
+  text-wrap: pretty;
+}
+
+/* The bank: its caption and its words stand close, they are one thing. */
+.bank {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-adjacent);
+  min-inline-size: 0;
+}
+
+.caption {
+  margin: 0;
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
+  line-height: var(--line-height-small);
+  color: var(--color-text-muted);
+}
+
+/* One word row: the larger of a control and a one-line word button with its padding and edge.
+   The bank and an empty column keep this height, so the first placement and the last one move
+   nothing below them. */
+.bankWords,
+.bankEmpty,
+.body {
+  min-block-size: max(
+    var(--control-height),
+    var(--text-reading) * var(--line-height-reading) + 2 * var(--space-group) +
+      2 * var(--border-width)
+  );
+}
+
+.bankEmpty {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  font-size: var(--text-base);
+  line-height: var(--line-height);
+  color: var(--color-text-muted);
+  text-wrap: pretty;
+}
+
+/* Stacked: one column of boxes in the stored order; from 28rem two across, rows wrapping. */
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-block);
+  /* The bank and the columns are two blocks: `--space-block` between them, not the group gap of
+     the View ("Start again" stays a group gap below the columns). */
+  margin-block-start: calc(var(--space-block) - var(--space-group));
+  min-inline-size: 0;
+}
+
+@container (min-width: 28rem) {
+  .columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* A column: the box is the named group and bounds the empty column. */
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-group);
+  box-sizing: border-box;
+  min-inline-size: 0;
+  padding: var(--space-group);
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-divider);
+  border-radius: var(--radius);
+}
+
+/* The title and its count are one thing. */
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-adjacent);
+  min-inline-size: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-reading);
+  font-weight: var(--weight-strong);
+  line-height: var(--line-height-reading);
+  color: var(--color-text);
+  text-wrap: balance;
+}
+
+.count {
+  margin: 0;
+  font-size: var(--text-small);
+  line-height: var(--line-height-small);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+
+/* The words are wrapping rows of content-sized buttons, `--space-inline` apart on a line and
+   between lines: more than the focus ring's offset and width together. */
+.words {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: var(--space-inline);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-inline-size: 0;
+}
+
+.words > li {
+  display: flex;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+}
+
+/* A word: a native button, content-sized, never wider than its list, the text wrapping anywhere
+   inside it. */
+.word {
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  min-block-size: var(--control-height);
+  padding: var(--space-group);
+  font-family: var(--font-body);
+  font-size: var(--text-reading);
+  font-weight: var(--weight-regular);
+  line-height: var(--line-height-reading);
+  text-align: start;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color var(--duration-fast),
+    border-color var(--duration-fast);
+}
+
+@media (hover: hover) {
+  .word:not([aria-pressed='true']):hover {
+    border-color: var(--color-text-muted);
+  }
+}
+
+/* The picked word: the accent fill and a strong accent edge; the strong edge takes one border
+   width from the padding, so the text does not move. The state is also the attribute, so the
+   look is never colour alone. */
+.word[aria-pressed='true'] {
+  padding: calc(
+    var(--space-group) - var(--border-width-strong) + var(--border-width)
+  );
+  background: var(--color-accent-subtle);
+  border-width: var(--border-width-strong);
+  border-color: var(--color-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .word {
+    transition: none;
+  }
+}
+
+.start {
+  align-self: flex-start;
+}

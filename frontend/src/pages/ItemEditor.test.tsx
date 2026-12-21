@@ -333,7 +333,7 @@ test("[web-content-items/R7-S1] The picker lists the registered types in order, 
   })
   expect(writes()).toEqual([`POST ${itemsPath}`])
 
-  // and in a second run the application's registry gives the nine entries "Theory", "Gap fill", "List choice", "Multiple choice", "True or false", "Number answer", "Written answer", "Matching" and "Ordering"
+  // and in a second run the application's registry gives the ten entries "Theory", "Gap fill", "List choice", "Multiple choice", "True or false", "Number answer", "Written answer", "Matching", "Ordering" and "Sorting into columns"
   cleanup()
   backend([])
   open('')
@@ -388,6 +388,11 @@ test("[web-content-items/R7-S1] The picker lists the registered types in order, 
       .getByRole('list', { name: en.items.groups.orderMatch })
       .contains(registered[8]),
   ).toBe(true)
+  expect(
+    within(picker)
+      .getByRole('list', { name: en.items.groups.orderMatch })
+      .contains(registered[9]),
+  ).toBe(true)
   expect(registered.map((entry) => entry.textContent)).toEqual([
     `${en.items.types.theory.full}${en.items.types.theory.description}`,
     `${en.items.types.gapFill.full}${en.items.types.gapFill.description}`,
@@ -398,6 +403,7 @@ test("[web-content-items/R7-S1] The picker lists the registered types in order, 
     `${en.items.types.freeText.full}${en.items.types.freeText.description}`,
     `${en.items.types.matching.full}${en.items.types.matching.description}`,
     `${en.items.types.reorder.full}${en.items.types.reorder.description}`,
+    `${en.items.types.sort.full}${en.items.types.sort.description}`,
   ])
 })
 

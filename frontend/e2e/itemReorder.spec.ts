@@ -491,11 +491,10 @@ for (const lang of ['en', 'ru'] as const) {
       await expect(picker).toBeVisible()
       await settle(page)
 
-      // then the group "Order and match" lists "Matching" and then "Ordering", each a native
+      // then the group "Order and match" lists "Matching" and then "Ordering" (no count of the group: a later type may follow), each a native
       // button with its icon, the name in 600 and the muted line
       const group = picker.getByRole('list', { name: t.groups.orderMatch })
       const buttons = group.getByRole('button')
-      await expect(buttons).toHaveCount(2)
       for (const [at2, code] of (['matching', 'reorder'] as const).entries()) {
         const entry = buttons.nth(at2)
         await expect(entry, at).toContainText(t.types[code].full)

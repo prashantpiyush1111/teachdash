@@ -258,7 +258,7 @@ The "How students see it" box and the lesson preview page SHALL show the `View` 
 - **WHEN** the teacher opens the lesson page, and chooses the matching row
 - **THEN** the row has the muted icon `tMatching` and the short name "Match" (Russian «Пары») in the type column, which fits `--type-label-width` (3rem; 5.5rem in Russian) without breaking the word, and the text "apple - a fruit that grows on trees in orchards and gardens all over the temperate world" wrapped on as many lines as it needs, never clamped
 - **AND** the accessible name of the row is "Match, " followed by the whole text of the row, and the selected row is marked as the other rows are, the editor heading of the item is "Matching" («Соответствие»), and the page has no horizontal scroll at 360 CSS px
-- **AND** the picker shows the group "Order and match" («Порядок и соответствие») with the entries "Matching" and "Ordering" (web-content-items R2-S2)
+- **AND** the picker shows the group "Order and match" («Порядок и соответствие») with the entry "Matching" in it, the group's other entries being those of web-content-items R2-S2
 
 #### Scenario: web-item-matching/R4-S5 The lesson preview page shows the lists and sends nothing
 - **GIVEN** a lesson with a matching item of three pairs, a theory item and a log of every request the page makes, the lesson preview page (web-content-items R21, R22) at 1280 CSS px and at 360 CSS px, UI language `en`
