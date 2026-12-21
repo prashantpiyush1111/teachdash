@@ -20,6 +20,7 @@ Constitution section 2: a test proves its scenario's THEN, not more or less. Sec
 - Tokens, S10: `tokenCount(student)` stays.
 - Mail jobs, S2: the global `mailJobs().size()` before/after comparison is replaced by `jobsFor(email)` before/after (same delta, none), reviewer-1 F2.
 - No count stays global in R16-S1 and R16-S10.
+- Timing of the mail-job count (code-gate-reviewer-1 F1): `jobsFor(email)` is also taken right after the call and before `worker.runDue()`. A done or failed job has its payload erased to `{}` (`MailSendHandler.erasePayload()`, `JobRepository.markDone/markFailed`), so a count by payload `to` after the worker cannot see it. After the worker, no send to the address is asserted with `sender.sentTo(email)` empty and `sender.callsTo(email) == 0`, so a failed attempt is caught too.
 
 ### Archived wording
 

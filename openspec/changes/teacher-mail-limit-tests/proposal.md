@@ -27,3 +27,4 @@ Decided by the orchestrator in the unattended run on the engineer's delegation (
 ## Impact
 
 Test code and archived markdown only. No behaviour, API, schema or UI change.
+9. **Mail-job count before the worker (code-gate-reviewer-1 F1).** A done or failed job has its payload erased to `{}`, so a count by payload `to` after `worker.runDue()` cannot see it. The recipient-scoped count is also taken after the call and before the worker runs; after the worker, `sentTo(email)` is empty and `callsTo(email)` is 0 (code-gate-reviewer-1 F1).
