@@ -39,6 +39,6 @@ public class StudentLanguageService {
 				student.timeZone(),
 				student.active(),
 				nativeLanguage,
-				null); // STUB: pass 2 passes the flag (D-3)
+				student.hasPassword());
 	}
 }

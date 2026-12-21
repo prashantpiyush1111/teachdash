@@ -23,7 +23,16 @@ public class TeacherStudentRepository {
 			rs.getString("time_zone"),
 			rs.getBoolean("active"),
 			rs.getString("native_language"),
-			null); // STUB: pass 2 maps has_password (D-2)
+			null);
+
+	private static final RowMapper<UserSummary> USER_SUMMARY_WITH_PASSWORD_FLAG = (rs, rowNum) -> new UserSummary(
+			rs.getObject("id", UUID.class),
+			rs.getString("name"),
+			rs.getString("email"),
+			rs.getString("time_zone"),
+			rs.getBoolean("active"),
+			rs.getString("native_language"),
+			rs.getBoolean("has_password"));
 
 	private final JdbcClient jdbc;
 
@@ -109,7 +118,8 @@ public class TeacherStudentRepository {
 
 	public List<UserSummary> findStudentsPage(UUID teacherId, String pattern, int size, long offset) {
 		return jdbc.sql("""
-				select u.id, u.name, u.email, u.time_zone, u.active, u.native_language
+				select u.id, u.name, u.email, u.time_zone, u.active, u.native_language,
+					u.password_hash is not null as has_password
 				from teacher_students ts
 				join users u on u.id = ts.student_id
 				where ts.teacher_id = :teacherId
@@ -123,7 +133,7 @@ public class TeacherStudentRepository {
 				.param("pattern", pattern)
 				.param("size", size)
 				.param("offset", offset)
-				.query(USER_SUMMARY)
+				.query(USER_SUMMARY_WITH_PASSWORD_FLAG)
 				.list();
 	}
 
@@ -145,14 +155,15 @@ public class TeacherStudentRepository {
 
 	public Optional<UserSummary> findStudent(UUID teacherId, UUID studentId) {
 		return jdbc.sql("""
-				select u.id, u.name, u.email, u.time_zone, u.active, u.native_language
+				select u.id, u.name, u.email, u.time_zone, u.active, u.native_language,
+					u.password_hash is not null as has_password
 				from teacher_students ts
 				join users u on u.id = ts.student_id
 				where ts.teacher_id = :teacherId and ts.student_id = :studentId
 				""")
 				.param("teacherId", teacherId)
 				.param("studentId", studentId)
-				.query(USER_SUMMARY)
+				.query(USER_SUMMARY_WITH_PASSWORD_FLAG)
 				.optional();
 	}
 
