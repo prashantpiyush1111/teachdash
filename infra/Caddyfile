@@ -28,7 +28,7 @@
 		reverse_proxy {$BACKEND_UPSTREAM:backend:8080}
 	}
 
-	# The only route that takes large bodies. 32MB (decimal) is above the backend's
+	# Upload routes take large bodies (see also @importUpload). 32MB (decimal) is above the backend's
 	# multipart limit, so the backend answers a too-large file in JSON.
 	@upload {
 		method POST

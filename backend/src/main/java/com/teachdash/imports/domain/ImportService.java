@@ -2,6 +2,7 @@ package com.teachdash.imports.domain;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.FilterInputStream;
 import java.io.UncheckedIOException;
 import java.nio.file.NoSuchFileException;
 import java.time.Clock;
@@ -136,7 +137,7 @@ public class ImportService {
 			stored = storage.put(key, in);
 		}
 		catch (IOException e) {
-			throw new UncheckedIOException(e);
+			throw storageFailure(e);
 		}
 		UUID id = UUID.randomUUID();
 		ImportFile saved = new ImportFile(
@@ -203,8 +204,13 @@ public class ImportService {
 			throw missingBytes(id);
 		}
 		catch (IOException e) {
-			throw new UncheckedIOException(e);
+			throw storageFailure(e);
 		}
+	}
+
+	/** The IOException message can hold the storage path, so only its class name reaches the 500 log. */
+	private static UncheckedIOException storageFailure(IOException e) {
+		return new UncheckedIOException("import storage failed", new IOException(e.getClass().getSimpleName()));
 	}
 
 	public Limits limits(UUID teacherId) {
@@ -251,7 +257,7 @@ public class ImportService {
 	/** Width and height from the header only (no decode); anything the reader cannot read, or over the pixel cap, is an unknown type. */
 	private int[] readDimensions(MultipartFile file) {
 		try (InputStream in = file.getInputStream();
-				ImageInputStream stream = new MemoryCacheImageInputStream(in)) {
+				ImageInputStream stream = new MemoryCacheImageInputStream(new BoundedInputStream(in, imageMaxBytes))) {
 			var readers = ImageIO.getImageReaders(stream);
 			if (!readers.hasNext()) {
 				throw ApiException.unsupportedFileType();
@@ -275,6 +281,53 @@ public class ImportService {
 				throw api;
 			}
 			throw ApiException.unsupportedFileType();
+		}
+	}
+
+	/** Ends the stream after {@code limit} bytes, so the header read never caches more than the size limit. */
+	private static final class BoundedInputStream extends FilterInputStream {
+
+		private long remaining;
+
+		BoundedInputStream(InputStream in, long limit) {
+			super(in);
+			this.remaining = limit;
+		}
+
+		@Override
+		public int read() throws IOException {
+			if (remaining <= 0) {
+				return -1;
+			}
+			int b = super.read();
+			if (b >= 0) {
+				remaining--;
+			}
+			return b;
+		}
+
+		@Override
+		public int read(byte[] buf, int off, int len) throws IOException {
+			if (remaining <= 0) {
+				return -1;
+			}
+			int n = super.read(buf, off, (int) Math.min(len, remaining));
+			if (n > 0) {
+				remaining -= n;
+			}
+			return n;
+		}
+
+		@Override
+		public long skip(long n) throws IOException {
+			long skipped = super.skip(Math.min(n, remaining));
+			remaining -= skipped;
+			return skipped;
+		}
+
+		@Override
+		public boolean markSupported() {
+			return false;
 		}
 	}
 
