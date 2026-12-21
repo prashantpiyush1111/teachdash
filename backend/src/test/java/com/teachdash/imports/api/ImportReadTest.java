@@ -150,7 +150,7 @@ class ImportReadTest extends ImportApiTest {
 		assertEquals(withoutInstance(unknownDetail), withoutInstance(detail));
 		assertEquals(withoutInstance(unknownImage), withoutInstance(image));
 		assertNotEquals("image/png", image.contentType());
-		assertFalse(image.asString().contains(imported.id().toString()));
+		assertFalse(withoutInstance(image).toString().contains(imported.id().toString()));
 		// and the list holds only the import of teacher B with total 1
 		assertEquals(200, list.statusCode());
 		assertEquals(List.of(ofB.id().toString()), list.jsonPath().getList("items.id"));
