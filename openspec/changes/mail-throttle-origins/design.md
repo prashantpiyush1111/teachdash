@@ -2,7 +2,7 @@
 
 ## Context
 
-See `proposal.md` for the decisions D1-D5. `MailThrottle` (package `com.teachdash.mail.domain`) is in memory, per process: a synchronized `check(to)` keeps one fixed window per lower-cased address, starting at its first mail, with `MailProperties.Throttle(max=5, window=1h)`. Its one caller in main code is `PasswordLinkService.queueLinkMail`; self-service reset passes `throttled=false`. Constitution section 7: the smallest change, no new service or table.
+See `proposal.md` for the decisions D1-D6. `MailThrottle` (package `com.teachdash.mail.domain`) is in memory, per process: a synchronized `check(to)` keeps one fixed window per lower-cased address, starting at its first mail, with `MailProperties.Throttle(max=5, window=1h)`. Its one caller in main code is `PasswordLinkService.queueLinkMail`; self-service reset passes `throttled=false`. Constitution section 7: the smallest change, no new service or table.
 
 ## Decisions
 
@@ -12,7 +12,7 @@ A window holds the start, the total count and the teacher count. In the one sync
 
 ### D-2 Origin
 
-A small enum `MailOrigin { ADMIN, TEACHER }` in `mail.domain`. `MailService.enqueue(to, template, locale, params, origin)` replaces the throttled flag where it is used: the unthrottled self-service call keeps its own overload (`throttled=false`), so no third origin value is needed. `PasswordLinkService` derives the origin from the issuer's role with a private `originOf(issuerId)` (the lookup `store()` already does, with the same `IllegalStateException` for an unknown issuer): admin gives `ADMIN`, teacher gives `TEACHER`. The public `queueLinkMail(email, lang, purpose, link, issuerId)` gains the issuer id, given by its two callers (`TeacherAdminService.createTeacherMailed` with the admin's id, `StudentRegistrationService.registerNew` with the teacher's id); `issueMailedLink` calls `originOf(issuerId)` itself (one extra read of the issuer) and passes the origin down. All other callers (`TeacherAdminService`, `AccountEmailService`, `StudentRegistrationService` assign, `StudentResetLinkService`) already pass the issuer; `PasswordResetService` stays `throttled=false`. An admin-issued accounts R23 correction is therefore `ADMIN` (D6). A caller without an origin does not compile, so none is forgotten. The 4-arg `MailService.enqueue(to, template, locale, params)` stays and counts as an `ADMIN` mail, because approved tests (`MailQueueTest`, `MailNotConfiguredTest`, the R3-S3 to S7 fills through `enqueueInTransaction`) call it; no production caller uses it.
+A small enum `MailOrigin { ADMIN, TEACHER }` in `mail.domain`. `MailService.enqueue(to, template, locale, params, origin)` replaces the throttled flag where it is used: the unthrottled self-service call keeps its own overload (`throttled=false`), so no third origin value is needed. `PasswordLinkService` derives the origin from the issuer's role with a private `originOf(issuerId)` (the lookup `store()` already does, with the same `IllegalStateException` for an unknown issuer): admin gives `ADMIN`, teacher gives `TEACHER`. The public `queueLinkMail(email, lang, purpose, link, issuerId)` gains the issuer id, given by its two callers (`TeacherAdminService.createTeacherMailed` with the admin's id, `StudentRegistrationService.registerNew` with the teacher's id); `issueMailedLink` calls `originOf(issuerId)` itself (one extra read of the issuer) and passes the origin down. All other callers (`TeacherAdminService`, `AccountEmailService`, `StudentRegistrationService` assign, `StudentResetLinkService`) already pass the issuer; `PasswordResetService` stays `throttled=false`. An admin-issued accounts R23 correction is therefore `ADMIN` (D6). The overloads without an origin (the 4-arg one and `enqueue(..., throttled)`) compile and count a throttled mail as `ADMIN`, so a new caller that a teacher triggers must use the origin overload. The 4-arg `MailService.enqueue(to, template, locale, params)` stays and counts as an `ADMIN` mail, because approved tests (`MailQueueTest`, `MailNotConfiguredTest`, the R3-S3 to S7 fills through `enqueueInTransaction`) call it; no production caller uses it.
 
 ### D-3 Property
 
@@ -27,7 +27,7 @@ A small enum `MailOrigin { ADMIN, TEACHER }` in `mail.domain`. `MailService.enqu
 
 ### D-5 Mail R3 shortened
 
-The requirement text is cut below 500 characters (the strict validation limit): the list of refused inputs moves out of the text (S3 and S7 already list every case). No behaviour change; S1-S8 are kept as they are, with S9-S13 new.
+The requirement text is cut below 500 characters (the strict validation limit): the list of refused inputs moves out of the text (S3 and S7 already list every case). No behaviour change; S1-S8 are kept as they are, with S9-S15 new.
 
 ## Risks
 
