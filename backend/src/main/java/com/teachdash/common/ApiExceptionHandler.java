@@ -59,6 +59,9 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 		if (e.limitBytes() != null) {
 			problem.setProperty("limitBytes", e.limitBytes());
 		}
+		if (e.maxImports() != null) {
+			problem.setProperty("maxImports", e.maxImports());
+		}
 		ResponseEntity.BodyBuilder response = ResponseEntity.status(e.status());
 		if (e.retryAfterSeconds() != null) {
 			response.header(HttpHeaders.RETRY_AFTER, e.retryAfterSeconds().toString());
