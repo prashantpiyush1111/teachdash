@@ -225,10 +225,11 @@
 }
 
 /* What a failed Save scrolls to (`revealMessage` in `Editor.tsx`, then the pane's own scroll to
-   the first message): the entry's head stops short of the window's edge by the room the focus
-   ring of the text area under it needs, so neither the head nor the ring is cut, whatever the
-   height the teacher gave the text area. The R2-S34 browser test (`e2e/itemReorder.spec.ts`)
-   checks this rule. */
+   the first message): the entry's head stops short of the edge of the scroller (the pane at
+   1280, the window on a phone) by a few pixels, so that a whole-pixel scroll position leaves no
+   fraction of the head clipped, whatever the height the teacher gave the text area. The R2-S34
+   browser test (`e2e/itemReorder.spec.ts`) catches a removal of this rule on Linux, not on
+   macOS. */
 .head {
   scroll-margin-block-start: calc(
     var(--focus-offset) + var(--border-width-strong)

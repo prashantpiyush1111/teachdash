@@ -4,7 +4,7 @@
 
 ## Decision
 
-Restore in `frontend/src/items/reorder/Editor.module.css`, with its comment (original text of 78ee6dfc, adding that the R2-S34 browser test checks it):
+Restore in `frontend/src/items/reorder/Editor.module.css`, with its comment (the text of 78ee6dfc, reworded: the reason is that a whole-pixel scroll position must leave no fraction of the head clipped, at the edge of the scroller, not ring room; and the R2-S34 browser test catches a removal on Linux, not on macOS):
 
 ```css
 .head {
