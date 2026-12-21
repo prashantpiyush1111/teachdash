@@ -18,6 +18,7 @@ Constitution section 2: a test proves its scenario's THEN, not more or less. Sec
 - Mail jobs, S1 and S10: `mailJobs().size()` before/after is replaced by a count of mail jobs whose payload `to` (`JobRows.Row.payload()` is a `JsonNode`; `MailService` writes `payload.to`) equals this test's email. The email is unique per test via `address(...)`, so expected 0 before and after; if 0 before cannot be asserted, equal before and after. Jobs carry no teacher field, so the recipient is the tightest scope.
 - Tokens, S1: the global `one_time_tokens` count is replaced by a count of tokens with `issued_by` = `teacherId` (column added in V6, not null since V7), equal before and after. Tokens of a user with that email are 0 because `usersWithEmail == 0`; the `issued_by` count is the real check.
 - Tokens, S10: `tokenCount(student)` stays.
+- Mail jobs, S2: the global `mailJobs().size()` before/after comparison is replaced by `jobsFor(email)` before/after (same delta, none), reviewer-1 F2.
 - No count stays global in R16-S1 and R16-S10.
 
 ### Archived wording

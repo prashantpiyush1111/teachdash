@@ -13,6 +13,7 @@ Decided by the orchestrator in the unattended run on the engineer's delegation (
 5. **Archived wording.** In `openspec/changes/archive/2026-12-18-mail-links-students/tasks.md`, tasks 5.1 and 5.2 say "R16-S1 to S9"; add that S10 came with task 5.5. Wording only, ticks kept.
 6. **Other counts scoped too (spec-critic F1).** No count stays global in R16-S1 and R16-S10. Mail jobs (S1 and S10): count jobs whose payload `to` equals this test's email (unique per test via `address(...)`; jobs carry no teacher field, so the recipient is the tightest scope), expected 0 before and after, or equal before and after if 0 before cannot be asserted. Tokens (S1): count `one_time_tokens` with `issued_by` = the acting teacher (`teacherId`), equal before and after; tokens of a user with that email follow from `usersWithEmail == 0`. S10 keeps `tokenCount(student)`.
 7. **Scope.** Limited to the issue. No migration. All review and critic findings are fixed in this PR; no follow-up issues unless truly out of scope.
+8. **R16-S2 mail-job count scoped too (reviewer-1 F2).** Decided by the orchestrator in the unattended run on the engineer's delegation: the run rule is that review findings are fixed in this PR. R16-S2's global `mailJobs().size()` comparison is replaced by a count by recipient in the same way as S1 and S10. Deviation from the issue scope (S1 and S10 only); a changed approved test, logged under "Engineer must look".
 
 ## Why
 
