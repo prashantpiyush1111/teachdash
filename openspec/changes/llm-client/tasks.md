@@ -2,12 +2,12 @@
 
 ## 1. Failing tests
 
-- [ ] 1.1 Add the compiling skeleton: `LlmClient`, `LlmRequest`, `LlmImage`, `LlmResponse`, `LlmBadAnswerException` (extends `ApiException`, carries token counts), `LlmProperties` with its defaults, `LlmConfig`, and an adapter `HttpLlmClient` whose `complete` is a stub that throws 501, marked `STUB`; add the `FakeLlmClient` skeleton in `com.teachdash.support` (`@TestComponent`, not picked up by component scan) (design D1, D2, D7); verify `./gradlew compileTestJava` passes
-- [ ] 1.2 Write a stub-HTTP-server helper (JDK `HttpServer`, ephemeral port, recorded requests, scripted status, body and delay) and a log capture helper modelled on `MailLogCapture`; verify they compile and are used by the tests below
-- [ ] 1.3 Write tests for llm R1-S1 to R1-S9 with the scenario ID in `@DisplayName` and `// given`, `// when`, `// then`; R1-S4 uses an `ApplicationContextRunner`; verify each fails at its THEN step, not in setup
-- [ ] 1.4 Write tests for llm R2-S1 to R2-S11 in the same way; verify each fails at its THEN step
-- [ ] 1.5 Write tests for llm R3-S1 to R3-S4 in the same way (R3-S3 on `ApiTest` with and without the `LLM_*` properties, `FakeLlmClient` not imported so the real adapter bean is tested); verify each fails at its THEN step
-- [ ] 1.6 Run `./gradlew test` and `scripts/check-scenario-coverage.sh`; verify every new test fails at its THEN step (not in setup), every other test passes, and the coverage script passes. Report any new test that passes anyway
+- [x] 1.1 Add the compiling skeleton: `LlmClient`, `LlmRequest`, `LlmImage`, `LlmResponse`, `LlmBadAnswerException` (extends `ApiException`, carries token counts), `LlmProperties` with its defaults, `LlmConfig`, and an adapter `HttpLlmClient` whose `complete` is a stub that throws 501, marked `STUB`; add the `FakeLlmClient` skeleton in `com.teachdash.support` (`@TestComponent`, not picked up by component scan) (design D1, D2, D7); verify `./gradlew compileTestJava` passes
+- [x] 1.2 Write a stub-HTTP-server helper (JDK `HttpServer`, ephemeral port, recorded requests, scripted status, body and delay) and a log capture helper modelled on `MailLogCapture`; verify they compile and are used by the tests below
+- [x] 1.3 Write tests for llm R1-S1 to R1-S9 with the scenario ID in `@DisplayName` and `// given`, `// when`, `// then`; R1-S4 uses an `ApplicationContextRunner`; verify each fails at its THEN step, not in setup
+- [x] 1.4 Write tests for llm R2-S1 to R2-S11 in the same way; verify each fails at its THEN step
+- [x] 1.5 Write tests for llm R3-S1 to R3-S4 in the same way (R3-S3 on `ApiTest` with and without the `LLM_*` properties, `FakeLlmClient` not imported so the real adapter bean is tested); verify each fails at its THEN step
+- [x] 1.6 Run `./gradlew test` and `scripts/check-scenario-coverage.sh`; verify every new test fails at its THEN step (not in setup), every other test passes, and the coverage script passes. Report any new test that passes anyway
 
 ## 2. Test review
 
