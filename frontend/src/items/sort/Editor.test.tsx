@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { useCallback } from 'react'
 import {
   cleanup,
   fireEvent,
@@ -36,10 +37,31 @@ const css = readFileSync(`${import.meta.dirname}/Editor.module.css`, 'utf8')
 type Emitted = { columns: { title: string; words: string[] }[] }
 const emitted: Emitted[] = []
 
+// What the registered check returned at each Save press (`null` for no error), and a switch that
+// lets a Save through whatever the check found (a stubbed 400 for a state the check never lets
+// through, R2-S19 to R2-S22).
+const checks: unknown[] = []
+let passCheck = false
+
 function SpiedEditor(props: EditorProps<SortPayload>) {
+  const { registerCheck } = props
+  const spied = useCallback(
+    (check: Parameters<typeof registerCheck>[0]) =>
+      registerCheck(
+        check === null
+          ? null
+          : () => {
+              const found = check()
+              checks.push(found ?? null)
+              return passCheck ? null : found
+            },
+      ),
+    [registerCheck],
+  )
   return (
     <SortEditor
       {...props}
+      registerCheck={spied}
       onChange={(payload) => {
         emitted.push(payload as Emitted)
         props.onChange(payload)
@@ -77,6 +99,8 @@ beforeEach(async () => {
   window.scrollTo = vi.fn()
   setWide(true)
   emitted.length = 0
+  checks.length = 0
+  passCheck = false
 })
 
 afterEach(async () => {
@@ -1026,10 +1050,12 @@ test('[web-item-sort/R2-S11] "Discard changes" shows the saved columns and drops
 })
 
 test('[web-item-sort/R2-S11] "Load saved version" shows the saved columns', async () => {
-  await openSaved(payloadOf(c('Mine', 'one')), {
+  await openSaved(payloadOf(c('Mine', 'one'), c('Other', 'x')), {
     [patch]: () => problem(409, 'VERSION_CONFLICT'),
     [`GET ${itemsPath}`]: () =>
-      json([itemOf(payloadOf(c('Elsewhere', 'two', 'three')), 4)]),
+      json([
+        itemOf(payloadOf(c('Elsewhere', 'two', 'three'), c('Else', 'four')), 4),
+      ]),
   })
   typeWords(1, 'one\ntoo')
   await press()
@@ -1065,4 +1091,1038 @@ test('[web-item-sort/R2-S6] A corrupt stored payload opens without a throw and w
   expect(titles()).toEqual(['', '', 'T'])
   expect(area(3).value).toBe('a')
   expect(countOf(3).textContent).toBe(tr('wordCount', { count: 1, max: 25 }))
+})
+
+// R2-S12 to R2-S22: the check, the lines, the marks, the live follow and the focus.
+
+type Ui = 'en' | 'ru'
+const UIS: { ui: Ui }[] = [{ ui: 'en' }, { ui: 'ru' }]
+const marked = () =>
+  Array.from(groupEl().querySelectorAll('[aria-invalid="true"]'))
+const banner = () => within(pane()).queryByRole('alert')
+// The lines a control is described by, in the order of its `aria-describedby`.
+const linesOf = (element: Element) =>
+  (element.getAttribute('aria-describedby') ?? '').split(' ').flatMap((id) => {
+    const node = document.getElementById(id)
+    if (node === null) return []
+    return node.tagName === 'UL'
+      ? Array.from(node.children).map((item) => item.textContent)
+      : [node.textContent]
+  })
+const listLines = () =>
+  Array.from(groupEl().querySelectorAll(`.${styles.listEnd} ul li`)).map(
+    (item) => item.textContent,
+  )
+const long = (n = 101) => 'x'.repeat(n)
+const words = (n: number, prefix = 'w') =>
+  Array.from({ length: n }, (_, at) => `${prefix}${at + 1}`)
+const joined = (list: string[]) => list.join('\n')
+const invalid = (errors: { field: string; code: string }[]) =>
+  new Response(
+    JSON.stringify({ status: 400, code: 'VALIDATION_FAILED', errors }),
+    { status: 400, headers: { 'Content-Type': 'application/problem+json' } },
+  )
+const err = (field: string, code: string) => ({ field, code })
+const focused = () => document.activeElement
+
+type Spec = { title?: string; words?: string[] | string }
+
+// The texts of the lines by the language (the plural and the numbers by the bundle's rules).
+const T = {
+  en: {
+    required: 'Enter a title for this column.',
+    titleLong: `The title is longer than 100${NBSP}characters. Shorten it.`,
+    titleRepeat: 'Another column has this title. Use a different title.',
+    noWord: 'Add at least one word.',
+    blank: 'A word is empty. Remove the empty line.',
+    tooMany: `A column has at most 25${NBSP}words. Remove the extra words.`,
+    over: (n: number) =>
+      n === 1
+        ? `1${NBSP}word is longer than 100${NBSP}characters. Shorten it.`
+        : `${n}${NBSP}words are longer than 100${NBSP}characters. Shorten it.`,
+    once: (word: string, where: string) =>
+      `“${word}” is already in ${where}. A word can be in one column only.`,
+    many: (count: number, word: string, where: string) =>
+      `${count} words are repeated, for example “${word}” in ${where}. A word can be in one column only.`,
+    col: (n: number) => `column ${n}`,
+    here: 'this column',
+    few: `Add at least 2${NBSP}columns.`,
+    tooManyColumns: 'Use at most 10 columns.',
+    total: 'Use at most 50 words in all columns.',
+  },
+  ru: {
+    required: 'Введите название столбца.',
+    titleLong: `Название длиннее 100${NBSP}символов. Сократите его.`,
+    titleRepeat: 'У другого столбца такое же название. Дайте этому другое.',
+    noWord: 'Добавьте хотя бы одно слово.',
+    blank: 'Одно из слов пустое. Удалите пустую строку.',
+    tooMany: `В столбце не больше 25${NBSP}слов. Уберите лишние слова.`,
+    over: (n: number) =>
+      `${n}${NBSP}${n === 1 ? 'слово' : n < 5 ? 'слова' : 'слов'} длиннее 100${NBSP}символов. Сократите его.`,
+    once: (word: string, where: string) =>
+      `Слово «${word}» уже есть в ${where}. Слово может быть только в одном столбце.`,
+    many: (count: number, word: string, where: string) =>
+      `Повторяются слова (${count}), например «${word}» в ${where}. Слово может быть только в одном столбце.`,
+    col: (n: number) => `столбце ${n}`,
+    here: 'этом столбце',
+    few: `Добавьте не меньше 2${NBSP}столбцов.`,
+    tooManyColumns: 'Допускается не больше 10 столбцов.',
+    total: 'Во всех столбцах допускается не больше 50 слов.',
+  },
+}
+
+// A saved item of valid columns (one per spec), then every spec typed over it: the values are the
+// ones of the case and the item has unsaved changes.
+async function fill(ui: Ui, specs: Spec[], routes: Record<string, Route> = {}) {
+  await i18next.changeLanguage(ui)
+  await openSaved(
+    payloadOf(...specs.map((_, at) => c(`Base ${at + 1}`, `base${at + 1}`))),
+    routes,
+    ui === 'ru' ? 'ru' : null,
+  )
+  specs.forEach((spec, at) => {
+    if (spec.title !== undefined) typeTitle(at + 1, spec.title)
+    if (spec.words !== undefined) {
+      typeWords(
+        at + 1,
+        typeof spec.words === 'string' ? spec.words : joined(spec.words),
+      )
+    }
+  })
+}
+
+test.each(UIS)(
+  '[web-item-sort/R2-S12] A blank, too long or repeated title stops the Save with its line under the title input, UI language $ui',
+  async ({ ui }) => {
+    const l = T[ui]
+    const run = async (titles: [string, string], extra?: Spec) => {
+      await fill(ui, [
+        { title: titles[0], words: ['a', 'b'] },
+        { title: titles[1], words: extra?.words ?? ['c', 'd'] },
+      ])
+      await press()
+      return titles
+    }
+    // (a) an empty title and three spaces
+    await run(['', '   '])
+    expect(writes()).toEqual([])
+    expect(checks).toEqual([
+      {
+        'payload.columns[0].title': ['REQUIRED'],
+        'payload.columns[1].title': ['REQUIRED'],
+      },
+    ])
+    for (const at of [1, 2]) {
+      expect(titleInput(at).getAttribute('aria-invalid')).toBe('true')
+      expect(linesOf(titleInput(at))).toEqual([l.required])
+      expect(titleInput(at).className).toContain('invalid')
+    }
+    expect(marked()).toEqual([titleInput(1), titleInput(2)])
+    expect(banner()).toBeNull()
+    expect(screen.queryAllByRole('alert')).toEqual([])
+    expect(saveButton().disabled).toBe(false)
+    expect(saveButton().textContent).toBe(bundle().items.editor.save)
+    await waitFor(() => expect(focused()).toBe(titleInput(1)))
+    expect(titleInput(1).value).toBe('')
+    expect(titleInput(2).value).toBe('   ')
+    cleanup()
+
+    // (b) 100 letters passes, 101 does not: only the later one
+    fetchMock.mockReset()
+    checks.length = 0
+    await run(['a'.repeat(100), 'b'.repeat(101)])
+    expect(checks).toEqual([{ 'payload.columns[1].title': ['TOO_LONG'] }])
+    expect(linesOf(titleInput(1))).toEqual([])
+    expect(linesOf(titleInput(2))).toEqual([l.titleLong])
+    expect(marked()).toEqual([titleInput(2)])
+    await waitFor(() => expect(focused()).toBe(titleInput(2)))
+    cleanup()
+
+    // (c) only the later column of two equal titles
+    fetchMock.mockReset()
+    checks.length = 0
+    await run(['Animals', 'Animals'])
+    expect(checks).toEqual([{ 'payload.columns[1].title': ['INVALID_FORMAT'] }])
+    expect(linesOf(titleInput(2))).toEqual([l.titleRepeat])
+    expect(titleInput(1).getAttribute('aria-invalid')).toBeNull()
+    cleanup()
+
+    // (f) both too long: neither gets the repeat line
+    fetchMock.mockReset()
+    checks.length = 0
+    await run(['a'.repeat(101), 'a'.repeat(101)])
+    expect(linesOf(titleInput(1))).toEqual([l.titleLong])
+    expect(linesOf(titleInput(2))).toEqual([l.titleLong])
+  },
+)
+
+test.each([
+  { id: 'd', titles: ['Animals', 'animals'] },
+  { id: 'e', titles: ['Animals', 'Animals '] },
+  { id: 'g', titles: ['Animals', 'Fruit'], second: ['c', 'Animals'] },
+])(
+  '[web-item-sort/R2-S12] Titles that differ only by case or a trailing space, or a title that equals a word, send one request: ($id)',
+  async ({ titles, second }) => {
+    await fill(
+      'en',
+      [
+        { title: titles[0], words: ['a', 'b'] },
+        { title: titles[1], words: second ?? ['c', 'd'] },
+      ],
+      { [patch]: savesAs },
+    )
+    await press()
+    await waitFor(() => expect(writes()).toEqual([patch]))
+    expect(checks).toEqual([null])
+    expect(marked()).toEqual([])
+  },
+)
+
+test.each(UIS)(
+  '[web-item-sort/R2-S13] A column with no word, too many words or a word over 100 stops the Save, with one block of lines under its text area, UI language $ui',
+  async ({ ui }) => {
+    const l = T[ui]
+    const cases: { name: string; words: string | string[]; lines: string[] }[] =
+      [
+        { name: 'a empty', words: '', lines: [l.noWord] },
+        { name: 'a spaces', words: '   \n \n', lines: [l.noWord] },
+        { name: 'c 26', words: words(26), lines: [l.tooMany] },
+        { name: 'd 101', words: ['a'.repeat(100), long()], lines: [l.over(1)] },
+        { name: 'e two', words: [long(), long(102)], lines: [l.over(2)] },
+        {
+          name: 'f both',
+          words: [...words(25), long()],
+          lines: [l.tooMany, l.over(1)],
+        },
+      ]
+    for (const each of cases) {
+      cleanup()
+      fetchMock.mockReset()
+      checks.length = 0
+      await fill(ui, [
+        { title: 'A', words: each.words },
+        { title: 'B', words: ['x'] },
+      ])
+      await press()
+      expect(writes(), each.name).toEqual([])
+      expect(checks, each.name).toHaveLength(1)
+      expect(Object.keys(checks[0] as object), each.name).toEqual([
+        'payload.columns[0].words',
+      ])
+      expect(linesOf(area(1)), each.name).toEqual(each.lines)
+      expect(area(1).getAttribute('aria-invalid')).toBe('true')
+      expect(marked(), each.name).toEqual([area(1)])
+      expect(banner(), each.name).toBeNull()
+      expect(screen.queryAllByRole('alert')).toEqual([])
+      expect(saveButton().disabled).toBe(false)
+      // the lines stand between the text area and its count line
+      const list = document.getElementById(
+        area(1).getAttribute('aria-describedby')!.split(' ')[0],
+      )!
+      expect(after(area(1), list)).toBe(true)
+      expect(after(list, countOf(1))).toBe(true)
+      await waitFor(() => expect(focused()).toBe(area(1)))
+    }
+  },
+)
+
+test.each(UIS)(
+  '[web-item-sort/R2-S13] 25 words pass: one request is sent, UI language $ui',
+  async ({ ui }) => {
+    await fill(
+      ui,
+      [
+        { title: 'A', words: words(25) },
+        { title: 'B', words: ['x'] },
+      ],
+      { [patch]: savesAs },
+    )
+    await press()
+    await waitFor(() => expect(writes()).toEqual([patch]))
+    expect(marked()).toEqual([])
+  },
+)
+
+test.each(UIS)(
+  '[web-item-sort/R2-S13] A stored blank word is refused, and the first edit of the column re-cuts it and clears the line, UI language $ui',
+  async ({ ui }) => {
+    const l = T[ui]
+    await i18next.changeLanguage(ui)
+    await openSaved(
+      payloadOf(c('A', 'a', '', 'b'), c('B', 'x')),
+      { [patch]: savesAs },
+      ui === 'ru' ? 'ru' : null,
+    )
+    typeTitle(2, 'B2')
+    await press()
+    expect(writes()).toEqual([])
+    expect(checks).toEqual([{ 'payload.columns[0].words': ['REQUIRED'] }])
+    expect(linesOf(area(1))).toEqual([l.blank])
+    await waitFor(() => expect(focused()).toBe(area(1)))
+    // an unrelated edit of another column does not clear it, the edit of this one does
+    typeTitle(2, 'B3')
+    expect(linesOf(area(1))).toEqual([l.blank])
+    typeWords(1, 'a\n\nbc')
+    expect(linesOf(area(1))).toEqual([])
+    expect(area(1).getAttribute('aria-invalid')).toBeNull()
+    await press()
+    await waitFor(() => expect(writes()).toEqual([patch]))
+    expect(lastEmitted().columns[0].words).toEqual(['a', 'bc'])
+  },
+)
+
+type Fill = [string, ...string[]]
+const fillOf = (...cols: Fill[]): Spec[] =>
+  cols.map(([title, ...list]) => ({ title, words: list }))
+
+test.each(UIS)(
+  '[web-item-sort/R2-S14] A repeated word is flagged at its later occurrence with the word and the column of the first, UI language $ui',
+  async ({ ui }) => {
+    const l = T[ui]
+    const cases: {
+      name: string
+      cols: Fill[]
+      at: number
+      lines: string[]
+    }[] = [
+      {
+        name: 'a',
+        cols: [
+          ['A', 'cat', 'dog'],
+          ['B', 'dog', 'bird'],
+        ],
+        at: 2,
+        lines: [l.once('dog', l.col(1))],
+      },
+      {
+        name: 'b',
+        cols: [
+          ['A', 'cat', 'dog', 'cat'],
+          ['B', 'x'],
+        ],
+        at: 1,
+        lines: [l.once('cat', l.here)],
+      },
+      {
+        name: 'c',
+        cols: [
+          ['A', 'cat', 'dog'],
+          ['B', 'dog', 'cat'],
+        ],
+        at: 2,
+        lines: [l.many(2, 'dog', l.col(1))],
+      },
+      {
+        name: 'h',
+        cols: [
+          ['A', 'cat'],
+          ['B', long(), 'cat'],
+        ],
+        at: 2,
+        lines: [l.over(1), l.once('cat', l.col(1))],
+      },
+      {
+        name: 'i',
+        cols: [
+          ['A', 'dog '],
+          ['B', 'dog'],
+        ],
+        at: 2,
+        lines: [l.once('dog', l.col(1))],
+      },
+      {
+        name: 'j',
+        cols: [
+          ['A', '<b>x</b>', '**a**'],
+          ['B', '<b>x</b>'],
+        ],
+        at: 2,
+        lines: [l.once('<b>x</b>', l.col(1))],
+      },
+    ]
+    for (const each of cases) {
+      cleanup()
+      fetchMock.mockReset()
+      checks.length = 0
+      await fill(ui, fillOf(...each.cols))
+      await press()
+      expect(writes(), each.name).toEqual([])
+      const flagged = [area(each.at)]
+      expect(linesOf(area(each.at)), each.name).toEqual(each.lines)
+      expect(marked(), each.name).toEqual(flagged)
+      await waitFor(() => expect(focused()).toBe(area(each.at)))
+    }
+    // (j): a text node, no element made from the characters
+    const list = document.getElementById(
+      area(2).getAttribute('aria-describedby')!,
+    )!
+    expect(list.querySelector('b')).toBeNull()
+    expect(area(2).value).toBe('<b>x</b>')
+    expect(area(1).value).toBe('<b>x</b>\n**a**')
+  },
+)
+
+test('[web-item-sort/R2-S14] Three columns with one word: the later two are flagged, each with the single line, the first not', async () => {
+  await fill('en', fillOf(['A', 'dog'], ['B', 'dog'], ['C', 'dog']))
+  await press()
+  expect(marked()).toEqual([area(2), area(3)])
+  for (const at of [2, 3]) {
+    expect(linesOf(area(at))).toEqual([T.en.once('dog', T.en.col(1))])
+  }
+  await waitFor(() => expect(focused()).toBe(area(2)))
+})
+
+test.each([
+  {
+    name: 'e case and yo',
+    cols: [
+      ['A', 'Cat', 'ё'],
+      ['B', 'cat', 'е'],
+    ] as Fill[],
+  },
+  {
+    name: 'f inner spaces',
+    cols: [
+      ['A', 'ice cream'],
+      ['B', 'ice  cream'],
+    ] as Fill[],
+  },
+  {
+    name: 'g a title',
+    cols: [
+      ['A', 'cat'],
+      ['cat', 'x'],
+    ] as Fill[],
+  },
+])(
+  '[web-item-sort/R2-S14] Words compared exactly send one request: $name',
+  async ({ cols }) => {
+    await fill('en', fillOf(...cols), { [patch]: savesAs })
+    await press()
+    await waitFor(() => expect(writes()).toEqual([patch]))
+    expect(marked()).toEqual([])
+  },
+)
+
+test('[web-item-sort/R2-S14] The Russian repeat line for 21 repeated words is the count line, not the single-word line', async () => {
+  const same = words(21, 'a')
+  await fill('ru', [
+    { title: 'A', words: same },
+    { title: 'B', words: [...same, 'z'] },
+  ])
+  await press()
+  expect(linesOf(area(2))).toEqual([T.ru.many(21, 'a1', T.ru.col(1))])
+  expect(linesOf(area(2))[0]).not.toContain('Слово «')
+})
+
+const tenColumns = (per: number[]): Spec[] =>
+  per.map((n, at) => ({
+    title: `C${at + 1}`,
+    words: words(n, `c${at + 1}-`),
+  }))
+const FIVES = Array.from({ length: 10 }, () => 5)
+
+test.each(UIS)(
+  '[web-item-sort/R2-S15] Ten columns of 5 words are accepted, and 51 words in all stop the Save with a list-level message and the banner, UI language $ui',
+  async ({ ui }) => {
+    const l = T[ui]
+    await fill(ui, tenColumns(FIVES), { [patch]: savesAs })
+    await press()
+    await waitFor(() => expect(writes()).toEqual([patch]))
+    expect(counters()[1].textContent).toBe(
+      ui === 'ru'
+        ? 'Слов во всех столбцах: 50 из 50'
+        : 'Words in all columns: 50 of 50',
+    )
+    expect(counters()[1].className).not.toContain(styles.over)
+    expect(checks).toEqual([null])
+
+    cleanup()
+    fetchMock.mockReset()
+    checks.length = 0
+    await fill(ui, tenColumns([...FIVES.slice(0, 9), 6]))
+    await press()
+    expect(writes()).toEqual([])
+    expect(checks).toEqual([{ 'payload.columns': ['TOO_LONG'] }])
+    expect(listLines()).toEqual([l.total])
+    expect(marked()).toEqual([])
+    await waitFor(() => expect(banner()).not.toBeNull())
+    expect(banner()!.textContent).toBe(bundle().errors.VALIDATION_FAILED)
+    await waitFor(() => expect(focused()).toBe(saveButton()))
+    expect(counters()[1].className).toContain(styles.over)
+    expect(counters()[1].querySelector('svg')).not.toBeNull()
+  },
+)
+
+test('[web-item-sort/R2-S15] A column with no word among 46 words: only its own key, no list line', async () => {
+  await fill('en', tenColumns([0, ...FIVES.slice(1, 9), 6]))
+  await press()
+  expect(Object.keys(checks[0] as object)).toEqual(['payload.columns[0].words'])
+  expect(linesOf(area(1))).toEqual([T.en.noWord])
+  expect(listLines()).toEqual([])
+  expect(banner()).toBeNull()
+})
+
+test.each(UIS)(
+  '[web-item-sort/R2-S15] One stored column and eleven stored columns are refused with the list-level message and the banner, UI language $ui',
+  async ({ ui }) => {
+    const l = T[ui]
+    await i18next.changeLanguage(ui)
+    await openSaved(
+      payloadOf(c('A', 'a')),
+      { [patch]: savesAs },
+      ui === 'ru' ? 'ru' : null,
+    )
+    typeTitle(1, 'A2')
+    await press()
+    expect(writes()).toEqual([])
+    expect(checks).toEqual([{ 'payload.columns': ['TOO_SHORT'] }])
+    expect(listLines()).toEqual([l.few])
+    expect(marked()).toEqual([])
+    await waitFor(() => expect(banner()).not.toBeNull())
+    await waitFor(() => expect(focused()).toBe(saveButton()))
+    // after "Add column" the list-level message is not asked again
+    fireEvent.click(addColumn())
+    typeTitle(2, 'B')
+    typeWords(2, 'b')
+    await press()
+    await waitFor(() => expect(writes()).toEqual([patch]))
+    expect(checks[1]).toBeNull()
+
+    cleanup()
+    fetchMock.mockReset()
+    checks.length = 0
+    await openSaved(
+      payloadOf(
+        ...Array.from({ length: 11 }, (_, at) => c(`C${at}`, `w${at}`)),
+      ),
+      {},
+      ui === 'ru' ? 'ru' : null,
+    )
+    typeTitle(1, 'C0b')
+    await press()
+    expect(checks).toEqual([{ 'payload.columns': ['TOO_LONG'] }])
+    expect(listLines()).toEqual([l.tooManyColumns])
+    await waitFor(() => expect(banner()).not.toBeNull())
+    expect(addColumn().disabled).toBe(true)
+  },
+)
+
+test('[web-item-sort/R2-S15] A blank title and a total over 50 show together: two keys, one mark, the banner', async () => {
+  const specs = tenColumns([...FIVES.slice(0, 9), 6])
+  specs[0] = { ...specs[0], title: '' }
+  await fill('en', specs)
+  await press()
+  expect(Object.keys(checks[0] as object)).toEqual([
+    'payload.columns[0].title',
+    'payload.columns',
+  ])
+  expect(marked()).toEqual([titleInput(1)])
+  expect(listLines()).toEqual([T.en.total])
+  await waitFor(() => expect(banner()).not.toBeNull())
+  await waitFor(() => expect(focused()).toBe(titleInput(1)))
+})
+
+test.each(UIS)(
+  '[web-item-sort/R2-S16] Everything the check finds is shown at once and focus goes once to the first marked control, UI language $ui',
+  async ({ ui }) => {
+    const l = T[ui]
+    await fill(ui, [
+      { title: '', words: ['a'] },
+      { title: 'B', words: '' },
+      { title: 'B', words: ['a', 'c'] },
+      { title: 'D', words: [long()] },
+    ])
+    await press()
+    expect(writes()).toEqual([])
+    expect(checks).toEqual([
+      {
+        'payload.columns[0].title': ['REQUIRED'],
+        'payload.columns[1].words': ['REQUIRED'],
+        'payload.columns[2].title': ['INVALID_FORMAT'],
+        'payload.columns[2].words': ['INVALID_FORMAT'],
+        'payload.columns[3].words': ['TOO_LONG'],
+      },
+    ])
+    expect(linesOf(titleInput(1))).toEqual([l.required])
+    expect(linesOf(area(2))).toEqual([l.noWord])
+    expect(linesOf(titleInput(3))).toEqual([l.titleRepeat])
+    expect(linesOf(area(3))).toEqual([l.once('a', l.col(1))])
+    expect(linesOf(area(4))).toEqual([l.over(1)])
+    expect(marked()).toEqual([
+      titleInput(1),
+      area(2),
+      titleInput(3),
+      area(3),
+      area(4),
+    ])
+    expect(banner()).toBeNull()
+    await waitFor(() => expect(focused()).toBe(titleInput(1)))
+  },
+)
+
+test('[web-item-sort/R2-S16] The focus per case: the title of column 3 alone, the words of column 2 alone, the total alone', async () => {
+  const run = async (specs: Spec[]) => {
+    cleanup()
+    fetchMock.mockReset()
+    checks.length = 0
+    await fill('en', specs)
+    await press()
+  }
+  await run([
+    { title: 'A', words: ['a'] },
+    { title: 'B', words: ['b'] },
+    { title: 'A', words: ['c'] },
+  ])
+  expect(marked()).toEqual([titleInput(3)])
+  await waitFor(() => expect(focused()).toBe(titleInput(3)))
+  expect(banner()).toBeNull()
+
+  await run([
+    { title: 'A', words: ['a'] },
+    { title: 'B', words: '' },
+    { title: 'C', words: ['c'] },
+  ])
+  expect(marked()).toEqual([area(2)])
+  await waitFor(() => expect(focused()).toBe(area(2)))
+  expect(banner()).toBeNull()
+
+  await run(tenColumns([...FIVES.slice(0, 9), 6]))
+  expect(marked()).toEqual([])
+  expect(listLines()).toEqual([T.en.total])
+  await waitFor(() => expect(banner()).not.toBeNull())
+  await waitFor(() => expect(focused()).toBe(saveButton()))
+})
+
+test('[web-item-sort/R2-S17] One control carries one mark for one key whatever the number of lines, and two keys at it add the banner', async () => {
+  await fill('en', [
+    { title: 'A', words: [...words(25), long()] },
+    { title: 'B', words: ['x'] },
+  ])
+  await press()
+  expect(checks).toEqual([{ 'payload.columns[0].words': ['TOO_LONG'] }])
+  const lines = linesOf(area(1))
+  expect(lines).toEqual([T.en.tooMany, T.en.over(1)])
+  expect(marked()).toEqual([area(1)])
+  expect(area(1).getAttribute('aria-describedby')!.split(' ')).toHaveLength(1)
+  expect(
+    Array.from(groupEl().querySelectorAll('[aria-invalid]')).filter(
+      (each) => each.getAttribute('aria-invalid') === 'true',
+    ),
+  ).toHaveLength(1)
+  expect(titleInput(1).getAttribute('aria-invalid')).toBeNull()
+  expect(banner()).toBeNull()
+  expect(groupEl().querySelector('[role="alert"], [aria-live]')).toBeNull()
+  await waitFor(() => expect(focused()).toBe(area(1)))
+
+  // a 400 with two keys at the column marks the same control and adds the banner
+  cleanup()
+  fetchMock.mockReset()
+  passCheck = true
+  await fill(
+    'en',
+    [
+      { title: 'A', words: [...words(25), long()] },
+      { title: 'B', words: ['x'] },
+    ],
+    {
+      [patch]: () =>
+        invalid([
+          err('payload.columns[0].words', 'TOO_LONG'),
+          err('payload.columns[0].words[25]', 'TOO_LONG'),
+        ]),
+    },
+  )
+  await press()
+  await waitFor(() => expect(banner()).not.toBeNull())
+  expect(marked()).toEqual([area(1)])
+  expect(linesOf(area(1))).toEqual([T.en.tooMany, T.en.over(1)])
+})
+
+// R2-S18: the lines follow the typing.
+
+const flaggedSpecs = (): Spec[] => [
+  { title: '', words: ['a', 'dog'] },
+  { title: 'B', words: '' },
+  { title: 'B', words: ['a', 'dog'] },
+  { title: 'D', words: ['z'] },
+]
+
+test.each(UIS)(
+  '[web-item-sort/R2-S18] The lines of a flagged column go when their cause is gone, one fix at a time, UI language $ui',
+  async ({ ui }) => {
+    const l = T[ui]
+    await fill(ui, flaggedSpecs())
+    await press()
+    expect(marked()).toEqual([titleInput(1), area(2), titleInput(3), area(3)])
+    expect(linesOf(area(3))).toEqual([l.many(2, 'a', l.col(1))])
+    expect(linesOf(titleInput(3))).toEqual([l.titleRepeat])
+
+    // a title fixed
+    typeTitle(1, 'Animals')
+    expect(linesOf(titleInput(1))).toEqual([])
+    expect(titleInput(1).getAttribute('aria-invalid')).toBeNull()
+    expect(marked()).toEqual([area(2), titleInput(3), area(3)])
+    // a words column fixed
+    typeWords(2, 'x')
+    expect(linesOf(area(2))).toEqual([])
+    expect(area(2).getAttribute('aria-invalid')).toBeNull()
+    // a repeat re-derived while it holds: the count line becomes the single line
+    typeWords(1, 'a\nhound')
+    expect(linesOf(area(3))).toEqual([l.once('a', l.col(1))])
+    expect(area(3).getAttribute('aria-invalid')).toBe('true')
+    // a repeat fixed by editing the other column
+    typeWords(1, 'ant\nhound')
+    expect(linesOf(area(3))).toEqual([])
+    expect(area(3).getAttribute('aria-invalid')).toBeNull()
+    // the title of column 3 fixed
+    typeTitle(3, 'C')
+    expect(linesOf(titleInput(3))).toEqual([])
+    expect(marked()).toEqual([])
+    // a column never flagged, and a column whose flags are gone, get no line by typing
+    typeWords(4, 'z\n' + long())
+    expect(marked()).toEqual([])
+    expect(linesOf(area(4))).toEqual([])
+    typeWords(3, 'a\ndog\n' + long())
+    expect(marked()).toEqual([])
+    expect(linesOf(area(3))).toEqual([])
+    // a cause that went does not come back by typing it again
+    typeTitle(1, '')
+    typeWords(2, '')
+    typeWords(1, 'a\ndog')
+    typeWords(3, 'a\ndog')
+    expect(marked()).toEqual([])
+    expect(linesOf(titleInput(1))).toEqual([])
+    expect(linesOf(area(2))).toEqual([])
+    expect(linesOf(area(3))).toEqual([])
+    // the count lines and the counters are live always
+    expect(countOf(3).textContent).toBe(tr('wordCount', { count: 2, max: 25 }))
+    expect(banner()).toBeNull()
+  },
+)
+
+test('[web-item-sort/R2-S18] A flagged column that moves up has no earlier column: its repeat goes, and the column now second is not flagged', async () => {
+  await fill('en', fillOf(['A', 'dog', 'x'], ['B', 'dog', 'y']))
+  await press()
+  expect(marked()).toEqual([area(2)])
+  fireEvent.click(up(2))
+  // the flagged column is first now: no earlier column, so no repeat line and no mark
+  expect(titles()).toEqual(['B', 'A'])
+  expect(linesOf(area(1))).toEqual([])
+  expect(marked()).toEqual([])
+  // the column now second repeats too, and is not flagged by the move
+  expect(linesOf(area(2))).toEqual([])
+  // a Save flags it
+  await press()
+  expect(marked()).toEqual([area(2)])
+  expect(linesOf(area(2))).toEqual([T.en.once('dog', T.en.col(1))])
+})
+
+test('[web-item-sort/R2-S18] A flagged column keeps its line with it when it moves, and the line follows the new order', async () => {
+  await fill('en', fillOf(['A', 'dog', 'x'], ['B', 'dog', 'y'], ['C', 'z']))
+  await press()
+  expect(marked()).toEqual([area(2)])
+  fireEvent.click(down(2))
+  // the flagged column is third now and still repeats the word of column 1
+  expect(titles()).toEqual(['A', 'C', 'B'])
+  expect(marked()).toEqual([area(3)])
+  expect(linesOf(area(3))).toEqual([T.en.once('dog', T.en.col(1))])
+})
+
+test('[web-item-sort/R2-S18] A list-level message, a line with no cause in the snapshot and a title line of a 400 stay until the next Save', async () => {
+  passCheck = true
+  await fill(
+    'en',
+    [
+      { title: 'A', words: ['a'] },
+      { title: 'B', words: ['b'] },
+    ],
+    {
+      [patch]: () =>
+        invalid([
+          err('payload.columns[0].title', 'REQUIRED'),
+          err('payload.columns[1].words', 'REQUIRED'),
+          err('payload.columns', 'TOO_LONG'),
+        ]),
+    },
+  )
+  await press()
+  await waitFor(() => expect(marked()).toEqual([titleInput(1), area(2)]))
+  expect(linesOf(titleInput(1))).toEqual([T.en.required])
+  expect(linesOf(area(2))).toEqual([i18next.t('fieldErrors.REQUIRED')])
+  expect(listLines()).toEqual([T.en.total])
+  // typing a fixing text does not remove them
+  typeTitle(1, 'Animals')
+  typeWords(2, 'b\nc')
+  expect(linesOf(titleInput(1))).toEqual([T.en.required])
+  expect(linesOf(area(2))).toEqual([i18next.t('fieldErrors.REQUIRED')])
+  expect(listLines()).toEqual([T.en.total])
+  // the next Save starts from empty errors
+  passCheck = false
+  fetchMock.mockImplementation((url: string, init?: RequestInit) =>
+    Promise.resolve(
+      `${init?.method ?? 'GET'} ${String(url).replace('/api/', '')}` === patch
+        ? savesAs(init)
+        : json([]),
+    ),
+  )
+  await press()
+  await waitFor(() => expect(marked()).toEqual([]))
+  expect(listLines()).toEqual([])
+})
+
+// R2-S19 to R2-S22: a backend 400.
+
+async function answered(
+  ui: Ui,
+  specs: Spec[],
+  errors: { field: string; code: string }[],
+) {
+  passCheck = true
+  await fill(ui, specs, { [patch]: () => invalid(errors) })
+  await press()
+  await waitFor(() => expect(writes()).toEqual([patch]))
+}
+const S19: Spec[] = [
+  { title: 'A', words: ['a', long()] },
+  { title: 'B', words: words(26) },
+  { title: 'C', words: ['a', 'c'] },
+]
+
+test.each(UIS)(
+  '[web-item-sort/R2-S19] A 400 is mapped to the control of its path: the title lines by their code alone, UI language $ui',
+  async ({ ui }) => {
+    const l = T[ui]
+    const generic = (code: string) => i18next.t(`fieldErrors.${code}`)
+    for (const [code, line] of [
+      ['REQUIRED', l.required],
+      ['TOO_LONG', l.titleLong],
+      ['INVALID_FORMAT', l.titleRepeat],
+    ]) {
+      cleanup()
+      fetchMock.mockReset()
+      await answered(ui, S19, [err('payload.columns[0].title', code)])
+      await waitFor(() => expect(marked()).toEqual([titleInput(1)]))
+      expect(linesOf(titleInput(1))).toEqual([line])
+      await waitFor(() => expect(focused()).toBe(titleInput(1)))
+      expect(banner()).toBeNull()
+    }
+    cleanup()
+    fetchMock.mockReset()
+    await answered(ui, S19, [err('payload.columns[0]', 'REQUIRED')])
+    await waitFor(() => expect(marked()).toEqual([titleInput(1)]))
+    expect(linesOf(titleInput(1))).toEqual([generic('REQUIRED')])
+    await waitFor(() => expect(focused()).toBe(titleInput(1)))
+  },
+)
+
+test.each(UIS)(
+  '[web-item-sort/R2-S19] A 400 at the words is read against the snapshot, and a cause it does not hold shows the generic line, UI language $ui',
+  async ({ ui }) => {
+    const l = T[ui]
+    await i18next.changeLanguage(ui)
+    const generic = (code: string) => i18next.t(`fieldErrors.${code}`)
+    const cases: [string, string, number, string[]][] = [
+      ['payload.columns[1].words', 'TOO_LONG', 2, [l.tooMany]],
+      ['payload.columns[0].words[1]', 'TOO_LONG', 1, [l.over(1)]],
+      [
+        'payload.columns[2].words[0]',
+        'INVALID_FORMAT',
+        3,
+        [l.once('a', l.col(1))],
+      ],
+      ['payload.columns[1].words', 'REQUIRED', 2, [generic('REQUIRED')]],
+      ['payload.columns[0].words[0]', 'REQUIRED', 1, [generic('REQUIRED')]],
+      [
+        'payload.columns[1].words[0]',
+        'INVALID_FORMAT',
+        2,
+        [generic('INVALID_FORMAT')],
+      ],
+      [
+        'payload.columns[1].words',
+        'INVALID_TYPE',
+        2,
+        [generic('INVALID_TYPE')],
+      ],
+    ]
+    for (const [field, code, at, lines] of cases) {
+      cleanup()
+      fetchMock.mockReset()
+      await answered(ui, S19, [err(field, code)])
+      await waitFor(() => expect(marked()).toEqual([area(at)]))
+      expect(linesOf(area(at))).toEqual(lines)
+      await waitFor(() => expect(focused()).toBe(area(at)))
+      expect(banner()).toBeNull()
+      // the typed texts stay
+      expect(area(2).value).toBe(joined(words(26)))
+    }
+  },
+)
+
+test.each(UIS)(
+  '[web-item-sort/R2-S19] A 400 at the columns shows its list line and the banner, and INVALID_TYPE shows the generic one, UI language $ui',
+  async ({ ui }) => {
+    const l = T[ui]
+    for (const [code, line] of [
+      ['REQUIRED', l.few],
+      ['TOO_SHORT', l.few],
+      ['TOO_LONG', l.total],
+    ]) {
+      cleanup()
+      fetchMock.mockReset()
+      await answered(ui, S19, [err('payload.columns', code)])
+      await waitFor(() => expect(banner()).not.toBeNull())
+      expect(listLines()).toEqual([line])
+      expect(marked()).toEqual([])
+      expect(banner()!.getAttribute('role')).toBe('alert')
+    }
+    cleanup()
+    fetchMock.mockReset()
+    await answered(ui, S19, [err('payload.columns', 'INVALID_TYPE')])
+    await waitFor(() => expect(banner()).not.toBeNull())
+    expect(listLines()).toEqual([i18next.t('fieldErrors.INVALID_TYPE')])
+    // the generic message of a title and of a text area
+    cleanup()
+    fetchMock.mockReset()
+    await answered(ui, S19, [
+      err('payload.columns[0].title', 'INVALID_TYPE'),
+      err('payload.columns[1].words', 'INVALID_TYPE'),
+    ])
+    await waitFor(() => expect(marked()).toEqual([titleInput(1), area(2)]))
+    expect(linesOf(titleInput(1))).toEqual([
+      i18next.t('fieldErrors.INVALID_TYPE'),
+    ])
+    expect(linesOf(area(2))).toEqual([i18next.t('fieldErrors.INVALID_TYPE')])
+  },
+)
+
+test('[web-item-sort/R2-S19] "Use at most 10 columns." reads for a snapshot of eleven columns', async () => {
+  passCheck = true
+  const specs = Array.from({ length: 11 }, (_, at) => ({
+    title: `T${at}`,
+    words: [`w${at}`],
+  }))
+  await fill('en', specs, {
+    [patch]: () => invalid([err('payload.columns', 'TOO_LONG')]),
+  })
+  await press()
+  await waitFor(() => expect(listLines()).toEqual([T.en.tooManyColumns]))
+})
+
+test.each(UIS)(
+  '[web-item-sort/R2-S20] A 400 with several word keys of one column marks one control with one line and adds the banner, UI language $ui',
+  async ({ ui }) => {
+    const l = T[ui]
+    await answered(
+      ui,
+      [
+        { title: 'A', words: ['a', long(), long(102)] },
+        { title: 'B', words: ['x'] },
+      ],
+      [
+        err('payload.columns[0].words[1]', 'TOO_LONG'),
+        err('payload.columns[0].words[2]', 'TOO_LONG'),
+      ],
+    )
+    await waitFor(() => expect(banner()).not.toBeNull())
+    expect(marked()).toEqual([area(1)])
+    expect(linesOf(area(1))).toEqual([l.over(2)])
+    await waitFor(() => expect(focused()).toBe(area(1)))
+  },
+)
+
+test('[web-item-sort/R2-S21] The check and a 400 with the same keys read the same, and a key that cannot be placed falls back to the banner', async () => {
+  // the check
+  await fill('en', fillOf(['A', 'dog'], ['B', 'dog']))
+  await press()
+  const first = linesOf(area(2))
+  expect(first).toEqual([T.en.once('dog', T.en.col(1))])
+  expect(checks).toEqual([{ 'payload.columns[1].words': ['INVALID_FORMAT'] }])
+  // the same key as a stubbed 400
+  cleanup()
+  fetchMock.mockReset()
+  await answered('en', fillOf(['A', 'dog'], ['B', 'dog']), [
+    err('payload.columns[1].words', 'INVALID_FORMAT'),
+  ])
+  await waitFor(() => expect(marked()).toEqual([area(2)]))
+  expect(linesOf(area(2))).toEqual(first)
+
+  for (const errors of [
+    [err('payload.columns[9].words', 'REQUIRED')],
+    [err('payload', 'UNKNOWN_FIELD')],
+    [err('payload', 'INVALID_FORMAT')],
+  ]) {
+    cleanup()
+    fetchMock.mockReset()
+    await answered('en', fillOf(['A', 'a'], ['B', 'b']), errors)
+    await waitFor(() => expect(banner()).not.toBeNull())
+    expect(marked()).toEqual([])
+    expect(listLines()).toEqual([])
+    await waitFor(() => expect(focused()).toBe(saveButton()))
+  }
+
+  cleanup()
+  fetchMock.mockReset()
+  await answered('en', fillOf(['A', 'a'], ['B', 'b']), [
+    err('payload.columns[0].words', 'REQUIRED'),
+    err('payload.columns[0]', 'REQUIRED'),
+  ])
+  await waitFor(() => expect(marked()).toHaveLength(2))
+  expect(marked()).toEqual([titleInput(1), area(1)])
+  expect(banner()).toBeNull()
+  await waitFor(() => expect(focused()).toBe(titleInput(1)))
+})
+
+test('[web-item-sort/R2-S22] A 400 that arrives after a column was moved or removed during the Save is mapped by the ids of the Save press', async () => {
+  let release: (response: Response) => void = () => {}
+  const held = new Promise<Response>((resolve) => {
+    release = resolve
+  })
+  passCheck = true
+  await fill('en', fillOf(['A', 'a'], ['B', 'b'], ['C', 'c']), {
+    [patch]: () => held,
+  })
+  await press()
+  await waitFor(() => expect(writes()).toEqual([patch]))
+  // while it is in flight: remove B, then move A down (the columns now read C, A)
+  fireEvent.click(removeColumn(2))
+  confirmRemove()
+  fireEvent.click(down(1))
+  expect(titles()).toEqual(['C', 'A'])
+  expect(addColumn().disabled).toBe(false)
+  expect(up(2).disabled).toBe(false)
+  release(
+    invalid([
+      err('payload.columns[0].title', 'INVALID_FORMAT'),
+      err('payload.columns[1].words', 'REQUIRED'),
+    ]),
+  )
+  await waitFor(() => expect(marked()).toEqual([titleInput(2)]))
+  expect(linesOf(titleInput(2))).toEqual([T.en.titleRepeat])
+  expect(linesOf(titleInput(1))).toEqual([])
+  await waitFor(() => expect(focused()).toBe(titleInput(2)))
+  // the key of the removed column went with it: two keys, one mark, the banner
+  await waitFor(() => expect(banner()).not.toBeNull())
+  expect(titles()).toEqual(['C', 'A'])
+  expect(writes()).toEqual([patch])
+})
+
+test('[web-item-sort/R2-S19] A marked control that takes the focus has its message and its column head brought into view, except during a press', async () => {
+  await fill('en', fillOf(['', 'a'], ['B', 'b']))
+  const scroll = vi.mocked(Element.prototype.scrollIntoView)
+  scroll.mockClear()
+  await press()
+  await waitFor(() => expect(focused()).toBe(titleInput(1)))
+  const error = document.getElementById(
+    titleInput(1).getAttribute('aria-describedby')!,
+  )!
+  const scrolled = scroll.mock.contexts as Element[]
+  expect(scrolled).toContain(error)
+  expect(scrolled).toContain(inner(1).firstElementChild)
+  // a press that is under way scrolls nothing
+  scroll.mockClear()
+  fireEvent.pointerDown(titleInput(2))
+  titleInput(2).focus()
+  expect(scroll).not.toHaveBeenCalled()
 })

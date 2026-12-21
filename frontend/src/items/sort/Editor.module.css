@@ -87,7 +87,7 @@
   gap: var(--space-inline) var(--space-button-gap);
 }
 
-/* The words field and its count (and, later, the lines of its errors), `--space-adjacent`
+/* The words field and its count (and the lines of its errors, between them), `--space-adjacent`
    apart. */
 .words {
   display: flex;
@@ -111,6 +111,13 @@
 /* A count over its limit: the danger text with the alert icon. */
 .over {
   color: var(--color-danger-text);
+}
+
+/* The Add row and the list-level lines under it, `--space-adjacent` apart. */
+.listEnd {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-adjacent);
 }
 
 /* "Add column" and the two counters; the counters wrap under the button. */
