@@ -14,7 +14,7 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.MapPropertySource;
 
-/** accounts R17-S2 to R17-S5: the binding of the delivery mode and the start-up guard, no database. */
+/** accounts R17-S2 to R17-S5 and R17-S7 to R17-S12: the binding of the delivery mode and the start-up guard, no database. */
 class MailDeliveryGuardTest {
 
 	@Configuration(proxyBeanMethods = false)
