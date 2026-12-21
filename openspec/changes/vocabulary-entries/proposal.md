@@ -1,0 +1,65 @@
+# Proposal: vocabulary-entries
+
+## Clarifications
+
+Issue #433. The run is unattended; every gate and question is delegated to the main agent (the orchestrator acts for the main agent). Items B and A below are research conclusions; items 1-5 are the engineer's decisions given in the brief; D1-D14 were decided by the main agent on the engineer's delegation (unattended run), taking the option easiest to undo. The issue's Scope and Decisions are the engineer's written decisions and the main source of this change: entries need a course, duplicates are refused, entries stay with the student, cascade and set-null rules, teacher scoping, privacy (entry texts never go to logs, traces or metrics, constitution section 5; responses never echo a rejected value).
+
+Engineer's decisions:
+
+1. Unattended run, one of five PRs merged together; stay in scope and touch shared files only where needed.
+2. The migration is `V34__vocabulary_entries.sql` (main's latest is `V33__jobs.sql`; the issue's `V26` is stale). Renumber at merge if another migration lands first.
+3. `TRANSLATION_NOT_APPLICABLE` does not exist on main. This change adds it, inline as the codebase does (`new ApiException(HttpStatus.CONFLICT, "TRANSLATION_NOT_APPLICABLE")`), with the rule and order planned in #436 translate-selection: the access 404 comes before the language 409. No shared helper. **#436 must reuse this code and rule.** A student's native language is never null (V10), so there is no null branch.
+4. D3-D14 below, exactly as listed.
+5. Out of scope: teacher access (#434), import of pasted lines (#591), practice (#576), export.
+
+Research (two angles, done; unattended, agreed by the orchestrator):
+
+- **B, the translation feature.** `TRANSLATION_NOT_APPLICABLE` is only planned in #436 (open, needs-spec): a course with no target language, or a reader whose native language equals the target, gives 409. No error-code registry exists; codes are inline `ApiException` literals. A student's `native_language` is never null (V10 check). #436's check order is 401, 403, 404 malformed, 400 body, 404 access, 409 language rule, then limits.
+- **A, backend code and specs.** Auth comes from `SecurityConfig` (`/api/student/**` needs `STUDENT`, so 401 and 403 come before any 404); a malformed path id is 404 through `ApiExceptionHandler` (api-errors R3); `ProgressController` sets `CacheControl.noStore()` explicitly. An open lesson is a `lesson_access` row (`AnswerRepository.lockOpenLesson`, FOR SHARE, taken after `lockAssignment`); an item is in a lesson through `items.part_id` to `parts.lesson_id`. `courses.target_language` is nullable. `LikePattern` and SQL `translate(lower(x),'ё','е')` give the search; `PagedResponse<T>(items, total)` is the page shape. `TITLE_TAKEN` is the pattern for a unique index plus `DuplicateKeyException` translation. Limits are `@Value` properties `teachdash.x.max-per-y` in `application.properties`; a count-then-insert is serialised by locking the user row (`findActiveByIdForUpdate`). No index folds ё yet. Text fields use `@NotBlank @Size(max=n)` (UTF-16 characters).
+
+Decided by the main agent on the engineer's delegation (unattended run):
+
+- **D1 Code placement.** `TRANSLATION_NOT_APPLICABLE` is an inline `ApiException` literal in the vocabulary service, with #436's order (access 404, then language 409, then limit and duplicate 409). No shared helper; easiest to undo. #436 reuses the code and the rule.
+- **D2 Property default.** `teachdash.vocabulary.max-per-student=2000` goes into `application.properties` as one line (the codebase pattern; see D14). Open PRs #797 and #798 edit the same file, so a one-line merge conflict is possible and trivial.
+- **D3 Lengths.** `@NotBlank @Size` like item texts, UTF-16 characters: `text` 1-200, `translation` 1-500, `context` at most 1000. Strings are stored as sent (no trim beyond the not-blank rule).
+- **D4 Race-safe duplicates.** A unique expression index on `(student_id, source_language, translation_language, translate(lower(text), 'ё', 'е'))`, with `DuplicateKeyException` translated to 409 `DUPLICATE_ENTRY`; the limit check runs under a lock of the student's user row (count then insert). Two parallel requests cannot both pass.
+- **D5 Check order.** POST: 401/403, 400 body, 404 course not assigned, 404 lesson or item, 409 `TRANSLATION_NOT_APPLICABLE`, 409 `VOCABULARY_LIMIT_REACHED`, 409 `DUPLICATE_ENTRY`. PATCH: 401/403, 404 id (malformed, unknown or another student's), 400 body, 409 `DUPLICATE_ENTRY`. Engineer must look (API behaviour).
+- **D6 Plain 409 problems.** `DUPLICATE_ENTRY`, `VOCABULARY_LIMIT_REACHED` and `TRANSLATION_NOT_APPLICABLE` are a plain 409 problem with the code and no `errors` list. Engineer must look (API behaviour).
+- **D7 No-store.** `Cache-Control: no-store` is set explicitly on all vocabulary responses, as `ProgressController` does.
+- **D8 `course` and `lesson` in responses.** `course` is null when the course is deleted or is not assigned to the student now (joined through `course_assignments`); `lesson` is null when the lesson is deleted or the course is not assigned; a closed lesson still shows its title (the student wrote the entry while it was open).
+- **D9 PATCH semantics.** A present field changes, an absent field keeps its value; `text` or `translation` null or blank is 400 `REQUIRED`; `context` null or blank clears it; an unknown field (`courseId`, `lessonId`, `itemId`, the languages) is 400 `UNKNOWN_FIELD`; the answer is 200 with the entry. An empty object `{}` is 200 with the entry unchanged. Engineer must look (API behaviour).
+- **D10 Blank context.** A blank or empty `context` on POST is stored as null.
+- **D11 Responses.** POST answers 201 with the entry (the shape of a list item); PATCH answers 200 with the entry.
+- **D12 List filters.** `courseId` and `lessonId` match the stored ids (own data, no title leaks); a malformed filter is 400 `VALIDATION_FAILED` with `INVALID_TYPE` on that field.
+- **D13 Pair fixed at create.** Later changes of the course or of the native language do not alter entries. The limit counts all of the student's entries.
+- **D14 Migration and property.** Migration `V34__vocabulary_entries.sql`; property `teachdash.vocabulary.max-per-student=2000` in `application.properties`.
+
+## Why
+
+A student reading a course in a language they learn wants to keep the words they meet, with a translation in their own language and a sentence of context, and to find them again. The dictionary is the base of the translation, practice and teacher-view features that follow (#434, #436, #576, #591).
+
+## What changes
+
+- New table `vocabulary_entries` (migration V34) and a feature package `com.teachdash.vocabulary` (`api`, `domain`, `persistence`).
+- `POST /api/student/vocabulary` creates an entry in an assigned course; the pair (source language = the course's target language, translation language = the student's native language) is fixed by the server and refused with 409 `TRANSLATION_NOT_APPLICABLE` when there is none (R1). Duplicates (ignoring case, ё = е) and entries over 2000 per student are 409.
+- `GET /api/student/vocabulary` lists the student's own entries, paged and searchable, lesson groups kept together (R2).
+- `PATCH` and `DELETE /api/student/vocabulary/{id}` edit and delete the student's own entries; entries stay when a lesson is closed, a course is unassigned or the teacher removes the student, are deleted with the student or the owning teacher, and lose their source ids when the source is deleted (R3).
+- Entries carry `teacher_id` (the course's owner) for the teacher view of #434; a student never reads another student's entries (constitution section 8).
+
+## Out of scope
+
+- Any teacher or admin access to entries (#434); student data is never readable by admin.
+- Adding many entries from pasted lines (#591), the trainer and the `practice` field (#576), the translation endpoint (#436), an export.
+- Any frontend.
+- Changing list-paging R1 (its rules are restated as vocabulary R2) and student-content.
+
+## Capabilities
+
+- New: `vocabulary` (R1 create, R2 list, R3 edit and delete; the reserved range, unused numbers stay unused). Backend only, one layer, 3 requirements (the limit is 3).
+- Modified: none.
+
+## Impact
+
+- Backend: new package `vocabulary`; one migration; one line in `application.properties`; the exception code `TRANSLATION_NOT_APPLICABLE` (new, inline); no new dependency.
+- API: new endpoints under `/api/student/vocabulary`.
+- Docs: none beyond the artifacts. Logs, traces and metrics carry ids, sizes and outcomes only, never entry texts.
