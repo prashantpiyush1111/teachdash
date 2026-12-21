@@ -1,6 +1,8 @@
 package com.teachdash.accounts.api;
 
 import static io.restassured.RestAssured.given;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -26,6 +28,10 @@ abstract class SessionCookieApiTest extends ApiTest {
 				.header("X-XSRF-TOKEN", token)
 				.body(Map.of("email", "teacher@example.com", "password", "teacher-pass-1"))
 				.post("/api/auth/login");
+		assertEquals(200, login.statusCode(), login.asString());
+		assertTrue(
+				login.headers().getValues("Set-Cookie").stream().anyMatch(header -> header.startsWith("XSRF-TOKEN=")),
+				"login did not rotate the XSRF-TOKEN cookie");
 		List<String> setCookies = new ArrayList<>(anonymous.headers().getValues("Set-Cookie"));
 		setCookies.addAll(login.headers().getValues("Set-Cookie"));
 		return setCookies.stream()

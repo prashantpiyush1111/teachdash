@@ -46,7 +46,7 @@ class SessionInsertFailureLogTest extends ApiTest {
 			assertEquals("INTERNAL_ERROR", response.jsonPath().getString("code"), response.asString());
 			// and the log holds the ERROR event of LastResortErrorFilter for the failure
 			assertFalse(filterEvent.isBlank(), "no ERROR event of LastResortErrorFilter: " + logged);
-			assertTrue(filterEvent.contains("Exception"), filterEvent);
+			assertTrue(filterEvent.contains("zxq_attribute_value"), filterEvent);
 			// and the log text does not contain the bound value
 			assertFalse(filterEvent.contains("ZXQ-bound-value"), filterEvent);
 			assertFalse(logged.contains("ZXQ-bound-value"), logged);
