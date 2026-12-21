@@ -343,7 +343,7 @@ The `View` SHALL show the words as native buttons in one bank, the columns as na
 - **WHEN** the content changes as said, and a word is pressed in the last run
 - **THEN** after the title change the placement and the pick stay; after the third column is added they stay; after the second column is removed the placements into it are dropped (the words return to the bank) and the others stay; after the change of a word's text or order (the list of received words changed, so a slot no longer names the same word) every placement and the pick are dropped, and re-rendering with an equal content changes nothing
 - **AND** with the controlled props given the `View` still works on its own state: a press changes the placements, `onAnswer` is not called, `disabled` does not disable the buttons and `errors` marks nothing, until the answer issue (#538) adds the controlled mode
-- **AND** in a further run with "cat" placed (the status reads “cat” put in “Animals”. It has 1 word.) and then the text of one word changed, the placements are dropped and the status keeps its text; placing "cat" again writes the equal text with one no-break space (U+00A0) after it, so a screen reader says it again
+- **AND** in a further run with "cat" picked (the status reads “cat” selected. Select a column to put it in.) and then the text of one other word changed, the pick and the placements are dropped and the status keeps its text; picking "cat" again writes the equal text with one no-break space (U+00A0) after it, so a screen reader says it again
 - **AND** a focus move that follows a pointer press (a tap) is made with `preventScroll`, so the page does not jump when the focus target is below the fold of a phone (proven by a component test over the `focus` call; the key presses move focus as the browser does)
 
 #### Scenario: web-item-sort/R3-S15 Content with no usable column or word shows the muted line, a blank title reads "Column n", and a corrupt shape never throws
@@ -355,7 +355,7 @@ The `View` SHALL show the words as native buttons in one bank, the columns as na
 #### Scenario: web-item-sort/R3-S16 An empty bank has a text, an empty column keeps the height of a word row
 - **GIVEN** the `View` of R3-S1 (the first content), UI language `en`, and in a second run `ru` (a component test and a browser test for the heights)
 - **WHEN** the `View` is shown idle, then "cat" is picked and placed in "Animals", then all words are placed
-- **THEN** idle, each empty column shows its title, the count line "0 words", the disabled "Put here" and a body of the height of one word row (`--control-height` plus the padding), with no text beyond the count line; the first placement into a column moves no control below it
+- **THEN** idle, each empty column shows its title, the count line "0 words", the disabled "Put here" and a body of the height of one word row (the height of one word button, at least `--control-height`), with no text beyond the count line; the first placement into a column moves no control below it
 - **AND** when the bank is empty it shows the muted line "All words are placed." at the height of one word row, so "Start again" and the columns do not move up into its place and a quick second press cannot land on them
 
 ### Requirement: R4 The picker, the preview and the pages
