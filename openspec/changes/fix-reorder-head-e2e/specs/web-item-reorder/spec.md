@@ -248,7 +248,7 @@ The `Editor` SHALL offer the mode (Words, Sentences, Letters) and 1 to 25 entrie
 - **WHEN** the teacher presses "Save" in the first draft, and in the second
 - **THEN** in the first 25 messages "Enter the units of this entry." stand under the 25 text areas, no banner is shown (25 keys, 25 marked controls), focus is on the text area of entry 1, and no request is sent
 - **AND** in the first the page has no horizontal scroll at 360 CSS px and "Save" stays reachable: the sticky footer keeps its place and the focused field is not hidden under it or under the tab bar (WCAG 2.4.11)
-- **AND** in the first draft, after the failed Save, the "Entry 1" head and the whole focus ring of the focused text area are in the window (neither is cut by its top edge), and the head is above that text area
+- **AND** after a failed Save, whatever the height of the first marked text area, the "Entry n" head of its entry and its whole focus ring are in the window (neither is cut by the window's top edge), and the head is above that text area
 - **AND** in the second one `POST` is sent and answered 201, the counter reads "Units in all entries: 200 of 200", and the saved item shows eight entries of 25 chips with the count "25 of 25 units"
 
 #### Scenario: web-item-reorder/R2-S35 A mode change that leaves more than 25 units in one entry marks that entry and says it like any other
