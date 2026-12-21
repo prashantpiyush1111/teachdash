@@ -317,6 +317,8 @@ export function sortMessages(
       const own = held[Number(at)]
       const word =
         wordAt === undefined ? undefined : column.words[Number(wordAt)]
+      // an index the snapshot lacks gives no message (the count rule gives the banner)
+      if (wordAt !== undefined && word === undefined) continue
       // the cause of this key in the snapshot: at the column, or at the word the key names
       const holds = (CAUSES_OF_CODE[code] ?? []).some(
         (cause) =>

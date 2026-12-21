@@ -337,8 +337,10 @@ test('[web-item-sort/R4-S3] A confirmed Discard clears the placements made in th
   await open([itemOf('s1', R2S1)], 's1')
   place('cat', 0)
   expect(placed(0)).toEqual(['cat'])
-  type(areaOf(2), 'apple\npear')
-  await waitFor(() => expect(bankTexts()).toHaveLength(4))
+  type(titleOf(2), 'Fruits')
+  await waitFor(() => expect(headings()).toEqual(['Animals', 'Fruits']))
+  // a title edit keeps the placement (R4-S2): only the reset below can clear it
+  expect(placed(0)).toEqual(['cat'])
 
   // when the teacher discards the changes and confirms
   fireEvent.click(button(en.items.editor.discard))
@@ -349,8 +351,9 @@ test('[web-item-sort/R4-S3] A confirmed Discard clears the placements made in th
   )
 
   // then the saved words show and the placement is gone
-  await waitFor(() => expect(areaOf(2).value).toBe('apple\npear\nice cream'))
-  await waitFor(() => expect(bankTexts()).toHaveLength(5))
+  await waitFor(() => expect(titleOf(2).value).toBe('Fruit'))
+  await waitFor(() => expect(headings()).toEqual(['Animals', 'Fruit']))
+  expect(bankTexts()).toHaveLength(5)
   expect(placed(0)).toEqual([])
 })
 
@@ -360,8 +363,9 @@ test('[web-item-sort/R4-S3] "Load saved version" clears the placements made in t
     [`PATCH ${itemsPath}/s1`]: () => problem(409, 'VERSION_CONFLICT'),
   })
   place('cat', 0)
-  type(areaOf(2), 'apple\npear')
-  await waitFor(() => expect(bankTexts()).toHaveLength(4))
+  type(titleOf(2), 'Fruits')
+  await waitFor(() => expect(headings()).toEqual(['Animals', 'Fruits']))
+  expect(placed(0)).toEqual(['cat'])
 
   // when the teacher saves, gets the conflict and loads the saved version
   fireEvent.click(button(en.items.editor.save))
@@ -373,8 +377,9 @@ test('[web-item-sort/R4-S3] "Load saved version" clears the placements made in t
   )
 
   // then the saved words show and the placement is gone
-  await waitFor(() => expect(areaOf(2).value).toBe('apple\npear\nice cream'))
-  await waitFor(() => expect(placed(0)).toEqual([]))
+  await waitFor(() => expect(titleOf(2).value).toBe('Fruit'))
+  await waitFor(() => expect(headings()).toEqual(['Animals', 'Fruit']))
+  expect(placed(0)).toEqual([])
 })
 
 test('[web-item-sort/R4-S3] Another item, another sort item too, shows no placement', async () => {
@@ -386,8 +391,8 @@ test('[web-item-sort/R4-S3] Another item, another sort item too, shows no placem
         's2',
         {
           columns: [
-            { title: 'Big', words: ['x'] },
-            { title: 'Small', words: ['y'] },
+            { title: 'Big', words: ['cat', 'dog'] },
+            { title: 'Small', words: ['apple', 'pear', 'ice cream'] },
           ],
         },
         2,
@@ -405,7 +410,8 @@ test('[web-item-sort/R4-S3] Another item, another sort item too, shows no placem
   fireEvent.click(rows[1])
   await waitFor(() => expect(titleOf(1).value).toBe('Big'))
 
-  // then the other item shows no placement, and the first shows none either
+  // then the other item (the same words, so the content alone would keep a placement) shows no
+  // placement, and the first shows none either
   expect(groups().map((_, at) => placed(at))).toEqual([[], []])
   fireEvent.click(rows[0])
   await waitFor(() => expect(titleOf(1).value).toBe('Animals'))

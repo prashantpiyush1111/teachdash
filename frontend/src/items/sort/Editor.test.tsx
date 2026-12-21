@@ -726,6 +726,11 @@ test('[web-item-sort/R2-S6] Words the cut cannot reproduce stay until the column
   typeWords(1, ' cat \ndogs')
   expect(lastEmitted().columns[0].words).toEqual(['cat', 'dogs'])
 
+  // a Save stops at the stored blank word of column 3: its line and mark are there to be cleared
+  await press()
+  expect(linesOf(area(3))).toEqual([tr('errors.words.blank')])
+  expect(area(3).getAttribute('aria-invalid')).toBe('true')
+
   fireEvent.click(discardButton())
   fireEvent.click(
     await screen.findByRole('button', { name: en.items.discard.confirm }),
@@ -735,7 +740,22 @@ test('[web-item-sort/R2-S6] Words the cut cannot reproduce stay until the column
   expect(area(3).value).toBe('x\n\ny')
   expect(titles()).toEqual(['A', 'B', 'C'])
   expect(note().textContent).toBe(en.items.editor.note.saved)
-  expect(inner(1).querySelector('[aria-invalid]')).toBeNull()
+  expect(marked()).toEqual([])
+  expect(linesOf(area(3))).toEqual([])
+})
+
+test('[web-item-sort/R2-S6] A stored word with a lone carriage return shows as two lines and is cut in two at the first edit of its column', async () => {
+  await openSaved(payloadOf(c('A', 'a\rb', 'c'), c('B', 'x\ry')))
+  // the text area turns the lone carriage return into a line feed; nothing is emitted yet
+  expect(area(1).value).toBe('a\nb\nc')
+  expect(emitted).toEqual([])
+  typeWords(1, 'a\nb\nc\nd')
+  expect(lastEmitted()).toEqual({
+    columns: [
+      { title: 'A', words: ['a', 'b', 'c', 'd'] },
+      { title: 'B', words: ['x\ry'] },
+    ],
+  })
 })
 
 test.each([{ ui: 'en' as const }, { ui: 'ru' as const }])(
@@ -1034,8 +1054,12 @@ test('[web-item-sort/R2-S11] A payload that the cut would produce differently ma
 })
 
 test('[web-item-sort/R2-S11] "Discard changes" shows the saved columns and drops the unsaved edits', async () => {
-  await openSaved(payloadOf(c('First', 'one', 'two'), c('Second', 'three')))
+  await openSaved(payloadOf(c('First', 'one', 'two'), c('Second', 'three', '')))
   typeWords(1, 'changed')
+  // a Save stops at the stored blank word of column 2: its line and mark are there to be cleared
+  await press()
+  expect(linesOf(area(2))).toEqual([tr('errors.words.blank')])
+  expect(area(2).getAttribute('aria-invalid')).toBe('true')
   typeTitle(2, 'Other')
   fireEvent.click(addColumn())
   expect(blocks()).toHaveLength(3)
@@ -1047,17 +1071,26 @@ test('[web-item-sort/R2-S11] "Discard changes" shows the saved columns and drops
   expect(area(1).value).toBe('one\ntwo')
   expect(titles()).toEqual(['First', 'Second'])
   expect(note().textContent).toBe(en.items.editor.note.saved)
+  expect(marked()).toEqual([])
+  expect(linesOf(area(2))).toEqual([])
 })
 
 test('[web-item-sort/R2-S11] "Load saved version" shows the saved columns', async () => {
-  await openSaved(payloadOf(c('Mine', 'one'), c('Other', 'x')), {
+  await openSaved(payloadOf(c('Mine', 'one'), c('Other', 'x', '')), {
     [patch]: () => problem(409, 'VERSION_CONFLICT'),
     [`GET ${itemsPath}`]: () =>
       json([
-        itemOf(payloadOf(c('Elsewhere', 'two', 'three'), c('Else', 'four')), 4),
+        itemOf(
+          payloadOf(c('Elsewhere', 'two', 'three'), c('Else', 'four', '')),
+          4,
+        ),
       ]),
   })
+  // a Save stops at the stored blank word of column 2: its line and mark are there to be cleared
+  await press()
+  expect(linesOf(area(2))).toEqual([tr('errors.words.blank')])
   typeWords(1, 'one\ntoo')
+  passCheck = true
   await press()
   fireEvent.click(
     await screen.findByRole('button', { name: en.items.editor.conflict.load }),
@@ -1067,6 +1100,9 @@ test('[web-item-sort/R2-S11] "Load saved version" shows the saved columns', asyn
   )
   await waitFor(() => expect(area(1).value).toBe('two\nthree'))
   expect(titleInput(1).value).toBe('Elsewhere')
+  expect(area(2).value).toBe('four\n')
+  expect(marked()).toEqual([])
+  expect(linesOf(area(2))).toEqual([])
 })
 
 test('[web-item-sort/R2-S6] A corrupt stored payload opens without a throw and without a change', async () => {
@@ -1143,12 +1179,12 @@ const T = {
     once: (word: string, where: string) =>
       `“${word}” is already in ${where}. A word can be in one column only.`,
     many: (count: number, word: string, where: string) =>
-      `${count} words are repeated, for example “${word}” in ${where}. A word can be in one column only.`,
+      `${count}\u00a0words are repeated, for example “${word}” in ${where}. A word can be in one column only.`,
     col: (n: number) => `column ${n}`,
     here: 'this column',
     few: `Add at least 2${NBSP}columns.`,
-    tooManyColumns: 'Use at most 10 columns.',
-    total: 'Use at most 50 words in all columns.',
+    tooManyColumns: 'Use at most 10\u00a0columns.',
+    total: 'Use at most 50\u00a0words in all columns.',
   },
   ru: {
     required: 'Введите название столбца.',
@@ -1166,8 +1202,8 @@ const T = {
     col: (n: number) => `столбце ${n}`,
     here: 'этом столбце',
     few: `Добавьте не меньше 2${NBSP}столбцов.`,
-    tooManyColumns: 'Допускается не больше 10 столбцов.',
-    total: 'Во всех столбцах допускается не больше 50 слов.',
+    tooManyColumns: 'Допускается не больше 10\u00a0столбцов.',
+    total: 'Во всех столбцах допускается не больше 50\u00a0слов.',
   },
 }
 
@@ -2125,4 +2161,22 @@ test('[web-item-sort/R2-S19] A marked control that takes the focus has its messa
   fireEvent.pointerDown(titleInput(2))
   titleInput(2).focus()
   expect(scroll).not.toHaveBeenCalled()
+})
+
+test('[web-item-sort/R2-S19] A marked words area that takes the focus has its first line and its column head brought into view', async () => {
+  await openSaved(payloadOf(c('A', 'a', '', 'b'), c('B', 'x')), {
+    [patch]: savesAs,
+  })
+  const scroll = vi.mocked(Element.prototype.scrollIntoView)
+  scroll.mockClear()
+  await press()
+  await waitFor(() => expect(focused()).toBe(area(1)))
+  const list = (area(1).getAttribute('aria-describedby') ?? '')
+    .split(' ')
+    .map((id) => document.getElementById(id))
+    .find((node) => node?.tagName === 'UL')!
+  const scrolled = scroll.mock.contexts as Element[]
+  expect(list.children).toHaveLength(1)
+  expect(scrolled).toContain(list.firstElementChild)
+  expect(scrolled).toContain(inner(1).firstElementChild)
 })

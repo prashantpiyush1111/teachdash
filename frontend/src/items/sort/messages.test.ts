@@ -166,7 +166,7 @@ test('[web-item-sort/R2-S14] The repeat line names the word and the column, "thi
   // a count with the first repeated word in reading order and the column of its first occurrence
   const two = snap(col('A', 'cat', 'dog'), col('B', 'dog', 'cat'))
   expect(text(wordsMessage('repeat', two.columns, 1))).toBe(
-    '2 words are repeated, for example “dog” in column 1. A word can be in one column only.',
+    '2\u00a0words are repeated, for example “dog” in column 1. A word can be in one column only.',
   )
   expect(text(wordsMessage('repeat', two.columns, 1), 'ru')).toBe(
     'Повторяются слова (2), например «dog» в столбце 1. Слово может быть только в одном столбце.',
@@ -184,7 +184,7 @@ test('[web-item-sort/R2-S14] The repeat line is chosen by the count, not by the 
   expect(text(message, 'ru')).toBe(
     'Повторяются слова (21), например «a1» в столбце 1. Слово может быть только в одном столбце.',
   )
-  expect(text(message, 'en')).toContain('21 words are repeated')
+  expect(text(message, 'en')).toContain('21\u00a0words are repeated')
   for (const count of [31, 41, 5, 2]) {
     const many = snap(
       col('A', ...words(count, 'q')),
@@ -264,12 +264,12 @@ test('[web-item-sort/R2-S15] The list-level codes: none, one, over ten columns a
     sortMessages({ 'payload.columns': ['TOO_LONG'] }, eleven).list.map((m) =>
       text(m),
     ),
-  ).toEqual(['Use at most 10 columns.'])
+  ).toEqual(['Use at most 10\u00a0columns.'])
   expect(
     sortMessages({ 'payload.columns': ['TOO_LONG'] }, ten(five)).list.map((m) =>
       text(m),
     ),
-  ).toEqual(['Use at most 50 words in all columns.'])
+  ).toEqual(['Use at most 50\u00a0words in all columns.'])
   for (const code of ['REQUIRED', 'TOO_SHORT']) {
     expect(
       sortMessages({ 'payload.columns': [code] }, ten([1])).list.map((m) =>
@@ -426,6 +426,17 @@ test('[web-item-sort/R2-S21] A key the mapper cannot place gives no message', ()
   expect([...sortMessages(keys, list).words.get(list.columns[1].id)!]).toEqual([
     'repeat',
   ])
+})
+
+test('[web-item-sort/R2-S21] A words key at an index the snapshot lacks gives no message, whatever the column holds', () => {
+  const list = snap(col('A', 'a', long(), 'c'), col('B', 'd'))
+  const placed = sortMessages(
+    { 'payload.columns[0].words[9]': ['TOO_LONG'] },
+    list,
+  )
+  expect(placed.words.size).toBe(0)
+  expect(placed.wordsFixed.size).toBe(0)
+  expect(placed.list).toEqual([])
 })
 
 test('[web-item-sort/R2-S22] The ids of the Save press carry a message to its column after a move or a remove', () => {

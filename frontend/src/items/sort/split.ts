@@ -3,7 +3,9 @@ import { isBlank } from '../isBlank'
 // Cutting the words text of a column into words and joining words back into a text (design.md
 // decision 3). Whitespace is the one set of `items/isBlank.ts` (Java `Character.isWhitespace`),
 // never `\s` or `trim()`, so a no-break space is content. Only a line feed or a CRLF breaks a
-// line: a lone carriage return and a U+2028 stay inside a line.
+// line: a lone carriage return and a U+2028 stay inside a line of this function. A text area
+// turns a lone carriage return into a line feed, so a stored word that holds one (possible only
+// through the API) shows as two lines and is cut in two at the first edit of its column.
 
 const isSpace = (char: string): boolean => isBlank(char)
 
