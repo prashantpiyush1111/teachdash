@@ -4,10 +4,10 @@ This is a frontend-only change: no "Failing tests" section and no test review ta
 
 ## 1. Shared parts, the limits, the cut, the copy and the coverage script
 
-- [ ] 1.1 Add `web-item-sort` to `FRONTEND_CAPABILITIES` in `scripts/check-scenario-coverage.sh`.
-- [ ] 1.2 `frontend/src/items/sort/limits.ts` (the numbers of item-sort R2: 2 and 10 columns, 25 words per column, 50 in all, 100 UTF-16 units for a title and a word; used for message text, counters, the check and the mapper) and `frontend/src/items/sort/split.ts` (design.md decision 3: `splitWords(text)` and `joinWords(words)`, the whitespace predicate of `items/isBlank.ts`). Vitest tests of the cut and the join against web-item-sort/R2-S5 and R2-S6 (the text-to-words and words-to-text cases, en and ru).
-- [ ] 1.3 The keys of design.md "Copy" in `src/i18n/en.json` and `ru.json` under `items.sort.*` (the bundle parity and copy-rule tests pass: no three dots, no en or em dash as a break, U+00A0 between a number and its noun, `ё`, the curly and `«»` quotes, the plural forms `_one/_other` in en and `_one/_few/_many/_other` in ru for `errors.words.tooLongWord` and `view.count`; no spaced dash in the Russian strings). Tests by character code of the U+00A0 in `wordCount`, `errors.words.tooLongWord` and `view.count` and of the ordinary spaces around "of" and «из» (web-item-sort/R2-S1, R3-S9).
-- [ ] 1.4 Run lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh`.
+- [x] 1.1 Add `web-item-sort` to `FRONTEND_CAPABILITIES` in `scripts/check-scenario-coverage.sh`.
+- [x] 1.2 `frontend/src/items/sort/limits.ts` (the numbers of item-sort R2: 2 and 10 columns, 25 words per column, 50 in all, 100 UTF-16 units for a title and a word; used for message text, counters, the check and the mapper) and `frontend/src/items/sort/split.ts` (design.md decision 3: `splitWords(text)` and `joinWords(words)`, the whitespace predicate of `items/isBlank.ts`). Vitest tests of the cut and the join against web-item-sort/R2-S5 and R2-S6 (the text-to-words and words-to-text cases, en and ru).
+- [x] 1.3 The keys of design.md "Copy" in `src/i18n/en.json` and `ru.json` under `items.sort.*` (the bundle parity and copy-rule tests pass: no three dots, no en or em dash as a break, U+00A0 between a number and its noun, `ё`, the curly and `«»` quotes, the plural forms `_one/_other` in en and `_one/_few/_many/_other` in ru for `errors.words.tooLongWord` and `view.count`; no spaced dash in the Russian strings). Tests by character code of the U+00A0 in `wordCount`, `errors.words.tooLongWord` and `view.count` and of the ordinary spaces around "of" and «из» (web-item-sort/R2-S1, R3-S9).
+- [x] 1.4 Run lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh`.
 
 ## 2. The Editor: shell, columns, counters, dialog
 
