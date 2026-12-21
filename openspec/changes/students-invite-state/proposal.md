@@ -26,6 +26,8 @@ Decided by the main agent on the engineer's delegation (unattended run):
 - **D3 R2 length.** R2 with the new text stays below 500 characters (`validate --strict` proves it).
 - **D5 Join link.** `assignExisting` assigns only passwordless students (`false`), but the R10 join-link path can assign a student who already has a password, who shows `true`; covered by R2-S22.
 - **D4 Meaning.** `hasPassword` reflects `password_hash IS NOT NULL` only: issuing an invite or a reset link never clears it (a student with a password who gets a reset link stays `true`), and a deactivated student shows its real value, independent of `active` (as `accounts` R12).
+- **D6 R2-S21 after the spec gate (tests phase).** The pass-1 reviewer (reviewer-1 F1) found that R2-S21 would pass vacuously in pass 1, so its test asserts that teacher B's own student, who has a password, shows `hasPassword` true. The GIVEN and THEN of R2-S21 now say so (a stricter THEN, nothing removed); the spec gate is requested again for that edit, with a spec-critic re-review. Undo: drop the clause and the assertion.
+- **D7 R2-S20 passes in pass 1.** With the stub the flag is absent everywhere, so R2-S20 (no `hasPassword` on the admin endpoints) is green before pass 2; it is a regression guard that goes red if pass 2 leaks the flag into an admin response. The red count of pass 1 is 8 of 9 new tests. R2-S20 lives in `AdminEnrolmentTest` and calls all three admin endpoints there; `AdminStudentLookupTest` is not touched, since a second test with the same scenario ID would fail the coverage script.
 
 ## Why
 
