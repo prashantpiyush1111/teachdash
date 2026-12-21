@@ -47,7 +47,10 @@
 
 .modeLegend {
   padding: 0 0 var(--space-adjacent);
+  font-size: var(--text-small);
   font-weight: var(--weight-strong);
+  line-height: var(--line-height-small);
+  color: var(--color-text-muted);
 }
 
 /* `--space-inline` between the radios: a `Choice` label is `--row-action-size` high, so the
@@ -221,13 +224,18 @@
   display: none;
 }
 
-/* The first message under a text area is what a failed Save scrolls to (`showBanner`-like, in
-   `EditorPane`, `scrollIntoView` nearest): WebKit puts it near the top of the window, which
-   would cut the text area above it. Its scroll margin is the text area's own height (three
-   rows, its padding and borders) and the gap, so the text area stays whole above the message. */
-.entry ul > li:first-child {
+/* What a failed Save scrolls to (`revealMessage` in `Editor.tsx`, then the pane's own scroll to
+   the first message): the entry's head stops short of the window's edge by the room the focus
+   ring of the text area under it needs, so neither the head nor the ring is cut, whatever the
+   height the teacher gave the text area. */
+.head {
   scroll-margin-block-start: calc(
-    3 * var(--text-base) * var(--line-height) + 2 * var(--space-inline) + 2 *
-      var(--border-width) + var(--space-adjacent)
+    var(--focus-offset) + var(--border-width-strong)
   );
+}
+
+/* A field scrolled into view stops a little short of the window's edge, so that its focus ring
+   is clear of the sticky footer too (as the phone editor view does for every field). */
+.block :is(input, textarea) {
+  scroll-margin-block: var(--space-adjacent);
 }

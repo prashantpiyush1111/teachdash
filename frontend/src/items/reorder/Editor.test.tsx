@@ -809,6 +809,36 @@ test('[web-item-reorder/R2-S10] A saved entry is shown joined by the mode rule',
   }
 })
 
+test.each([
+  { name: 'entries is not an array', payload: { mode: 'words', entries: 5 } },
+  {
+    name: 'units are not all strings, the hint is not a string, the mode is unknown',
+    payload: {
+      mode: 'paragraphs',
+      entries: [{ units: [5, 'a', 'b'], hint: 7 }],
+    },
+  },
+  {
+    name: 'units is not an array',
+    payload: { mode: 'sentences', entries: [{ units: 'ab' }] },
+  },
+])(
+  '[web-item-reorder/R2-S10] A corrupt stored payload opens without a throw and without a change: $name',
+  async ({ payload }) => {
+    await openSaved(payload)
+    expect(emitted).toEqual([])
+    const unknown = payload.mode === 'paragraphs'
+    const mode = unknown ? 0 : payload.mode === 'sentences' ? 1 : 0
+    expect(modeRadio(MODES.en[mode]).checked).toBe(true)
+    if (unknown) {
+      expect(modeRadio(MODES.en[0]).checked).toBe(true)
+      expect(chips(1)).toEqual(['a', 'b'])
+      expect(area(1).value).toBe('a b')
+      expect(hintInput(1).value).toBe('')
+    }
+  },
+)
+
 test.each([{ run: 'mode' }, { run: 'typing' }])(
   '[web-item-reorder/R2-S10] Units the splitter cannot reproduce stay until the entry is edited, run $run',
   async ({ run }) => {
@@ -877,6 +907,7 @@ test.each([{ ui: 'en' as const }, { ui: 'ru' as const }])(
     await waitFor(() => expect(document.activeElement).toBe(area(3)))
     expect(document.activeElement).not.toBe(document.body)
     expect(groupEl().querySelector('[aria-invalid]')).toBeNull()
+    expect(status().textContent).toBe('')
     expect(within(groupEl()).queryByRole('alert')).toBeNull()
     expect(writes()).toEqual([])
   },

@@ -100,8 +100,9 @@
 }
 
 /* The two lists are wrapping rows. The buttons are `--space-inline` apart on a line and between
-   lines (`--space-adjacent` in the line of a word made of letters): more than the focus ring's
-   offset and width together, so the ring of one never reaches the next. */
+   lines. In the line of a word made of letters the gap is `--space-adjacent` (R3-S10), exactly
+   the focus ring's offset and width together, so the ring of a focused tile meets the border of
+   the next one (it does not overlap it). */
 .line,
 .bank {
   display: flex;
@@ -111,6 +112,18 @@
   padding: 0;
   list-style: none;
   min-inline-size: 0;
+}
+
+/* The bank keeps the height of one row of units when it is empty, as the box does, so the
+   controls under it (`Start again`) do not move when the last unit is picked. */
+.bank {
+  min-block-size: max(
+    var(--control-height),
+    var(--text-reading) * var(--line-height-reading) + 2 * var(--space-group) +
+      2 * var(--border-width),
+    var(--text-large) * var(--line-height-large) + 2 * var(--space-group) + 2 *
+      var(--border-width)
+  );
 }
 
 .line.joined {

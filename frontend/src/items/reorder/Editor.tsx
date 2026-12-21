@@ -288,7 +288,12 @@ export function ReorderEditor({
     const target = focusAdded.current
     if (target === null) return
     focusAdded.current = null
-    controls.current.get(target)?.focus()
+    const added = controls.current.get(target)
+    added?.focus()
+    // `focus()` scrolls nothing for a field that is partly in the window, so the new text area
+    // may stand half under the sticky footer: bring it clear (the pane's scroll padding and the
+    // field's scroll margin), as the pane does on a phone.
+    added?.scrollIntoView?.({ block: 'nearest' })
   })
   // Where the focus goes when the dialog closes over an opener that is gone or disabled (a
   // resync shrank the list): the first entry's text.
@@ -301,17 +306,62 @@ export function ReorderEditor({
     }),
     [],
   )
-  // A marked hint input that takes the focus (the Save check or a 400 puts it there) is in the
-  // window, so the browser may scroll nothing, with its message under the sticky footer (WebKit
-  // ignores the scroll padding then). The text areas have the shared list of messages that the
-  // pane scrolls to; the hint input has one line, so its line is brought clear the same way.
+  // A marked field that takes the focus (the Save check or a 400 puts it there) may be in the
+  // window already, so the browser scrolls nothing, with its message under the sticky footer
+  // (WebKit ignores the scroll padding then), or with its own top and "Entry n" head cut off by
+  // the window's edge. The text areas have the shared list of messages that the pane scrolls to
+  // after the focus; the hint input has one line. Here the message is brought clear of the
+  // footer, then the entry's head (with the ring's room above it) clear of the top, so the
+  // message the pane scrolls to next is already in the window and stays put: any height of the
+  // text area. The same two guards as the pane's own focus scroll: none during a press that is
+  // under way, none for focus that comes back with the window.
+  const pressing = useRef(false)
+  const lostWithWindow = useRef<EventTarget | null>(null)
+  useEffect(() => {
+    function recordField() {
+      const active = document.activeElement
+      lostWithWindow.current =
+        active && listRef.current?.contains(active) ? active : null
+    }
+    function onHidden() {
+      if (document.visibilityState === 'hidden') recordField()
+    }
+    function release() {
+      pressing.current = false
+    }
+    window.addEventListener('blur', recordField)
+    document.addEventListener('visibilitychange', onHidden)
+    document.addEventListener('pointerup', release, true)
+    document.addEventListener('pointercancel', release, true)
+    return () => {
+      window.removeEventListener('blur', recordField)
+      document.removeEventListener('visibilitychange', onHidden)
+      document.removeEventListener('pointerup', release, true)
+      document.removeEventListener('pointercancel', release, true)
+    }
+  }, [])
   const revealMessage = (target: EventTarget) => {
-    if (!(target instanceof HTMLInputElement)) return
+    const returning = lostWithWindow.current === target
+    lostWithWindow.current = null
+    if (returning || pressing.current) return
+    if (!(
+      target instanceof HTMLInputElement ||
+      target instanceof HTMLTextAreaElement
+    ))
+      return
     if (target.getAttribute('aria-invalid') !== 'true') return
-    const id = (target.getAttribute('aria-describedby') ?? '')
-      .split(' ')
-      .find((each) => each.endsWith('-error'))
-    document.getElementById(id ?? '')?.scrollIntoView?.({ block: 'nearest' })
+    const ids = (target.getAttribute('aria-describedby') ?? '').split(' ')
+    const message =
+      target instanceof HTMLInputElement
+        ? document.getElementById(ids.find((id) => id.endsWith('-error')) ?? '')
+        : ids
+            .map((id) => document.getElementById(id))
+            .find((node) => node?.tagName === 'UL')?.firstElementChild
+    message?.scrollIntoView?.({ block: 'nearest' })
+    if (target instanceof HTMLTextAreaElement)
+      target
+        .closest('[role="group"]')
+        ?.firstElementChild?.scrollIntoView?.({ block: 'nearest' })
   }
   const register = (name: string) => (element: HTMLElement | null) => {
     if (element === null) controls.current.delete(name)
@@ -480,6 +530,9 @@ export function ReorderEditor({
           ref={listRef}
           className={styles.entries}
           onFocus={(event) => revealMessage(event.target)}
+          onPointerDown={() => {
+            pressing.current = true
+          }}
         >
           {rows.map((row, index) => {
             const number = format.format(index + 1)

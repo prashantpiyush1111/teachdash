@@ -210,12 +210,12 @@ function notHidden(locator: Locator) {
 
 // How far the box of `locator` reaches under the footer of the pane and, at 360, the tab bar,
 // in CSS px (0 or less: clear of both).
-async function overlaps(page: Page, locator: Locator) {
+async function overlaps(page: Page, locator: Locator, lang: Lang = 'en') {
   const covers = [(await pane(page).locator('footer').boundingBox())!]
   if (phone) {
     covers.push(
       (await page
-        .getByRole('navigation', { name: en.rail.label })
+        .getByRole('navigation', { name: copy(lang).rail.label })
         .boundingBox())!,
     )
   }
@@ -244,11 +244,47 @@ async function scrollSettled(page: Page) {
     .toBe(0)
 }
 
-async function expectClear(page: Page, locator: Locator) {
+async function expectClear(page: Page, locator: Locator, lang: Lang = 'en') {
   await scrollSettled(page)
   expect(await notHidden(locator)).toBe(true)
-  for (const overlap of await overlaps(page, locator))
+  for (const overlap of await overlaps(page, locator, lang))
     expect(overlap).toBeLessThanOrEqual(1)
+}
+
+// The first marked text area of entry `number` after a failed Save: the whole focus ring above
+// it, the "Entry n" head, the text area and the first of its messages are in the window and
+// clear of the footer and of the tab bar, whatever the height of the text area.
+async function expectRingAndHead(page: Page, number: number) {
+  await scrollSettled(page)
+  const ring =
+    (await px(page, '--focus-offset')) +
+    (await px(page, '--border-width-strong'))
+  const text = textOf(page, number)
+  const box = (await text.boundingBox())!
+  const head = (await entryOf(page, number)
+    .getByRole('heading', { level: 3 })
+    .boundingBox())!
+  const message = (await entryOf(page, number)
+    .getByRole('listitem')
+    .first()
+    .boundingBox())!
+  expect(box.y - ring, 'the top of the ring').toBeGreaterThanOrEqual(-0.5)
+  expect(head.y, 'the head').toBeGreaterThanOrEqual(0)
+  expect(head.y + head.height, 'the head is above its text area').toBeLessThan(
+    box.y,
+  )
+  const covers = [(await pane(page).locator('footer').boundingBox())!]
+  if (phone)
+    covers.push(
+      (await page
+        .getByRole('navigation', { name: en.rail.label })
+        .boundingBox())!,
+    )
+  for (const cover of covers) {
+    expect(message.y + message.height, 'the message').toBeLessThanOrEqual(
+      cover.y + 1,
+    )
+  }
 }
 
 // A CSS value of a token as the browser computes it (a colour or a length).
@@ -1281,6 +1317,99 @@ test('[web-item-reorder/R2-S20] "Remove entry" asks first, and each way out of t
   expect(sent.map((request) => request.url())).toEqual([])
 })
 
+// ---- The chips' computed look (R2-S9) and "Add entry" at the end of a long page (R2-S19) ----
+
+test('[web-item-reorder/R2-S9] A chip has the sunken look and an over-limit chip the danger look, as the browser computes them', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  test.skip(
+    phone,
+    'a desktop run: the computed styles do not depend on the width',
+  )
+  // given a draft in the mode letters with the text "abcde f" (the first unit is over the limit)
+  const lesson = await setup(page, playwright, baseURL)
+  await lesson.open()
+  await pickReorder(page)
+  await modeRadio(page, 'letters').check()
+  await textOf(page, 1).fill('abcde f')
+  const chips = chipsOf(page, 1).getByRole('listitem')
+  await expect(chips).toHaveCount(2)
+  await settle(page)
+
+  // when the computed styles of the chips are read
+  const read = (chip: Locator) =>
+    chip.evaluate((el) => {
+      const style = getComputedStyle(el)
+      return {
+        paddingBlock: style.paddingTop,
+        paddingBlockEnd: style.paddingBottom,
+        paddingInline: style.paddingLeft,
+        paddingInlineEnd: style.paddingRight,
+        radius: style.borderTopLeftRadius,
+        size: style.fontSize,
+        background: style.backgroundColor,
+        color: style.color,
+        border: style.borderTopWidth,
+      }
+    })
+  const [over, normal] = [await read(chips.nth(0)), await read(chips.nth(1))]
+  const length = (token: string) => resolved(page, 'width', `var(${token})`)
+  const colour = (token: string) =>
+    resolved(page, 'background-color', `var(${token})`)
+
+  // then the normal chip has the sunken fill, the text colour, the radius, the padding
+  // "adjacent by inline", the base size and no border
+  expect(normal.background).toBe(await colour('--color-surface-sunken'))
+  expect(normal.color).toBe(await colour('--color-text'))
+  expect(normal.radius).toBe(await length('--radius'))
+  expect(normal.paddingBlock).toBe(await length('--space-adjacent'))
+  expect(normal.paddingBlockEnd).toBe(await length('--space-adjacent'))
+  expect(normal.paddingInline).toBe(await length('--space-inline'))
+  expect(normal.paddingInlineEnd).toBe(await length('--space-inline'))
+  expect(normal.size).toBe(await length('--text-base'))
+  expect(normal.border).toBe('0px')
+
+  // and the over-limit chip has the danger fill and text, the same shape and the alert icon
+  expect(over.background).toBe(await colour('--color-danger-background'))
+  expect(over.color).toBe(await colour('--color-danger-text'))
+  expect(over.radius).toBe(normal.radius)
+  expect(over.paddingInline).toBe(normal.paddingInline)
+  await expect(chips.nth(0).locator('svg')).toHaveCount(1)
+  await expect(chips.nth(1).locator('svg')).toHaveCount(0)
+})
+
+test('[web-item-reorder/R2-S19] "Add entry" at the end of a long page scrolls the new text area into view, clear of the footer and the tab bar', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  // given a draft of nine entries, so the page scrolls, the page scrolled to its end
+  const lesson = await setup(page, playwright, baseURL)
+  await lesson.open()
+  await pickReorder(page)
+  for (let count = 1; count < 9; count++) await addEntry(page).click()
+  await expect(textOf(page, 9)).toBeVisible()
+  await addEntry(page).scrollIntoViewIfNeeded()
+  await settle(page)
+  const sent = recordRequests(page)
+
+  // when the teacher presses "Add entry"
+  await addEntry(page).click()
+
+  // then a tenth entry is appended with its text area focused, in the window and not hidden by
+  // the footer or the tab bar, and no request is sent
+  await expect(textOf(page, 10)).toBeFocused()
+  await expect(
+    pane(page).getByRole('heading', { level: 3, name: 'Entry 10' }),
+  ).toBeVisible()
+  await expectClear(page, textOf(page, 10))
+  await expect(textOf(page, 10)).toBeInViewport({ ratio: 1 })
+  await expect(pane(page).locator('[aria-invalid="true"]')).toHaveCount(0)
+  expect(sent.map((request) => request.url())).toEqual([])
+})
+
 // ---- The limits the client does not check, and the sticky footer (R2-S33, R2-S34) ----
 
 for (const [label, letter] of [
@@ -1334,6 +1463,13 @@ for (const [label, letter] of [
     expect(found.clipped).toBeLessThanOrEqual(0)
     expect(found.right).toBeLessThanOrEqual(page.viewportSize()!.width)
     await expectClear(page, hintOf(page, 1))
+    // and so is the message under it (it is brought clear by the Editor's own focus scroll)
+    await expectClear(
+      page,
+      entryOf(page, 1).getByText(
+        en.items.reorder.errors.hint.TOO_LONG.replace('{{max, number}}', '100'),
+      ),
+    )
   })
 }
 
@@ -1381,12 +1517,65 @@ test('[web-item-reorder/R2-S34] Twenty-five blank entries keep the footer reacha
   expect(footer.y + footer.height).toBeLessThanOrEqual(viewport.height)
   await expect(textOf(page, 1)).toBeInViewport({ ratio: 1 })
   await expectClear(page, textOf(page, 1))
+  await expectRingAndHead(page, 1)
   // the last text area scrolled to is clear of both too
   const last = textOf(page, 25)
   await last.scrollIntoViewIfNeeded()
   await last.focus()
   await expect(last).toBeInViewport({ ratio: 1 })
   await expectClear(page, last)
+})
+
+test('[web-item-reorder/R2-S34] A failed Save keeps the whole ring and the head of the first marked text area in the window at any height', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  // given a draft of three blank entries, the first text area much taller than three rows (as
+  // the teacher may make it with its resize handle), scrolled so that the head "Entry 1" is
+  // above the window's edge while the text area is partly in the window
+  const lesson = await setup(page, playwright, baseURL)
+  await lesson.open()
+  await pickReorder(page)
+  await addEntry(page).click()
+  await addEntry(page).click()
+  await textOf(page, 1).evaluate((el) => {
+    el.style.setProperty('min-block-size', '400px')
+  })
+  await entryOf(page, 1)
+    .getByRole('heading', { level: 3 })
+    .evaluate((el) => {
+      el.scrollIntoView({ block: 'start' })
+      // the nearest ancestor that scrolls (the pane at 1280, the page on a phone), 50px further
+      let scroller: Element | null = el.parentElement
+      while (
+        scroller !== null &&
+        !(
+          scroller.scrollHeight > scroller.clientHeight &&
+          getComputedStyle(scroller).overflowY !== 'visible'
+        )
+      )
+        scroller = scroller.parentElement
+      ;(scroller ?? document.documentElement).scrollBy(0, 50)
+    })
+  await settle(page)
+  const headBefore = await entryOf(page, 1)
+    .getByRole('heading', { level: 3 })
+    .boundingBox()
+  expect(headBefore!.y).toBeLessThan(0)
+
+  // when the teacher presses "Save"
+  await saveButton(page).click()
+
+  // then focus is on the first text area and its ring, head and message are in the window
+  await expect(textOf(page, 1)).toBeFocused()
+  await expect(
+    pane(page).getByText(en.items.reorder.errors.units.REQUIRED, {
+      exact: true,
+    }),
+  ).toHaveCount(3)
+  expect((await textOf(page, 1).boundingBox())!.height).toBeGreaterThan(300)
+  await expectRingAndHead(page, 1)
 })
 
 test('[web-item-reorder/R2-S34] 200 units in eight entries are accepted by the real backend', async ({
@@ -2110,6 +2299,24 @@ for (const mode of modes) {
     )
     near2(after.exercises[0].bank.y, before.exercises[0].bank.y, 'bank')
     near2(after.exercises[1].exercise.y, before.exercises[1].exercise.y, 'next')
+
+    // and when every unit is placed, so the bank is empty, "Start again" and what follows
+    // stay where they were (the empty bank keeps the height of one row of units)
+    await unitsIn(bank).first().click()
+    await unitsIn(bank).first().click()
+    await expect(unitsIn(lineOf(view, 'en'))).toHaveCount(3)
+    await expect(unitsIn(bank)).toHaveCount(0)
+    await settle(page)
+    const placed = await readView(view, en.items.reorder.view.startAgain)
+    near2(placed.exercises[0].start.y, before.exercises[0].start.y, 'start')
+    near2(
+      placed.exercises[1].exercise.y,
+      before.exercises[1].exercise.y,
+      'next',
+    )
+    expect(placed.exercises[0].bank.height).toBeGreaterThanOrEqual(
+      before.exercises[0].bank.height - 1,
+    )
   })
 }
 
