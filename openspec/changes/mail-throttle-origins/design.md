@@ -12,7 +12,7 @@ A window holds the start, the total count and the teacher count. In the one sync
 
 ### D-2 Origin
 
-A small enum `MailOrigin { ADMIN, TEACHER }` in `mail.domain`. `MailService.enqueue(to, template, locale, params, origin)` replaces the throttled flag where it is used: the unthrottled self-service call keeps its own overload (`throttled=false`), so no third origin value is needed. `PasswordLinkService` derives the origin from the issuer's role (it already looks up whether the issuer is an admin in `store()`): admin gives `ADMIN`, teacher gives `TEACHER`. An admin-issued accounts R23 correction is therefore `ADMIN`. A caller without an origin does not compile, so none is forgotten.
+A small enum `MailOrigin { ADMIN, TEACHER }` in `mail.domain`. `MailService.enqueue(to, template, locale, params, origin)` replaces the throttled flag where it is used: the unthrottled self-service call keeps its own overload (`throttled=false`), so no third origin value is needed. `PasswordLinkService` derives the origin from the issuer's role with a private `originOf(issuerId)` (the lookup `store()` already does, with the same `IllegalStateException` for an unknown issuer): admin gives `ADMIN`, teacher gives `TEACHER`. The public `queueLinkMail(email, lang, purpose, link, issuerId)` gains the issuer id, given by its two callers (`TeacherAdminService.createTeacherMailed` with the admin's id, `StudentRegistrationService.registerNew` with the teacher's id); `issueMailedLink` calls `originOf(issuerId)` itself (one extra read of the issuer) and passes the origin down. All other callers (`TeacherAdminService`, `AccountEmailService`, `StudentRegistrationService` assign, `StudentResetLinkService`) already pass the issuer; `PasswordResetService` stays `throttled=false`. An admin-issued accounts R23 correction is therefore `ADMIN` (D6). A caller without an origin does not compile, so none is forgotten.
 
 ### D-3 Property
 
@@ -20,7 +20,7 @@ A small enum `MailOrigin { ADMIN, TEACHER }` in `mail.domain`. `MailService.enqu
 
 ### D-4 Existing scenarios, checked
 
-- `student-enrolment/R1-S24` and `R12-S13`: the THEN does not change. Their GIVEN says an address "has used its 5 mails" (mail R3); with the sub-limit, five teacher-origin mails can no longer be used up, so the fixtures (`useUpTheThrottle`) must fill the address with admin-origin mails; the scenario text stays. No MODIFIED requirement.
+- Every main-spec scenario whose GIVEN says an address "has used its 5 mails" (mail R3): `student-enrolment` R1-S24 (spec line 134, `StudentRegistrationSmtpModeTest:258-259`) and R12-S13 (line 743, `TeacherResetLinkSmtpModeTest:169`); `accounts` R16-S9, S10, S11 (lines 738-748, `AdminMailedLinksTest:248, 274, 301`), R18-S21 (line 1183, `PasswordResetSwallowTest`, self-service, unchanged), the admin correction R22 scenarios (lines 1294, 1329, `AdminEmailCorrectionTest:242`, `AdminEmailCorrectionPendingMailTest:73`) and R23-S9 (line 1377, `StudentEmailCorrectionTest:252`). The THEN does not change. With the sub-limit, five teacher-origin mails can no longer be used up, so the shared fixture `SmtpModeTest.useUpTheThrottle` (one change fixes all) fills the address with admin-origin mails; the scenario texts stay. R3 says "5 mails" is the total, not teacher mails. No MODIFIED requirement.
 - `student-enrolment/R16`: the budget per teacher (30 an hour) is unchanged. A scenario in which one teacher mails the same address more than 3 times an hour would now be 429 from mail R3; R16 scenarios use different addresses or stay under 3 (to be confirmed by running the suite in pass 1, a fixture fix only).
 - `accounts/R23`: the correction mails a new address; its THEN is unchanged.
 - `accounts/R18-S12`, `S21` (self-service, no slot): unchanged.
@@ -33,3 +33,6 @@ The requirement text is cut below 500 characters (the strict validation limit): 
 
 - A teacher's legitimate 4th mail to one address in an hour (for example a third reset link after two earlier mails) is refused; the answer is a 429 with `Retry-After`, and `teacher-max=5` undoes it.
 - State is per process, as before; a restart empties the windows.
+- The teacher cap is per address across all teachers: teacher A's 3 mails can leave teacher B with none to a shared address for the hour. Recovery: wait for the window end (`Retry-After`), or the admin mails it.
+- The throttle is in memory and not rolled back with the database transaction: a teacher call that fails after `enqueue` keeps its slot, now of the teacher count too (the same as the total today). Recovery: the window ends within the hour; `teacher-max=5` undoes the sub-limit.
+- A teacher's 4th reset link for one student in an hour has no way out except waiting for `Retry-After` or asking an admin (admin mail still works).

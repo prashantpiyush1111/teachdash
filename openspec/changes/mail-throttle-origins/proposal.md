@@ -15,6 +15,7 @@ Decided by the main agent on the engineer's delegation (option easiest to undo):
 - **D2 Origin is the issuer role.** Derived in `PasswordLinkService`, where the issuer's role is already looked up: admin issuer gives admin origin, teacher issuer gives teacher origin; an admin-issued accounts R23 correction counts as admin. Undo: pass a fixed origin.
 - **D3 Refusal.** A teacher-origin refusal is the same 429 `RATE_LIMITED`, with `Retry-After` to the end of the address's window; no new error code. Admin mail is refused only at the total of 5. The self-service reset stays exempt (no slot). A refused mail takes no slot of either count.
 - **D4 Out of scope.** The R19 in-memory store eviction comment: self-service mail uses no mail R3 slot, a different mechanism; filed as #810.
+- **D6 Every mail path carries the issuer.** D2 stays (origin = issuer role, derived in `PasswordLinkService`); every `queueLinkMail` and `issueMailedLink` caller passes the acting user's id as issuer, so the role lookup covers all callers, including create teacher (admin) and register student (teacher). Undo: pass a fixed origin.
 - **D5 No migration.** The throttle is in memory and reads no table.
 
 ## Why
@@ -24,8 +25,8 @@ Mail R3 limits one address to 5 mails an hour across all origins. Teacher-trigge
 ## What changes
 
 - `MailThrottle` counts the mails of an address per origin (admin, teacher) in its one synchronized check; teacher-origin mails are capped at `teacher-max` (default 3) within the total (5).
-- `MailService.enqueue` takes the origin; `PasswordLinkService` passes it from the issuer's role. Self-service reset stays unthrottled.
-- Mail R3 is modified; new scenarios mail/R3-S9 to R3-S13.
+- `MailService.enqueue` takes the origin; `PasswordLinkService` derives it from the issuer's role for every throttled mail path, and the public `queueLinkMail` gets an issuer id parameter. Self-service reset stays unthrottled.
+- Mail R3 is modified; new scenarios mail/R3-S9 to R3-S15.
 - No migration, no API shape change, no new error code.
 
 ## Capabilities
@@ -40,6 +41,6 @@ None.
 
 ## Impact
 
-- Code: `MailThrottle`, `MailProperties.Throttle` (`teacherMax`), `MailService.enqueue`, `PasswordLinkService`; tests of the existing throttle fixtures.
+- Code: `MailThrottle`, `MailProperties.Throttle` (`teacherMax`), `MailService.enqueue`, `PasswordLinkService` (`queueLinkMail` gets an issuer id; `issueMailedLink` reads the issuer's role); callers of `queueLinkMail`: `TeacherAdminService.createTeacherMailed` (admin id) and `StudentRegistrationService.registerNew` (teacher id); callers of `issueMailedLink`: `TeacherAdminService` (set-password and reset, admin id), `AccountEmailService` (issuer id), `StudentRegistrationService` (assign existing, teacher id), `StudentResetLinkService` (teacher id), and `PasswordResetService` (self-service, `throttled=false`, no origin); tests of the existing throttle fixtures.
 - Behaviour: a teacher's 4th mail to one address in an hour is 429 `RATE_LIMITED` (student-enrolment R1, R12, accounts R23 when a teacher issues).
 - Docs: none mention the throttle.

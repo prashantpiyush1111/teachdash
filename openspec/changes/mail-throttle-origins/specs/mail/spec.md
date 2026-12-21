@@ -6,7 +6,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: R3 Templates follow the recipient's language with an en fallback, enqueue validates its input, a recipient gets at most 5 mails an hour and at most 3 of them from teachers, and nothing sensitive is logged
-`MailLocale.of` SHALL give `ru` for `ru`, else `en`; a missing template falls back to `en`. `enqueue` SHALL refuse invalid input with `IllegalArgumentException`, writing nothing, no slot (S3, S7). A recipient gets at most 5 mails an hour, at most 3 of them teacher-triggered (`teachdash.mail.throttle.teacher-max`, S9-S12); the next fails with 429 `RATE_LIMITED`, save a self-service reset mail (no slot). Logs and `last_error` SHALL carry no address, subject, body, link or parameter.
+`MailLocale.of` SHALL give `ru` for `ru`, else `en`; a missing template falls back to `en`. `enqueue` SHALL refuse invalid input with `IllegalArgumentException`, writing nothing, no slot (S3, S7). A recipient gets at most 5 mails an hour, at most 3 of them teacher-triggered (`teachdash.mail.throttle.teacher-max`, S9-S12); the next fails with 429 `RATE_LIMITED` ("5" is the total, not teacher mails), save a self-service reset mail (no slot). Logs and `last_error` SHALL carry no address, subject, body, link or parameter.
 
 #### Scenario: mail/R3-S1 The locale picks the template language and a missing language falls back to en
 - **GIVEN** a template present in `en` and `ru`, and another present in `en` only
@@ -54,9 +54,9 @@
 - **THEN** the fourth teacher mail throws 429 `RATE_LIMITED` with `Retry-After` 3000 seconds and wrote no job; the two admin mails are accepted; the third admin mail throws 429 `RATE_LIMITED` and wrote no job; five jobs exist for `anna@example.com`
 
 #### Scenario: mail/R3-S10 Admin mails count toward the total that limits a teacher
-- **GIVEN** the test profile and four admin-triggered mails enqueued to `anna@example.com`
+- **GIVEN** the test profile, four admin-triggered mails enqueued to `anna@example.com` and the clock 30 minutes after the first
 - **WHEN** one teacher-triggered mail is enqueued (the fifth), then one more teacher-triggered mail and one more admin-triggered mail
-- **THEN** the fifth is accepted; the sixth mails of both origins throw 429 `RATE_LIMITED` with `Retry-After` and wrote no job; five jobs exist for `anna@example.com`
+- **THEN** the fifth is accepted; the sixth mails of both origins throw 429 `RATE_LIMITED` with `Retry-After` 1800 seconds and wrote no job; five jobs exist for `anna@example.com`
 
 #### Scenario: mail/R3-S11 The window end resets the total and the teacher count
 - **GIVEN** the state of R3-S9: five mails accepted to `anna@example.com` (three teacher, two admin), a fourth teacher mail refused
@@ -66,9 +66,19 @@
 #### Scenario: mail/R3-S12 The address is compared case-insensitively for the teacher count and a refused teacher mail uses no slot
 - **GIVEN** the test profile and teacher-triggered mails enqueued to `anna@example.com`, `ANNA@example.com` and `Anna@Example.com`
 - **WHEN** a teacher-triggered mail is enqueued to `aNNa@EXAMPLE.com` and to `ben@example.com`, then two admin-triggered mails to `anna@example.com`, then a sixth mail of any origin
-- **THEN** the mail to `aNNa@EXAMPLE.com` throws 429 `RATE_LIMITED` and wrote no job; the mail to `ben@example.com` is accepted; the two admin mails are accepted (the refused mail took no slot); the sixth throws 429 `RATE_LIMITED`
+- **THEN** the mail to `aNNa@EXAMPLE.com` throws 429 `RATE_LIMITED` and wrote no job; the mail to `ben@example.com` is accepted; the two admin mails are accepted (the refused mail took no slot); the sixth throws 429 `RATE_LIMITED`; after the clock moves to exactly one hour, three teacher mails to `anna@example.com` are accepted and the fourth is refused, so the refusal raised no count
 
 #### Scenario: mail/R3-S13 A teacher's fourth link mail to one student address is 429 and an admin mail to it is still accepted
-- **GIVEN** `smtp` mode, a student assigned to teacher A, with an unused link, and three reset-link requests by teacher A for that student already answered 200 within the hour
-- **WHEN** teacher A requests a fourth reset link, then an admin-triggered mail is enqueued to the student's address
-- **THEN** the fourth response is 429 with code `RATE_LIMITED` and a `Retry-After` header, no new link is stored, the third link still sets the password, and no mail is sent for it; the admin-triggered mail is accepted
+- **GIVEN** `smtp` mode, a student assigned to teacher A, with an unused link, and three reset-link requests by teacher A for that student already answered 202 with `mailedTo` within the hour
+- **WHEN** teacher A requests a fourth reset link, then a logged-in admin requests a reset link for the same student (`POST /api/admin/users/{id}/reset-link`, accounts R16), mailed to the same address
+- **THEN** the fourth response is 429 with code `RATE_LIMITED` and a `Retry-After` header, no new link is stored, the third link still sets the password, and no mail is sent for it; the admin's response is 202 with `mailedTo` and one mail is sent
+
+#### Scenario: mail/R3-S14 A teacher registering a student is limited to 3 mails and an admin creating a teacher is not
+- **GIVEN** `smtp` mode, a logged-in teacher A and a new address with three teacher-triggered mails already enqueued within the hour
+- **WHEN** teacher A registers a student with that address (`POST /api/teacher/students`, student-enrolment R1), then a logged-in admin creates a teacher with that address (`POST /api/admin/teachers`, accounts R16)
+- **THEN** the registration is 429 with code `RATE_LIMITED` and a `Retry-After` header and no account is created; the admin's creation is 201 with `mailedTo` and a set-password mail is sent
+
+#### Scenario: mail/R3-S15 A teacher assigning an existing student counts as a teacher mail
+- **GIVEN** `smtp` mode, a logged-in teacher A, a student with no password and no teacher, with an unused set-password link issued by an admin, and three teacher-triggered mails already enqueued to the student's address within the hour
+- **WHEN** teacher A registers a student with the student's address (the assign path), then an admin-triggered mail is enqueued to that address
+- **THEN** the registration is 429 with code `RATE_LIMITED` and a `Retry-After` header, the student is not assigned, no new link is stored and the admin's link still sets the password; the admin-triggered mail is accepted
