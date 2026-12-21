@@ -12,6 +12,10 @@ import org.springframework.stereotype.Component;
 /**
  * Refuses to start in response mode unless APP_BASE_URL is an http loopback URL (localhost, 127.0.0.1 or [::1]),
  * so links never leak in a response in production (R17).
+ * <p>
+ * The guard reads only the configured APP_BASE_URL, not how the server is reached. A response-mode instance made
+ * reachable from other machines (changed port mapping, reverse proxy, tunnel) still starts and hands out set-password
+ * links in responses, so response mode must never be reachable from other machines.
  */
 @Component
 public class MailDeliveryGuard {
