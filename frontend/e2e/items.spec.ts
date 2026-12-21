@@ -2552,9 +2552,10 @@ test('[web-content-items/R2-S1] "Add item" shows once a part\'s items have loade
 test('[web-content-items/R2-S2] At 1280 the popover opens right of the button, top aligned, with the overlay shadow and focus on its entry with the inset ring', async ({
   page,
 }) => {
-  // high enough for the nine-entry panel to fit below the button (#766, ui-item-reorder: the
-  // ninth entry adds 66.8 px, measured; raised from 1000 by 70)
-  await page.setViewportSize({ width: 1280, height: 1070 })
+  // high enough for the ten-entry panel to fit below the button (#766, ui-item-reorder: the
+  // ninth entry adds 66.8 px, measured; raised from 1000 by 70; ui-item-sort: the tenth entry
+  // adds about as much, raised by 70 again)
+  await page.setViewportSize({ width: 1280, height: 1140 })
   await openLesson(page, [item('i1', 'Hello', 1), item('i2', 'Goodbye', 2)])
   const add = addOf(page)
   await add.focus()
@@ -2570,7 +2571,7 @@ test('[web-content-items/R2-S2] At 1280 the popover opens right of the button, t
   )
   expect(shadow).not.toBe('none')
   const entries = pickerEntry(page)
-  await expect(pickerEntries(page)).toHaveCount(9)
+  await expect(pickerEntries(page)).toHaveCount(10)
   await expect(pickerEntries(page).nth(1)).toContainText('Gap fill')
   await expect(pickerEntries(page).nth(2)).toContainText('List choice')
   await expect(pickerEntries(page).nth(3)).toContainText('Multiple choice')
@@ -2579,12 +2580,16 @@ test('[web-content-items/R2-S2] At 1280 the popover opens right of the button, t
   await expect(pickerEntries(page).nth(6)).toContainText('Written answer')
   await expect(pickerEntries(page).nth(7)).toContainText('Matching')
   await expect(pickerEntries(page).nth(8)).toContainText('Ordering')
+  await expect(pickerEntries(page).nth(9)).toContainText('Sorting into columns')
   await expect(
     pickerList(page).getByRole('list', { name: 'Order and match' }),
   ).toContainText('Matching')
   await expect(
     pickerList(page).getByRole('list', { name: 'Order and match' }),
   ).toContainText('Ordering')
+  await expect(
+    pickerList(page).getByRole('list', { name: 'Order and match' }),
+  ).toContainText('Sorting into columns')
   await expect(
     pickerList(page).getByRole('list', { name: 'Questions' }),
   ).toContainText('Multiple choice')
@@ -2615,10 +2620,11 @@ test('[web-content-items/R2-S2] At 1280 the popover opens right of the button, t
 test('[web-content-items/R2-S3] The popover flips up near the bottom edge: its bottom edge is level with the button and it stays inside the viewport', async ({
   page,
 }) => {
-  // the panel (nine entries: 650.5 px measured on macOS, 583.75 with eight) must fit the
-  // viewport with its inset, or it would scroll inside and not sit level with the button
-  // (#766, ui-item-reorder: raised from 700 by 70, the ninth entry's 66.8 px)
-  const viewportHeight = 770
+  // the panel (nine entries: 650.5 px measured on macOS, 583.75 with eight; ten entries about
+  // 70 px more) must fit the viewport with its inset, or it would scroll inside and not sit
+  // level with the button (#766, ui-item-reorder: raised from 700 by 70, the ninth entry's
+  // 66.8 px; ui-item-sort: raised by 70 again)
+  const viewportHeight = 840
   await page.setViewportSize({ width: 1280, height: viewportHeight })
   await openLesson(page, manyItems(30))
   const add = addOf(page)
@@ -2678,7 +2684,7 @@ test('[web-content-items/R2-S9] Tab out of the popover closes it and focus goes 
   await expect(pickerEntry(page)).toBeFocused()
   // the first Tab moves to "Gap fill", the second to "List choice", the third to "Multiple choice",
   // the fourth to "True or false", the fifth to "Number answer", the sixth to "Written answer",
-  // the seventh to "Matching" and the eighth to "Ordering" with the panel open, the ninth leaves it
+  // the seventh to "Matching", the eighth to "Ordering" and the ninth to "Sorting into columns" with the panel open, the tenth leaves it
   await page.keyboard.press(key)
   await expect(pickerEntries(page).nth(1)).toBeFocused()
   await page.keyboard.press(key)
@@ -2695,6 +2701,8 @@ test('[web-content-items/R2-S9] Tab out of the popover closes it and focus goes 
   await expect(pickerEntries(page).nth(7)).toBeFocused()
   await page.keyboard.press(key)
   await expect(pickerEntries(page).nth(8)).toBeFocused()
+  await page.keyboard.press(key)
+  await expect(pickerEntries(page).nth(9)).toBeFocused()
   await page.keyboard.press(key)
   await expect(pickerList(page)).toHaveCount(0)
   // the next control after the panel: the empty part's "Delete", never <body>
@@ -2717,8 +2725,9 @@ test('[web-content-items/R2-S10] A press on a row closes the popover and also se
     if (request.method() === 'POST') requests.push(request.url())
   })
   // tall enough for the panel to open below the button, off the rows above it
-  // (#766, ui-item-reorder: raised from 1000 by 70, the ninth entry's 66.8 px)
-  await page.setViewportSize({ width: 1280, height: 1070 })
+  // (#766, ui-item-reorder: raised from 1000 by 70, the ninth entry's 66.8 px; ui-item-sort:
+  // raised by 70 again)
+  await page.setViewportSize({ width: 1280, height: 1140 })
   await openLesson(page, [item('i1', 'Hello', 1), item('i2', 'Goodbye', 2)])
   await addOf(page).click()
   await expect(pickerList(page)).toBeVisible()
@@ -2779,7 +2788,7 @@ test('[web-content-items/R2-S20] Keyboard: Tab to "Add item", Enter opens with f
   await page.keyboard.press('Enter')
   await expect(pickerEntry(page)).toBeFocused()
   // the panel follows the button in the DOM: the next Tabs move to "Gap fill", "List choice",
-  // "Multiple choice", "True or false", "Number answer", "Written answer", "Matching" and "Ordering", the one after it, from the last entry, leaves the panel
+  // "Multiple choice", "True or false", "Number answer", "Written answer", "Matching", "Ordering" and "Sorting into columns", the one after it, from the last entry, leaves the panel
   await page.keyboard.press(key)
   await expect(pickerEntries(page).nth(1)).toBeFocused()
   await expect(pickerList(page)).toHaveCount(1)
@@ -2805,6 +2814,9 @@ test('[web-content-items/R2-S20] Keyboard: Tab to "Add item", Enter opens with f
   await expect(pickerEntries(page).nth(8)).toBeFocused()
   await expect(pickerList(page)).toHaveCount(1)
   await page.keyboard.press(key)
+  await expect(pickerEntries(page).nth(9)).toBeFocused()
+  await expect(pickerList(page)).toHaveCount(1)
+  await page.keyboard.press(key)
   await expect(pickerList(page)).toHaveCount(0)
   await expect(
     page.getByRole('button', { name: 'Delete: Dialogues' }),
@@ -2817,8 +2829,9 @@ test('[web-content-items/R2-S20] Keyboard: Tab to "Add item", Enter opens with f
 test('[web-content-items/R2-S22] The popover follows its button while the page scrolls by 40px and when the window is resized', async ({
   page,
 }) => {
-  // (#766, ui-item-reorder: raised from 1000 by 70, the ninth entry's 66.8 px)
-  await page.setViewportSize({ width: 1280, height: 1070 })
+  // (#766, ui-item-reorder: raised from 1000 by 70, the ninth entry's 66.8 px; ui-item-sort:
+  // raised by 70 again)
+  await page.setViewportSize({ width: 1280, height: 1140 })
   await openLesson(page, manyItems(40))
   const add = addOf(page)
   await add.evaluate((el) => el.scrollIntoView({ block: 'center' }))
@@ -2826,7 +2839,7 @@ test('[web-content-items/R2-S22] The popover follows its button while the page s
   await expect(pickerList(page)).toBeVisible()
   const before = await box(pickerPanel(page))
   // the button sits at the end of a long list, so the page scrolls up by 40 (the panel is
-  // taller with nine entries and needs the room below it)
+  // taller with ten entries and needs the room below it)
   await page.evaluate(() => window.scrollBy(0, -40))
   await expect(pickerList(page)).toBeVisible()
   await expect
@@ -2941,7 +2954,7 @@ test('[web-content-items/R2-S13] Picking Theory sends the placeholder and the pr
   await expect(entry).toContainText(en.items.adding)
   await expect(entry).toHaveAttribute('aria-busy', 'true')
   await expect(entry).toBeDisabled()
-  // every entry is disabled, "Gap fill", "Multiple choice", "True or false", "Number answer", "Written answer", "Matching" and "Ordering" too
+  // every entry is disabled, "Gap fill", "Multiple choice", "True or false", "Number answer", "Written answer", "Matching", "Ordering" and "Sorting into columns" too
   await expect(pickerEntries(page).nth(1)).toBeDisabled()
   await expect(pickerEntries(page).nth(3)).toBeDisabled()
   await expect(pickerEntries(page).nth(4)).toBeDisabled()
@@ -2949,6 +2962,7 @@ test('[web-content-items/R2-S13] Picking Theory sends the placeholder and the pr
   await expect(pickerEntries(page).nth(6)).toBeDisabled()
   await expect(pickerEntries(page).nth(7)).toBeDisabled()
   await expect(pickerEntries(page).nth(8)).toBeDisabled()
+  await expect(pickerEntries(page).nth(9)).toBeDisabled()
   await expect(pickerList(page)).toBeVisible()
   await expect(addOf(page)).toHaveAttribute('aria-expanded', 'true')
   expect((await box(entry)).width).toBeCloseTo(before.width, 0)
@@ -3168,8 +3182,8 @@ test('[web-content-items/R2-S23] A locked panel whose button scrolled out stays 
   // the panel with its banner must fit the viewport (eight entries: 584 px, 662 px with the
   // banner, which left no room at 800, measured on macOS; more on Linux fonts; nine entries:
   // 728.9 px with the banner, measured on macOS) (#766, ui-item-reorder: raised from 900 by 70,
-  // the ninth entry's 66.8 px)
-  await page.setViewportSize({ width: 1280, height: 970 })
+  // the ninth entry's 66.8 px; ui-item-sort: raised by 70 again)
+  await page.setViewportSize({ width: 1280, height: 1040 })
   await openLesson(page, manyItems(30))
   const held = gate()
   await mockCreate(page, async (route) => {
@@ -3284,8 +3298,9 @@ test('[web-content-items/R2-S26] While a create runs every other request is igno
   page,
 }) => {
   // tall enough for the panel to open below the button, off the rows and heads above it
-  // (#766, ui-item-reorder: raised from 1000 by 70, the ninth entry's 66.8 px)
-  await page.setViewportSize({ width: 1280, height: 1070 })
+  // (#766, ui-item-reorder: raised from 1000 by 70, the ninth entry's 66.8 px; ui-item-sort:
+  // raised by 70 again)
+  await page.setViewportSize({ width: 1280, height: 1140 })
   await openBusy(page)
   const held = gate()
   const bodies = await mockCreate(page, async (route) => {

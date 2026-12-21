@@ -463,9 +463,10 @@ test('[web-content-items/R2-S19] The Russian picker and its limit banner fit at 
   playwright,
   baseURL,
 }) => {
-  // 870 high, not 800: the ninth entry makes the panel taller (#766, ui-item-reorder: 765.3 px
-  // with the limit banner, measured on macOS, 19 px under the 800)
-  await page.setViewportSize({ width: 360, height: 870 })
+  // 940 high, not 800: the ninth and the tenth entry make the panel taller (#766,
+  // ui-item-reorder: 765.3 px with the limit banner, measured on macOS, 19 px under the 800;
+  // ui-item-sort: the tenth entry, raised by 70 again from 870)
+  await page.setViewportSize({ width: 360, height: 940 })
   await createTeacherAndLoginInUi(page, playwright, baseURL, 'Анна')
   await useRussian(page)
   await page.route('**/api/teacher/courses/c1/students', (route) =>
@@ -497,7 +498,7 @@ test('[web-content-items/R2-S19] The Russian picker and its limit banner fit at 
   await page.goto('/teacher/courses/c1/lessons/l1')
 
   for (const width of [360, 1280]) {
-    await page.setViewportSize({ width, height: 870 })
+    await page.setViewportSize({ width, height: 940 })
     const add = page.getByRole('button', { name: ru.items.add })
     await expect(add).toBeVisible()
     await add.click()
@@ -536,6 +537,8 @@ test('[web-content-items/R2-S19] The Russian picker and its limit banner fit at 
     await expect(entries.nth(8)).toContainText(
       ru.items.types.reorder.description,
     )
+    await expect(entries.nth(9)).toContainText(ru.items.types.sort.full)
+    await expect(entries.nth(9)).toContainText(ru.items.types.sort.description)
     // the group labels are there, each naming its list, and are not clipped
     for (const label of [
       ru.items.groups.material,
@@ -572,6 +575,7 @@ test('[web-content-items/R2-S19] The Russian picker and its limit banner fit at 
       entries.nth(6),
       entries.nth(7),
       entries.nth(8),
+      entries.nth(9),
       banner,
     ]) {
       const cut = await cell.evaluate((el) => el.scrollWidth - el.clientWidth)
