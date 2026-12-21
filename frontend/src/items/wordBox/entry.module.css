@@ -1,0 +1,163 @@
+/* The word-box View in the preview box, on the lesson preview page and on the student page
+   (web-item-word-box R3). One column: the instruction, the box, the text with its gap buttons
+   and "Start again". No container query and no width media query: the box and the text wrap. */
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-group);
+  min-inline-size: 0;
+}
+
+/* The static instruction line: muted, small, never a live region. */
+.hint {
+  margin: 0;
+  font-size: var(--text-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-muted);
+  text-wrap: pretty;
+}
+
+/* The line shown for a content with no usable gap or word (as the Theory view's). */
+.empty {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-base);
+  line-height: var(--line-height);
+  text-wrap: pretty;
+}
+
+/* The box: its caption and its words stand close, they are one thing. */
+.box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-adjacent);
+  min-inline-size: 0;
+}
+
+.caption {
+  margin: 0;
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
+  line-height: var(--line-height-small);
+  color: var(--color-text-muted);
+}
+
+/* The words are wrapping rows of content-sized buttons, `--space-inline` apart on a line and
+   between lines: more than the focus ring's offset and width together. */
+.words {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: var(--space-inline);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-inline-size: 0;
+}
+
+.words > li {
+  display: flex;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+}
+
+/* A box word and a gap share this look: a native button on the surface with the control edge,
+   the text wrapping anywhere inside it. */
+.word,
+.gap {
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  min-block-size: var(--control-height);
+  font-family: var(--font-body);
+  font-size: var(--text-reading);
+  font-weight: var(--weight-regular);
+  line-height: var(--line-height-reading);
+  text-align: start;
+  overflow-wrap: anywhere;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color var(--duration-fast),
+    border-color var(--duration-fast);
+}
+
+.word {
+  padding: var(--space-group);
+}
+
+@media (hover: hover) {
+  .word:not([aria-pressed='true'], :disabled):hover,
+  .gap:hover {
+    border-color: var(--color-text-muted);
+  }
+}
+
+/* The picked word: the accent fill and a strong accent edge; the strong edge takes one border
+   width from the padding, so the text does not move. The state is also the attribute, so the
+   look is never colour alone. */
+.word[aria-pressed='true'] {
+  padding: calc(
+    var(--space-group) - var(--border-width-strong) + var(--border-width)
+  );
+  background: var(--color-accent-subtle);
+  border-width: var(--border-width-strong);
+  border-color: var(--color-accent);
+}
+
+/* A used word stays in the box, faded and disabled; its name says ", used" too. */
+.word:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: not-allowed;
+}
+
+/* The text: reading text that keeps its spaces and line breaks and wraps anywhere. */
+.text {
+  margin: 0;
+  font-size: var(--text-reading);
+  line-height: var(--line-height-reading);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+/* A gap: at least `--answer-width` wide and `--control-height` high, no vertical padding, so a
+   filled gap keeps the height of an empty one; the margin keeps gap buttons on consecutive
+   lines apart. Never disabled and never dimmed. */
+.gap {
+  display: inline-block;
+  min-inline-size: var(--answer-width);
+  padding-block: 0;
+  padding-inline: var(--space-group);
+  margin-block: var(--space-adjacent);
+  margin-inline: var(--space-adjacent);
+  vertical-align: middle;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .word,
+  .gap {
+    transition: none;
+  }
+}
+
+.start {
+  align-self: flex-start;
+}
+
+/* The name of an empty gap, the prefix of a filled one and ", used": read, never shown. */
+.visuallyHidden,
+.status {
+  position: absolute;
+  width: var(--size-visually-hidden);
+  height: var(--size-visually-hidden);
+  margin: calc(var(--size-visually-hidden) * -1);
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
