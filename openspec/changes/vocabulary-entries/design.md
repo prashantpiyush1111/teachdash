@@ -53,7 +53,7 @@ The check order is the proposal's D5, so a missing course is 404 before the lang
 
 ### D-3 Edit and delete
 
-`PATCH` must tell an absent field from a null one (D9); the implementer follows the existing PATCH pattern of the codebase (profile or content edits) for that. The entry is found by `id and student_id` (another student's or unknown id is 404 before the body is validated, D5), locked `FOR UPDATE`, changed, and saved with a new `updated_at`; the duplicate check is the same index and exception translation as create. `DELETE` is `delete ... where id and student_id`, 404 when no row. A malformed path id is 404 through the existing handler (api-errors R3).
+`PATCH` binds a plain request record with nullable `text`, `translation` and `context` (D9): absent and null both mean keep, so no absent-versus-null mechanism is used; a blank `text` or `translation` is 400 `REQUIRED` and an empty or blank `context` clears it. Unknown properties are ignored exactly as on main (Spring Boot does not fail on unknown properties of a typed body; no `UNKNOWN_FIELD`, no name echoed); a wrong type is `INVALID_TYPE` and NUL or a lone surrogate is `INVALID_FORMAT` through the existing handler and `NulRejectingJsonConfig`, the same for the create body. The entry is found by `id and student_id` (another student's or unknown id is 404 before the body is validated, D5), locked `FOR UPDATE`, changed, and saved with a new `updated_at`; the duplicate check is the same index and exception translation as create. `DELETE` is `delete ... where id and student_id`, 404 when no row. A malformed path id is 404 through the existing handler (api-errors R3).
 
 ### D-4 List query
 
@@ -61,7 +61,7 @@ One SQL statement through `JdbcClient`, parameters bound, filtering `e.student_i
 
 ### D-5 Responses and headers
 
-One response record `VocabularyEntryResponse` (`id`, `text`, `translation`, `context`, `sourceLanguage`, `translationLanguage`, `course {id, title}`, `lesson {id, title}`, `itemId`, `addedBy`, `createdAt`, `updatedAt`) is used by POST, PATCH and the list. `ResponseEntity` sets `CacheControl.noStore()` on every vocabulary answer, errors included where the controller returns them; 401 and 403 come from the security layer (its default headers carry `no-store`).
+One response record `VocabularyEntryResponse` (`id`, `text`, `translation`, `context`, `sourceLanguage`, `translationLanguage`, `course {id, title}`, `lesson {id, title}`, `itemId`, `addedBy`, `createdAt`, `updatedAt`) is used by POST, PATCH and the list. `SecurityConfig` has no header customisation, so Spring Security's default `Cache-Control: no-cache, no-store, max-age=0, must-revalidate` is already on 401, 403 and on every thrown `ApiException` problem (404 and 409 included); the controller sets `CacheControl.noStore()` explicitly only on 2xx answers and adds no error-header code.
 
 ### D-6 Configuration and logging
 
@@ -69,7 +69,7 @@ One response record `VocabularyEntryResponse` (`id`, `text`, `translation`, `con
 
 ### D-7 Scenario coverage notes
 
-The lifecycle scenarios (R3-S8 to R3-S10) prove the foreign-key actions of the migration through the existing endpoints (close lesson, unassign, remove student) or direct deletion of the rows where no endpoint exists; no test only proves that the migration ran. The teacher-scoping scenarios (R2-S10, R3-S6) cover students of two teachers.
+The lifecycle scenarios (R3-S7 to R3-S9) prove the foreign-key actions of the migration through the existing endpoints (close lesson, remove the student from the course, delete item, lesson and course); the user deletions of R3-S8 and the native-language change of R1-S8 have no endpoint on main and are done by direct SQL in the test fixture; no test only proves that the migration ran. The teacher-scoping scenarios (R2-S7, R3-S5) cover students of two teachers. Texts are stored as sent and the dedup index does not trim (proposal D3), so " apple" and "apple" are two entries.
 
 ## Risks / Trade-offs
 

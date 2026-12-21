@@ -21,18 +21,28 @@ Decided by the main agent on the engineer's delegation (unattended run):
 
 - **D1 Code placement.** `TRANSLATION_NOT_APPLICABLE` is an inline `ApiException` literal in the vocabulary service, with #436's order (access 404, then language 409, then limit and duplicate 409). No shared helper; easiest to undo. #436 reuses the code and the rule.
 - **D2 Property default.** `teachdash.vocabulary.max-per-student=2000` goes into `application.properties` as one line (the codebase pattern; see D14). Open PRs #797 and #798 edit the same file, so a one-line merge conflict is possible and trivial.
-- **D3 Lengths.** `@NotBlank @Size` like item texts, UTF-16 characters: `text` 1-200, `translation` 1-500, `context` at most 1000. Strings are stored as sent (no trim beyond the not-blank rule).
+- **D3 Lengths.** `@NotBlank @Size` like item texts, UTF-16 characters: `text` 1-200, `translation` 1-500, `context` at most 1000. Strings are stored as sent (no trim beyond the not-blank rule, the issue's written decision). A duplicate is the same text ignoring case and ё = е only, so a padded text (" apple") is a different word from "apple"; the index does not trim. A body text with NUL or a lone surrogate is `INVALID_FORMAT` and a wrong JSON type is `INVALID_TYPE`, as main gives them.
 - **D4 Race-safe duplicates.** A unique expression index on `(student_id, source_language, translation_language, translate(lower(text), 'ё', 'е'))`, with `DuplicateKeyException` translated to 409 `DUPLICATE_ENTRY`; the limit check runs under a lock of the student's user row (count then insert). Two parallel requests cannot both pass.
 - **D5 Check order.** POST: 401/403, 400 body, 404 course not assigned, 404 lesson or item, 409 `TRANSLATION_NOT_APPLICABLE`, 409 `VOCABULARY_LIMIT_REACHED`, 409 `DUPLICATE_ENTRY`. PATCH: 401/403, 404 id (malformed, unknown or another student's), 400 body, 409 `DUPLICATE_ENTRY`. Engineer must look (API behaviour).
 - **D6 Plain 409 problems.** `DUPLICATE_ENTRY`, `VOCABULARY_LIMIT_REACHED` and `TRANSLATION_NOT_APPLICABLE` are a plain 409 problem with the code and no `errors` list. Engineer must look (API behaviour).
-- **D7 No-store.** `Cache-Control: no-store` is set explicitly on all vocabulary responses, as `ProgressController` does.
+- **D7 No-store.** Spring Security's default headers (`SecurityConfig` has no header customisation) already give `Cache-Control: no-store` on 401, 403 and every thrown `ApiException` problem; the controller sets `CacheControl.noStore()` explicitly on 2xx answers only, as `ProgressController` does.
 - **D8 `course` and `lesson` in responses.** `course` is null when the course is deleted or is not assigned to the student now (joined through `course_assignments`); `lesson` is null when the lesson is deleted or the course is not assigned; a closed lesson still shows its title (the student wrote the entry while it was open).
-- **D9 PATCH semantics.** A present field changes, an absent field keeps its value; `text` or `translation` null or blank is 400 `REQUIRED`; `context` null or blank clears it; an unknown field (`courseId`, `lessonId`, `itemId`, the languages) is 400 `UNKNOWN_FIELD`; the answer is 200 with the entry. An empty object `{}` is 200 with the entry unchanged. Engineer must look (API behaviour).
+- **D9 PATCH semantics.** `text` or `translation` absent or null keeps the value, blank is 400 `REQUIRED`; `context` absent or null keeps the value, "" or blank clears it (so no absent-versus-null mechanism is needed: a plain request record with nullable fields). Unknown properties (`courseId`, `lessonId`, `itemId`, the languages, `foo`) follow main's existing behaviour exactly: Spring Boot ignores unknown properties of a typed body (as `RenameCourseTest` proves for extra fields on a course PATCH), so they are ignored and never echoed; there is no `UNKNOWN_FIELD` on this body. A wrong type (`text` 5, `context` true) is `INVALID_TYPE` and NUL or a lone surrogate is `INVALID_FORMAT`, on the field. The answer is 200 with the entry; `{}` is 200 with the entry unchanged. Engineer must look (API behaviour).
 - **D10 Blank context.** A blank or empty `context` on POST is stored as null.
 - **D11 Responses.** POST answers 201 with the entry (the shape of a list item); PATCH answers 200 with the entry.
 - **D12 List filters.** `courseId` and `lessonId` match the stored ids (own data, no title leaks); a malformed filter is 400 `VALIDATION_FAILED` with `INVALID_TYPE` on that field.
 - **D13 Pair fixed at create.** Later changes of the course or of the native language do not alter entries. The limit counts all of the student's entries.
 - **D14 Migration and property.** Migration `V34__vocabulary_entries.sql`; property `teachdash.vocabulary.max-per-student=2000` in `application.properties`.
+
+Spec-critic round 1 (decided by the main agent on the engineer's delegation, unattended):
+
+- **Q1 No trim.** `text`, `translation` and `context` are stored as sent; a duplicate ignores case and ё = е only; a padded text is a different word (D3). Engineer must look (API behaviour).
+- **F2 Setup without an API.** GIVEN steps with no endpoint on main (a student's native-language change, a user deletion) are set up by direct SQL in the test fixtures, said in the scenarios (R1-S8, R3-S8) and in tasks; "the teacher removes the student" is the existing unassign endpoint, one scenario (R3-S7).
+- **F3 PATCH.** D9 revised as above.
+- **F4 Scenario count.** Scenarios merged: R1 12, R2 8, R3 9 (29, from 35); access, parallel, limit and lifecycle scenarios kept.
+- **F5 No-store wording.** D7 corrected as above.
+- **F6 Body texts.** NUL, lone surrogate and wrong-type texts are covered in R1-S5 and R3-S2 (D3).
+- **F7 Shared files.** Accepted, no follow-up issue: the one-line `application.properties` conflict and the V34 number are handled at merge.
 
 ## Why
 
