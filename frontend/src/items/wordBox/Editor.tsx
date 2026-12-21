@@ -1,5 +1,6 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { FieldErrors } from '../../ui/FieldErrors'
 import { TextArea } from '../../ui/TextArea'
 import { AlertIcon } from '../../ui/icons'
 import { jsonEqual } from '../../pages/useItemDraft'
@@ -15,6 +16,12 @@ import {
   MAX_GAPS,
   MAX_TEXT_LENGTH,
 } from './limits'
+import {
+  snapshotOf,
+  wordBoxCheck,
+  wordBoxMessages,
+  type Snapshot,
+} from './messages'
 import { joinWords, splitWords } from './split'
 import styles from './Editor.module.css'
 
@@ -63,13 +70,19 @@ function chipsOf(segments: unknown[], extraWords: string[]): Chip[] {
 // field, so a word the cut cannot reproduce is not changed by a mount. The texts are re-derived
 // from the payload only when the payload no longer matches what they emit (Discard, "Load saved
 // version", another item), so the caret and the spacing stay while typing (R2-S4, R2-S6).
+// The registered check validates the payload Save would send; the lines are built once, when the
+// errors arrive, from the snapshot of the Save press (R2-S8 to R2-S17).
 export function WordBoxEditor({
   payload,
   onChange,
+  errors,
   lang,
+  registerCheck,
 }: EditorProps<WordBoxPayload>) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const countId = useId()
+  const textListId = useId()
+  const extraListId = useId()
   const captionId = useId()
   const [text, setText] = useState(() => toMarkup(payload, FORM))
   const [extras, setExtras] = useState(() => joinWords(storedExtras(payload)))
@@ -91,6 +104,57 @@ export function WordBoxEditor({
     if (!jsonEqual(extraWords, stored)) setExtraWords(stored)
   }
 
+  const latest = useRef({ text, payload })
+  const snapshot = useRef<Snapshot | undefined>(undefined)
+  const lastFound = useRef<Record<string, string[]> | null>(null)
+  useEffect(() => {
+    latest.current = { text, payload }
+  })
+  useEffect(() => {
+    registerCheck(() => {
+      const { text: pressed, payload: carried } = latest.current
+      snapshot.current = snapshotOf(
+        pressed,
+        segmentsOf(carried),
+        storedExtras(carried),
+      )
+      lastFound.current = wordBoxCheck(snapshot.current)
+      return lastFound.current
+    })
+    return () => registerCheck(null)
+  }, [registerCheck])
+
+  // Built once per set of errors (and UI language); a later edit changes nothing (R2-S13). A
+  // code with no message of its own and none of `fieldErrors` shows nothing.
+  const shown = useMemo(() => {
+    if (Object.keys(errors).length === 0) return { text: [], extra: [] }
+    /* eslint-disable react-hooks/refs -- the Save press's snapshot and its check, read when the errors arrive */
+    const taken =
+      snapshot.current ??
+      snapshotOf(text, segmentsOf(payload), storedExtras(payload))
+    const fromCheck =
+      lastFound.current !== null && jsonEqual(errors, lastFound.current)
+    const lines = wordBoxMessages(errors, { ...taken, fromCheck })
+    /* eslint-enable react-hooks/refs */
+    const number = new Intl.NumberFormat(i18n.language)
+    const render = (list: typeof lines.text) =>
+      list.flatMap(({ key, values }) => {
+        if (!i18n.exists(key, { count: Number(values.count ?? 1) })) return []
+        const formatted = { ...values }
+        if (key.startsWith('items.gapFill.')) {
+          // the shared keys print their numbers as given: format them here
+          for (const name of ['number', 'max']) {
+            if (formatted[name] !== undefined) {
+              formatted[name] = number.format(Number(formatted[name]))
+            }
+          }
+        }
+        return [t(key, formatted)]
+      })
+    return { text: render(lines.text), extra: render(lines.extra) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [errors, i18n.language])
+
   const gaps = parsed.filter((segment) => typeOf(segment) === 'gap').length
   const tooMany = extraWords.length > MAX_EXTRA_WORDS
   const chips = chipsOf(parsed, extraWords)
@@ -108,6 +172,8 @@ export function WordBoxEditor({
         })}
         value={text}
         lang={lang}
+        invalid={shown.text.length > 0}
+        describedBy={shown.text.length > 0 ? textListId : undefined}
         onChange={(next) => {
           setText(next)
           onChange({
@@ -115,14 +181,19 @@ export function WordBoxEditor({
             extraWords,
           })
         }}
-      />
+      >
+        <FieldErrors id={textListId} messages={shown.text} />
+      </TextArea>
       <TextArea
         label={t('items.wordBox.extraLabel')}
         hint={t('items.wordBox.extraHint', { length: MAX_EXTRA_LENGTH })}
         rows={3}
         value={extras}
         lang={lang}
-        describedBy={countId}
+        invalid={shown.extra.length > 0}
+        describedBy={
+          shown.extra.length > 0 ? `${countId} ${extraListId}` : countId
+        }
         onChange={(next) => {
           const words = splitWords(next)
           setExtras(next)
@@ -140,6 +211,7 @@ export function WordBoxEditor({
             max: MAX_EXTRA_WORDS,
           })}
         </p>
+        <FieldErrors id={extraListId} messages={shown.extra} />
       </TextArea>
       <div className={styles.box}>
         <p id={captionId} className={styles.caption}>
