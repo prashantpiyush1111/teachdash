@@ -55,7 +55,7 @@ The backend calls a language model through one HTTP adapter that speaks OpenAI-c
 | `LLM_BASE_URL` | Provider base URL without `/chat/completions`. Empty means not configured. |
 | `LLM_MODEL` | Model name sent in each request. Empty means not configured. |
 | `LLM_API_KEY` | Provider key, sent as a Bearer token. A production secret (SOPS file, see Production secrets); never logged. Empty means not configured. |
-| `LLM_MAX_TOKENS_FIELD` | `max_tokens` (default when unset or empty) or `max_completion_tokens`. Any other value stops the backend at start. |
+| `LLM_MAX_TOKENS_FIELD` | `max_tokens` (default when unset, empty or blank) or `max_completion_tokens`. Any other value stops the backend at start. |
 
 When any of the first three is blank, the backend starts and logs one warning, the rest of the application is unaffected, and every LLM call answers 503 `LLM_UNAVAILABLE` at once without a request to any provider. The LLM is not part of `/actuator/health`. Timeouts are 5 s to connect and 60 s to read (`teachdash.llm.connect-timeout` and `teachdash.llm.read-timeout`).
 

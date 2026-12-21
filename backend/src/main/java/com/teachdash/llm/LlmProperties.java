@@ -16,6 +16,10 @@ public record LlmProperties(
 		@DefaultValue("max_tokens") String maxTokensField) {
 
 	public LlmProperties {
+		if (maxTokensField == null || maxTokensField.isBlank()) {
+			maxTokensField = "max_tokens";
+		}
+		maxTokensField = maxTokensField.strip();
 		if (!maxTokensField.equals("max_tokens") && !maxTokensField.equals("max_completion_tokens")) {
 			throw new IllegalArgumentException(
 					"teachdash.llm.max-tokens-field must be max_tokens or max_completion_tokens");
