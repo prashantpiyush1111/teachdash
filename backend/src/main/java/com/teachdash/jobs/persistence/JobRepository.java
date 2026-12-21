@@ -264,6 +264,11 @@ public class JobRepository {
 				.update();
 	}
 
+	/** STUB: deletes the queued and running jobs of the type whose payload recipient is the address, ignoring case. */
+	public int deletePendingByRecipient(String type, String to) {
+		throw new UnsupportedOperationException("STUB");
+	}
+
 	private static Instant micros(Instant instant) {
 		return instant.truncatedTo(ChronoUnit.MICROS);
 	}
