@@ -102,9 +102,9 @@ A student SHALL list their own entries with `GET /api/student/vocabulary`: `{ite
 - **THEN** the items in order are L3-a, L2-b, L2-a, L1-b, L1-a, N2, N1, then N0a and N0b in order of their `id`, and the pages cut that one sequence, so a lesson's entries are never reordered across pages
 
 #### Scenario: vocabulary/R2-S6 A deleted source or a lost assignment gives null and a closed lesson keeps its title
-- **GIVEN** a student with entries from lesson A (open), lesson B (closed after the entry), lesson C (deleted by the teacher), and a course that is unassigned from the student with an entry in lesson D and an item of it, whose `lesson_id` and `item_id` are still set
+- **GIVEN** a student with entries from lesson A (open), lesson B (closed after the entry, with an item of B), lesson C (deleted by the teacher), and a course that is unassigned from the student with an entry in lesson D and an item of it, whose `lesson_id` and `item_id` are still set
 - **WHEN** the student lists their entries, and again after the course is assigned again
-- **THEN** the first list has A and B with `lesson` `{id, title}`, C with `lesson` null and `course` set, and the unassigned course's entry with `course` null, `lesson` null and `itemId` null in the no-lesson group, and no body contains the title of the unassigned course or of lesson D
+- **THEN** the first list has A and B with `lesson` `{id, title}` (B keeps its title and its `itemId`), C with `lesson` null and `course` set, and the unassigned course's entry with `course` null, `lesson` null and `itemId` null in the no-lesson group, and no body contains the title of the unassigned course or of lesson D
 - **AND** the second list shows `course`, `lesson` and `itemId` of D again
 
 #### Scenario: vocabulary/R2-S7 Filters match the stored ids and another student's entries are never returned
@@ -118,7 +118,7 @@ A student SHALL list their own entries with `GET /api/student/vocabulary`: `{ite
 - **THEN** the teacher and the admin get 403 `FORBIDDEN`, the others get 401 `UNAUTHENTICATED`, and none gets 400
 
 ### Requirement: R3 A student edits and deletes their own entries
-A student SHALL edit an entry with `PATCH /api/student/vocabulary/{id}` (`text`, `translation`, `context`; create rules) and delete it with `DELETE` (204). Absent or null keeps a value, a blank `text` or `translation` is 400 `REQUIRED`, a blank `context` clears it, unknown properties are ignored as on main. Another student's, unknown or malformed id is 404. Entries outlive a closed lesson and a removed student, go with the student or teacher, and lose source ids when the source is deleted.
+A student SHALL edit an entry with `PATCH /api/student/vocabulary/{id}` (create rules) and delete it with `DELETE` (204). Absent or null keeps a value, a blank `text` or `translation` is 400 `REQUIRED`, a blank `context` clears it, unknown properties are ignored. A missing or `null` body is 400 for any id; another student's, unknown or malformed id is 404. Entries outlive a closed lesson and a removed student, go with the student or teacher, and lose source ids when the source is deleted.
 
 #### Scenario: vocabulary/R3-S1 An edit changes the given fields only, and a delete removes the entry
 - **GIVEN** a student with the entry "apple" / "яблоко" with context "An apple a day." in a lesson, the entry "Ёлка" / "fir tree" and a course for each language
@@ -144,7 +144,8 @@ A student SHALL edit an entry with `PATCH /api/student/vocabulary/{id}` (`text`,
 #### Scenario: vocabulary/R3-S5 Another student's, unknown and malformed ids are not found
 - **GIVEN** students X and Y of teacher A with entries, student Z of teacher B with an entry, and the entry ids of Y and Z
 - **WHEN** X patches and deletes the ids of Y and of Z, an unknown id and the id "abc", each with a valid body, and once with an invalid body for Y's id
-- **THEN** every response is 404 with `Cache-Control` containing `no-store`, none is 400, and the entries of Y and Z are unchanged and still listed for their owners
+- **THEN** every response is 404 with `Cache-Control` containing `no-store`, none of these requests is 400, and the entries of Y and Z are unchanged and still listed for their owners
+- **AND** a PATCH with no body and one with the body `null`, for Y's id and for an unknown id, are 400 with the same body for both ids
 
 #### Scenario: vocabulary/R3-S6 Only students with an active session edit, and a role or session error comes first
 - **GIVEN** a logged-in teacher, a logged-in admin, a deactivated student with an old session, a client with no session, and an entry

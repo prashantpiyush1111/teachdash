@@ -55,7 +55,7 @@ The four indexes serve the foreign-key actions (set null on item, lesson and cou
 6. Insert; `DuplicateKeyException` on the dedup index is `DUPLICATE_ENTRY`.
 7. Return 201 and the entry read back with its `course`/`lesson` objects (D-4).
 
-The check order is the proposal's D5, so a missing course is 404 before the language 409, and the limit comes before the duplicate. The three 409s are plain problems with only the code (D6); no response carries the submitted text.
+The check order is the proposal's D5, so a missing course is 404 before the language 409, and the limit comes before the duplicate. A deactivated student's old session is already 401 in the session filter before the controller (R1's auth scenario); only a student deactivated while the request runs can see the 404 of an unassigned course before the 401 of the lock (C10), which leaks nothing. The three 409s are plain problems with only the code (D6); no response carries the submitted text.
 
 ### D-3 Edit and delete
 
