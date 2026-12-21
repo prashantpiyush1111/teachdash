@@ -20,7 +20,7 @@
 - [x] 3.3 API: `ImportController` for upload, list, detail, page image (headers), limits and delete (design D-4, D-5), with the request and response records, `teachdash.import.*` properties and their documented defaults in `application.properties`, and no log of bytes, names or keys; verify R1-S22, R2-S4 to R2-S10 and R3-S1 to R3-S4 pass
 - [x] 3.4 Cleanup: `ImportCleanupProperties`, `ImportCleanupConfig`, `ImportCleanupJob` and `ImportCleanupService` with the retention step, the orphan sweep, the advisory lock, `users.findByIdForUpdate` for the per-teacher lock and the one log line (design D-6); verify R3-S5 to R3-S13 pass
 - [x] 3.5 Infrastructure: `backend/Dockerfile` creates `/data/imports` owned by `teachdash`, `infra/docker-compose.yml` mounts the volume `imports:/data/imports` and declares it, `infra/Caddyfile` gets the `@importUpload` matcher with `encode zstd gzip` and `request_body max_size 32MB` before `handle /api/*` (design D-8); verify with `docker compose -f infra/docker-compose.yml config` and `caddy validate` if available, and by reading the three files back
-- [ ] 3.6 Run `./gradlew cleanTest test` and `scripts/check-scenario-coverage.sh`; verify the full suite is green, the approved tests are unchanged, and no log, span or metric in the new code carries bytes, names, keys or text
+- [x] 3.6 Run `./gradlew cleanTest test` and `scripts/check-scenario-coverage.sh`; verify the full suite is green, the approved tests are unchanged, and no log, span or metric in the new code carries bytes, names, keys or text
 
 ## Workflow follow-up
 
