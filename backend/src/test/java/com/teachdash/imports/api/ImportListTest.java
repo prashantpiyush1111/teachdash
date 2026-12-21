@@ -35,13 +35,13 @@ class ImportListTest extends ImportApiTest {
 	@Test
 	@DisplayName("[content-import/R2-S1] The list shows the teacher's own imports, newest first, in pages")
 	void listShowsOwnImportsNewestFirst() {
-		// given teacher A with 25 imports at different times, two of them at the same time, and teacher B with 3
+		// given teacher A with 25 imports at different times, two of them (positions 9 and 10, across a page edge) at the same time, and teacher B with 3
 		UUID teacherA = createTeacher("a@example.com", "teacher-pass-1");
 		UUID teacherB = createTeacher("b@example.com", "teacher-pass-1");
 		TestClient teacher = loggedInAs("a@example.com");
 		List<ImportRow> own = new ArrayList<>();
 		for (int i = 0; i < 25; i++) {
-			int hour = (i == 8) ? 7 : i;
+			int hour = (i == 10) ? 9 : i;
 			own.add(createImport(teacherA, ImportFixtures.png(10, 10, 100), "image/png", 10, 10,
 					BASE.plusSeconds(hour * 3600L)));
 		}

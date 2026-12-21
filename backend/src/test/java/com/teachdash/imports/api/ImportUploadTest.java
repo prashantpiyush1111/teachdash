@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 
 import com.teachdash.imports.support.ImportApiTest;
 import com.teachdash.imports.support.ImportFixtures;
+import com.teachdash.imports.support.RecordingImageReaders;
 import com.teachdash.support.ImageFixtures;
 import com.teachdash.support.MediaFixtures;
 import com.teachdash.support.TestClient;
@@ -281,12 +282,23 @@ class ImportUploadTest extends ImportApiTest {
 		byte[] hugeHeader = ImportFixtures.hugePng();
 		byte[] exactlyOnTheCapJpeg = ImportFixtures.jpeg(200, 50);
 
-		// when teacher A uploads each of them
-		Response onCapPng = upload(teacher, "a.png", "image/png", exactlyOnTheCapPng);
-		Response overJpeg = upload(teacher, "b.jpg", "image/jpeg", oneOverJpeg);
-		Response huge = upload(teacher, "c.png", "image/png", hugeHeader);
-		Response onCapJpeg = upload(teacher, "d.jpg", "image/jpeg", exactlyOnTheCapJpeg);
-		Response unknownType = upload(teacher, "e.png", "image/png", ImportFixtures.html(100));
+		// when teacher A uploads each of them, with the image readers counting their calls
+		Response onCapPng;
+		Response overJpeg;
+		Response huge;
+		Response onCapJpeg;
+		Response unknownType;
+		int sizeCalls;
+		int decodeCalls;
+		try (RecordingImageReaders readers = RecordingImageReaders.install()) {
+			onCapPng = upload(teacher, "a.png", "image/png", exactlyOnTheCapPng);
+			overJpeg = upload(teacher, "b.jpg", "image/jpeg", oneOverJpeg);
+			huge = upload(teacher, "c.png", "image/png", hugeHeader);
+			onCapJpeg = upload(teacher, "d.jpg", "image/jpeg", exactlyOnTheCapJpeg);
+			unknownType = upload(teacher, "e.png", "image/png", ImportFixtures.html(100));
+			sizeCalls = readers.sizeCalls();
+			decodeCalls = readers.decodeCalls();
+		}
 
 		// then exactly the cap is accepted
 		assertEquals(201, onCapPng.statusCode());
@@ -300,6 +312,9 @@ class ImportUploadTest extends ImportApiTest {
 		assertEquals(2, importRows().size());
 		assertEquals(2, storedKeys().size());
 		assertEquals(List.of(), tempFiles());
+		// and the cap is read from the header: the readers were asked for sizes and never decoded an image
+		assertTrue(sizeCalls > 0);
+		assertEquals(0, decodeCalls);
 	}
 
 	@Test
