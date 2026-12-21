@@ -109,6 +109,6 @@
 - **THEN** all responses are 200 and none has a `hasPassword` property, and no teacher entry in the lists of teachers has it
 
 #### Scenario: student-enrolment/R2-S21 Another teacher cannot read or change the flag
-- **GIVEN** a student without a password assigned only to teacher A, and teacher B with another student
+- **GIVEN** a student without a password assigned only to teacher A, and teacher B with another student who has a password
 - **WHEN** teacher B lists students, requests the student's details and changes the student's native language
-- **THEN** the list holds teacher B's student only, the details and the `PATCH` responses are 404 with code `NOT_FOUND`, and the 404 bodies have no `hasPassword` property
+- **THEN** the list holds teacher B's student only, with its own `hasPassword` true, the details and the `PATCH` responses are 404 with code `NOT_FOUND`, and the 404 bodies have no `hasPassword` property
