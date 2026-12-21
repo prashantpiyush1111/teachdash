@@ -15,6 +15,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import com.teachdash.jobs.domain.JobWorker;
 import com.teachdash.jobs.support.JobRows;
 import com.teachdash.mail.domain.MailLocale;
+import com.teachdash.mail.domain.MailOrigin;
 import com.teachdash.mail.domain.MailService;
 import com.teachdash.support.ApiTest;
 import com.teachdash.support.RecordingMailSender;
@@ -57,9 +58,14 @@ public abstract class MailTest extends ApiTest {
 		return name + "." + UUID.randomUUID().toString().substring(0, 8) + "@example.com";
 	}
 
-	/** Enqueues the template of the tests in a transaction that commits. */
+	/** Enqueues the template of the tests as an admin-triggered mail, in a transaction that commits. */
 	protected void enqueueHello(String to) {
-		enqueueInTransaction(to, "test-hello", MailLocale.EN, Map.of("name", "Anna"));
+		enqueueHello(to, MailOrigin.ADMIN);
+	}
+
+	protected void enqueueHello(String to, MailOrigin origin) {
+		tracked(to, () -> transaction.executeWithoutResult(status -> mailService
+				.enqueue(to, "test-hello", MailLocale.EN, Map.of("name", "Anna"), origin)));
 	}
 
 	protected void enqueueInTransaction(String to, String template, MailLocale locale, Map<String, String> params) {

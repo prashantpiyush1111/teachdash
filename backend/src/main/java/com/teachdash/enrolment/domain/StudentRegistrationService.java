@@ -85,7 +85,8 @@ public class StudentRegistrationService {
 			assignments.insert(teacherId, created.id(), clock.instant());
 			if (mailed) {
 				mailLimiter.take(teacherId);
-				links.queueLinkMail(email, nativeLanguage, TokenPurpose.SET_PASSWORD, created.setPasswordLink());
+				links.queueLinkMail(email, nativeLanguage, TokenPurpose.SET_PASSWORD, created.setPasswordLink(),
+						teacherId);
 				return new Registration(created.id(), email, null);
 			}
 			return new Registration(created.id(), email, created.setPasswordLink());

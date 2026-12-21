@@ -16,6 +16,7 @@ import java.util.regex.Pattern;
 import org.springframework.test.context.TestPropertySource;
 
 import com.teachdash.mail.domain.MailMessage;
+import com.teachdash.mail.domain.MailOrigin;
 import com.teachdash.mail.support.MailTest;
 
 import io.restassured.response.Response;
@@ -57,10 +58,10 @@ public abstract class SmtpModeTest extends MailTest {
 				.single();
 	}
 
-	/** Five committed mails, so the sixth one to the address is refused. */
+	/** Five committed admin-triggered mails, so the sixth one to the address is refused. */
 	protected void useUpTheThrottle(String email) {
 		for (int i = 0; i < 5; i++) {
-			enqueueHello(email);
+			enqueueHello(email, MailOrigin.ADMIN);
 		}
 	}
 

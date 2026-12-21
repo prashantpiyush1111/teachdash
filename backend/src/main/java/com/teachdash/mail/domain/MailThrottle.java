@@ -17,7 +17,8 @@ public class MailThrottle {
 
 	private record Window(
 			Instant start,
-			int count) {
+			int total,
+			int teacher) {
 	}
 
 	private final Clock clock;
@@ -29,20 +30,17 @@ public class MailThrottle {
 		this.limit = properties.throttle();
 	}
 
-	public synchronized void check(String to) {
+	public synchronized void check(String to, MailOrigin origin) {
 		Instant now = clock.instant();
 		Duration window = limit.window();
 		windows.values().removeIf(entry -> !now.isBefore(entry.start().plus(window)));
 		String key = to.toLowerCase(Locale.ROOT);
-		Window current = windows.get(key);
-		if (current == null) {
-			windows.put(key, new Window(now, 1));
-			return;
-		}
-		if (current.count() >= limit.max()) {
+		boolean teacher = origin == MailOrigin.TEACHER;
+		Window current = windows.getOrDefault(key, new Window(now, 0, 0));
+		if (current.total() >= limit.max() || teacher && current.teacher() >= limit.teacherMax()) {
 			long millis = Duration.between(now, current.start().plus(window)).toMillis();
 			throw ApiException.rateLimited(Math.max(1, (millis + 999) / 1000));
 		}
-		windows.put(key, new Window(current.start(), current.count() + 1));
+		windows.put(key, new Window(current.start(), current.total() + 1, current.teacher() + (teacher ? 1 : 0)));
 	}
 }

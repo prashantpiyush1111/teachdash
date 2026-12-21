@@ -33,19 +33,30 @@ public class MailService {
 
 	@Transactional(propagation = Propagation.MANDATORY)
 	public void enqueue(String to, String template, MailLocale locale, Map<String, String> params) {
-		enqueue(to, template, locale, params, true);
+		enqueue(to, template, locale, params, MailOrigin.ADMIN);
+	}
+
+	@Transactional(propagation = Propagation.MANDATORY)
+	public void enqueue(
+			String to, String template, MailLocale locale, Map<String, String> params, MailOrigin origin) {
+		send(to, template, locale, params, origin);
 	}
 
 	/** As above; {@code throttled=false} skips the per-address throttle, for the self-service reset only. */
 	@Transactional(propagation = Propagation.MANDATORY)
 	public void enqueue(
 			String to, String template, MailLocale locale, Map<String, String> params, boolean throttled) {
+		send(to, template, locale, params, throttled ? MailOrigin.ADMIN : null);
+	}
+
+	private void send(
+			String to, String template, MailLocale locale, Map<String, String> params, MailOrigin origin) {
 		if (to == null || to.length() > MAX_ADDRESS_LENGTH || !SINGLE_ADDRESS.matcher(to).matches()) {
 			throw new IllegalArgumentException("The mail recipient must be exactly one address");
 		}
 		MailTemplates.Rendered rendered = templates.render(template, locale == null ? MailLocale.EN : locale, params);
-		if (throttled) {
-			throttle.check(to);
+		if (origin != null) {
+			throttle.check(to, origin);
 		}
 		Map<String, String> payload = new LinkedHashMap<>();
 		payload.put("to", to);
