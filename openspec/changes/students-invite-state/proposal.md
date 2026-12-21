@@ -2,7 +2,7 @@
 
 ## Clarifications
 
-Issue #582. The run is unattended; every gate and question is delegated to the main agent. Items 1-6 are the engineer's decisions (the issue's Decisions section, as written); D1-D5 were decided by the main agent on the engineer's delegation (unattended run).
+Issue #582. The run is unattended; every gate and question is delegated to the main agent. Items 1-6 are the engineer's decisions (the issue's Decisions section, as written); D1-D7 were decided by the main agent on the engineer's delegation (unattended run).
 
 Engineer's decisions:
 

@@ -2,7 +2,7 @@
 
 ## Context
 
-See `proposal.md` for the motivation and D1-D4. `UserSummary` (domain) and `UserSummaryResponse` (api) are shared by the teacher endpoints and by three admin endpoints. `TeacherStudentRepository` maps rows with one mapper (`USER_SUMMARY`) in `findStudents`, `findStudentsPage`, `findStudent`, `findTeachers` and `findStudentByEmail`. Teacher scoping (constitution section 8) stays as in R2: queries filter on the logged-in teacher's id and an unassigned id is 404.
+See `proposal.md` for the motivation and D1-D7. `UserSummary` (domain) and `UserSummaryResponse` (api) are shared by the teacher endpoints and by three admin endpoints. `TeacherStudentRepository` maps rows with one mapper (`USER_SUMMARY`) in `findStudents`, `findStudentsPage`, `findStudent`, `findTeachers` and `findStudentByEmail`. Teacher scoping (constitution section 8) stays as in R2: queries filter on the logged-in teacher's id and an unassigned id is 404.
 
 ## Goals / Non-Goals
 
