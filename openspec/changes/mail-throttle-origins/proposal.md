@@ -18,6 +18,13 @@ Decided by the main agent on the engineer's delegation (option easiest to undo):
 - **D6 Every mail path carries the issuer.** D2 stays (origin = issuer role, derived in `PasswordLinkService`); every `queueLinkMail` and `issueMailedLink` caller passes the acting user's id as issuer, so the role lookup covers all callers, including create teacher (admin) and register student (teacher). Undo: pass a fixed origin.
 - **D5 No migration.** The throttle is in memory and reads no table.
 
+Decided in pass 1 by the orchestrator (unattended run; reviewed in `.agents/reports/mail-throttle-origins/reviewer-1.md`, no test finding):
+
+- **T1 Existing fixtures.** `SmtpModeTest.useUpTheThrottle` and `MailTest.enqueueHello` fill an address with admin-origin mails (design D-4); no assertion or THEN changed. Undo: revert the two helpers.
+- **T2 S11 probe.** The R3-S11 test adds a 4th teacher mail before the admin mails, because 3 teacher plus 2 admin mails already make 5 and the test would be green without the sub-limit. Undo: drop the probe.
+- **T3 S13 order.** An admin reset request voids unused links, so the R3-S13 test checks the third teacher link between the refused 4th teacher request and the admin request.
+- **T4 R3-S10** passes on the stub (the total of 5 already refuses the 6th mail); kept as a regression guard, not counted in the red proof.
+
 ## Why
 
 Mail R3 limits one address to 5 mails an hour across all origins. Teacher-triggered student mails (student-enrolment R16, up to 30 an hour per teacher) can use all 5 slots of an address, so an admin's mail to it (set-password link, correction) is refused for the rest of the hour.
