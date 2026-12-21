@@ -26,6 +26,7 @@ The decisions D1-D6 are in the proposal's Clarifications; the technical form fol
 
 - A real deployment that sets `TEACHDASH_MAIL_DELIVERY=response` on a non-local URL no longer starts. That is the aim; the start-up error says what to change.
 - `[::1]` is the only IPv6 form; `[0:0:0:0:0:0:0:1]` is refused. Acceptable: nothing uses it.
+- The guard checks the configured base URL only, not the network exposure. A `response`-mode instance with a loopback `APP_BASE_URL` that is reachable from other machines (changed port mapping, reverse proxy, tunnel) hands out set-password links. Documented as an operator rule (proposal D13).
 
 - Known limitation: R18-S19 keeps its title ("not loopback") though its GIVEN is loopback now; a later change fixes it (issue #784).
 
