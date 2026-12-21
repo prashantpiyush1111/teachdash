@@ -1,5 +1,6 @@
 package com.teachdash.vocabulary.domain;
 
+import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -118,9 +119,22 @@ public class VocabularyService {
 			throw duplicate();
 		}
 		catch (DataIntegrityViolationException e) {
+			if (!isForeignKeyViolation(e)) {
+				throw e;
+			}
 			throw ApiException.notFound();
 		}
 		return entries.findView(id, studentId).orElseThrow(ApiException::notFound);
+	}
+
+	/** A parent row deleted between the checks and the insert; the cause is dropped so no entry text leaks. */
+	private static boolean isForeignKeyViolation(Throwable error) {
+		for (Throwable cause = error; cause != null; cause = cause.getCause()) {
+			if (cause instanceof SQLException sql && "23503".equals(sql.getSQLState())) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** The entry is found first (404), then the change is validated (400), as the spec orders them. */
