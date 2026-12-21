@@ -126,7 +126,12 @@ public class HttpLlmClient implements LlmClient {
 			JsonNode usage = root.path("usage");
 			JsonNode promptTokens = usage.path("prompt_tokens");
 			JsonNode completionTokens = usage.path("completion_tokens");
-			if (!promptTokens.isIntegralNumber() || !completionTokens.isIntegralNumber()) {
+			if (!promptTokens.canConvertToInt()
+					|| !completionTokens.canConvertToInt()
+					|| !promptTokens.isIntegralNumber()
+					|| !completionTokens.isIntegralNumber()
+					|| promptTokens.asInt() < 0
+					|| completionTokens.asInt() < 0) {
 				throw new LlmFailure(false, 200, new IllegalStateException());
 			}
 			int input = promptTokens.asInt();
