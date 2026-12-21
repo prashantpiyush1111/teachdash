@@ -202,7 +202,7 @@ class ListVocabularyTest extends VocabularyApiTest {
 		yo.then().statusCode(200);
 		assertEquals(List.of("Ёлка"), textsOf(yo));
 		assertEquals(1, yo.jsonPath().getInt("total"));
-		assertEquals(List.of("ЕЛЬ", "Ёлка"), sorted(textsOf(prefix)));
+		assertEquals(List.of("Ёлка", "ЕЛЬ"), sorted(textsOf(prefix)));
 		assertEquals(2, prefix.jsonPath().getInt("total"));
 		assertEquals(List.of("100% sure"), textsOf(percent));
 		assertEquals(1, percent.jsonPath().getInt("total"));

@@ -56,6 +56,10 @@ Pass 1 test interpretation (decided by the main agent on the engineer's delegati
 - **T4 R3-S8.** The fixture deletes the user's `teacher_students` rows before the user row, because those foreign keys on main do not cascade.
 - **T5 R3-S6.** The test follows the spec exactly; an extra assertion not in the spec ("an active student reaches the entry") was left out.
 
+Pass 2 (decided by the main agent on the engineer's delegation, unattended):
+
+- **T6 R2-S4 expected order.** The approved test compared `sorted(...)` of the `q` "ЁЛ" result with `["ЕЛЬ", "Ёлка"]`, but Java's natural order puts "Ё" (U+0401) before "Е" (U+0415), so it could never pass. The expected list is now `["Ёлка", "ЕЛЬ"]`: same two items, same assertion, nothing weakened. A changed approved test; the tests gate is requested again. To undo, revert the one line.
+
 ## Why
 
 A student reading a course in a language they learn wants to keep the words they meet, with a translation in their own language and a sentence of context, and to find them again. The dictionary is the base of the translation, practice and teacher-view features that follow (#434, #436, #576, #591).
