@@ -38,6 +38,7 @@ public class StudentLanguageService {
 				student.email(),
 				student.timeZone(),
 				student.active(),
-				nativeLanguage);
+				nativeLanguage,
+				student.hasPassword());
 	}
 }

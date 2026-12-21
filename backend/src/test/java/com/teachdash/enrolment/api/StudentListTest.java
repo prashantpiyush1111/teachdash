@@ -2,8 +2,11 @@ package com.teachdash.enrolment.api;
 
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -13,12 +16,34 @@ import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import io.restassured.response.Response;
+
 import com.teachdash.support.ApiTest;
 import com.teachdash.support.TestClient;
 
 class StudentListTest extends ApiTest {
 
 	private static final String STUDENTS = "/api/teacher/students";
+	private static final String PASSWORD_LINKS = "/api/password-links";
+
+	private static String listItem(UUID student, String field) {
+		return "items.find { it.id == '" + student + "' }." + field;
+	}
+
+	private Response patchLanguage(TestClient teacher, UUID student) {
+		return teacher.patch(STUDENTS + "/" + student, Map.of("nativeLanguage", "de"));
+	}
+
+	private Response useLink(String token, String password) {
+		return newClient().post(PASSWORD_LINKS, Map.of("token", token, "password", password));
+	}
+
+	private String passwordHash(UUID user) {
+		return jdbc.sql("select password_hash from users where id = :id")
+				.param("id", user)
+				.query(String.class)
+				.single();
+	}
 
 	@Test
 	@DisplayName("[student-enrolment/R2-S1] List shows only own students")
@@ -291,5 +316,203 @@ class StudentListTest extends ApiTest {
 		response.then().statusCode(200)
 				.body("$", hasSize(25))
 				.body("name", contains(expected.toArray()));
+	}
+
+	@Test
+	@DisplayName("[student-enrolment/R2-S14] A student registered by the teacher has no password")
+	void aStudentRegisteredByTheTeacherHasNoPassword() {
+		// given a teacher A who registers a student with a new email
+		createTeacher("a@example.com", "teacher-pass-1");
+		TestClient teacher = loggedInAs("a@example.com");
+		var registered = teacher.post(STUDENTS, Map.of("name", "Anna", "email", "anna@example.com",
+				"timeZone", "Europe/Berlin", "nativeLanguage", "fr"));
+		registered.then().statusCode(201);
+		UUID student = UUID.fromString(registered.path("id"));
+
+		// when teacher A lists students, requests the student's details, and changes the student's native language
+		var list = teacher.get(STUDENTS);
+		var details = teacher.get(STUDENTS + "/" + student);
+		var patch = patchLanguage(teacher, student);
+
+		// then the list item, the details and the PATCH answer are 200 and each has hasPassword false
+		list.then().statusCode(200).body(listItem(student, "hasPassword"), equalTo(false));
+		details.then().statusCode(200).body("hasPassword", equalTo(false));
+		patch.then().statusCode(200).body("hasPassword", equalTo(false));
+		// and the other fields are as before
+		list.then().body(listItem(student, "name"), equalTo("Anna"))
+				.body(listItem(student, "email"), equalTo("anna@example.com"))
+				.body(listItem(student, "timeZone"), equalTo("Europe/Berlin"))
+				.body(listItem(student, "active"), equalTo(true));
+		details.then().body("name", equalTo("Anna")).body("email", equalTo("anna@example.com"))
+				.body("timeZone", equalTo("Europe/Berlin")).body("active", equalTo(true))
+				.body("nativeLanguage", equalTo("fr"));
+		patch.then().body("id", equalTo(student.toString())).body("name", equalTo("Anna"))
+				.body("email", equalTo("anna@example.com")).body("timeZone", equalTo("Europe/Berlin"))
+				.body("active", equalTo(true)).body("nativeLanguage", equalTo("de"));
+	}
+
+	@Test
+	@DisplayName("[student-enrolment/R2-S15] The flag turns true when the student sets the password")
+	void theFlagTurnsTrueWhenTheStudentSetsThePassword() {
+		// given a student registered by teacher A, with an unused link
+		UUID teacherA = createTeacher("a@example.com", "teacher-pass-1");
+		UUID student = createUser("STUDENT", "Anna", "anna@example.com", null, true);
+		assignStudent(teacherA, student);
+		String token = createToken(student, "SET_PASSWORD", false, teacherA);
+		TestClient teacher = loggedInAs("a@example.com");
+
+		// when the link is used to set the password "student-pass-1", and teacher A then lists students, requests the details and changes the native language
+		var link = useLink(token, "student-pass-1");
+		var list = teacher.get(STUDENTS);
+		var details = teacher.get(STUDENTS + "/" + student);
+		var patch = patchLanguage(teacher, student);
+
+		// then the link response is 200
+		link.then().statusCode(200);
+		// and the list item, the details and the PATCH answer each have hasPassword true
+		list.then().statusCode(200).body(listItem(student, "hasPassword"), equalTo(true));
+		details.then().statusCode(200).body("hasPassword", equalTo(true));
+		patch.then().statusCode(200).body("hasPassword", equalTo(true));
+	}
+
+	@Test
+	@DisplayName("[student-enrolment/R2-S16] A passwordless student assigned through registration shows false")
+	void aPasswordlessStudentAssignedThroughRegistrationShowsFalse() {
+		// given a student without a password and with no teacher (registered with teacher B, then removed), and teacher A
+		UUID teacherB = createTeacher("b@example.com", "teacher-pass-1");
+		createTeacher("a@example.com", "teacher-pass-1");
+		UUID student = createUser("STUDENT", "Anna", "anna@example.com", null, true);
+		assignStudent(teacherB, student);
+		loggedInAs("b@example.com").delete(STUDENTS + "/" + student).then().statusCode(204);
+		TestClient teacher = loggedInAs("a@example.com");
+
+		// when teacher A registers a student with that student's email and then lists students and requests the details
+		var registration = teacher.post(STUDENTS, Map.of("name", "Anna", "email", "anna@example.com",
+				"timeZone", "UTC", "nativeLanguage", "en"));
+		var list = teacher.get(STUDENTS);
+		var details = teacher.get(STUDENTS + "/" + student);
+
+		// then the registration response is 201
+		registration.then().statusCode(201);
+		// and the list item and the details have hasPassword false
+		list.then().statusCode(200).body("items", hasSize(1))
+				.body(listItem(student, "hasPassword"), equalTo(false));
+		details.then().statusCode(200).body("hasPassword", equalTo(false));
+	}
+
+	@Test
+	@DisplayName("[student-enrolment/R2-S17] A reset link does not clear the flag")
+	void aResetLinkDoesNotClearTheFlag() {
+		// given a student with a password, assigned to teacher A
+		UUID teacherA = createTeacher("a@example.com", "teacher-pass-1");
+		UUID student = createStudent("student@example.com", "student-pass-1");
+		assignStudent(teacherA, student);
+		TestClient teacher = loggedInAs("a@example.com");
+
+		// when teacher A requests a reset link for the student and then lists students and requests the details
+		var issued = teacher.post(STUDENTS + "/" + student + "/reset-link");
+		var list = teacher.get(STUDENTS);
+		var details = teacher.get(STUDENTS + "/" + student);
+		String token = issued.statusCode() == 201 ? tokenFrom(issued.path("link")) : "missing-token";
+		var used = useLink(token, "new-password-1");
+		var afterUse = teacher.get(STUDENTS + "/" + student);
+
+		// then the reset-link response is 201
+		issued.then().statusCode(201);
+		// and the list item and the details have hasPassword true
+		list.then().statusCode(200).body(listItem(student, "hasPassword"), equalTo(true));
+		details.then().statusCode(200).body("hasPassword", equalTo(true));
+		// and after the link is used to set a new password the details still have true
+		used.then().statusCode(200);
+		afterUse.then().statusCode(200).body("hasPassword", equalTo(true));
+	}
+
+	@Test
+	@DisplayName("[student-enrolment/R2-S18] A deactivated student shows the real value")
+	void aDeactivatedStudentShowsTheRealValue() {
+		// given teacher A with two students, one with a password and one without, both deactivated
+		UUID teacherA = createTeacher("a@example.com", "teacher-pass-1");
+		UUID withPassword = createStudent("with@example.com", "student-pass-1");
+		UUID withoutPassword = createUser("STUDENT", "Student", "without@example.com", null, true);
+		assignStudent(teacherA, withPassword);
+		assignStudent(teacherA, withoutPassword);
+		jdbc.sql("update users set active = false where id in (:a, :b)")
+				.param("a", withPassword)
+				.param("b", withoutPassword)
+				.update();
+		TestClient teacher = loggedInAs("a@example.com");
+
+		// when teacher A lists students and requests each student's details
+		var list = teacher.get(STUDENTS);
+		var detailsWith = teacher.get(STUDENTS + "/" + withPassword);
+		var detailsWithout = teacher.get(STUDENTS + "/" + withoutPassword);
+
+		// then both items have active false, and hasPassword is true for the first and false for the second, in the list and in the details
+		list.then().statusCode(200)
+				.body(listItem(withPassword, "active"), equalTo(false))
+				.body(listItem(withoutPassword, "active"), equalTo(false))
+				.body(listItem(withPassword, "hasPassword"), equalTo(true))
+				.body(listItem(withoutPassword, "hasPassword"), equalTo(false));
+		detailsWith.then().statusCode(200).body("active", equalTo(false)).body("hasPassword", equalTo(true));
+		detailsWithout.then().statusCode(200).body("active", equalTo(false)).body("hasPassword", equalTo(false));
+	}
+
+	@Test
+	@DisplayName("[student-enrolment/R2-S19] No response carries the hash")
+	void noResponseCarriesTheHash() {
+		// given a student with a password and a student without one, both assigned to teacher A
+		UUID teacherA = createTeacher("a@example.com", "teacher-pass-1");
+		UUID withPassword = createStudent("with@example.com", "student-pass-1");
+		UUID withoutPassword = createUser("STUDENT", "Student", "without@example.com", null, true);
+		assignStudent(teacherA, withPassword);
+		assignStudent(teacherA, withoutPassword);
+		String hash = passwordHash(withPassword);
+		TestClient teacher = loggedInAs("a@example.com");
+
+		// when teacher A lists students, requests each student's details and changes each student's native language
+		var list = teacher.get(STUDENTS);
+		var detailsWith = teacher.get(STUDENTS + "/" + withPassword);
+		var detailsWithout = teacher.get(STUDENTS + "/" + withoutPassword);
+		var patchWith = patchLanguage(teacher, withPassword);
+		var patchWithout = patchLanguage(teacher, withoutPassword);
+
+		// then no response body has a passwordHash property, and no body contains the password_hash value
+		for (Response response : List.of(list, detailsWith, detailsWithout, patchWith, patchWithout)) {
+			response.then().statusCode(200);
+			assertFalse(response.asString().contains("passwordHash"), response.asString());
+			assertFalse(response.asString().contains(hash), response.asString());
+		}
+		// and each answer has hasPassword true for the student with a password and false for the other
+		list.then().body(listItem(withPassword, "hasPassword"), equalTo(true))
+				.body(listItem(withoutPassword, "hasPassword"), equalTo(false));
+		detailsWith.then().body("hasPassword", equalTo(true));
+		detailsWithout.then().body("hasPassword", equalTo(false));
+		patchWith.then().body("hasPassword", equalTo(true));
+		patchWithout.then().body("hasPassword", equalTo(false));
+	}
+
+	@Test
+	@DisplayName("[student-enrolment/R2-S21] Another teacher cannot read or change the flag")
+	void anotherTeacherCannotReadOrChangeTheFlag() {
+		// given a student without a password assigned only to teacher A, and teacher B with another student who has a password
+		UUID teacherA = createTeacher("a@example.com", "teacher-pass-1");
+		UUID teacherB = createTeacher("b@example.com", "teacher-pass-1");
+		UUID student = createUser("STUDENT", "Anna", "anna@example.com", null, true);
+		UUID bStudent = createStudent("bs@example.com", "student-pass-1");
+		assignStudent(teacherA, student);
+		assignStudent(teacherB, bStudent);
+		TestClient teacher = loggedInAs("b@example.com");
+
+		// when teacher B lists students, requests the student's details and changes the student's native language
+		var list = teacher.get(STUDENTS);
+		var details = teacher.get(STUDENTS + "/" + student);
+		var patch = patchLanguage(teacher, student);
+
+		// then the list holds teacher B's student only, with its own hasPassword true
+		list.then().statusCode(200).body("items.id", contains(bStudent.toString()))
+				.body(listItem(bStudent, "hasPassword"), equalTo(true));
+		// and the details and the PATCH responses are 404 with code NOT_FOUND, and the 404 bodies have no hasPassword property
+		details.then().statusCode(404).body("code", equalTo("NOT_FOUND")).body("$", not(hasKey("hasPassword")));
+		patch.then().statusCode(404).body("code", equalTo("NOT_FOUND")).body("$", not(hasKey("hasPassword")));
 	}
 }

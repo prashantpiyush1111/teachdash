@@ -12,7 +12,8 @@ public record UserSummaryResponse(
 		String email,
 		String timeZone,
 		boolean active,
-		@JsonInclude(JsonInclude.Include.NON_NULL) String nativeLanguage) {
+		@JsonInclude(JsonInclude.Include.NON_NULL) String nativeLanguage,
+		@JsonInclude(JsonInclude.Include.NON_NULL) Boolean hasPassword) {
 
 	public static UserSummaryResponse from(UserSummary user) {
 		return new UserSummaryResponse(
@@ -21,7 +22,8 @@ public record UserSummaryResponse(
 				user.email(),
 				user.timeZone(),
 				user.active(),
-				user.nativeLanguage());
+				user.nativeLanguage(),
+				user.hasPassword());
 	}
 
 	public static List<UserSummaryResponse> from(List<UserSummary> users) {
