@@ -117,6 +117,7 @@
 /* The bank keeps the height of one row of units when it is empty, as the box does, so the
    controls under it (`Start again`) do not move when the last unit is picked. */
 .bank {
+  align-content: flex-start;
   min-block-size: max(
     var(--control-height),
     var(--text-reading) * var(--line-height-reading) + 2 * var(--space-group) +

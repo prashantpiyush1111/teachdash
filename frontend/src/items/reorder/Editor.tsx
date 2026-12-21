@@ -311,7 +311,7 @@ export function ReorderEditor({
   // (WebKit ignores the scroll padding then), or with its own top and "Entry n" head cut off by
   // the window's edge. The text areas have the shared list of messages that the pane scrolls to
   // after the focus; the hint input has one line. Here the message is brought clear of the
-  // footer, then the entry's head (with the ring's room above it) clear of the top, so the
+  // footer, then the entry's head clear of the top, so the
   // message the pane scrolls to next is already in the window and stays put: any height of the
   // text area. The same two guards as the pane's own focus scroll: none during a press that is
   // under way, none for focus that comes back with the window.
@@ -329,13 +329,19 @@ export function ReorderEditor({
     function release() {
       pressing.current = false
     }
+    // a press anywhere (on Save too) ends the window's return: a focus after it is a new one
+    function press() {
+      lostWithWindow.current = null
+    }
     window.addEventListener('blur', recordField)
     document.addEventListener('visibilitychange', onHidden)
+    document.addEventListener('pointerdown', press, true)
     document.addEventListener('pointerup', release, true)
     document.addEventListener('pointercancel', release, true)
     return () => {
       window.removeEventListener('blur', recordField)
       document.removeEventListener('visibilitychange', onHidden)
+      document.removeEventListener('pointerdown', press, true)
       document.removeEventListener('pointerup', release, true)
       document.removeEventListener('pointercancel', release, true)
     }
@@ -532,6 +538,9 @@ export function ReorderEditor({
           onFocus={(event) => revealMessage(event.target)}
           onPointerDown={() => {
             pressing.current = true
+          }}
+          onKeyDown={() => {
+            pressing.current = false
           }}
         >
           {rows.map((row, index) => {
