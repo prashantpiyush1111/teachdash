@@ -8,6 +8,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -83,8 +84,13 @@ public class VocabularyService {
 		if (request.itemId() != null && request.lessonId() == null) {
 			throw ApiException.required("lessonId");
 		}
-		User student = users.findActiveByIdForUpdate(studentId).orElseThrow(ApiException::notFound);
 		UUID courseId = request.courseId();
+		CourseSource course = entries.findCourse(courseId).orElseThrow(ApiException::notFound);
+		if (!entries.lockTeacherShared(course.teacherId())) {
+			throw ApiException.notFound();
+		}
+		User student = users.findActiveByIdForUpdate(studentId)
+				.orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED"));
 		if (!access.lockAssignment(studentId, courseId)) {
 			throw ApiException.notFound();
 		}
@@ -94,7 +100,6 @@ public class VocabularyService {
 		if (request.itemId() != null && !entries.itemInLesson(request.itemId(), request.lessonId())) {
 			throw ApiException.notFound();
 		}
-		CourseSource course = entries.findCourse(courseId).orElseThrow(ApiException::notFound);
 		String sourceLanguage = course.targetLanguage();
 		String translationLanguage = student.getNativeLanguage();
 		if (sourceLanguage == null || sourceLanguage.equals(translationLanguage)) {
@@ -111,6 +116,9 @@ public class VocabularyService {
 		}
 		catch (DuplicateKeyException e) {
 			throw duplicate();
+		}
+		catch (DataIntegrityViolationException e) {
+			throw ApiException.notFound();
 		}
 		return entries.findView(id, studentId).orElseThrow(ApiException::notFound);
 	}

@@ -82,12 +82,21 @@ public class VocabularyRepository {
 				.optional();
 	}
 
+	public boolean lockTeacherShared(UUID teacherId) {
+		return jdbc.sql("select 1 from users where id = :teacherId for share")
+				.param("teacherId", teacherId)
+				.query(Integer.class)
+				.optional()
+				.isPresent();
+	}
+
 	public boolean itemInLesson(UUID itemId, UUID lessonId) {
 		return jdbc.sql("""
 				select 1
 				from items i
 				join parts p on p.id = i.part_id
 				where i.id = :itemId and p.lesson_id = :lessonId
+				for key share of i
 				""")
 				.param("itemId", itemId)
 				.param("lessonId", lessonId)

@@ -42,8 +42,8 @@ create index vocabulary_entries_student_idx on vocabulary_entries (student_id, c
 ### D-2 Create flow (one transaction)
 
 1. Body validation (`@NotBlank @Size`, `lessonId` required when `itemId` is sent, a blank `context` becomes null).
-2. Lock the student's user row (`findActiveByIdForUpdate`) so the limit count and the insert of one student are serialised; a parallel insert of a duplicate is stopped by the unique index in any case (D4).
-3. `lockAssignment(student, course)`; false is 404. When `lessonId` is sent, `lockOpenLesson(student, course, lessonId)`; false is 404. When `itemId` is sent, the item must be in a part of that lesson (`items.part_id` to `parts.lesson_id`); else 404.
+2. Read the course (404 when missing) and lock its teacher's user row `FOR SHARE` first, as the teacher flows lock the teacher before the assignment; then lock the student's user row (`findActiveByIdForUpdate`; a deactivated student is 401 `UNAUTHENTICATED`) so the limit count and the insert of one student are serialised; a parallel insert of a duplicate is stopped by the unique index in any case (D4).
+3. `lockAssignment(student, course)`; false is 404. When `lessonId` is sent, `lockOpenLesson(student, course, lessonId)`; false is 404. When `itemId` is sent, the item must be in a part of that lesson (`items.part_id` to `parts.lesson_id`), read `FOR KEY SHARE`; else 404.
 4. Languages: the course's `target_language` (null gives `TRANSLATION_NOT_APPLICABLE`) and the student's `native_language` (never null, V10); equal gives `TRANSLATION_NOT_APPLICABLE`. The code is an inline `new ApiException(HttpStatus.CONFLICT, "TRANSLATION_NOT_APPLICABLE")` in the vocabulary service (D1); #436 reuses it.
 5. Count the student's entries; at or over `teachdash.vocabulary.max-per-student` is `VOCABULARY_LIMIT_REACHED`.
 6. Insert; `DuplicateKeyException` on the dedup index is `DUPLICATE_ENTRY`.
