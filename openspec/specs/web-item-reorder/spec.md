@@ -13,12 +13,12 @@ keyboard.
 
 ### Requirement: R1 The Ordering type, its draft and its row
 
-The client SHALL register the item type `reorder` ("Ordering", short name "Order") as the ninth registry entry, last in the picker group "Order and match". A new item opens as a draft (`initialPayload` is `null`, `draftPayload` is `{mode: "words", entries: [{units: []}]}`) and the first Save creates it. `project` gives the student's shape with each entry's units shuffled, `outlineText` the first entry's units joined.
+The client SHALL register the item type `reorder` ("Ordering", short name "Order") as the ninth registry entry, after Matching in the picker group "Order and match". A new item opens as a draft (`initialPayload` is `null`, `draftPayload` is `{mode: "words", entries: [{units: []}]}`) and the first Save creates it. `project` gives the student's shape with each entry's units shuffled, `outlineText` the first entry's units joined.
 
 #### Scenario: web-item-reorder/R1-S1 The reorder entry
 - **GIVEN** the application's registry, the UI language `en` and in a second run `ru` (unit tests of the entry)
 - **WHEN** the entry of the code `reorder` is read and its functions are called with the content language `"en"` and again with `"ru"`
-- **THEN** it is the ninth entry of the registry (index 8), after Theory, gap fill, the list choice, Matching, Multiple choice, Number answer, Written answer (web-item-free-text R1, the seventh entry, which stays so) and True or false (web-item-true-false R1, the eighth), and the picker lists it last in the group "Order and match", after Matching, because the picker takes its order from the catalogue; its names are the keys `items.types.reorder.short`, `.full` and `.description` of the catalogue ("Order", "Ordering", "The student puts words, sentences or letters in order."; «Порядок», «Расстановка по порядку», «Ученик расставляет слова, предложения или буквы по порядку.»), and its icon is `tReorder`
+- **THEN** it is the ninth entry of the registry (index 8), after Theory, gap fill, the list choice, Matching, Multiple choice, Number answer, Written answer (web-item-free-text R1, the seventh entry, which stays so) and True or false (web-item-true-false R1, the eighth), and the picker lists it in the group "Order and match" after Matching, because the picker takes its order from the catalogue; its names are the keys `items.types.reorder.short`, `.full` and `.description` of the catalogue ("Order", "Ordering", "The student puts words, sentences or letters in order."; «Порядок», «Расстановка по порядку», «Ученик расставляет слова, предложения или буквы по порядку.»), and its icon is `tReorder`
 - **AND** `initialPayload("en")` and `initialPayload("ru")` return `null`, and `draftPayload("en")` and `draftPayload("ru")` return `{"mode": "words", "entries": [{"units": []}]}`, a new object on each call (and a new `entries` array and `units` array), whatever the content language is
 - **AND** the entry has no `AnswerResult` and no `answerBody`: the student's answer and its result are the issue #537
 
@@ -451,14 +451,14 @@ The `View` SHALL show each entry's units as native buttons in the order it recei
 
 ### Requirement: R4 The picker, the preview and the pages
 
-The picker SHALL list "Ordering" last in the group "Order and match". The "How students see it" box, the lesson preview page and the student lesson page SHALL show the `View` over its own state: nothing is sent, and the picks are lost on Discard and on another item. The student page has no "Send" button until #537.
+The picker SHALL list "Ordering" after "Matching" in the group "Order and match". The "How students see it" box, the lesson preview page and the student lesson page SHALL show the `View` over its own state: nothing is sent, and the picks are lost on Discard and on another item. The student page has no "Send" button until #537.
 
 #### Scenario: web-item-reorder/R4-S1 The picker lists "Ordering" after "Matching" in the group "Order and match"
 - **GIVEN** the lesson page with the application's registry, at 80rem and wider and at 360 CSS px, UI language `en`, and in a second run `ru` (a browser test and a component test over the registry)
 - **WHEN** the teacher presses "Add item"
-- **THEN** the group "Order and match" («Порядок и соответствие») lists the entries "Matching" (600, with its muted line) and then "Ordering" (600, with the muted line "The student puts words, sentences or letters in order.", Russian «Расстановка по порядку» with «Ученик расставляет слова, предложения или буквы по порядку.»), each a native button with its type icon, `tReorder` for "Ordering"; the groups "Material", "Gaps" and "Questions" are as web-content-items R2-S2 says, "Questions" with its four entries
+- **THEN** the group "Order and match" («Порядок и соответствие») lists "Ordering" (600, with the muted line "The student puts words, sentences or letters in order.", Russian «Расстановка по порядку» with «Ученик расставляет слова, предложения или буквы по порядку.») after "Matching" (600, with its muted line), each a native button with its type icon, `tReorder` for "Ordering", and the entries after "Ordering" are those of web-content-items R2-S2; the groups "Material", "Gaps" and "Questions" are as web-content-items R2-S2 says, "Questions" with its four entries
 - **AND** at 360 CSS px the inline panel has no horizontal scroll and no clipped name or description in either language, and a pick of "Ordering" opens the draft of R1-S5 and sends nothing
-- **AND** the Tab order through the picker (the last entry is now "Ordering") is that of web-content-items R2-S20
+- **AND** the Tab order through the picker is that of web-content-items R2-S20
 
 #### Scenario: web-item-reorder/R4-S2 The preview follows the typed entries and keeps the picks while an entry's units are unchanged
 - **GIVEN** a selected reorder item with the entries of R2-S1, in the editor at 80rem and wider (a component test, the preview delay passed), with "green" picked in exercise 1 of the preview
