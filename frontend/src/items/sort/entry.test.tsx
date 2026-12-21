@@ -1115,6 +1115,26 @@ test.each(LANGS)(
   },
 )
 
+test('[web-item-sort/R3-S14] Known limit: with equal neighbouring titles the later column counts as removed', () => {
+  // given the titles Animals, Fruit and two blank ones, "cat" in column 3 and "apple" in column 4
+  const base = four(EN)
+  const titles = ['Animals', 'Fruit', '', '']
+  const { rerender } = show({ ...base, titles })
+  press(bankButton(EN.words[1]))
+  press(screen.getByRole('button', { name: `${EN.here}: Column 3` }))
+  press(bankButton(EN.words[2]))
+  press(screen.getByRole('button', { name: `${EN.here}: Column 4` }))
+  expect(placedTexts(2)).toEqual([EN.words[1]])
+  expect(placedTexts(3)).toEqual([EN.words[2]])
+
+  // when column 3 is removed: the View cannot tell it from column 4, so the words of column 4
+  // return to the bank and the words of the removed column 3 stay in the column that is now 3
+  rerender(<View content={{ ...base, titles: titles.slice(0, 3) }} lang="en" />)
+  expect(columnEls()).toHaveLength(3)
+  expect(placedTexts(2)).toEqual([EN.words[1]])
+  expect(bankTexts()).toContain(EN.words[2])
+})
+
 test('[web-item-sort/R3-S14] The controlled props are ignored: the View works on its own state', () => {
   // given the View with answer, onAnswer, disabled and errors given
   const onAnswer = vi.fn()

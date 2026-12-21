@@ -88,9 +88,10 @@ function usable(content: unknown): SortContent | null {
 const sameList = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && a.every((word, at) => word === b[at])
 
-// A word placed: its slot (an index into the received words, so equal texts stay apart) and the
-// index of its column. The list is in the order of the placing.
 // The index of the column removed when `now` is `before` without one title.
+// The limit: the View has no column identity. When the removed column's title equals the next
+// one's (two blank titles, for example), the first differing index is later than the removed one,
+// so the words of the wrong column return to the bank.
 function removedColumn(
   before: readonly string[],
   now: readonly string[],
@@ -99,6 +100,8 @@ function removedColumn(
   return at === -1 ? before.length - 1 : at
 }
 
+// A word placed: its slot (an index into the received words, so equal texts stay apart) and the
+// index of its column. The list is in the order of the placing.
 type Placement = { slot: number; column: number }
 
 // Where focus goes after a press: a word of the bank or a placed word, by its slot, and whether
