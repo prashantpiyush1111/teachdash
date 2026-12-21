@@ -48,6 +48,14 @@ Spec-critic round 2 (decided by the main agent on the engineer's delegation, una
 
 - **F8 Source ids.** `itemId` needs `lessonId` (400 `REQUIRED` on `lessonId`), stated in the R1 text; a `lessonId` alone is allowed (an entry from a lesson with no item, R1-S2).
 
+Pass 1 test interpretation (decided by the main agent on the engineer's delegation, unattended; report `.agents/reports/vocabulary-entries/reviewer-1.md`):
+
+- **T1 R1-S4.** "Each of these lessonId values" is four posts (closed lesson, another course's lesson, unknown lesson, open lesson with another lesson's item), covering every case in the scenario text.
+- **T2 R1-S2.** The three posts use different texts so they cannot collide as duplicates.
+- **T3 R1-S10.** The second pre-existing entry (ru to en) has `course_id` null, so it needs no course.
+- **T4 R3-S8.** The fixture deletes the user's `teacher_students` rows before the user row, because those foreign keys on main do not cascade.
+- **T5 R3-S6.** The test follows the spec exactly; an extra assertion not in the spec ("an active student reaches the entry") was left out.
+
 ## Why
 
 A student reading a course in a language they learn wants to keep the words they meet, with a translation in their own language and a sentence of context, and to find them again. The dictionary is the base of the translation, practice and teacher-view features that follow (#434, #436, #576, #591).
