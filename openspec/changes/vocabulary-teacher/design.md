@@ -29,7 +29,7 @@ One transaction, one method with the teacher, the student and the course as inpu
 
 ### D-5 Courses query (R9)
 
-One query over `courses` joined with `course_assignments` for the student, `c.teacher_id = :teacherId`, `c.target_language is not null and c.target_language <> :nativeLanguage`, `order by c.title collate "und-x-icu", c.id` (the collation of the other teacher lists, so "alpha" and "Alpha" sort together and Cyrillic after Latin); `nativeLanguage` is the student's. No paging, no cap filter (D4).
+One query over `courses` joined with `course_assignments` for the student, `c.teacher_id = :teacherId`, `c.target_language is not null and c.target_language <> :nativeLanguage`, `order by c.title collate "und-x-icu", c.id` (the collation of the other teacher lists, so "alpha" and "Alpha" are adjacent, lowercase first, with the id only breaking exact ties, and Cyrillic after Latin); `nativeLanguage` is the student's. No paging, no cap filter (D4).
 
 ### D-6 Logging
 

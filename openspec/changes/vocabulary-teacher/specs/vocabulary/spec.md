@@ -38,7 +38,7 @@ A teacher SHALL `POST` (201), `PATCH` or `DELETE` (204) entries of an own studen
 
 #### Scenario: vocabulary/R5-S1 A teacher adds an entry with the exact properties and texts as sent
 - **GIVEN** teacher A, a student of A with native language `ru`, a course of A with target language `en` assigned to the student, and a second student of A with native language `en` and a course of A with target language `ru` assigned to them
-- **WHEN** A adds the entry `text` "  apple ", `translation` "яблоко", `context` "An apple a day." for the first student, with a valid `lessonId` and `itemId` in the body, and adds "Ёлка" / "fir tree" with `context` "   " for the second student, and adds "pear" for the first student with `lessonId` "abc" and `itemId` 5, and "plum" with an `itemId` and no `lessonId`
+- **WHEN** A adds the entry `text` "  apple ", `translation` "яблоко", `context` "An apple a day." for the first student, with a valid `lessonId` and `itemId` in the body, and adds "Ёлка" / "fir tree" with `context` "   " for the second student, and adds "pear" / "груша" for the first student with `lessonId` "abc" and `itemId` 5, and "plum" / "слива" with an `itemId` and no `lessonId`
 - **THEN** the first response is 201 with `Cache-Control` containing `no-store` and exactly the properties of a student's list item, `text` "  apple " as sent, `sourceLanguage` "en", `translationLanguage` "ru", `course` the course's `id` and `title`, `lesson` null, `itemId` null, `addedBy` "TEACHER" and `updatedAt` equal to `createdAt`; the stored row has the student as owner and A as `teacher_id`
 - **AND** the second response is 201 with "Ёлка" keeping its ё, `sourceLanguage` "ru", `translationLanguage` "en" and `context` null
 - **AND** "pear" and "plum" are 201 with `lesson` and `itemId` null (malformed or lone ids are ignored, never 400)
@@ -118,7 +118,7 @@ A teacher SHALL read the courses for the add dialog with `GET /api/teacher/stude
 #### Scenario: vocabulary/R9-S1 The courses are the teacher's own, assigned, with a usable pair, by title then id
 - **GIVEN** a student of teacher A with native language `ru`, assigned courses of A "Beta" (target `en`), "Alpha" (target `en`), a second "Alpha" with a larger id (target `de`), "alpha" (target `en`) and "Ёж" (target `en`), assigned courses of A with target `ru` and with no target language, an unassigned course of A with target `en`, and an assigned course of teacher B with target `en`
 - **WHEN** A reads the courses of the student
-- **THEN** the response is 200 with `Cache-Control` containing `no-store`, `nativeLanguage` "ru" and `courses` exactly the two "Alpha" courses in order of their `id`, then "alpha", "Beta" and "Ёж" (case-insensitive ICU order, Cyrillic after Latin), each with exactly `id`, `title` and `targetLanguage`, and no body contains the title of an excluded course
+- **THEN** the response is 200 with `Cache-Control` containing `no-store`, `nativeLanguage` "ru" and `courses` exactly "alpha", the "Alpha" with the smaller `id`, the "Alpha" with the larger `id`, "Beta" and "Ёж" (`und-x-icu` order: for equal letters lowercase before uppercase, `id` only breaks exact ties, Cyrillic after Latin), each with exactly `id`, `title` and `targetLanguage`, and no body contains the title of an excluded course
 
 #### Scenario: vocabulary/R9-S2 No usable course gives an empty list, and a full dictionary does not hide a course
 - **GIVEN** a student of teacher A with native language `en` and only a course of A with target language `en` assigned, and a second student of A with the cap `teachdash.vocabulary.max-per-student` set to 1 and one entry, and an assigned course of A with target `ru`
@@ -127,5 +127,5 @@ A teacher SHALL read the courses for the add dialog with `GET /api/teacher/stude
 
 #### Scenario: vocabulary/R9-S3 Another teacher's student, a removed student and every role or session error
 - **GIVEN** teachers A and B, a student of B, a student of A that A has removed, an unknown student id, the id "abc", a logged-in admin, a student with an active session, a deactivated teacher with an old session and a client with no session
-- **WHEN** A reads the courses of the student of B, of the removed student, of the unknown id and of "abc", and the admin, the student, the deactivated teacher and the client each read the courses of a student of A
-- **THEN** A's four responses are 404 `NOT_FOUND` with `Cache-Control` containing `no-store`, the admin and the student get 403 `FORBIDDEN`, and the deactivated teacher and the client get 401 `UNAUTHENTICATED`
+- **WHEN** A reads the courses of the student of B, of the removed student, of the unknown id and of "abc", B reads the courses of a student of A, and the admin, the student, the deactivated teacher and the client each read the courses of a student of A
+- **THEN** A's four responses and B's are 404 `NOT_FOUND` with `Cache-Control` containing `no-store`, the admin and the student get 403 `FORBIDDEN`, and the deactivated teacher and the client get 401 `UNAUTHENTICATED`
