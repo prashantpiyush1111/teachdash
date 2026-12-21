@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: R22 An admin corrects a teacher's email while it has no password
-`POST /api/admin/teachers/{id}/email` with `{email}` SHALL change a teacher's email while the teacher has no password, void its unused links and send a new set-password link to the new address by R16 and R17: 200 `{mailedTo}` (`smtp`) or `{setPasswordLink}` (`response`). The old address gets nothing, pending link mails to it included. The email follows R11. Errors: 409 `EMAIL_LOCKED`, `TARGET_ACCOUNT_DEACTIVATED`, `EMAIL_TAKEN`; 404 for a non-teacher. Admin only. Rejections change nothing.
+`POST /api/admin/teachers/{id}/email` with `{email}` SHALL change a teacher's email while it has no password, void all its unused links and send a new set-password link to the new address by R16 and R17: 200 `{mailedTo}` (`smtp`) or `{setPasswordLink}` (`response`). The old address gets nothing, pending link mails included. The email follows R11. Errors: 409 `EMAIL_LOCKED`, `TARGET_ACCOUNT_DEACTIVATED`, `EMAIL_TAKEN` (any case); 404 for a non-teacher. Admin only. Rejections change nothing.
 
 #### Scenario: accounts/R22-S1 A corrected address gets a set-password link and the old one nothing
 - **GIVEN** `smtp` mode, a logged-in admin, a teacher "old.r22s1@example.com" with the native language "en" and no password, with an unused set-password link issued by the admin
