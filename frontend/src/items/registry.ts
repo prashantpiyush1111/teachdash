@@ -79,6 +79,13 @@ type EntryCommon<P, C, A> = {
   View: ComponentType<ViewProps<C, A>>
   // The body of an answer; the default is `{answer: value}` (voice and photo return value).
   answerBody?: (value: A) => unknown
+  // A client check run by the answer frame before a send (web-student-content R4-S18): unit
+  // errors by index stop the send and reach the `View` as `errors`; `undefined` or `{}` is
+  // "nothing found" and the send goes on. Only units the `View` marks belong in the result.
+  check?: (
+    value: A,
+    content: C,
+  ) => Readonly<Record<number, readonly string[]>> | undefined
   // Answerable types only.
   AnswerResult?: ComponentType<AnswerResultProps<C, A>>
 }

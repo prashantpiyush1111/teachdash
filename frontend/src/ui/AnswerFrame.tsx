@@ -182,6 +182,16 @@ export function AnswerFrame({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (inFlight.current || held || reloading) return
+    // The entry's own check stops the send before the busy state (web-student-content R4-S18).
+    const found = entry.check?.(value, content)
+    if (found && Object.keys(found).length > 0) {
+      setStatus('')
+      setBanner(null)
+      unitFocus.current = true
+      setUnitErrors(found)
+      setRestore((count) => count + 1)
+      return
+    }
     inFlight.current = true
     unitFocus.current = false
     const active = document.activeElement
