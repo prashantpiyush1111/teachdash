@@ -41,7 +41,7 @@ When `MAIL_HOST` or `MAIL_FROM` is blank, the backend starts and logs a warning,
 
 ### Local flow
 
-Dev runs in `response` mode (#417), so no mail is queued by default. To see mail in Mailpit (SMTP 1025, web UI http://localhost:8025), export these in the shell that runs `docker compose up`:
+Dev runs in `response` mode (#417), so no mail is queued by default. To see mail in Mailpit (SMTP 1025, web UI http://localhost:8025, by default), export these in the shell that runs `docker compose up`:
 
 ```
 export TEACHDASH_MAIL_DELIVERY=smtp MAIL_HOST=mailpit MAIL_PORT=1025 MAIL_FROM=dev@localhost

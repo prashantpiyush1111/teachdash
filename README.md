@@ -31,10 +31,10 @@ Backend tests: `cd backend && ./gradlew test` (needs Docker for Testcontainers).
 Needs Node 26 (`frontend/.nvmrc`). With the stack running (`docker compose up --build --wait`), the
 container serves the built app on http://localhost:8081 by default and proxies `/api/*` to the backend.
 Use it for E2E and to check the real setup. For development, `cd frontend && npm ci && npm run dev`
-starts Vite on http://localhost:5173, which proxies `/api` to the backend on 8080. Set
+starts Vite on http://localhost:5173, which proxies `/api` to the backend on 8080 by default. Set
 `APP_BASE_URL=http://localhost:5173` in a root `.env` so set-password links point at Vite.
 
-Health endpoints: the backend at http://localhost:8080/actuator/health (on 8081 that path returns
+Health endpoints (default ports): the backend at http://localhost:8080/actuator/health (on 8081 that path returns
 the app), the web container at http://localhost:8081/healthz. The `/api/*` target defaults to
 `backend:8080`; set `BACKEND_UPSTREAM` in a root `.env` to change it. Checks: `npm run lint`, `npm run format:check`, `npm test`, `npm run build`.
 
@@ -84,6 +84,8 @@ A variable set in the shell beats the same variable in the root `.env`. Playwrig
 root `.env`, then the default), so the tests and `npm run dev` of that clone follow its ports. When
 5173 is busy, Vite takes the next free port; if you set `APP_BASE_URL` for Vite, use the port it
 printed.
+
+Two suites run from one tree (for example two Playwright runs with different ports) share `frontend/playwright-report`, `frontend/test-results` and `.last-run.json`, so such runs pass their own `--output` and use their own report folder (or `--reporter=line`); runs from two clones do not share them.
 
 Browsers share cookies across ports on `localhost`, so signing in to one clone's app can sign you
 out of the other. Playwright contexts are separate. For manual checks use a separate browser
