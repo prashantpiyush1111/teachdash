@@ -33,6 +33,7 @@ During the code phase, decided by the main agent on the engineer's delegation:
 
 23. (M) Two existing e2e tests that design.md does not name were edited because they compare Russian text exactly, no assertion removed: `e2e/itemTest.spec.ts` (two `RegExp` names read U+00A0 as a space, as `getByRole` does) and `e2e/items.spec.ts` R8-S13 (the `ru` literal has U+00A0 after «в»). The Vitest transform of decision 16 rewrites the parsed JSON values, not the source text as design.md decision 7 words it; the effect is the same.
 24. (M) #850, #858 and #862 are merged and their `ru` strings have U+00A0 on this branch; the merge-order notes (decision 17, design.md "Risks") now apply only to other open PRs that add `ru` strings.
+25. (M) `e2e/selectArrow.spec.ts` R13-S4, not named in design.md, compares the arrow's position in the document, not in the viewport, with the same tolerance and assertions: on `phone-safari` the taller form puts Save under the tab bar, so the click scrolls the page by 13 px while the field itself does not move.
 
 ### Research
 
