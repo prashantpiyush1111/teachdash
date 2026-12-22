@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: R14 New-password hints while typing
-Every form that asks for a new password twice (profile password, set-password, join) SHALL show a translated hint while the user types: "at least 8 characters" or "password is too long" under the new password, "passwords do not match" under the repeat. A met rule or an empty field shows none. The button SHALL stay enabled; a broken rule sends nothing and focuses the first field with a message. A polite status region SHALL announce hints 1 second after the last edit, once per change.
+Every form asking for a new password twice (profile, set-password, join) SHALL show a translated hint under the field while the user types: length under the new password, mismatch under the repeat. A hint SHALL go away once its rule is met; an empty field SHALL show none. The button SHALL stay enabled; a submit with a broken rule sends nothing and focuses the first field with a hint. Hints SHALL be announced 1 second after an edit, once; not after a language switch or a hint-focusing submit.
 
 #### Scenario: web-client/R14-S1 Short new password
 - **GIVEN** the profile password form, and in a second run the set-password page, with empty fields
@@ -94,14 +94,15 @@ Every form that asks for a new password twice (profile password, set-password, j
 - **THEN** in every run the hint region is still empty 2 seconds later
 - **AND** in a run with "teacher-pass-2" as the new password, "teacher-pass-3" as the repeat and Enter pressed in the repeat field at once, focus does not move and the region holds "passwords do not match" 1 second after the last edit
 - **AND** a submit after that announcement leaves the text of the region unchanged
+- **AND** in the first runs the repeat's hint counts as heard by that submit too, because the next submit reads it: after the new password is fixed to "teacher-pass-2", the region still holds no text 1 second later
 
 #### Scenario: web-client/R14-S17 Only a new hint is put in the region
-- **GIVEN** separate runs: a UI language switch after a hint was announced; a successful password change; leaving the page less than 1 second after a hint appeared, then coming back; a submit of empty fields; and a backend error under the new password field
+- **GIVEN** separate runs: a UI language switch after a hint was announced, and then a switch back; a UI language switch less than 1 second after a hint appeared; a successful password change; leaving the page less than 1 second after a hint appeared, then coming back; a submit of empty fields; and a backend error under the new password field
 - **WHEN** 2 seconds pass after that event
 - **THEN** in every run the hint region holds no text
 
 ### Requirement: R31 Shared page and form feedback
-Banners SHALL show localized text and a decorative tone icon: errors as `role="alert"`, others as `role="status"`. After a user action on a page or dialog that stays open, neutral and success messages SHALL go into an empty status region already there, which takes no space. Messages arriving with their page, dialog body or block (as join-link "created" and "off"), or replacing an alert, need none. A repeated Copy is announced again. Retry is a separate action. Startup shows plain loading text.
+Each page or form banner SHALL show localized text and a decorative tone icon. Error banners SHALL use `role="alert"`; neutral and success ones `role="status"`. An offered retry SHALL be a separate action. Field descriptions SHALL follow R17 and R30. Guarded startup SHALL show plain localized loading text in the page body while the session is being checked. After an action, neutral and success messages SHALL use a status region already there, except R31-S10, S11. A repeated Copy is announced.
 
 #### Scenario: web-client/R31-S1 Banner semantics follow the tone
 - **GIVEN** a banner with a success, neutral or error tone
@@ -140,8 +141,9 @@ Banners SHALL show localized text and a decorative tone icon: errors as `role="a
 #### Scenario: web-client/R31-S7 The status region is there before its message
 - **GIVEN** separate runs on the profile details form, the profile password form, Courses, a Course's lesson list and its students list, Lesson parts, a student's Lesson access page, the assign student dialog while it loads, the issued-link box, and the join-link panel with a link
 - **WHEN** the user's action ends with a success or neutral message: a save, a change, a create, rename, move or delete, an assign or unassign, an open or close, a dialog list that offers no student, a Copy, or a replaced join link
-- **THEN** in every run a status element with no content is in the page or dialog before the message
-- **AND** that same element then holds the message
+- **THEN** in every run a status element with no content is in the page or dialog before the action's first message
+- **AND** that same element then holds the message; a progress status ("opening", "closing") is written over any earlier text and replaced by its result in that element
+- **AND** on Courses, after a rename, pressing "Rename" again leaves that element empty while the dialog is open, and a rename with the same title puts the same text into it again
 
 #### Scenario: web-client/R31-S8 A repeated Copy is announced again
 - **GIVEN** an issued-link box showing its copy status, in separate runs "Copied" and the copy-by-hand text
@@ -151,9 +153,9 @@ Banners SHALL show localized text and a decorative tone icon: errors as `role="a
 - **AND** when within the 100 ms the box is closed, the link changes or the owner starts a request, no copy status appears; another press within it gives one text only, about 100 ms after that last press
 
 #### Scenario: web-client/R31-S9 An empty region takes no space
-- **GIVEN** Courses with a course, a Course with lessons and students, Profile and an issued-link box, none with a status message
+- **GIVEN** Courses with a course, a Course with lessons and students, Lesson parts, a student's Lesson access page, Profile and an issued-link box, each with its empty status region and no status message
 - **WHEN** the screen is shown
-- **THEN** removing its empty status regions from the page would move or resize no visible element
+- **THEN** every one of these screens has at least one status element with no content, and removing its empty status regions from the page would move or resize no visible element
 - **AND** those regions are hidden neither with `display: none` nor with `visibility: hidden`
 
 #### Scenario: web-client/R31-S10 One of alert and status message at a time
@@ -168,3 +170,4 @@ Banners SHALL show localized text and a decorative tone icon: errors as `role="a
 - **WHEN** the teacher creates a link, or turns it off
 - **THEN** in both runs the translated "created" or "off" message is a status inside the box that appears
 - **AND** focus is on the link field or on "Create link"
+- **AND** like this one, a message that arrives with its page, dialog body or block, or that replaces an alert, needs no status region there before it

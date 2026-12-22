@@ -18,6 +18,8 @@ All answers below are decided by the main agent on the engineer's delegation (un
 - D-H. Which specs change? Only web-client R14 and R31. web-profile needs no change (the issue's R14 is web-client's). Reason: no text of the requirements that open PR #851 modifies becomes false. Decided by the main agent on the engineer's delegation.
 - D-I. One PR or two? One. Reason: a prototype fails 46 of 3557 Vitest tests, all from the added status elements, and there is no ADDED requirement. Decided by the main agent on the engineer's delegation.
 - D-J. How do existing tests change? They keep equal strength (the non-empty status texts instead of an absent element), and a fresh `reviewer` checks that diff in the code phase. Reason: an always-rendered region must not turn "no message" checks into weaker ones. Decided by the main agent on the engineer's delegation.
+- D-K. Which status regions are empty before a message? The region is there before the message and is empty before the first message of an action, except that a progress status ("opening", "closing") is written over the earlier text and replaced by its result in the same element. The Courses rename press clears the status, as the create press does. Reason: Lesson access writes its result over the progress status, and without the clear a second rename with the same title would be silent. Decided by the main agent on the engineer's delegation.
+- D-L. When are the hints not announced? A submit that moves focus to a field with a hint, and a UI language switch; that submit also counts the repeat's hint as heard. The submit behaviour is kept. Reason: the focused field reads its description, the next submit reads the repeat's, and cancelling only the focused field's hint would speak over the focus move. Decided by the main agent on the engineer's delegation.
 
 Risk named with the decisions: a create, rename or delete message is set in the same commit that closes a modal dialog, while the page behind it was inert until then. Whether it is spoken needs a VoiceOver live check.
 
@@ -34,9 +36,9 @@ One angle, a `frontend-researcher` on the status callers, the empty region's CSS
 
 ## What Changes
 
-- A success or neutral message after an action is put into a status region that was already in the page, empty. An empty region takes no space.
+- A success or neutral message after an action is put into a status region that was already in the page. An empty region takes no space. The Courses rename press clears the earlier status, as the create press does.
 - A second "Copy" is announced again: the copy status empties and fills again after about 100 ms.
-- The hints of the three new-password forms (profile, set password, join) are also announced, 1 second after the last edit.
+- The hints of the three new-password forms (profile, set password, join) are also announced, 1 second after the last edit, except after a language switch or a submit that moves focus to a field with a hint.
 - Existing tests that expect no status element check the non-empty status texts instead.
 
 ## Capabilities
