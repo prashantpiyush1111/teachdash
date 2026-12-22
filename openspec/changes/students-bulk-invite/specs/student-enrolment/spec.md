@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: R17 A teacher adds students in bulk, line by line
-`POST /api/teacher/students/bulk` SHALL add each line of `students` as R1 does, each on its own. It answers 200 `{created, failed, results}` with one entry per line in order (`index`, stripped `email`, `status`). A created line has `id` and `mailedTo` (`smtp`) or `setPasswordLink` (`response`). A failed line stores nothing and has `code` (R1's, `RATE_LIMITED`, `EMAIL_NOT_DELIVERABLE`, `INTERNAL_ERROR`) and `errors` or `retryAfterSeconds`. A repeated email fails `ALREADY_ENROLLED`.
+`POST /api/teacher/students/bulk` SHALL add each line of `students` as R1 does, each on its own. It answers 200 `{created, failed, results}`, one entry per line in order (`index`, stripped `email`, `status`). A created line has `id` and `mailedTo` (`smtp`) or `setPasswordLink` (`response`). A failed line stores nothing and has `code` (R1's, `RATE_LIMITED`, `EMAIL_NOT_DELIVERABLE`, `INTERNAL_ERROR`) and `errors` or `retryAfterSeconds`; in `smtp` mode a slot it took stays spent.
 
 #### Scenario: student-enrolment/R17-S1 Lines are created and mailed in smtp mode
 - **GIVEN** `smtp` mode, a logged-in teacher and a budget that covers the lines
@@ -20,8 +20,8 @@
 
 #### Scenario: student-enrolment/R17-S4 An invalid line fails alone with its errors
 - **GIVEN** a logged-in teacher
-- **WHEN** the teacher adds lines with a blank name, an invalid email, a name of 201 characters, an email with an invisible character, and a valid line " anna@example.com " with a name of "Anna"
-- **THEN** the response is 200 with `created` 1 and `failed` 4, each failed line has code `VALIDATION_FAILED` and `errors` naming the field `name` or `email` with the code of the single endpoint, the created entry shows the email "anna@example.com" and the account stores it without the whitespace, and no account exists for the failed lines
+- **WHEN** the teacher adds lines with a blank name, an invalid email, a name of 201 characters, an email with an invisible character, a line with no `name` and a line with no `email`, and a valid line " anna@example.com " with a name of "Anna"
+- **THEN** the response is 200 with `created` 1 and `failed` 6, each failed line has code `VALIDATION_FAILED` and `errors` naming the field `name` or `email` with the code of the single endpoint (`REQUIRED` for a missing field), the created entry shows the email "anna@example.com" and the account stores it without the whitespace, and no account exists for the failed lines
 
 #### Scenario: student-enrolment/R17-S5 The same email twice creates one account
 - **GIVEN** a logged-in teacher
@@ -39,9 +39,9 @@
 - **THEN** the response is 200 with `created` 1 and `failed` 2, line 0 is `created`, lines 1 and 2 fail with `RATE_LIMITED` and `retryAfterSeconds` between 1 and the window in seconds, no account, assignment or link exists for them, only one mail is sent, and a later single registration is 429
 
 #### Scenario: student-enrolment/R17-S8 Bulk and single calls share the budget
-- **GIVEN** `smtp` mode, a teacher budget of 2 per hour, and a logged-in teacher who has registered one student with `POST /api/teacher/students`
-- **WHEN** the teacher adds two lines with new emails
-- **THEN** line 0 is `created`, line 1 fails with `RATE_LIMITED`, and the teacher's next reset link request is 429
+- **GIVEN** `smtp` mode, a teacher budget of 2 per hour, and a logged-in teacher who has registered one student with `POST /api/teacher/students`, and a student assigned to the teacher
+- **WHEN** the teacher adds two lines with new emails, and then requests a reset link for the assigned student
+- **THEN** line 0 is `created`, line 1 fails with `RATE_LIMITED`, and the reset link request is 429 `RATE_LIMITED`
 
 #### Scenario: student-enrolment/R17-S9 Refused lines spend no slot
 - **GIVEN** `smtp` mode, a teacher budget of 2 per hour, a student already assigned to the teacher and a logged-in teacher
@@ -54,9 +54,9 @@
 - **THEN** all three lines are `created` with `setPasswordLink`, and none fails with `RATE_LIMITED`
 
 #### Scenario: student-enrolment/R17-S11 A throttled address fails its line
-- **GIVEN** `smtp` mode, a recipient address that has used its mail throttle (mail R3), and a logged-in teacher
-- **WHEN** the teacher adds a line with that address and a line with a new address
-- **THEN** line 0 fails with `RATE_LIMITED` and `retryAfterSeconds`, nothing is stored for it, line 1 is `created`, and no mail is sent to the throttled address
+- **GIVEN** `smtp` mode, a teacher budget of 2 per hour, a recipient address that has used its mail throttle (mail R3), and a logged-in teacher
+- **WHEN** the teacher adds a line with that address and a line with a new address, and then registers a student with a third address through `POST /api/teacher/students`
+- **THEN** line 0 fails with `RATE_LIMITED` and `retryAfterSeconds`, nothing is stored for it, line 1 is `created`, no mail is sent to the throttled address, and the single registration is 429 `RATE_LIMITED` because the slot of line 0 stays spent
 
 #### Scenario: student-enrolment/R17-S12 A refused address fails its line and spends its slot
 - **GIVEN** `smtp` mode, a teacher budget of 2 per hour, an address the mail queue refuses, and a logged-in teacher
@@ -64,14 +64,14 @@
 - **THEN** line 0 fails with `EMAIL_NOT_DELIVERABLE` and nothing is stored for it, line 1 is `created`, and line 2 fails with `RATE_LIMITED`
 
 #### Scenario: student-enrolment/R17-S13 An unexpected failure of one line fails only that line
-- **GIVEN** a logged-in teacher and a failure while the set-password link of the second line is issued
-- **WHEN** the teacher adds three lines with new emails
-- **THEN** the response is 200 with `created` 2 and `failed` 1, line 1 fails with `INTERNAL_ERROR`, no account or assignment exists for line 1, and lines 0 and 2 are `created` and stored
+- **GIVEN** `smtp` mode, a teacher budget of 4 per hour, a logged-in teacher and a failure while the set-password link of the second line is issued
+- **WHEN** the teacher adds three lines with new emails, and then registers two students with new addresses through `POST /api/teacher/students`
+- **THEN** the bulk response is 200 with `created` 2 and `failed` 1, line 1 fails with `INTERNAL_ERROR`, no account or assignment exists for line 1, lines 0 and 2 are `created` and stored, the first single registration is 201 and the second is 429 `RATE_LIMITED`, because the slot of line 1 stays spent
 
 #### Scenario: student-enrolment/R17-S14 Parallel requests create one account
 - **GIVEN** two logged-in teachers
 - **WHEN** both send several parallel bulk requests with a line for the same new email
-- **THEN** exactly one line over all responses is `created`, every other line for that email fails with `ALREADY_ENROLLED` (same teacher) or `STUDENT_EXISTS` (other teacher), and there is exactly one account, one assignment and one unused link
+- **THEN** exactly one line over all responses is `created`, every other line for that email fails with `ALREADY_ENROLLED` (same teacher as the winner) or `EMAIL_TAKEN` (the other teacher, whose insert lost the race, or whose read came after it), and there is exactly one account, one assignment and one unused link
 
 #### Scenario: student-enrolment/R17-S15 No log line carries an address or a link
 - **GIVEN** a logged-in teacher
@@ -79,7 +79,7 @@
 - **THEN** no log line written by the calls contains an email address, a link or a student's id
 
 ### Requirement: R18 The bulk request has one body and teacher-only access
-The bulk body SHALL be `{timeZone, nativeLanguage, students: [{name, email}]}`, 1 to 50 lines, one time zone and native language for all (R1, R13). A bad `timeZone` or `nativeLanguage`, or `students` missing (`REQUIRED`), not an array or with a line that is not an object (`INVALID_TYPE`), empty (`TOO_SHORT`) or over 50 (`TOO_LONG`), MUST be 400 `VALIDATION_FAILED` with `errors` and create nothing. Only a teacher, with CSRF, may call it; created students belong to the caller only.
+The bulk body SHALL be `{timeZone, nativeLanguage, students: [{name, email}]}`, 1 to 50 lines, one time zone and native language for all (R1, R13). A bad `timeZone`, `nativeLanguage`, `students` (missing, not an array, empty, over 50) or line (`null`, not an object, bad field) MUST be 400 `VALIDATION_FAILED` with `errors` and create nothing; a bad `name` or `email` value fails only its line (R17). Only a teacher, with CSRF, may call it; created students belong to the caller only.
 
 #### Scenario: student-enrolment/R18-S1 The batch time zone and native language apply to every line
 - **GIVEN** a logged-in teacher
@@ -93,8 +93,13 @@ The bulk body SHALL be `{timeZone, nativeLanguage, students: [{name, email}]}`, 
 
 #### Scenario: student-enrolment/R18-S3 A bad students value rejects the whole request
 - **GIVEN** a logged-in teacher
-- **WHEN** the teacher sends no `students`, `null`, a string, an object, an array with a string as a line, an array with a number as a line, an empty array, and an array of 51 valid lines
-- **THEN** the responses are 400 with code `VALIDATION_FAILED` and `errors` with the field `students` (or `students[i]` for a line that is not an object) and the code `REQUIRED`, `INVALID_TYPE`, `TOO_SHORT` or `TOO_LONG`, and no account is created
+- **WHEN** the teacher sends no `students`, `null`, a string, an object, an empty array, and an array of 51 valid lines
+- **THEN** the responses are 400 with code `VALIDATION_FAILED` and `errors` with the field `students` and the code `REQUIRED`, `INVALID_TYPE`, `TOO_SHORT` or `TOO_LONG`, and no account is created
+
+#### Scenario: student-enrolment/R18-S11 A bad line shape rejects the whole request
+- **GIVEN** a logged-in teacher
+- **WHEN** the teacher sends, in turn, requests of a valid line followed by `null`, by a string, by a number, by an object with an unknown property, by an object with `name` as a number, and by an object with `email` as an object
+- **THEN** the responses are 400 with code `VALIDATION_FAILED` and `errors` naming `students[1]`, `students[1].name` or `students[1].email` with `INVALID_TYPE` (every case but the unknown property) or `UNKNOWN_FIELD`, and no account is created, not even for the valid line
 
 #### Scenario: student-enrolment/R18-S4 Fifty lines are accepted
 - **GIVEN** `response` mode and a logged-in teacher
@@ -122,9 +127,9 @@ The bulk body SHALL be `{timeZone, nativeLanguage, students: [{name, email}]}`, 
 - **THEN** the response is 401 with code `UNAUTHENTICATED`, and no account is created
 
 #### Scenario: student-enrolment/R18-S9 A teacher deactivated while the request runs gets 401
-- **GIVEN** a logged-in teacher who is deactivated after the first line of a batch of three has been created
+- **GIVEN** `response` mode and a logged-in teacher who is deactivated after the first line of a batch of three has been created
 - **WHEN** the batch runs on
-- **THEN** the response is 401 with code `UNAUTHENTICATED`, the student of the first line stays created, and the other lines create nothing
+- **THEN** the response is 401 with code `UNAUTHENTICATED`, the student of the first line stays created, the other lines create nothing, and no mail is queued for any line
 
 #### Scenario: student-enrolment/R18-S10 Created students belong to the calling teacher only
 - **GIVEN** teachers A and B, and an email that belongs to a teacher, an admin, a student of teacher B and a student of teacher A
@@ -134,7 +139,7 @@ The bulk body SHALL be `{timeZone, nativeLanguage, students: [{name, email}]}`, 
 ## MODIFIED Requirements
 
 ### Requirement: R16 Teacher-triggered mail is limited per teacher
-In `smtp` mode a teacher's call that would mail a link (R1 register or assign, R17 bulk line, R12 reset link, accounts R23 correction) SHALL spend one slot of a per-teacher budget shared by them: 30 per hour (`teachdash.rate-limit.teacher-mail.max`, `.window`). Over it the call MUST answer 429 `RATE_LIMITED` with `Retry-After` and change nothing (a bulk line fails instead). A 404 or 409 spends no slot, except accounts R23's 409 `EMAIL_TAKEN`. `response` mode and other callers are free.
+In `smtp` mode a teacher's call mailing a link (R1 register or assign, R17 bulk line, R12 reset link, accounts R23 correction) SHALL spend one slot of a budget per teacher, shared by them, not per student or address. Default: 30 per hour (`teachdash.rate-limit.teacher-mail.max`, `.window`). Over it the call MUST answer 429 `RATE_LIMITED` with `Retry-After` and change nothing. A 404 or 409 spends no slot, except accounts R23's 409 `EMAIL_TAKEN`. `response` mode and other callers are free.
 
 #### Scenario: student-enrolment/R16-S1 Registering over the budget is refused
 - **GIVEN** `smtp` mode, a teacher budget of 2 per hour and a teacher who has used it
