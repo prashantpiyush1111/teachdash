@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { App } from '../../App'
@@ -156,10 +162,16 @@ test.each([
       ),
     ).toEqual(content.left)
 
-    // and there is no Send button
+    // and the item is one form holding the two lists and exactly one Send button
+    const form = start.closest('form')!
+    expect(document.querySelectorAll('form')).toHaveLength(1)
+    expect(within(form).getAllByRole('list')).toHaveLength(2)
     expect(
-      screen.queryByRole('button', { name: bundle.studentLesson.send }),
-    ).toBeNull()
+      within(form).getAllByRole('button', { name: bundle.studentLesson.send }),
+    ).toHaveLength(1)
+    expect(
+      screen.getAllByRole('button', { name: bundle.studentLesson.send }),
+    ).toHaveLength(1)
 
     // and the pair is shown with its badge and no request is sent for it
     expect(screen.getByRole('button', { name: named })).toBeTruthy()

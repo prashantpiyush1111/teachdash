@@ -78,8 +78,9 @@ test.each([
     expect(entry.draftPayload?.('ru')).toEqual(blank)
     expect(entry.draftPayload?.('en')).not.toBe(entry.draftPayload?.('en'))
 
-    // and it has no AnswerResult and no answerBody
-    expect(entry.AnswerResult).toBeUndefined()
+    // and it has an AnswerResult and a check, and no answerBody
+    expect(entry.AnswerResult).toBeTypeOf('function')
+    expect(entry.check).toBeTypeOf('function')
     expect(entry.answerBody).toBeUndefined()
   },
 )

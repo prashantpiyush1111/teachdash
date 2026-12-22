@@ -18,7 +18,7 @@ The client SHALL register the item type `matching` ("Matching", short name "Matc
 - **WHEN** the entry of the code `matching` is read and its functions are called
 - **THEN** it is the fourth entry of the registry, after Theory, gap fill and the list choice, its names are the keys `items.types.matching.short`, `.full` and `.description` of the catalogue ("Match", "Matching", "The student matches left and right items."; «Пары», «Соответствие», «Ученик соотносит элементы левой и правой колонок.»), and its icon is `tMatching`
 - **AND** `initialPayload("en")` and `initialPayload("ru")` return `null`, and `draftPayload("en")` and `draftPayload("ru")` return `{"pairs": [{"left": "", "right": ""}, {"left": "", "right": ""}]}`, a new object on each call
-- **AND** the entry has no `AnswerResult` and no `answerBody`: the student's answer and result are the later requirements R5 and R6 of this capability (#532)
+- **AND** the entry has an `AnswerResult` and a `check`, and no `answerBody` (the default body `{answer: value}` carries the right texts): the student's answer and result are R5 and R6 of this capability
 
 #### Scenario: web-item-matching/R1-S2 The editor is a labelled group of pairs with a hint, named inputs and named buttons
 - **GIVEN** a selected matching item with the pairs `{"apple", "яблоко"}`, `{"dog", "собака"}` and `{"house", "дом"}`, UI language `en`, in a second run a Russian course and the UI language `ru` with the pairs `{"Москва", "Russia"}` and `{"Париж", "France"}` (a component test)
@@ -232,7 +232,7 @@ The `View` of `matching` SHALL show the student's shape `{left, right}` as two l
 
 ### Requirement: R4 The preview, the lesson preview, the student page and the outline row
 
-The "How students see it" box and the lesson preview page SHALL show the `View` over its own state: nothing is sent, and the pairs are lost on Discard, on "Load saved version" and on another item. Until the answer issue (#532) a student sees the same `View`, live and with no "Send" button (web-student-content R3-S3), over the backend's `{left, right}`. `outlineText` SHALL return the first pair as "left - right", which the row shows wrapped and never clamped.
+The "How students see it" box and the lesson preview page SHALL show the `View` over its own state: nothing is sent, and the pairs are lost on Discard, on "Load saved version" and on another item. On the student page the `View` sits in the answer frame, with "Send" (R5, R6), over the backend's `{left, right}`. `outlineText` SHALL return the first pair as "left - right", which the row shows wrapped and never clamped.
 
 #### Scenario: web-item-matching/R4-S1 The preview follows the typed pairs and keeps the pairs by left index
 - **GIVEN** a selected matching item with the pairs `{"apple", "яблоко"}`, `{"dog", "собака"}` and `{"house", "дом"}`, in the editor at 80rem and wider (a component test, the preview delay passed), with the pair "apple" and "яблоко" made in the preview
@@ -269,5 +269,139 @@ The "How students see it" box and the lesson preview page SHALL show the `View` 
 #### Scenario: web-item-matching/R4-S6 Until #532 a student sees the live lists and no Send button
 - **GIVEN** the application's registry and a student's lesson page holding a matching item (its `content` the student's shape `{"left": [...], "right": [...]}` as the backend gives it, the right list in its own order), a theory item and an item of an unregistered type, in a component test over a stubbed lesson, in `en` and in `ru`
 - **WHEN** the page is shown and the student makes a pair
-- **THEN** the matching item shows its two lists with the right items in exactly the order received (the `View` does not shuffle them again) and no "Send" button, since its entry has no `AnswerResult` (web-student-content R3-S3), the pair is shown with its badge, and no request is sent for it
-- **AND** this is the state the issue accepts until #532 adds the answer frame, the controlled mode and `AnswerResult` (R5 and R6 of this capability); the unregistered item keeps its muted line and the theory item is shown as usual
+- **THEN** the matching item is one form holding its two lists with the right items in exactly the order received (the `View` does not shuffle them again) and one "Send" button (web-student-content R4-S1), since its entry has an `AnswerResult`; the pair is shown with its badge, and no request is sent for the pair alone
+- **AND** the title of this scenario is kept as on main so that its ID matches; since #532 the student sees the answer form with Send
+- **AND** the preview boxes and the lesson preview page keep their local `View` with no Send (R4-S5); the unregistered item keeps its muted line and the theory item is shown as usual
+
+### Requirement: R5 The student sends a matching answer
+
+On the student page the `View` of `matching` SHALL be controlled by the answer frame (`answer`, `onAnswer`, `disabled`, `errors`) over `(string | null)[]`: per left item the right text paired with it, `null` if unpaired. "Send" sends `{answer: value}` once every left item is paired; else each unpaired left item is marked with its message and the first takes focus, with no request. A 400 at `answer[i]` shows at left item `i`.
+
+#### Scenario: web-item-matching/R5-S1 The controlled View shows the answer by right text and reports the fitted array
+- **GIVEN** the `View` of the content `{"left": ["apple", "dog", "house"], "right": ["дом", "яблоко", "собака"]}` (a component test), with `answer` `["яблоко", null, "дом"]`, `onAnswer`, `disabled` false and `errors` `{}`, UI language `en`, in a second run `ru`
+- **WHEN** it is shown, the student presses "dog" and then "собака", and then `disabled` becomes true; in a further run the student presses "dog" (a pending pick) and then `disabled` becomes true
+- **THEN** "apple" and "яблоко" show the badge "1", "house" and "дом" the badge "2", and "dog" and "собака" are unpaired, from `answer` alone (the View keeps no pairs of its own: with `answer` static the pair "dog" and "собака" calls `onAnswer` with `["яблоко", "собака", "дом"]`, a right text and never an index, and the View keeps showing `answer` until the parent changes it); the stored `answer` of this run already fits, so the View makes no `onAnswer` call on mount
+- **AND** with `disabled` every item button is natively disabled, and in the further run the pending "dog" is natively disabled too and keeps `aria-pressed="true"` (the component run proves the attribute; the disabled opacity and the accent fill are separate rules that no scenario couples), the one place a pick is proven to survive `disabled`, since a Send that passes `check` never has a pending pick (every left item paired means every right item paired)
+- **AND** `answer` missing, `[]` or `["яблоко"]` shows the items it does not cover as unpaired, `["яблоко", null, "дом", "x"]` ignores the extra, and a text that is not among the right items, not a string, or repeated by a later left item (`["яблоко", "яблоко", null]`) leaves that left item unpaired; the View reports the fitted array of one value per left item, `null` where nothing is paired, through `onAnswer` when it mounts and when the left count changes, and only when `answer` does not already fit (a stored answer that fits causes no call and no extra render), so a first Send never posts `{answer: undefined}`
+- **AND** without `onAnswer` it keeps its own state as R3-S2 says, whatever the other props, the markup holds no `correct`, and a press never calls a request
+
+#### Scenario: web-item-matching/R5-S2 Send sends the right text of each left item in the left order
+- **GIVEN** a lesson with a matching item of the content of R5-S1 and the student has paired "apple" with "яблоко", "dog" with "собака" and "house" with "дом", in the order house, apple, dog (a component test over stubbed requests, and Playwright against the real backend)
+- **WHEN** the student presses "Send"
+- **THEN** exactly one `PUT /api/student/courses/<courseId>/lessons/<lessonId>/items/<itemId>/answer` is sent with the body `{"answer": ["яблоко", "собака", "дом"]}` (the entry has no `answerBody`, the default is used; the order is the left order of the student view, never the order of the presses and never an index)
+- **AND** the page sends nothing else for another item, the 200 is followed by one `GET .../answers`, and with the real backend the answer is stored and read back as the same array
+- **AND** Tab visits the left items in their order ("Items"), then the right items ("Matches"), then "Send", and no message, row or live region is a tab stop
+- **AND** Enter and Space on an item act as a press and never send the form (the items are `type="button"` with no key handler), and only the "Send" button does
+
+#### Scenario: web-item-matching/R5-S3 Unpaired left items stop the send and every one is marked
+- **GIVEN** a matching item of the content of R6-S5 (the left items "apple", "dog", "house", "tree" and the right items "дерево", "дом", "собака", "яблоко"), "apple" paired with "яблоко" and "dog", "house" and "tree" unpaired, one right item pending, a log of every request, UI language `en`, in a second run `ru`, and in a third run no item paired and "dog" (a left item) pending (a component test; the border in a browser test); the `check` of the entry in a unit test with the content of R5-S1 over `["яблоко", null, "дом"]`, over `["яблоко", "x", "дом"]` (a text that is not among the right items), over `["яблоко", "яблоко", "дом"]` (a repeated text) and over `["яблоко", "собака", "дом"]`
+- **WHEN** the student presses "Send" from the keyboard (Tab to it, then Space; with a mouse click the border and the messages carry the state, and no focus ring is drawn)
+- **THEN** no request is sent, "dog", "house" and "tree" each have `aria-invalid="true"`, the strong danger border (`--border-width-strong`, `--color-danger-text`, the padding reduced by one border width so the text does not move) and `aria-describedby` naming a message under the item (inside its list entry): "Pair this item." (Russian «Выберите пару для этого элемента.», no number prefix), with the alert icon and no `role="alert"`; "apple" is not marked
+- **AND** focus is on "dog", the first unpaired left item in document order, with its focus ring, "Send" stays enabled with its label, no banner is shown, the live regions are not written, and the pairs and the pending pick stay as they were (the pick is not part of the answer)
+- **AND** the third run marks all four items, and "dog", which is marked and also pending, keeps the accent-subtle fill and `aria-pressed="true"` and takes the danger border (no change of padding or size)
+- **AND** under a hover (`@media (hover: hover)`, a browser test with computed styles) a marked item keeps its danger border, and an unmarked item keeps the hover border of R3-S7: the rule for a marked item outranks the hover rule `.item:not([aria-pressed='true']):hover` of the stylesheet
+- **AND** in the browser test with computed styles the distance from the bottom of a message to the top of the next item in its list is `--space-group` in total (it replaces the list's `--space-inline` gap for that item and is not added to it), and the message stands `--space-inline` below its button, so the next item reads as the next group
+- **AND** `check` returns `REQUIRED` for the index of a `null`, of a text that is not among `content.right` and of a text that repeats an earlier unit's (the later unit), and nothing for the last array, with the same message "Pair this item." for all of them, so that no body is sent that the backend would refuse at `answer[i]`
+
+#### Scenario: web-item-matching/R5-S4 A change of an item's pair clears its mark only, and the next send checks everything again
+- **GIVEN** the item of R5-S3 after a failed send, with "dog", "house" and "tree" marked
+- **WHEN** the student pairs "dog" with "собака", then presses "house" (it becomes the pending pick), and then presses "Send" with "house" and "tree" still unpaired
+- **THEN** after the pair "dog" has no `aria-invalid`, no `aria-describedby`, no strong danger border and no message, while "house" and "tree" stay marked with their messages; making "house" pending does not clear its mark; no request is sent by the presses
+- **AND** the second send finds "house" and "tree" unpaired, sends nothing, marks both again and moves focus to "house"; pairing "house" with "дом" and "tree" with "дерево" and a third send then sends the right text of each left item in the left order, `{"answer": ["яблоко", "собака", "дом", "дерево"]}`
+- **AND** a pair made and then undone ("dog" paired, then pressed again) marks "dog" again at the next send, also when `check` or a 400 repeats the same codes: the View resets its record of changed items when it receives a new `errors` value (its identity, not different content) in the render that receives it, not in an effect, so the first commit after the check already draws the marked item, focus goes to it, and no banner "The answer could not be sent. Try again." is shown
+- **AND** the same holds for a message that came from a 400 (R5-S6): it goes as soon as the pair of its item changes
+- **AND** in the first run of R5-S6 (every left item paired: "apple" with "яблоко", "dog" with "собака", "house" with "дом"), where "apple" is marked, pressing "яблоко" (its right partner) undoes the pair, so "apple" is unpaired and loses its mark, its message and its badge, while the other marked items stay marked
+
+#### Scenario: web-item-matching/R5-S5 While busy or held the items are disabled and focus comes back
+- **GIVEN** a matching item with every left item paired, the `PUT` held, and in a second run the `PUT` answered and the re-read `GET .../answers` held, and in a third run the stored answers failing to load (web-student-content R4-S14)
+- **WHEN** the student presses "Send", and in the first runs a second submit of the form is dispatched in code while the first is in flight
+- **THEN** every item button of both lists is natively disabled with `--opacity-disabled` and `cursor: not-allowed` and no change of border under a hover (the rule for a disabled item outranks the hover rule of the stylesheet; a browser test with computed styles), each keeps its badge and a paired item has no `aria-pressed` attribute, as before, "Send" reads "Sending…" (Russian «Отправка…») with its width kept (web-student-content R4-S5), and one `PUT` only is sent
+- **AND** Tab skips the disabled items, and after the re-read the items are enabled again with the same badges, and focus is on "Send" when it had it at the send, and on the item that had it when the submit came from an item (the frame restores it once the item is enabled); the third run shows every item and "Send" natively disabled and a press sends nothing
+- **AND** an item pressed while the item shows its result is enabled and editable (R6-S3)
+
+#### Scenario: web-item-matching/R5-S6 A 400 at a left item is shown at that item, a 400 at the answer is the changed item
+- **GIVEN** a matching item of the content of R5-S1 with every left item paired ("apple" with "яблоко", "dog" with "собака", "house" with "дом") and a `PUT` answering 400 `VALIDATION_FAILED` with `errors` `[{"field": "answer[0]", "code": "INVALID_FORMAT"}, {"field": "answer[2]", "code": "INVALID_TYPE"}]` (a component test; with the real backend, the teacher having reworded a right text that the student had paired after the page loaded, which the backend answers with INVALID_FORMAT at that `answer[i]`), in a second run `[{"field": "answer[1]", "code": "TOO_LONG"}]`, in a third run `[{"field": "answer", "code": "TOO_SHORT"}]` after the teacher added a pair, and in a fifth run `[{"field": "answer", "code": "TOO_LONG"}, {"field": "answer[0]", "code": "INVALID_FORMAT"}]` after the teacher removed a pair (the real body is then longer than the item)
+- **WHEN** the student sends
+- **THEN** in the first run the left items 1 and 3 are marked as R5-S3 says, each with the message "This match is not valid. Reload the lesson and pair this item again." (Russian «Эта пара недопустима. Загрузите урок заново и снова выберите пару.») under it, focus is on the first, and the pairs stay
+- **AND** in the second run any other code shows the text of `fieldErrors.<code>` alone under item 2, and a code with no `fieldErrors` key (a fourth run, `answer[1]` with `NO_SUCH_CODE`) reads the not-valid text of the first run, never the raw key
+- **AND** the third run shows the danger banner "This item changed. Reload the lesson and answer again." with "Reload" and no item marked (web-student-content R4-S11 and R4-S16), focus stays on "Send", and "Reload" shows the lesson with the new content and the stored answers
+- **AND** the fifth run shows the same banner and no marked item: the frame lets a code at `answer` win over the codes at `answer[i]` (web-student-content R4-S16 and `AnswerFrame`), so the INVALID_FORMAT of `answer[0]` marks nothing, focus stays on "Send" and the pairs stay
+- **AND** the marks and messages are cleared when the next send starts, and an `answer[i]` at or past the current left count marks nothing (web-student-content R4-S17)
+
+#### Scenario: web-item-matching/R5-S7 A missing item, a locked answer, a too large body and any other failure are the frame's banners
+- **GIVEN** a matching item with every left item paired and a `PUT` answering 404 (the re-read of the lesson answering 404 in the first run and 200 in the second), in a third run 409 `HOMEWORK_LOCKED`, in a fourth 413 `FILE_TOO_LARGE`, in a fifth 500 and in a sixth a network failure
+- **WHEN** the student sends
+- **THEN** each outcome is the one web-student-content R4-S12 and R4-S13 give (the not-available state, then the banners "The answer could not be sent. Try again.", "This answer can no longer be changed." and "The answer is too large to send. Shorten it and send again."), with focus as they say
+- **AND** the pairs stay in the lists, no item is marked, and the banner clears when the next send starts
+- **AND** a corrupt matching item with no left item (the content `{"left": [], "right": []}`; only a corrupt payload reaches it) shows the form with the muted empty line of the `View` and "Send", `check` returns nothing and never throws, "Send" sends `{"answer": []}` and the frame's flow applies to whatever the response is (a 200 is read back as R5-S2 says; a 400 at `answer`, if the backend gave one, is the banner with "Reload" of R5-S6; a component test with a stubbed 400 covers the banner)
+
+#### Scenario: web-item-matching/R5-S8 The messages and Send fit a phone in English and Russian
+- **GIVEN** a matching item of 25 pairs with a left and a right of 100 letters (one with no space) among them, no item paired, at 360 CSS px and in a second run at 320 CSS px, UI language `en` and in further runs `ru` (a browser test against the real backend)
+- **WHEN** the student presses "Send"
+- **THEN** the 25 messages stand under their items, wrap (`overflow-wrap: anywhere`) and none is clipped, the items wrap with their text, no item is wider than the box, and the page has no horizontal scroll
+- **AND** focus is on the first item, not hidden by the tab bar (WCAG 2.4.11) and its ring not clipped by the message below it, and "Send" is full width and not hidden when focused
+
+#### Scenario: web-item-matching/R5-S9 A marked item reads its state and its message
+- **GIVEN** the item of R5-S3 after a failed send, and a second item marked by a 400 (a browser test with the accessibility tree, and the screen-reader check of the live check)
+- **WHEN** the marked item has focus
+- **THEN** its accessible description is the text of its message (through `aria-describedby`, whether or not a reader announces `aria-invalid`), and it is a native `button` with no changed `role`
+- **AND** the marked state is never colour alone: the border is `--border-width-strong` against `--border-width` of an unmarked item, and the message carries the alert icon and its text
+- **AND** under a hover (`@media (hover: hover)`, a browser test with computed styles) a marked item keeps its danger border and a disabled item changes nothing, whatever the order of the rules in the stylesheet
+- **AND** an unmarked item, a disabled one and a pending one are told apart from a marked one by the attribute, the border weight or colour, and the message
+
+### Requirement: R6 The result and the stored answer of a matching item
+
+After a send and after a reload the matching item SHALL show its stored pairs in the lists and its result under "Send": the item result once, then `AnswerResult`, one row per left item with its mark, the left text and "Your match: <text>" ("Not paired" for `null`), and "Right answer: <right>" for a wrong one. It renders nothing when `answer`, `marks` or `acceptedAnswers` do not line up with the left count. The rows belong to the stored answer.
+
+#### Scenario: web-item-matching/R6-S1 A correct result has a row for every left item
+- **GIVEN** a matching item of the content of R5-S1, answered `["яблоко", "собака", "дом"]` with the result `correct`, `marks` `["correct", "correct", "correct"]` and `acceptedAnswers` `[["яблоко"], ["собака"], ["дом"]]`, `itemChanged` false, content language `en`, UI language `en`, in a second run `ru` (a component test of the `AnswerResult`, and the page over stubbed requests)
+- **WHEN** the result is shown
+- **THEN** under the item result "Correct" (Russian «Верно») an ordered list named "Result per pair" (Russian «Результат по парам») has three rows, one for each left item in the left order: the `right` icon at `--icon-size-small` (`aria-hidden`), the visually hidden word "Correct", the left text in weight 600 and the line "Your match: яблоко" (Russian «Ваша пара: яблоко»), the left text and the stored text each in a span with the content language as `lang`
+- **AND** a correct row has no "Right answer" line, the item result word is the only visible word of the result, and no row is a tab stop
+
+#### Scenario: web-item-matching/R6-S2 A wrong result marks each left item and gives the right pair under a wrong one
+- **GIVEN** a matching item of the content of R5-S1, answered `["яблоко", null, "собака"]` (a stored `null`, which only another API client can leave: the client's `check` never sends one and `itemChanged` does not rewrite the stored answer) with the result `wrong`, `marks` `["correct", "wrong", "wrong"]` and `acceptedAnswers` `[["яблоко"], ["собака"], ["дом"]]`
+- **WHEN** the result is shown, in `en` and in `ru`
+- **THEN** under the item result "Not correct" («Неверно») the first row has the `right` icon, "apple" in weight 600 and "Your match: яблоко", the second row has the `wrong` icon, the hidden word "Not correct", "dog", "Not paired" (Russian «Без пары») in place of the match and the muted line "Right answer: собака" (Russian «Правильный ответ: собака»), and the third row has the `wrong` icon, "house", "Your match: собака" and "Right answer: дом"
+- **AND** the left text, the stored text and the right answer are in spans with the content `lang`, never clipped or ended with an ellipsis, and a correct row shows none of "Right answer"
+- **AND** in a further run whose left, right and stored texts are `<b>x</b>`, `**a**`, `$$a$$` and `[l](u)` the rows show them as literal text nodes (the texts go through `PlainText`, as the `View` does), with no `b`, `strong`, `a` or formula element in the rows
+- **AND** the strings are the keys `items.matching.result.perPair`, `.yourMatch`, `.notPaired` and `.rightAnswer`, not the keys of the other types
+
+#### Scenario: web-item-matching/R6-S3 After a result the lists stay editable, the buttons carry no marks, and a new send replaces the rows
+- **GIVEN** the item of R6-S2 shown with its result
+- **WHEN** the student pairs "dog" with "собака" without sending, and then presses "Send"
+- **THEN** after the presses the rows, the marks, the item result and the right pairs do not change, the item buttons carry no result mark, icon or colour (only the badges of the pairs), and the live region of the frame is not written; "Send" has the same label and is enabled
+- **AND** the second `PUT` carries the new pairs, the old result block stays under the `View` with `aria-busy="true"` while it is held, and when the re-read returns the item result, the marks and the right pairs are replaced together and the result word is announced again, also when it is the same
+
+#### Scenario: web-item-matching/R6-S4 Rows that do not line up are not drawn, and a null answer shows "Not paired"
+- **GIVEN** the `AnswerResult` of `matching` over content with three left items (a unit test, one case per row): `marks` null; `marks` of two elements; `acceptedAnswers` of four arrays; `answer` of two elements; `marks` not an array; `marks` `["correct", 5, "wrong"]`; `acceptedAnswers` `[["a"], "b", ["c"]]`; `answer` null; all of them null
+- **WHEN** it is rendered for each case
+- **THEN** it renders nothing and never throws, so the page shows the item result line alone (and the note, if `itemChanged` is true)
+- **AND** with `marks` of three marks, `acceptedAnswers` of three arrays and `answer` of three elements it renders the rows of R6-S1, and an `answer` element that is `null` shows "Not paired" and a non-string one the same, each with "Right answer: ..." under it when its mark is wrong
+
+#### Scenario: web-item-matching/R6-S5 A reload shows the stored pairs with numbers in left order and the result
+- **GIVEN** a lesson with a matching item of four left items whose `GET .../answers` entry holds `answer` `["яблоко", null, "дом", "дерево"]` (three pairs; the content is the left items "apple", "dog", "house", "tree" and the right items "дерево", "дом", "собака", "яблоко") with the result `wrong`, `marks` `["correct", "wrong", "correct", "correct"]` and `acceptedAnswers` `[["яблоко"], ["собака"], ["дом"], ["дерево"]]`, and a second matching item with no entry, and `[]` in a second run (a component test, and Playwright against the real backend after a send and a reload)
+- **WHEN** the page is shown
+- **THEN** the paired left items 1, 3 and 4 and their right items show the badges "1", "2" and "3" (the k-th paired left item is pair k, on both items of the pair), the second left item is unpaired, no message is shown, no item is pending, the stored answer fits, so the View makes no `onAnswer` call, the status regions of the View and the frame say nothing about pairs, and its result block is shown with the rows; the second item shows every item unpaired and no result, with no "unsaved" marker
+- **AND** a pair made afterwards takes the lowest free number (R3-S4): with the left item 2 paired it is "4", and after "undo" of pair 2 the next pair takes "2"
+- **AND** the second run gives every item of every matching item unpaired and no result, and with the stored answers failing to load the items and "Send" are held as web-student-content R4-S14 says
+
+#### Scenario: web-item-matching/R6-S6 A changed item shows the note and drops the pairs that no longer exist
+- **GIVEN** a matching item answered `["яблоко", "собака", "дом"]` with `itemChanged` true, `marks` and `acceptedAnswers` of three left items, while the teacher has since reworded "собака" to "пёс" (a component test; with the real backend the teacher edits the item through the API), in a second run the item now has four pairs, and in a third run two pairs (the teacher removed "house" and "дом"; "apple" with "яблоко" and "dog" with "собака" remain)
+- **WHEN** the page is shown, and in the first run the student then presses "Send"
+- **THEN** the neutral status message with the `info` icon and `role="status"`, "The teacher changed this item after your answer." (Russian «Учитель изменил этот элемент после вашего ответа.»), stands inside the result block, above the item result line, the pair of "dog" is dropped ("dog" shows unpaired, no mark and no message until a Send) and the other two pairs stay with their badges "1" ("apple" and "яблоко") and "2" ("house" and "дом")
+- **AND** the Send of the first run sends no request: `check` finds "dog" unpaired (the stored "собака" is no longer a right text, so the mount report made it `null`), "dog" is marked "Pair this item." and has focus
+- **AND** the first run shows the rows (marks of three, answer of three, three left items) with "Your match: собака" as stored, the second run shows the item line and no rows (the marks hold three, the item four: R6-S4), and the third run shows the two pairs whose left index and right text still exist, with the badges "1" and "2", and no rows
+- **AND** a stored text that still exists keeps pointing at the right item now carrying it, the one text the View and the rows can show (design.md Risks), and the note is the only warning
+
+#### Scenario: web-item-matching/R6-S7 The rows fit a phone screen in English and Russian
+- **GIVEN** a matching item of 25 pairs all wrong, a left and a right of 100 letters (one with no space) among them, in `en` and in `ru` (a browser test against the real backend)
+- **WHEN** the result is shown at 360 and 320 CSS px
+- **THEN** the left texts, the lines "Your match: ..." («Ваша пара: ...») and "Right answer: ..." («Правильный ответ: ...») are stacked lines that wrap anywhere and are not clipped, the item result «Неверно» wraps whole, and the page has no horizontal scroll
+- **AND** the rows stand `--space-group` apart (between the border boxes of two rows) and the lines inside a row stand no further apart than `--space-adjacent` (computed styles), so the boundary of a three-line row is clear; the lists and the messages keep the spacing of R5-S3, and no row is a tab stop
+
+#### Scenario: web-item-matching/R6-S8 The teacher's results page shows the same rows, with no content language
+- **GIVEN** a teacher's results page (web-course-students R6) over an answers payload with a matching item of the content `{"pairs": [{"left": "apple", "right": "яблоко"}, {"left": "dog", "right": "собака"}]}` in its snapshot, answered `["собака", "яблоко"]` with `marks` `["wrong", "wrong"]` and `acceptedAnswers` `[["яблоко"], ["собака"]]`, a course whose content language cannot be read (`lang` is `''`) and in a second run a content language `en`, UI language `en`
+- **WHEN** the page is shown
+- **THEN** the item shows its `h2`, the result line "Not correct" and two wrong rows through `AnswerResultItem` ("apple", "Your match: собака", "Right answer: яблоко"; "dog", "Your match: яблоко", "Right answer: собака"), the left items taken from the projected content, with no `correct` and no pair index in the DOM
+- **AND** with `lang` `''` no span of the rows carries a `lang` attribute, and in the second run the left, match and right-answer spans carry `en`

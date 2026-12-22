@@ -734,6 +734,16 @@
         "paired": "Pair {{number}}: {{left}} and {{right}}.",
         "unpaired": "Pair {{number}} removed.",
         "allPaired": "All items are paired."
+      },
+      "unitErrors": {
+        "REQUIRED": "Pair this item.",
+        "invalid": "This match is not valid. Reload the lesson and pair this item again."
+      },
+      "result": {
+        "perPair": "Result per pair",
+        "yourMatch": "Your match: {{match}}",
+        "notPaired": "Not paired",
+        "rightAnswer": "Right answer: {{answer}}"
       }
     },
     "test": {
