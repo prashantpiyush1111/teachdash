@@ -19,9 +19,9 @@ A frontend-only change: no "Failing tests" section and no test review task. Each
 
 ## 3. Real-backend Playwright
 
-- [ ] 3.1 `frontend/e2e/itemWordBoxAnswer.spec.ts` on the 3 projects: R5-S4 (body, stored answer, Enter and Space), R5-S5 (borders, focus), R5-S6 (held `PUT`), R5-S7 (a teacher changes the item: banner with "Reload"), R5-S8, R6-S5 (the answer seeded by a `PUT` through the API), R6-S6, R6-S7.
-- [ ] 3.2 Edit `frontend/e2e/itemWordBox.spec.ts` R4-S5 (lines 2301-2420) to the new scenario and title.
-- [ ] 3.3 Run lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh --strict`; run the new spec and `itemWordBox` on `desktop-chromium`, then the new spec on `phone-chrome` and `phone-safari` once.
+- [x] 3.1 `frontend/e2e/itemWordBoxAnswer.spec.ts` on the 3 projects: R5-S4 (body, stored answer, Enter and Space), R5-S5 (borders, focus), R5-S6 (held `PUT`), R5-S7 (a teacher changes the item: banner with "Reload"), R5-S8, R6-S5 (the answer seeded by a `PUT` through the API), R6-S6, R6-S7.
+- [x] 3.2 Edit `frontend/e2e/itemWordBox.spec.ts` R4-S5 (lines 2301-2420) to the new scenario and title.
+- [x] 3.3 Run lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh --strict`; run the new spec and `itemWordBox` on `desktop-chromium`, then the new spec on `phone-chrome` and `phone-safari` once.
 
 ## 4. Shots, live check, review
 
