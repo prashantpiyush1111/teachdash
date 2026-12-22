@@ -964,15 +964,13 @@ test('[web-item-word-box/R3-S13] The state is kept by slot while the box and the
   )
 })
 
-test('[web-item-word-box/R3-S13] The controlled props are ignored: the View works on its own state', () => {
-  // given the View with answer, onAnswer, disabled and errors props
-  const onAnswer = vi.fn()
+test('[web-item-word-box/R3-S13] Without `onAnswer` the other controlled props are ignored: the View works on its own state', () => {
+  // given the View with answer, disabled and errors props and no onAnswer
   render(
     <View
       content={two(EN)}
       lang="en"
       answer={['x']}
-      onAnswer={onAnswer}
       disabled
       errors={{ 0: ['WRONG'] }}
     />,
@@ -981,9 +979,8 @@ test('[web-item-word-box/R3-S13] The controlled props are ignored: the View work
   // when a word is put in a gap
   put(EN, 0, 1)
 
-  // then it is placed, onAnswer is not called, nothing is disabled by the prop, nothing is marked
+  // then it is placed, nothing is disabled by the prop, nothing is marked
   expect(gapButton('Gap 1: dog')).toBeTruthy()
-  expect(onAnswer).not.toHaveBeenCalled()
   expect(isDisabled(gapButton('Gap 2, empty'))).toBe(false)
   expect(isDisabled(boxButton('bird'))).toBe(false)
   expect(document.querySelector('[aria-invalid]')).toBeNull()

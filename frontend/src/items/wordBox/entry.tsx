@@ -1,5 +1,6 @@
 import {
   Fragment,
+  useEffect,
   useId,
   useLayoutEffect,
   useRef,
@@ -8,12 +9,14 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../ui/Button'
+import { UnitMessages } from '../../ui/UnitMessages'
 import { catalogueRowOf } from '../catalogue'
 import { isBlank } from '../isBlank'
 import { shuffledRights } from '../matching/shuffle'
 import { PlainText } from '../PlainText'
 import type { ItemTypeEntry, ViewProps } from '../registry'
 import { outlineText, segmentsOf, typeOf } from '../segments'
+import { check, slotsFor, usable } from './answer'
 import { WordBoxEditor, type WordBoxPayload } from './Editor'
 import { nextStatus } from './status'
 import styles from './entry.module.css'
@@ -62,41 +65,6 @@ function project(payload: WordBoxPayload | null): WordBoxContent {
   return { segments, wordBox }
 }
 
-// What the View shows of a received content: the texts and the gaps in the received order (a
-// segment that is neither is left out) and the words that are non-blank texts, in the received
-// order. No gap or no word is no usable content.
-function usable(
-  content: unknown,
-): { segments: WordBoxContent['segments']; words: string[] } | null {
-  const fields =
-    typeof content === 'object' && content !== null
-      ? (content as { segments?: unknown; wordBox?: unknown })
-      : null
-  const segments: WordBoxContent['segments'] = []
-  if (Array.isArray(fields?.segments)) {
-    for (const segment of fields.segments) {
-      if (typeOf(segment) === 'gap') segments.push({ type: 'gap' })
-      else if (
-        typeOf(segment) === 'text' &&
-        typeof (segment as { text?: unknown }).text === 'string'
-      ) {
-        segments.push({
-          type: 'text',
-          text: (segment as { text: string }).text,
-        })
-      }
-    }
-  }
-  const words = Array.isArray(fields?.wordBox)
-    ? fields.wordBox.filter(
-        (word): word is string => typeof word === 'string' && !isBlank(word),
-      )
-    : []
-  return words.length === 0 || segments.every((s) => s.type !== 'gap')
-    ? null
-    : { segments, words }
-}
-
 const sameList = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && a.every((word, at) => word === b[at])
 
@@ -117,16 +85,29 @@ const plainOf = (status: Status) =>
 // Stands in the translated text where the word goes, so the text can be cut around it.
 const MARK = '\u0001'
 
-// The View of a word-box item (web-item-word-box R3): the instruction line, the box above the
-// text as native buttons, the text with one native button for each gap, and "Start again". A
-// press on a box word picks it (a second press cancels, another word moves the pick), a press on
-// an empty gap puts the picked word there (nothing picked: "Select a word first."), a press on a
-// filled gap empties it. The state is local, by the slot of a word in the received box and the
-// index of a gap, and nothing is sent: it has no controlled mode until the answer issue (#539),
-// so it ignores `answer`, `onAnswer`, `disabled` and `errors`. One hidden polite status says
-// each action; the instruction line is static. Focus goes to a named control after every
-// action, by a layout effect from a target computed at the press.
-function WordBoxView({ content, lang }: ViewProps<WordBoxContent, unknown>) {
+// The word of each gap, as the answer holds it.
+const wordsAt = (
+  slots: readonly (number | null)[],
+  words: readonly string[],
+): (string | null)[] =>
+  slots.map((slot) => (slot === null ? null : words[slot]))
+
+// The View of a word-box item (web-item-word-box R3, R5): the instruction line, the box above
+// the text as native buttons, the text with one native button for each gap, and "Start again".
+// A press on a box word picks it, a press on an empty gap puts the picked word there, a press
+// on a filled gap empties it. The View keeps the slot of the box that fills each gap. Without
+// `onAnswer` that is its whole state and nothing is sent. With `onAnswer` it is controlled by
+// the answer frame: the gaps show the words of `answer`, the kept slots only say which of equal
+// words is used, and a change reports one word or `null` per gap. Focus goes to a named control
+// after every action, by a layout effect from a target computed at the press.
+function WordBoxView({
+  content,
+  lang,
+  answer,
+  onAnswer,
+  disabled,
+  errors,
+}: ViewProps<WordBoxContent, (string | null)[]>) {
   const { t, i18n } = useTranslation()
   const ui = i18n.resolvedLanguage ?? i18n.language
   const shown = usable(content)
@@ -135,7 +116,8 @@ function WordBoxView({ content, lang }: ViewProps<WordBoxContent, unknown>) {
   const [seen, setSeen] = useState(words)
   const [seenGaps, setSeenGaps] = useState(gapCount)
   const [picked, setPicked] = useState<number | null>(null)
-  // The slot that fills each gap, by the index of the gap; `null` or missing is empty.
+  // The slot that fills each gap, by the index of the gap; `null` or missing is empty. Under
+  // `onAnswer` it is only the memory of the pressed slots.
   const [placed, setPlaced] = useState<readonly (number | null)[]>([])
   const [status, setStatus] = useState<Status>({
     before: '',
@@ -150,6 +132,17 @@ function WordBoxView({ content, lang }: ViewProps<WordBoxContent, unknown>) {
   const nodes = useRef(new Map<string, HTMLButtonElement>())
   const target = useRef<Target | null>(null)
   const captionId = useId()
+  const messageId = useId()
+  // The gaps changed since `errors` last changed: their marks are hidden. Reset in the render
+  // that receives a new `errors` value (its identity), not in an effect: the frame's focus
+  // effect reads the marked gaps in the commit that applies the errors.
+  const [seenErrors, setSeenErrors] = useState(errors)
+  const [changed, setChanged] = useState<readonly number[]>([])
+  if (errors !== seenErrors) {
+    setSeenErrors(errors)
+    setChanged([])
+  }
+  const controlled = onAnswer !== undefined
 
   // State derived from props is settled during the render, as React advises: another list of
   // received words no longer names the same word by a slot, and another number of gaps may leave
@@ -165,7 +158,45 @@ function WordBoxView({ content, lang }: ViewProps<WordBoxContent, unknown>) {
     if (root?.contains(document.activeElement)) setRefocus(refocus + 1)
   }
   const pick = unchanged ? picked : null
-  const own = unchanged ? placed : []
+  const memory = unchanged ? placed : []
+  const own = controlled
+    ? slotsFor(words, gapCount, answer, memory)
+    : Array.from({ length: gapCount }, (_, gap) => memory[gap] ?? null)
+
+  // WebKit defers the scroll of the frame's focus on a marked gap while the layout is dirty, and
+  // on Linux sometimes drops it. Reading the layout in this child effect, which runs before the
+  // frame's, settles it first.
+  useLayoutEffect(() => {
+    void root?.offsetHeight
+  }, [errors, root])
+
+  const latest = useRef({ answer, onAnswer, words })
+  useEffect(() => {
+    latest.current = { answer, onAnswer, words }
+  })
+  // The last press and the `answer` it was made over: a press made before the report effect
+  // has run is not in the `answer` that effect sees yet, so the effect fits the press and
+  // never reports the old answer over it.
+  const lastPick = useRef<{
+    over: unknown
+    value: (string | null)[]
+  } | null>(null)
+  const boxKey = JSON.stringify(words)
+  // Reports the fitted answer when the View mounts and when the gaps or the box words change,
+  // only when `answer` does not already fit, so a word that left the box is never sent.
+  useEffect(() => {
+    const { answer: rendered, onAnswer: report, words } = latest.current
+    const pick = lastPick.current
+    const current: unknown =
+      pick && pick.over === rendered ? pick.value : rendered
+    if (!report) return
+    const fitted = wordsAt(slotsFor(words, gapCount, current, []), words)
+    const fits =
+      Array.isArray(current) &&
+      current.length === fitted.length &&
+      fitted.every((word, at) => current[at] === word)
+    if (!fits) report(fitted)
+  }, [boxKey, gapCount, controlled])
 
   // Focus goes to the control the press computed, once the DOM holds it; a control the content
   // no longer holds falls back to the first one that is left, never to `<body>`.
@@ -192,11 +223,45 @@ function WordBoxView({ content, lang }: ViewProps<WordBoxContent, unknown>) {
   }
 
   const slotOf = (gap: number) => own[gap] ?? null
-  const used = new Set(
-    Array.from({ length: gapCount }, (_, gap) => slotOf(gap)).filter(
-      (slot): slot is number => slot !== null,
-    ),
-  )
+  const used = new Set(own.filter((slot): slot is number => slot !== null))
+  const locked = controlled && disabled === true
+  const messages: { id: string; text: string }[][] = own.map(() => [])
+  if (controlled && errors) {
+    own.forEach((_, at) => {
+      if (changed.includes(at)) return
+      const codes = Array.isArray(errors[at]) ? errors[at] : []
+      codes.forEach((code, order) => {
+        const number = at + 1
+        let text: string
+        if (code === 'REQUIRED') {
+          text = t('items.wordBox.unitErrors.REQUIRED', { number })
+        } else if (
+          code === 'INVALID_FORMAT' ||
+          code === 'INVALID_TYPE' ||
+          code === 'TOO_LONG' ||
+          !i18n.exists(`fieldErrors.${code}`)
+        ) {
+          text = t('items.wordBox.unitErrors.invalid', { number })
+        } else {
+          text = t('items.wordBox.unitErrors.other', {
+            number,
+            message: t(`fieldErrors.${code}`),
+          })
+        }
+        messages[at].push({ id: `${messageId}-${at}-${order}`, text })
+      })
+    })
+  }
+  // The slots after a press: kept, and under `onAnswer` reported as words.
+  const commit = (next: (number | null)[]) => {
+    const moved = next.flatMap((slot, at) => (slot === own[at] ? [] : [at]))
+    setChanged((current) => [...current, ...moved])
+    setPlaced(next)
+    if (!onAnswer) return
+    const value = wordsAt(next, words)
+    lastPick.current = { over: answer, value }
+    onAnswer(value)
+  }
   const register =
     (part: Target['part'], index: number) =>
     (node: HTMLButtonElement | null) => {
@@ -249,11 +314,7 @@ function WordBoxView({ content, lang }: ViewProps<WordBoxContent, unknown>) {
     if (slot !== null) {
       // empty it: the word returns to the box, a pending pick stays
       target.current = { part: 'gap', index: gap, pointer }
-      setPlaced(
-        Array.from({ length: gapCount }, (_, g) =>
-          g === gap ? null : slotOf(g),
-        ),
-      )
+      commit(own.map((other, g) => (g === gap ? null : other)))
       announce('emptied', { number }, words[slot])
       return
     }
@@ -276,11 +337,7 @@ function WordBoxView({ content, lang }: ViewProps<WordBoxContent, unknown>) {
       next === undefined
         ? { part: 'gap', index: gap, pointer }
         : { part: 'box', index: next, pointer }
-    setPlaced(
-      Array.from({ length: gapCount }, (_, g) =>
-        g === gap ? pick : slotOf(g),
-      ),
-    )
+    commit(own.map((other, g) => (g === gap ? pick : other)))
     setPicked(null)
     const filled = used.size + 1
     announce(
@@ -292,7 +349,7 @@ function WordBoxView({ content, lang }: ViewProps<WordBoxContent, unknown>) {
   }
   const startAgain = (event: MouseEvent<HTMLButtonElement>) => {
     target.current = { part: 'box', index: 0, pointer: byPointer(event) }
-    setPlaced([])
+    commit(own.map(() => null))
     setPicked(null)
     announce('reset', { total: gapCount })
   }
@@ -313,7 +370,7 @@ function WordBoxView({ content, lang }: ViewProps<WordBoxContent, unknown>) {
                 type="button"
                 className={styles.word}
                 aria-pressed={pick === slot}
-                disabled={used.has(slot)}
+                disabled={locked || used.has(slot)}
                 onClick={(event) => choose(slot, event)}
               >
                 <PlainText text={word} lang={lang || undefined} />
@@ -335,12 +392,18 @@ function WordBoxView({ content, lang }: ViewProps<WordBoxContent, unknown>) {
           const at = gap++
           const slot = slotOf(at)
           const number = at + 1
+          const marks = messages[at] ?? []
           return (
             <button
               key={index}
               ref={register('gap', at)}
               type="button"
               className={styles.gap}
+              disabled={locked}
+              aria-invalid={marks.length > 0 ? 'true' : undefined}
+              aria-describedby={
+                marks.length > 0 ? marks.map((m) => m.id).join(' ') : undefined
+              }
               onClick={(event) => press(at, event)}
             >
               {slot === null ? (
@@ -359,8 +422,13 @@ function WordBoxView({ content, lang }: ViewProps<WordBoxContent, unknown>) {
           )
         })}
       </p>
+      <UnitMessages messages={messages.flat()} />
       <div className={styles.start}>
-        <Button variant="quiet" disabled={used.size === 0} onClick={startAgain}>
+        <Button
+          variant="quiet"
+          disabled={locked || used.size === 0}
+          onClick={startAgain}
+        >
           {t('items.wordBox.view.startAgain')}
         </Button>
       </div>
@@ -380,7 +448,7 @@ const WORD_BOX = catalogueRowOf('gap-fill-word-box')
 export const wordBoxEntry: ItemTypeEntry<
   WordBoxPayload,
   WordBoxContent,
-  unknown
+  (string | null)[]
 > = {
   code: WORD_BOX.code,
   names: WORD_BOX.names,
@@ -392,4 +460,5 @@ export const wordBoxEntry: ItemTypeEntry<
   Editor: WordBoxEditor,
   project,
   View: WordBoxView,
+  check,
 }

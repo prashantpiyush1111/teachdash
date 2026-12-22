@@ -91,7 +91,7 @@
 
 @media (hover: hover) {
   .word:not([aria-pressed='true'], :disabled):hover,
-  .gap:hover {
+  .gap:not([aria-invalid='true'], :disabled):hover {
     border-color: var(--color-text-muted);
   }
 }
@@ -108,8 +108,10 @@
   border-color: var(--color-accent);
 }
 
-/* A used word stays in the box, faded and disabled; its name says ", used" too. */
-.word:disabled {
+/* A used word stays in the box, faded and disabled; its name says ", used" too. While the
+   answer is sent or held every word and gap is disabled (web-item-word-box R5-S6). */
+.word:disabled,
+.gap:disabled {
   opacity: var(--opacity-disabled);
   cursor: not-allowed;
 }
@@ -126,7 +128,7 @@
 
 /* A gap: at least `--answer-width` wide and `--control-height` high, no vertical padding, so a
    filled gap keeps the height of an empty one; the margin keeps gap buttons on consecutive
-   lines apart. Never disabled and never dimmed. */
+   lines apart. An empty gap is never dimmed while the View is enabled. */
 .gap {
   display: inline-block;
   min-inline-size: var(--answer-width);
@@ -135,6 +137,16 @@
   margin-block: var(--space-adjacent);
   margin-inline: var(--space-adjacent);
   vertical-align: middle;
+}
+
+/* A gap the check or the server marked: the strong danger edge, the padding reduced by one
+   border width so the word does not move. The state is also `aria-invalid` and the message. */
+.gap[aria-invalid='true'] {
+  padding-inline: calc(
+    var(--space-group) - var(--border-width-strong) + var(--border-width)
+  );
+  border-width: var(--border-width-strong);
+  border-color: var(--color-danger-text);
 }
 
 @media (prefers-reduced-motion: reduce) {
