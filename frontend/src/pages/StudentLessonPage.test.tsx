@@ -1756,6 +1756,7 @@ test('[web-student-content/R4-S10] Unit marks drawn while focus was elsewhere do
   fireEvent.click(sendButtons()[0])
   const outside = screen.getAllByRole('link')[0]
   outside.focus()
+  vi.mocked(Element.prototype.scrollIntoView).mockClear()
   first.finish(
     withErrors(400, 'VALIDATION_FAILED', [
       { field: 'answer[1]', code: 'TOO_LONG' },
@@ -1765,6 +1766,7 @@ test('[web-student-content/R4-S10] Unit marks drawn while focus was elsewhere do
     'Gap 2: the answer is too long: at most 200 characters.',
   )
   expect(document.activeElement).toBe(outside)
+  expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled()
 
   // when the student sends again and it succeeds
   stored = true
