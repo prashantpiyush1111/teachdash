@@ -21,6 +21,7 @@ export function TextArea({
   textareaRef,
   flush,
   hideLabel,
+  disabled,
   children,
 }: {
   label: string
@@ -41,6 +42,8 @@ export function TextArea({
   flush?: boolean
   // Keeps the label for assistive technology but hides it visually.
   hideLabel?: boolean
+  // Natively disabled (the existing disabled look of the fields); off by default.
+  disabled?: boolean
   children?: ReactNode
 }) {
   const id = useId()
@@ -71,6 +74,7 @@ export function TextArea({
         rows={rows}
         value={value}
         lang={lang}
+        disabled={disabled}
         aria-invalid={marked ? true : undefined}
         aria-describedby={described || undefined}
         onChange={(event) => onChange(event.target.value)}

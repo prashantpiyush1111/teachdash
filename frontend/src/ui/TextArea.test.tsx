@@ -146,3 +146,17 @@ test('flush drops the bottom margin and hideLabel hides the label visually but k
   expect(screen.getByText('Text').className).toContain(styles.visuallyHidden)
   expect(screen.getByRole('textbox', { name: 'Text' })).toBeTruthy()
 })
+
+test('[web-item-free-text/R5-S8] disabled makes the textarea natively disabled, and it is off by default', () => {
+  const { rerender } = render(
+    <TextArea label="Text" value="Hello" onChange={() => {}} />,
+  )
+  expect(screen.getByRole('textbox', { name: 'Text' })).toHaveProperty(
+    'disabled',
+    false,
+  )
+  rerender(<TextArea label="Text" value="Hello" disabled onChange={() => {}} />)
+  const field = screen.getByRole('textbox', { name: 'Text' })
+  expect(field).toHaveProperty('disabled', true)
+  expect(field).toHaveProperty('value', 'Hello')
+})
