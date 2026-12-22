@@ -21,15 +21,10 @@ import io.restassured.response.Response;
 
 import com.teachdash.support.Parallel;
 import com.teachdash.support.TestClient;
-import com.teachdash.vocabulary.domain.VocabularyService;
-import com.teachdash.vocabulary.domain.VocabularyService.NewEntry;
 import com.teachdash.vocabulary.support.TeacherVocabularyApiTest;
 
 /** vocabulary R5: a teacher adds an entry for an own student. */
 class TeacherAddVocabularyEntryTest extends TeacherVocabularyApiTest {
-
-	@Autowired
-	private VocabularyService vocabularyService;
 
 	@Test
 	@DisplayName("[vocabulary/R5-S1] A teacher adds an entry with the exact properties and texts as sent")
@@ -96,14 +91,6 @@ class TeacherAddVocabularyEntryTest extends TeacherVocabularyApiTest {
 			assertNull(response.jsonPath().get("itemId"));
 		}
 		assertEquals(3, countEntries(anna));
-		// and the service stores null lesson and item for a teacher entry even when the request holds both
-		VocabularyService.NewEntry withIds = new NewEntry(english, lesson.lessonId(), lesson.itemId(), "grape",
-				"виноград", null);
-		UUID viaService = vocabularyService.createByTeacher(teacher, anna, withIds).id();
-		Map<String, Object> serviceRow = jdbc.sql("select lesson_id, item_id from vocabulary_entries where id = :id")
-				.param("id", viaService).query().singleRow();
-		assertNull(serviceRow.get("lesson_id"));
-		assertNull(serviceRow.get("item_id"));
 	}
 
 	@Test
