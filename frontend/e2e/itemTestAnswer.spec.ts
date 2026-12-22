@@ -692,7 +692,19 @@ test('[web-item-test/R5-S8] Enter on a radio and on a checkbox submits the form 
   await pick(page, 2, 'red').focus()
   await page.keyboard.press('Space')
   await expect(pick(page, 2, 'red')).not.toBeChecked()
-  expect(bodies).toHaveLength(2)
+  // and ArrowDown on the checked radio moves the pick to the next option, natively
+  await pick(page, 1, 'run').focus()
+  await page.keyboard.press('ArrowDown')
+  await expect(pick(page, 1, 'table')).toBeChecked()
+  await expect(pick(page, 1, 'run')).not.toBeChecked()
+  // neither key sent anything: the one request that follows is the awaited Send, with both changes
+  await send(page)
+  await expect.poll(() => bodies.length).toBe(3)
+  expect(bodies).toEqual([
+    { answer: [[0], [], []] },
+    { answer: [[0], [0], []] },
+    { answer: [[1], [], []] },
+  ])
 })
 
 // ---- R5-S10: Clear choice ----

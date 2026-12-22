@@ -181,7 +181,9 @@ test('[web-item-test/R5-S7] A 400 at the answer is the changed-item banner and m
   const alert = await screen.findByRole('alert')
   expect(alert.textContent).toContain(en.studentLesson.answerInvalid)
   expect(
-    alert.closest('form')!.querySelector('button')!.textContent,
+    within(alert.closest('form')!).getByRole('button', {
+      name: en.studentLesson.reload,
+    }),
   ).toBeTruthy()
   expect(document.querySelector('[aria-invalid="true"]')).toBeNull()
   expect(

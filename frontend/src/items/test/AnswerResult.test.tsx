@@ -208,6 +208,18 @@ test('[web-item-test/R6-S3] An unanswered question reads "No answer" and a quest
   expect(rows[2].textContent).not.toContain('Right answer')
   cleanup()
 
+  // an index equal to the option count does not exist: no answer (3 options in question 2)
+  show({
+    content: three,
+    answer: [[0], [3], []],
+    marks: ['correct', 'wrong', 'correct'],
+    acceptedAnswers: [['run'], ['red'], []],
+  })
+  expect(rowsOf()[1].textContent).toBe(
+    'Not correctPick the coloursNo answerRight answer: red',
+  )
+  cleanup()
+
   // a pick where no option is correct is wrong and says "no option"
   show({
     content: three,
@@ -261,6 +273,19 @@ test('[web-item-test/R6-S3] An unanswered question reads "No answer" and a quest
   rows = rowsOf()
   expect(rows[1].textContent).toContain('Нет ответа')
   expect(rows[2].textContent).toContain('Правильный ответ: ни один вариант')
+})
+
+test('[web-item-test/R6-S1] The list is joined in the content language, not the UI language', async () => {
+  await i18next.changeLanguage('ru')
+  show({
+    answer: [[0], [0, 2]],
+    marks: ['correct', 'wrong'],
+    acceptedAnswers: [['run'], ['red', 'blue']],
+    lang: 'en',
+  })
+  const text = rowsOf()[1].textContent
+  expect(text).toContain('Ваш ответ: red and blue')
+  expect(text).toContain('Правильный ответ: red and blue')
 })
 
 test('[web-item-test/R6-S5] Rows that do not line up are not drawn', () => {

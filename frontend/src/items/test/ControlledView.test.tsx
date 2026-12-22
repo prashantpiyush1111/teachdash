@@ -83,6 +83,15 @@ test.each(['en', 'ru'])(
     expect(checkedTexts(sets()[2])).toEqual(['b3'])
     expect(onAnswer).toHaveBeenCalledTimes(0)
 
+    // an index equal to the option count does not exist either (3, 3 and 2 options)
+    rerender(at([[3], [3], [2]]))
+    expect(
+      sets()
+        .flatMap(inputsOf)
+        .some((i) => i.checked),
+    ).toBe(false)
+    expect(onAnswer).toHaveBeenCalledTimes(0)
+
     // the report is for the mount and a changed question count
     onAnswer.mockClear()
     const two = questionsOf(
@@ -152,6 +161,29 @@ test('[web-item-test/R5-S1] A press made before the report effect is not overwri
   expect(checkedTexts(sets()[0])).toEqual(['b1'])
 })
 
+test('[web-item-test/R5-S1] A press before the report effect is kept when the parent has not handed it back', () => {
+  const onAnswer = vi.fn()
+  const stored: TestAnswer = [[1], [0, 2], []]
+  const view = (content: TestContent) => (
+    <View content={content} lang="en" answer={stored} onAnswer={onAnswer} />
+  )
+  const four = questionsOf(
+    ...three.questions.map((question) => ({
+      ...question,
+      options: question.options.map((option) => option.text),
+    })),
+    { text: 'Q4', multiple: true, options: ['a4', 'b4'] },
+  )
+  const { rerender } = render(view(three))
+  expect(onAnswer).not.toHaveBeenCalled()
+  press('a1')
+  expect(onAnswer).toHaveBeenLastCalledWith([[0], [0, 2], []])
+  // the parent still passes the old answer; the effect of the count change fits the press
+  rerender(view(four))
+  expect(onAnswer).toHaveBeenCalledTimes(2)
+  expect(onAnswer).toHaveBeenLastCalledWith([[0], [0, 2], [], []])
+})
+
 test('[web-item-test/R5-S2] A press reports the picks by question in ascending option order', () => {
   const onAnswer = vi.fn()
   function Host() {
@@ -182,8 +214,6 @@ test('[web-item-test/R5-S2] A press reports the picks by question in ascending o
   expect(onAnswer).toHaveBeenCalledTimes(6)
   // a radio holds one pick
   expect(checkedTexts(sets()[0])).toEqual(['a1'])
-  // the controls are native: no handler on a key
-  expect(document.querySelector('[onkeydown]')).toBeNull()
 })
 
 test('[web-item-test/R5-S4] A disabled View has every fieldset natively disabled, "Clear choice" with it', () => {
