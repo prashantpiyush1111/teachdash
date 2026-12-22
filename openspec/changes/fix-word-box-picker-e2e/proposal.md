@@ -12,6 +12,7 @@ Unattended run (orchestrator mode): the engineer delegated every gate and questi
 6. PR body: `pr-draft` writes only `Closes #830`; `Closes #832` is added by the main agent (no raw `gh pr edit`).
 7. Linux proof (code phase): `gh workflow run ci --ref fix-word-box-picker-e2e` on the final head before the code gate; R4-S1 en and ru green on desktop-chromium, `itemDropdownAnswer.spec.ts` green on all three projects.
 8. Main spec wording (critic F3 / Q1): "840 CSS px or more" in `web-item-word-box` R4-S1 and R1-S5 and the macOS "for information" figures stay unchanged in this change. The spec is not wrong (840 is a lower bound) and this is easiest to undo; the rewording belongs to #766 (commented there 2026-12-22). Decided by the main agent's orchestrator on the engineer's delegation (unattended).
+9. Code phase: PR #826 merged during the run, so the local helper's comment points to #836 for one shared helper (reviewer-1 F1); the bug-hunt points (phone projects may not match `@media (hover: hover)`; the race itself not shown) are pre-existing and added to #836, not fixed here. Decided by the main agent's orchestrator on the engineer's delegation (unattended).
 
 ## Research
 

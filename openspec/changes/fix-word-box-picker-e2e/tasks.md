@@ -24,9 +24,9 @@ A tooling change with `skip_specs: true`: no "Failing tests" section, no Red ste
 
 ## 4. Review of the changed approved tests
 
-- [ ] 4.1 A fresh test-diff `reviewer` reads the diff of both e2e files against the approved scenarios (`web-item-word-box/R4-S1`, `web-item-dropdown/R5-S3`, `web-item-dropdown/R5-S5`): no assertion removed or loosened, the new waits only strengthen. Proof: the reviewer's report under `.agents/reports/fix-word-box-picker-e2e/` with no open finding to fix in the PR.
+- [x] 4.1 A fresh test-diff `reviewer` reads the diff of both e2e files against the approved scenarios (`web-item-word-box/R4-S1`, `web-item-dropdown/R5-S3`, `web-item-dropdown/R5-S5`): no assertion removed or loosened, the new waits only strengthen. Proof: the reviewer's report under `.agents/reports/fix-word-box-picker-e2e/` with no open finding to fix in the PR.
 
 ## 5. Linux proof and Proofs block
 
-- [ ] 5.1 On the final head before the code gate the orchestrator runs `gh workflow run ci --ref fix-word-box-picker-e2e` and reads the e2e jobs. Proof: R4-S1 en and ru green on desktop-chromium; `itemDropdownAnswer.spec.ts` green on desktop-chromium, phone-chrome and phone-safari; the run URL is in "Proofs". If the dispatch is refused, only the main run after the merge proves it, named as a risk.
-- [ ] 5.2 Write the proofs of groups 1-5 (commands, counts, both mutations with the failing output, the Linux run URL, the limit of 1.2) to a file and publish it with `scripts/flow/pr-block proofs <file>`. Also publish "Decisions to check" and "Engineer must look" (strengthening of approved tests, Part A's fixed 910 and its #766 risk, `Closes #832` added by the main agent). Proof: the PR description shows the blocks.
+- [x] 5.1 On the final head before the code gate the orchestrator runs `gh workflow run ci --ref fix-word-box-picker-e2e` and reads the e2e jobs. Proof: R4-S1 en and ru green on desktop-chromium; `itemDropdownAnswer.spec.ts` green on desktop-chromium, phone-chrome and phone-safari; the run URL is in "Proofs". If the dispatch is refused, only the main run after the merge proves it, named as a risk.
+- [x] 5.2 Write the proofs of groups 1-5 (commands, counts, both mutations with the failing output, the Linux run URL, the limit of 1.2) to a file and publish it with `scripts/flow/pr-block proofs <file>`. Also publish "Decisions to check" and "Engineer must look" (strengthening of approved tests, Part A's fixed 910 and its #766 risk, `Closes #832` added by the main agent). Proof: the PR description shows the blocks.
