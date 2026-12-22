@@ -2,11 +2,13 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../ui/Button'
 import { ChoiceInput } from '../../ui/Choice'
+import { ResultRow, ResultRows } from '../../ui/ResultRows'
 import { UnitMessages } from '../../ui/UnitMessages'
 import { catalogueRowOf } from '../catalogue'
 import { isBlank } from '../isBlank'
+import { isAcceptedList, isMarkList, SLOT, withSlot } from '../resultUnits'
 import { PlainText } from '../PlainText'
-import type { ItemTypeEntry, ViewProps } from '../registry'
+import type { AnswerResultProps, ItemTypeEntry, ViewProps } from '../registry'
 import { firstLine } from '../text'
 import { TestEditor, type TestPayload } from './Editor'
 import styles from './entry.module.css'
@@ -349,6 +351,92 @@ function TestView({
   )
 }
 
+// The texts joined with the conjunction of the content language (the UI language when there is
+// none or the tag is malformed).
+function joinList(texts: string[], lang: string, uiLang: string): string {
+  const make = (tag: string) =>
+    new Intl.ListFormat(tag, { type: 'conjunction' }).format(texts)
+  try {
+    return make(lang === '' ? uiLang : lang)
+  } catch (error) {
+    if (!(error instanceof RangeError)) throw error
+    try {
+      return make(uiLang)
+    } catch {
+      return texts.join(', ')
+    }
+  }
+}
+
+// The per-question result of a test answer (web-item-test R6): a row for each question whatever
+// the result is. Marks, right answers or an answer that do not line up with the content render
+// nothing, so the page shows the item result alone.
+function TestAnswerResult({
+  content,
+  answer,
+  marks,
+  acceptedAnswers,
+  lang,
+}: AnswerResultProps<TestContent, TestAnswer>) {
+  const { t, i18n } = useTranslation()
+  const questions = questionsOf(content)
+  if (
+    questions.length === 0 ||
+    !isMarkList(marks, questions.length) ||
+    !isAcceptedList(acceptedAnswers, questions.length) ||
+    !Array.isArray(answer) ||
+    answer.length !== questions.length
+  ) {
+    return null
+  }
+  // An empty `lang` means "no content language" (the results page when the course read
+  // failed): no `lang` attribute.
+  const own = lang === '' ? undefined : lang
+  const joined = (texts: string[]) => joinList(texts, lang, i18n.language)
+  const text = (value: string) => <PlainText text={value} lang={own} />
+  return (
+    <ResultRows label={t('items.test.result.perQuestion')} layout="stacked">
+      {marks.map((mark, at) => {
+        const options = questions[at].options
+        const given: unknown[] = Array.isArray(answer[at]) ? answer[at] : []
+        const picks = [
+          ...new Set(
+            given.filter((v): v is number => chosen(v, options.length)),
+          ),
+        ].sort((a, b) => a - b)
+        const accepted = acceptedAnswers[at]
+        return (
+          <ResultRow
+            key={at}
+            mark={mark}
+            label={text(questions[at].text)}
+            sent={
+              picks.length === 0
+                ? t('items.test.result.noAnswer')
+                : withSlot(
+                    t('items.test.result.yourAnswer', { answer: SLOT }),
+                    text(joined(picks.map((pick) => options[pick]))),
+                  )
+            }
+            rightAnswer={
+              mark === 'correct' ? undefined : accepted.length === 0 ? (
+                <p>{t('items.test.result.rightAnswerNone')}</p>
+              ) : (
+                <p>
+                  {withSlot(
+                    t('items.test.result.rightAnswer', { answer: SLOT }),
+                    text(joined(accepted)),
+                  )}
+                </p>
+              )
+            }
+          />
+        )
+      })}
+    </ResultRows>
+  )
+}
+
 const TEST = catalogueRowOf('test')
 
 export const testEntry: ItemTypeEntry<TestPayload, TestContent, TestAnswer> = {
@@ -373,4 +461,5 @@ export const testEntry: ItemTypeEntry<TestPayload, TestContent, TestAnswer> = {
   Editor: TestEditor,
   project,
   View: TestView,
+  AnswerResult: TestAnswerResult,
 }

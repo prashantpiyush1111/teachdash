@@ -794,6 +794,13 @@
         "hintMany": "Choose all that apply.",
         "clear": "Clear choice"
       },
+      "result": {
+        "perQuestion": "Result per question",
+        "yourAnswer": "Your answer: {{answer}}",
+        "noAnswer": "No answer",
+        "rightAnswer": "Right answer: {{answer}}",
+        "rightAnswerNone": "Right answer: no option"
+      },
       "unitErrors": {
         "invalid": "This answer is not valid. Reload the lesson and answer this question again."
       }
