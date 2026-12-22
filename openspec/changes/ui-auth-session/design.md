@@ -86,7 +86,8 @@ unchanged role, so one message shows. The "Add teacher" dialog reloads nothing. 
 `flushSync` the role change so the old page unmounts before the caller's `catch` (unusual, harder
 to reason about).
 
-With an unchanged role focus ends on the pressed control (D21). In the "Add teacher" dialog that is
+With an unchanged role focus ends on the pressed control for the link requests, the moves and the
+"Add teacher" dialog (D21); Deactivate and Reactivate keep today's focus behaviour. In the "Add teacher" dialog that is
 the submit button: after a 403 `FORBIDDEN` it takes focus instead of the name field, which stays
 the fallback for other form-level errors.
 
@@ -189,7 +190,8 @@ One new key, `header.loggingOut`: en "Logging out…", ru «Выход…». Exi
 - `/set-password`: no autofocus and no focus move when the form appears; after "Try again" the h1
   (`tabIndex={-1}`) takes focus.
 - 403 with another role: focus on the new h1. `/join`: focus on the title.
-- 403 with the same role: focus on the pressed control.
+- 403 with the same role, for link requests, moves and the "Add teacher" dialog: focus on the
+  pressed control.
 
 ### Components and tokens
 
