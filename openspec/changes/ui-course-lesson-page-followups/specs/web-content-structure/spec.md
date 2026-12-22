@@ -334,7 +334,7 @@
 - **THEN** while held, in both runs, the `h1` reads "Lesson", the tree shows its label "Course" over an empty name line, and neither "Greetings" nor "English B1" is on the page
 - **AND** once the requests answer 404 `NOT_FOUND` the page shows the not-found state of R9-S6
 - **AND** for teacher A, going Back to the entry A wrote, or reloading it, shows "Greetings" in the `h1` and "English B1" in the tree while held, also after the page has rewritten that entry (R9-S12, a lesson rename)
-- **AND** an entry teacher A's page wrote when A opened another lesson from the tree, and one written by an item push below 64rem, still give teacher A the lesson title in the `h1` and "English B1" as the course name (in the tree, below 64rem on the back button) while held
+- **AND** an entry teacher A's page wrote when A opened another lesson from the tree, and one written by an item push below 64rem, still give teacher A the lesson title in the `h1` and "English B1" as the course name (in the tree, below 64rem on the title bar's parent line) while held
 - **AND** in a third run the entry is for teacher B's own lesson, holds a part to pick and another course title, and has no user id: once loaded no part is picked from it, and after teacher B renames the lesson the link state the page writes holds teacher B's id and the new title, and neither that course title nor that part
 
 ### Requirement: R20 Add a lesson from the tree and rename it from the head
