@@ -86,8 +86,9 @@ test.each([
     expect(first.extraWords).not.toBe(second.extraWords)
     expect(first.segments).not.toBe(first.extraWords)
 
-    // and it has no AnswerResult and no answerBody
-    expect(entry.AnswerResult).toBeUndefined()
+    // and it has an AnswerResult and a check, and no answerBody
+    expect(entry.AnswerResult).toBeDefined()
+    expect(entry.check).toBeDefined()
     expect(entry.answerBody).toBeUndefined()
   },
 )

@@ -12,10 +12,10 @@ A frontend-only change: no "Failing tests" section and no test review task. Each
 
 ## 2. The result and the form on the page
 
-- [ ] 2.1 `AnswerResult` (decision 8) with the `result.*` keys, registered on the entry. Cover R6-S1, R6-S2, R6-S4, R6-S8.
-- [ ] 2.2 Page tests: R6-S3, R6-S5, R6-S6 (component parts).
-- [ ] 2.3 Edit `entry.test.tsx` R1-S1 (lines 89-91) and `StudentPage.test.tsx` R4-S5 (lines 155-240); change the R4-S6 test titles of `items/dropdown/StudentPage.test.tsx` (line 119) and `items/matching/StudentPage.test.tsx` (line 127) to the new scenario titles, nothing else.
-- [ ] 2.4 Run lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh`.
+- [x] 2.1 `AnswerResult` (decision 8) with the `result.*` keys, registered on the entry. Cover R6-S1, R6-S2, R6-S4, R6-S8.
+- [x] 2.2 Page tests: R6-S3, R6-S5, R6-S6 (component parts).
+- [x] 2.3 Edit `entry.test.tsx` R1-S1 (lines 89-91) and `StudentPage.test.tsx` R4-S5 (lines 155-240); change the R4-S6 test titles of `items/dropdown/StudentPage.test.tsx` (line 119) and `items/matching/StudentPage.test.tsx` (line 127) to the new scenario titles, nothing else.
+- [x] 2.4 Run lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh`.
 
 ## 3. Real-backend Playwright
 

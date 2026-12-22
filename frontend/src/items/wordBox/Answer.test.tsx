@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -17,15 +18,9 @@ import { waitForFocus } from '../../test-focus'
 import { setWide } from '../../test-viewport'
 import { ITEM_TYPES, ItemTypesContext } from '../registry'
 
-// The student's lesson page sending a word-box answer (web-item-word-box R5-S4 to R5-S7), over
-// the application registry and a stubbed backend. The frame makes a form only of an entry with
-// an `AnswerResult`, so one that draws nothing stands in where the entry has none.
-
-const types = ITEM_TYPES.map((entry) =>
-  entry.code === 'gap-fill-word-box'
-    ? { ...entry, AnswerResult: entry.AnswerResult ?? (() => null) }
-    : entry,
-)
+// The student's lesson page sending a word-box answer and showing its result
+// (web-item-word-box R5-S4 to R5-S7, R6-S1, R6-S3, R6-S5 and R6-S6, the page parts), over the
+// application registry and a stubbed backend.
 
 const fetchMock = vi.fn()
 
@@ -130,7 +125,7 @@ function backend(extra: Record<string, Handler> = {}) {
 
 function open() {
   return render(
-    <ItemTypesContext value={types}>
+    <ItemTypesContext value={ITEM_TYPES}>
       <MemoryRouter initialEntries={['/student/courses/11/lessons/5']}>
         <App />
       </MemoryRouter>
@@ -480,3 +475,258 @@ test.each([
     await waitFor(() => expect(screen.queryByText(banner)).toBeNull())
   },
 )
+
+// The stored answer and its result (web-item-word-box R6-S1, R6-S3, R6-S5, R6-S6).
+const stored = (extra: Record<string, unknown> = {}) => ({
+  itemId: 'i2',
+  result: 'wrong',
+  answer: ['go', 'ran', 'go'],
+  marks: ['correct', 'correct', 'wrong'],
+  acceptedAnswers: [['go'], ['ran'], ['swim']],
+  itemChanged: false,
+  ...extra,
+})
+const lesson =
+  (...items: [string, unknown][]) =>
+  () =>
+    Response.json({
+      id: '5',
+      title: 'Greetings',
+      parts: [
+        {
+          id: 'p1',
+          title: 'Warm-up',
+          items: items.map(([id, own]) => ({
+            id,
+            type: 'gap-fill-word-box',
+            title: null,
+            content: own,
+          })),
+        },
+      ],
+    })
+const box = (gapCount: number, wordBox: string[]) => ({
+  segments: Array.from({ length: gapCount }, () => [
+    { type: 'text', text: 'A ' },
+    { type: 'gap' },
+  ]).flat(),
+  wordBox,
+})
+const rowTexts = () =>
+  Array.from(document.querySelectorAll('ol > li'), (row) => row.textContent)
+const gapWords = () =>
+  gaps().map((gap) => gap.textContent!.split(': ')[1] ?? '')
+const usedWords = () => boxButtons().map((button) => button.disabled)
+async function shownGaps(count: number) {
+  await waitFor(() => expect(gaps()).toHaveLength(count))
+  await act(async () => {})
+}
+
+test('[web-item-word-box/R6-S1] The page shows the item result once and the rows under it', async () => {
+  backend({
+    [`${LESSON}/answers`]: () =>
+      Response.json([
+        stored({ result: 'correct', marks: Array(3).fill('correct') }),
+      ]),
+  })
+  const { container } = open()
+  await ready()
+
+  const form = container.querySelector('form')!
+  const list = within(form).getByRole('list', { name: 'Result per gap' })
+  expect(rowTexts()).toEqual([
+    'CorrectGap 1 go',
+    'CorrectGap 2 ran',
+    'CorrectGap 3 go',
+  ])
+  const visible = within(form)
+    .getAllByText('Correct')
+    .filter((node) => !node.closest('ol'))
+  expect(visible).toHaveLength(1)
+  expect(list.querySelectorAll('button, [tabindex]')).toHaveLength(0)
+})
+
+test('[web-item-word-box/R6-S3] After a result the View stays editable and a new send replaces the rows', async () => {
+  let held = pending()
+  let count = 0
+  const answered = {
+    answer: ['go', 'go', null, '  '],
+    marks: ['correct', 'wrong', 'wrong', 'wrong'],
+    acceptedAnswers: [['go'], ['ran'], ['go'], ['**swim**']],
+  }
+  backend({
+    [LESSON]: lesson(['i2', box(4, ['go', 'go', 'go', 'ran', '**swim**'])]),
+    [`${LESSON}/answers`]: () => {
+      count += 1
+      return Response.json([
+        count === 1
+          ? stored(answered)
+          : stored({
+              answer: ['go', 'ran', 'go', '**swim**'],
+              marks: Array(4).fill('correct'),
+              acceptedAnswers: [['go'], ['ran'], ['go'], ['**swim**']],
+            }),
+      ])
+    },
+    [PUT]: () => held.promise,
+  })
+  const { container } = open()
+  await shownGaps(4)
+  const before = rowTexts()
+  expect(before).toHaveLength(4)
+  const live = () =>
+    Array.from(
+      container.querySelectorAll('[role="status"]'),
+      (node) => node.textContent,
+    ).filter((text) => /correct/i.test(text ?? ''))
+  expect(live()).toEqual([])
+
+  // gap 2 emptied, then "ran" in it, "go" in gap 3 and "**swim**" in gap 4
+  press(gaps()[1])
+  place(3, 1)
+  place(1, 2)
+  place(4, 3)
+
+  expect(rowTexts()).toEqual(before)
+  expect(live()).toEqual([])
+  expect(send().textContent).toBe(en.studentLesson.send)
+  expect(send().disabled).toBe(false)
+  expect(calls('PUT')).toHaveLength(0)
+
+  press(send())
+  await waitFor(() => expect(calls('PUT')).toHaveLength(1))
+  expect(body()).toEqual({ answer: ['go', 'ran', 'go', '**swim**'] })
+  expect(container.querySelector('[aria-busy="true"] ol')).not.toBeNull()
+  expect(rowTexts()).toEqual(before)
+
+  held.finish(Response.json({ itemId: 'i2', result: 'wrong' }))
+
+  await waitFor(() =>
+    expect(rowTexts()).toEqual([
+      'CorrectGap 1 go',
+      'CorrectGap 2 ran',
+      'CorrectGap 3 go',
+      'CorrectGap 4 **swim**',
+    ]),
+  )
+  const word = en.studentLesson.result.wrong
+  await waitFor(() => expect(live()).toEqual([word]))
+
+  // the same result word is announced again: the next send empties the region first
+  held = pending()
+  press(send())
+  await waitFor(() => expect(live()).toEqual([]))
+  held.finish(Response.json({ itemId: 'i2', result: 'wrong' }))
+  await waitFor(() => expect(live()).toEqual([word]))
+})
+
+test('[web-item-word-box/R6-S5] A reload shows the stored words and the result, the other item shows none', async () => {
+  const own = box(3, ['go', 'went', 'go'])
+  const two = lesson(['i2', own], ['i3', own])
+  backend({
+    [LESSON]: two,
+    [`${LESSON}/answers`]: () =>
+      Response.json([
+        stored({
+          answer: ['go', null, 'go'],
+          marks: ['correct', 'wrong', 'correct'],
+          acceptedAnswers: [['go'], ['went'], ['go']],
+        }),
+      ]),
+  })
+  open()
+  await shownGaps(6)
+
+  expect(gapWords()).toEqual(['go', '', 'go', '', '', ''])
+  expect(usedWords()).toEqual([true, false, true, false, false, false])
+  expect(screen.getAllByRole('list', { name: 'Result per gap' })).toHaveLength(
+    1,
+  )
+  expect(rowTexts()).toEqual([
+    'CorrectGap 1 go',
+    'Not correctGap 2Right answer: went',
+    'CorrectGap 3 go',
+  ])
+  expect(calls('PUT')).toHaveLength(0)
+  cleanup()
+
+  backend({ [LESSON]: two })
+  open()
+  await shownGaps(6)
+  expect(gapWords()).toEqual(['', '', '', '', '', ''])
+  expect(rowTexts()).toEqual([])
+  cleanup()
+
+  backend({
+    [LESSON]: two,
+    [`${LESSON}/answers`]: () => problem(500, 'INTERNAL_ERROR'),
+  })
+  open()
+  await shownGaps(6)
+  await waitFor(() => expect(gaps().every((gap) => gap.disabled)).toBe(true))
+  const buttons = screen.getAllByRole('button', { name: en.studentLesson.send })
+  expect(buttons).toHaveLength(2)
+  expect(buttons.every((b) => (b as HTMLButtonElement).disabled)).toBe(true)
+})
+
+const changed = (answer: string[]) =>
+  stored({
+    answer,
+    itemChanged: true,
+    marks: ['correct', 'wrong'],
+    acceptedAnswers: [['go'], ['ran']],
+  })
+
+test.each([
+  { ui: 'en', bundle: en },
+  { ui: 'ru', bundle: ru },
+])(
+  '[web-item-word-box/R6-S6] A changed item shows the note and no rows, and a new send shows them again, UI language $ui',
+  async ({ ui, bundle }) => {
+    await setUiLanguage(ui)
+    let read = 0
+    backend({
+      [LESSON]: lesson(['i2', box(2, ['go', 'run'])]),
+      [`${LESSON}/answers`]: () =>
+        Response.json([
+          read++ === 0
+            ? changed(['go', 'ran'])
+            : stored({
+                answer: ['go', 'run'],
+                marks: ['correct', 'correct'],
+                acceptedAnswers: [['go'], ['run']],
+              }),
+        ]),
+    })
+    const { container } = open()
+    await shownGaps(2)
+
+    const note = screen.getByText(bundle.studentLesson.itemChanged)
+    const result = screen.getByText(bundle.studentLesson.result.wrong)
+    expect(
+      note.compareDocumentPosition(result) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(container.querySelector('ol')).toBeNull()
+    expect(gapWords()).toEqual(['go', ''])
+
+    place(1, 1)
+    press(send())
+
+    await waitFor(() => expect(rowTexts()).toHaveLength(2))
+    expect(body()).toEqual({ answer: ['go', 'run'] })
+    expect(screen.queryByText(bundle.studentLesson.itemChanged)).toBeNull()
+  },
+)
+
+test('[web-item-word-box/R6-S6] With another number of gaps the words still in the box are kept', async () => {
+  backend({
+    [LESSON]: lesson(['i2', box(3, ['go', 'run', 'x'])]),
+    [`${LESSON}/answers`]: () => Response.json([changed(['go', 'ran'])]),
+  })
+  const { container } = open()
+  await shownGaps(3)
+
+  expect(screen.getByText(en.studentLesson.itemChanged)).toBeTruthy()
+  expect(container.querySelector('ol')).toBeNull()
+  expect(gapWords()).toEqual(['go', '', ''])
+})

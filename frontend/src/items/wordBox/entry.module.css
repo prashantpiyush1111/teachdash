@@ -149,6 +149,13 @@
   border-color: var(--color-danger-text);
 }
 
+/* A word on several lines has no block padding to give the wider edge: its own box gives it, so
+   the gap keeps its height and the text does not move. */
+.gap[aria-invalid='true'] > span:not(.visuallyHidden) {
+  display: block;
+  margin-block: calc(var(--border-width) - var(--border-width-strong));
+}
+
 @media (prefers-reduced-motion: reduce) {
   .word,
   .gap {

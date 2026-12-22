@@ -9,12 +9,14 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../ui/Button'
+import { ResultRow, ResultRows } from '../../ui/ResultRows'
 import { UnitMessages } from '../../ui/UnitMessages'
 import { catalogueRowOf } from '../catalogue'
 import { isBlank } from '../isBlank'
 import { shuffledRights } from '../matching/shuffle'
 import { PlainText } from '../PlainText'
-import type { ItemTypeEntry, ViewProps } from '../registry'
+import type { AnswerResultProps, ItemTypeEntry, ViewProps } from '../registry'
+import { isAcceptedList, isMarkList, SLOT, withSlot } from '../resultUnits'
 import { outlineText, segmentsOf, typeOf } from '../segments'
 import { check, slotsFor, usable } from './answer'
 import { WordBoxEditor, type WordBoxPayload } from './Editor'
@@ -443,6 +445,61 @@ function WordBoxView({
   )
 }
 
+// The per-gap result of a word-box answer (web-item-word-box R6): a row for each gap with the
+// stored word. Marks, right answers or an answer that do not line up with the gaps render
+// nothing, so the page shows the item result alone.
+function WordBoxAnswerResult({
+  content,
+  answer,
+  marks,
+  acceptedAnswers,
+  lang,
+}: AnswerResultProps<WordBoxContent, (string | null)[]>) {
+  const { t } = useTranslation()
+  const gapCount = segmentsOf(content).filter((s) => typeOf(s) === 'gap').length
+  if (
+    !isMarkList(marks, gapCount) ||
+    !isAcceptedList(acceptedAnswers, gapCount) ||
+    !Array.isArray(answer) ||
+    answer.length !== gapCount
+  ) {
+    return null
+  }
+  // An empty `lang` means "no content language" (the results page when the course read
+  // failed): no `lang` attribute.
+  const own = lang === '' ? undefined : lang
+  return (
+    <ResultRows label={t('items.wordBox.result.perGap')} layout="line">
+      {marks.map((mark, at) => {
+        const sent: unknown = answer[at]
+        const accepted = acceptedAnswers[at][0]
+        return (
+          <ResultRow
+            key={at}
+            mark={mark}
+            label={t('items.gapFill.gapLabel', { number: at + 1 })}
+            sent={
+              typeof sent === 'string' && !isBlank(sent) ? (
+                <PlainText text={sent} lang={own} />
+              ) : undefined
+            }
+            rightAnswer={
+              mark === 'correct' || accepted === undefined ? undefined : (
+                <p>
+                  {withSlot(
+                    t('items.wordBox.result.rightAnswer', { answer: SLOT }),
+                    <PlainText text={accepted} lang={own} />,
+                  )}
+                </p>
+              )
+            }
+          />
+        )
+      })}
+    </ResultRows>
+  )
+}
+
 const WORD_BOX = catalogueRowOf('gap-fill-word-box')
 
 export const wordBoxEntry: ItemTypeEntry<
@@ -461,4 +518,5 @@ export const wordBoxEntry: ItemTypeEntry<
   project,
   View: WordBoxView,
   check,
+  AnswerResult: WordBoxAnswerResult,
 }
