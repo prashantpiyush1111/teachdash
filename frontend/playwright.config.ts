@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test'
+import { readPort } from './stack-env'
 
 export default defineConfig({
   testDir: 'e2e',
@@ -10,7 +11,7 @@ export default defineConfig({
     ['html', { outputFolder: 'playwright-report', open: 'never' }],
   ],
   use: {
-    baseURL: 'http://localhost:8081',
+    baseURL: `http://localhost:${readPort('TEACHDASH_WEB_PORT', 8081)}`,
     locale: 'en-US',
   },
   projects: [
