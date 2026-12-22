@@ -270,7 +270,11 @@ function open(entries: string[]) {
     return {
       pathname,
       search: query === undefined ? '' : `?${query}`,
-      state: { title: 'Greetings', courseTitle: store.course.title },
+      state: {
+        title: 'Greetings',
+        courseTitle: store.course.title,
+        userId: teacher.id,
+      },
     }
   })
   return render(

@@ -200,7 +200,11 @@ function open(search = '') {
         {
           pathname: '/teacher/courses/c1/lessons/l1',
           search,
-          state: { title: 'Greetings', courseTitle: 'English B1' },
+          state: {
+            title: 'Greetings',
+            courseTitle: 'English B1',
+            userId: teacher.id,
+          },
         },
       ]}
     >

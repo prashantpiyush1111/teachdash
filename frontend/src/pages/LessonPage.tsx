@@ -29,6 +29,7 @@ import {
 } from '../api/items'
 import { listLessons, type Lesson } from '../api/lessons'
 import { listParts, movePart, type Part } from '../api/parts'
+import { useAuth } from '../auth/AuthProvider'
 import {
   entryFor,
   ItemTypesContext,
@@ -70,6 +71,7 @@ import {
 } from './PartDialogs'
 import { DeleteItemDialog, DiscardChangesDialog } from './ItemDialogs'
 import { CreateLessonDialog, RenameLessonDialog } from './LessonDialogs'
+import { ownLinkState } from './linkState'
 import { saveErrorsFor, withUnshownBanner } from './saveErrors'
 import { normaliseTitle, useItemDraft } from './useItemDraft'
 import { useItems, type PartItems } from './useItems'
@@ -206,8 +208,18 @@ function LessonView({
   })
   const wide = useOutletContext<boolean>()
   const inPlace = useMediaQuery(TREE_IN_PLACE_QUERY)
-  const linkState = readState(location.state)
+  const auth = useAuth().state
+  const userId = auth.status === 'user' ? auth.user.id : undefined
+  const linkState = readState(ownLinkState(location.state, userId))
   const treeId = useId()
+  // The state of an entry pushed for an item below 64rem.
+  const itemEntryState = {
+    ...OWN_QUERY_CHANGE,
+    title: linkState.title,
+    courseTitle: linkState.courseTitle,
+    userId,
+    itemEntry: true,
+  }
 
   const [course, setCourse] = useState<{
     title?: string
@@ -1074,12 +1086,7 @@ function LessonView({
       void navigate(
         { pathname: location.pathname, search: params.toString() },
         {
-          state: {
-            ...OWN_QUERY_CHANGE,
-            title: linkState.title,
-            courseTitle: linkState.courseTitle,
-            itemEntry: true,
-          },
+          state: itemEntryState,
         },
       )
     }
@@ -1164,12 +1171,7 @@ function LessonView({
       void navigate(
         { pathname: location.pathname, search: params.toString() },
         {
-          state: {
-            ...OWN_QUERY_CHANGE,
-            title: linkState.title,
-            courseTitle: linkState.courseTitle,
-            itemEntry: true,
-          },
+          state: itemEntryState,
         },
       )
     }
@@ -1421,12 +1423,7 @@ function LessonView({
         : {
             // The frame moves no focus for a query change of the page's own (the heading
             // takes it below).
-            state: {
-              ...OWN_QUERY_CHANGE,
-              title: linkState.title,
-              courseTitle: linkState.courseTitle,
-              itemEntry: true,
-            },
+            state: itemEntryState,
           },
     )
     if (wide) row.focus({ preventScroll: true })
@@ -2255,6 +2252,7 @@ function LessonView({
         state: {
           title: linkState.title,
           courseTitle: linkState.courseTitle,
+          userId,
         },
       },
     )
@@ -2277,6 +2275,7 @@ function LessonView({
         title: target?.title,
         courseTitle: loadedCourseTitle ?? linkState.courseTitle,
         partId,
+        userId,
       },
     })
   }
@@ -2379,10 +2378,8 @@ function LessonView({
     )
     setStatus({ kind: 'lessonRenamed', title: renamed.title })
     const current = latestLocation.current
-    const kept =
-      typeof current.state === 'object' && current.state !== null
-        ? current.state
-        : {}
+    // Another account's titles and part are not adopted under this user's id.
+    const kept = ownLinkState(current.state, userId)
     void navigate(
       {
         pathname: current.pathname,
@@ -2391,7 +2388,12 @@ function LessonView({
       },
       {
         replace: true,
-        state: { ...kept, ...OWN_QUERY_CHANGE, title: renamed.title },
+        state: {
+          ...kept,
+          ...OWN_QUERY_CHANGE,
+          userId,
+          title: renamed.title,
+        },
       },
     )
     closeLessonRename(opener)
