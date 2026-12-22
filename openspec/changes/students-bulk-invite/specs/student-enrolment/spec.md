@@ -64,9 +64,9 @@
 - **THEN** line 0 fails with `EMAIL_NOT_DELIVERABLE` and nothing is stored for it, line 1 is `created`, and line 2 fails with `RATE_LIMITED`
 
 #### Scenario: student-enrolment/R17-S13 An unexpected failure of one line fails only that line
-- **GIVEN** `smtp` mode, a teacher budget of 4 per hour, a logged-in teacher and a failure while the set-password link of the second line is issued
+- **GIVEN** `smtp` mode, a teacher budget of 4 per hour, a logged-in teacher and a failure whose message carries the line's address while the link mail of the second line is queued
 - **WHEN** the teacher adds three lines with new emails, and then registers two students with new addresses through `POST /api/teacher/students`
-- **THEN** the bulk response is 200 with `created` 2 and `failed` 1, line 1 fails with `INTERNAL_ERROR`, no account or assignment exists for line 1, lines 0 and 2 are `created` and stored, the first single registration is 201 and the second is 429 `RATE_LIMITED`, because the slot of line 1 stays spent
+- **THEN** the bulk response is 200 with `created` 2 and `failed` 1, line 1 fails with `INTERNAL_ERROR`, no account or assignment exists for line 1, lines 0 and 2 are `created` and stored, the first single registration is 201 and the second is 429 `RATE_LIMITED`, because the slot of line 1 stays spent, and no log line written by the calls contains an email address, a link or a student's id
 
 #### Scenario: student-enrolment/R17-S14 Parallel requests create one account
 - **GIVEN** two logged-in teachers
