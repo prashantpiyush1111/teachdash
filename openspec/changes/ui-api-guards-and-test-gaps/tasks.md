@@ -18,7 +18,7 @@ Every new assertion of existing behaviour is proven once by a temporary break of
 ## 3. Full checks
 
 - [x] 3.1 Type check, lint, format check, the whole Vitest suite and `scripts/check-scenario-coverage.sh --strict` pass.
-- [ ] 3.2 `test-runner`: the full Playwright suite on `desktop-chromium`, `phone-chrome` and `phone-safari` passes.
+- [x] 3.2 The full Playwright suite on `desktop-chromium`, `phone-chrome` and `phone-safari` passes. Run by the engineer (not the `test-runner`) on 8cb520c4: 2671 passed, 659 skipped, 0 failed.
 
 ## Workflow follow-up
 
