@@ -450,7 +450,7 @@ const extraCases = [
     extras: 'walk\nrun\nwalk',
     key: { 'payload.extraWords[2]': ['INVALID_FORMAT'] },
     en: ['“walk” is listed twice in the extra words. List each word once.'],
-    ru: [lz('items.wordBox.errors.extraRepeat', { count: 1, word: 'walk' })],
+    ru: [lz('items.wordBox.errors.extraRepeatOne', { word: 'walk' })],
   },
   {
     id: 'b',
@@ -469,8 +469,7 @@ const extraCases = [
     key: { 'payload.extraWords[0]': ['INVALID_FORMAT'] },
     en: ['“go” is the answer in gap 1. Remove it from the extra words.'],
     ru: [
-      lz('items.wordBox.errors.extraIsAnswer', {
-        count: 1,
+      lz('items.wordBox.errors.extraIsAnswerOne', {
         word: 'go',
         number: 1,
       }),
@@ -482,7 +481,7 @@ const extraCases = [
     extras: 'dog \ndog',
     key: { 'payload.extraWords[1]': ['INVALID_FORMAT'] },
     en: ['“dog” is listed twice in the extra words. List each word once.'],
-    ru: [lz('items.wordBox.errors.extraRepeat', { count: 1, word: 'dog' })],
+    ru: [lz('items.wordBox.errors.extraRepeatOne', { word: 'dog' })],
   },
   {
     id: 'g',
@@ -494,9 +493,8 @@ const extraCases = [
       '“go” is the answer in gap 1. Remove it from the extra words.',
     ],
     ru: [
-      lz('items.wordBox.errors.extraRepeat', { count: 1, word: 'walk' }),
-      lz('items.wordBox.errors.extraIsAnswer', {
-        count: 1,
+      lz('items.wordBox.errors.extraRepeatOne', { word: 'walk' }),
+      lz('items.wordBox.errors.extraIsAnswerOne', {
         word: 'go',
         number: 1,
       }),
@@ -508,7 +506,7 @@ const extraCases = [
     extras: '**a**\n**a**',
     key: { 'payload.extraWords[1]': ['INVALID_FORMAT'] },
     en: ['“**a**” is listed twice in the extra words. List each word once.'],
-    ru: [lz('items.wordBox.errors.extraRepeat', { count: 1, word: '**a**' })],
+    ru: [lz('items.wordBox.errors.extraRepeatOne', { word: '**a**' })],
   },
 ]
 
@@ -624,7 +622,7 @@ test('[web-item-word-box/R2-S11] The lines of a Russian run stand under their ow
   await press()
   expect(textLines()).toHaveLength(1)
   expect(extraLines()).toEqual([
-    tr('items.wordBox.errors.extraRepeat', { count: 1, word: 'x' }),
+    tr('items.wordBox.errors.extraRepeatOne', { word: 'x' }),
   ])
   expect(document.activeElement).toBe(textArea())
 })
@@ -851,14 +849,13 @@ const s15 = [
     key: 'payload.extraWords[2]',
     code: 'INVALID_FORMAT',
     en: '“walk” is listed twice in the extra words. List each word once.',
-    ru: lz('items.wordBox.errors.extraRepeat', { count: 1, word: 'walk' }),
+    ru: lz('items.wordBox.errors.extraRepeatOne', { word: 'walk' }),
   },
   {
     key: 'payload.extraWords[4]',
     code: 'INVALID_FORMAT',
     en: '“go” is the answer in gap 1. Remove it from the extra words.',
-    ru: lz('items.wordBox.errors.extraIsAnswer', {
-      count: 1,
+    ru: lz('items.wordBox.errors.extraIsAnswerOne', {
       word: 'go',
       number: 1,
     }),

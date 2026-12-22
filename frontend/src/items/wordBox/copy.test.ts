@@ -115,17 +115,16 @@ test.each([
 
 test('[web-item-word-box/R2-S10] The repeat and the equals-answer lines name one word, or a count with an example', async () => {
   await i18next.changeLanguage('en')
-  expect(
-    i18next.t('items.wordBox.errors.extraRepeat', { count: 1, word: 'go' }),
-  ).toBe('“go” is listed twice in the extra words. List each word once.')
+  expect(i18next.t('items.wordBox.errors.extraRepeatOne', { word: 'go' })).toBe(
+    '“go” is listed twice in the extra words. List each word once.',
+  )
   expect(
     i18next.t('items.wordBox.errors.extraRepeat', { count: 2, word: 'go' }),
   ).toBe(
     `2${NBSP}extra words are listed twice, for example “go”. List each word once.`,
   )
   expect(
-    i18next.t('items.wordBox.errors.extraIsAnswer', {
-      count: 1,
+    i18next.t('items.wordBox.errors.extraIsAnswerOne', {
       word: 'go',
       number: 2,
     }),
@@ -140,9 +139,7 @@ test('[web-item-word-box/R2-S10] The repeat and the equals-answer lines name one
     `3${NBSP}extra words are answers of gaps, for example “go” in gap 2. Remove them.`,
   )
   await i18next.changeLanguage('ru')
-  expect(
-    i18next.t('items.wordBox.errors.extraRepeat', { count: 1, word: 'go' }),
-  ).toBe(
+  expect(i18next.t('items.wordBox.errors.extraRepeatOne', { word: 'go' })).toBe(
     'Слово «go» указано в лишних словах дважды. Укажите каждое слово один раз.',
   )
   for (const count of [2, 5, 21]) {
@@ -150,12 +147,19 @@ test('[web-item-word-box/R2-S10] The repeat and the equals-answer lines name one
       count,
       word: 'go',
     })
-    const expected =
-      count === 21
-        ? 'Слово «go» указано в лишних словах дважды. Укажите каждое слово один раз.'
-        : `Лишних слов, указанных дважды: ${count}, например «go». Укажите каждое слово один раз.`
-    expect(text).toBe(expected)
+    expect(text).toBe(
+      `Лишних слов, указанных дважды: ${count}, например «go». Укажите каждое слово один раз.`,
+    )
   }
+  expect(
+    i18next.t('items.wordBox.errors.extraIsAnswer', {
+      count: 21,
+      word: 'go',
+      number: 1,
+    }),
+  ).toBe(
+    'Лишних слов, которые уже стоят ответами: 21, например «go» в пропуске 1. Уберите их из лишних слов.',
+  )
   expect(
     i18next.t('items.wordBox.errors.extraIsAnswer', {
       count: 2,

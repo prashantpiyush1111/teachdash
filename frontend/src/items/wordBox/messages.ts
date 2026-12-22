@@ -382,21 +382,25 @@ function extraLines(
     (at) => causeOf(extraWords, answers, at) === 'answer',
   )
   if (repeats.length > 0) {
-    lines.push({
-      key: `${KEY}extraRepeat`,
-      values: { count: repeats.length, word: extraWords[repeats[0]] },
-    })
+    // exactly one word has its own key: a plural "one" form also covers 21, 31 ...
+    const word = extraWords[repeats[0]]
+    lines.push(
+      repeats.length === 1
+        ? { key: `${KEY}extraRepeatOne`, values: { word } }
+        : { key: `${KEY}extraRepeat`, values: { count: repeats.length, word } },
+    )
   }
   if (equal.length > 0) {
     const word = extraWords[equal[0]]
-    lines.push({
-      key: `${KEY}extraIsAnswer`,
-      values: {
-        count: equal.length,
-        word,
-        number: answers.indexOf(word) + 1,
-      },
-    })
+    const number = answers.indexOf(word) + 1
+    lines.push(
+      equal.length === 1
+        ? { key: `${KEY}extraIsAnswerOne`, values: { word, number } }
+        : {
+            key: `${KEY}extraIsAnswer`,
+            values: { count: equal.length, word, number },
+          },
+    )
   }
   // one line for each different generic message
   for (const message of others) {

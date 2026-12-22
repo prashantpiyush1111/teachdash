@@ -69,14 +69,14 @@ test('[web-item-word-box/R2-S15] A key at an extra word is read against the word
     wordBoxMessages(errors, snapshot).extra
   expect(lines({ 'payload.extraWords[2]': ['INVALID_FORMAT'] })).toEqual([
     {
-      key: 'items.wordBox.errors.extraRepeat',
-      values: { count: 1, word: 'walk' },
+      key: 'items.wordBox.errors.extraRepeatOne',
+      values: { word: 'walk' },
     },
   ])
   expect(lines({ 'payload.extraWords[3]': ['INVALID_FORMAT'] })).toEqual([
     {
-      key: 'items.wordBox.errors.extraIsAnswer',
-      values: { count: 1, word: 'go', number: 1 },
+      key: 'items.wordBox.errors.extraIsAnswerOne',
+      values: { word: 'go', number: 1 },
     },
   ])
   expect(lines({ 'payload.extraWords[1]': ['INVALID_FORMAT'] })).toEqual([

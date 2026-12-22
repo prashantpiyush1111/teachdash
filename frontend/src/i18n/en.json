@@ -1053,9 +1053,11 @@
         "extraTooLong_one": "{{count, number}}\u00a0extra word is longer than {{max, number}}\u00a0characters. Shorten it.",
         "extraTooLong_other": "{{count, number}}\u00a0extra words are longer than {{max, number}}\u00a0characters. Shorten it.",
         "extraTooMany": "Use at most {{max, number}}\u00a0extra words.",
-        "extraRepeat_one": "“{{word}}” is listed twice in the extra words. List each word once.",
+        "extraRepeatOne": "“{{word}}” is listed twice in the extra words. List each word once.",
+        "extraRepeat_one": "{{count, number}}\u00a0extra words are listed twice, for example “{{word}}”. List each word once.",
         "extraRepeat_other": "{{count, number}}\u00a0extra words are listed twice, for example “{{word}}”. List each word once.",
-        "extraIsAnswer_one": "“{{word}}” is the answer in gap {{number, number}}. Remove it from the extra words.",
+        "extraIsAnswerOne": "“{{word}}” is the answer in gap {{number, number}}. Remove it from the extra words.",
+        "extraIsAnswer_one": "{{count, number}}\u00a0extra words are answers of gaps, for example “{{word}}” in gap {{number, number}}. Remove them.",
         "extraIsAnswer_other": "{{count, number}}\u00a0extra words are answers of gaps, for example “{{word}}” in gap {{number, number}}. Remove them."
       },
       "view": {
