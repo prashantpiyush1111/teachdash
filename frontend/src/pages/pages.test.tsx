@@ -563,7 +563,7 @@ async function waitForCalls(count: number) {
   )
 }
 
-test('[web-content-structure/R9-S1] The lesson page has one h1, its landmarks, the skip target and the builder layout', async () => {
+test('[web-client/R36-S1] The lesson page has one h1, its landmarks, the skip target and the builder layout', async () => {
   auth.state = {
     status: 'user',
     user: {
@@ -647,6 +647,29 @@ test('[web-content-structure/R9-S1] The lesson page has one h1, its landmarks, t
     expect(tree.parentElement).toBe(main.parentElement)
     expect(
       tree.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+
+    // no header; the rail holds the plain-text wordmark, then the nav and "Profile"
+    expect(screen.queryByRole('banner')).toBeNull()
+    const wordmark = screen.getByText('teachdash')
+    expect(wordmark.getAttribute('translate')).toBe('no')
+    expect(wordmark.closest('a')).toBeNull()
+    const nav = screen.getByRole('navigation', { name: en.rail.label })
+    expect(
+      wordmark.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(
+      within(nav)
+        .getAllByRole('link')
+        .map((link) => [link.textContent, link.getAttribute('href')]),
+    ).toEqual([
+      [en.rail.courses, '/teacher'],
+      [en.rail.students, '/teacher/students'],
+    ])
+    expect(
+      within(nav).getByRole('button', {
+        name: new RegExp(`^${en.header.profile}`),
+      }),
     ).toBeTruthy()
   } finally {
     window.matchMedia = real

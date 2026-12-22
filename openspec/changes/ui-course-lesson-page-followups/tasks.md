@@ -17,22 +17,22 @@ Frontend change: no "Failing tests" section; each group lands its own tests. Pat
 
 ## 3. Link state belongs to its user (item 5)
 
-- [ ] 3.1 `src/pages/linkState.ts` with `ownLinkState`; readers and writers of `CoursesPage.tsx`, `CoursePage.tsx` and `LessonPage.tsx` as the table of design D4. Verify with 3.2 and 3.3.
-- [ ] 3.2 `src/pages/CoursePage.test.tsx`, `[web-content-structure/R5-S10]` (unit): a state with another user's id and one with none give the `h1` "Course" while held and the not-found state after the 404s; the own state, and the state the Courses list's title link writes, give "English B1" while held. Add `userId` to the hand-built states of the existing tests. Verify `npm test`.
-- [ ] 3.3 `src/pages/LessonPage.test.tsx`, `[web-content-structure/R9-S42]` (unit): the three runs of the scenario; teacher A's entry after the part pick and after a lesson rename, and a lesson opened from the tree, and the entry an item push below 64rem writes, still give the same teacher the titles while held. Add `userId` to `linkState` and to the hand-built states in `LessonPageActions.test.tsx`, `LessonPageMarker.test.tsx` and `PartDialogs.test.tsx` (the preview link's state and its `toEqual` stay); change the comment "(D30)" near line 4656 to "(D32)", the test title unchanged. Verify `npm test`.
+- [x] 3.1 `src/pages/linkState.ts` with `ownLinkState`; readers and writers of `CoursesPage.tsx`, `CoursePage.tsx` and `LessonPage.tsx` as the table of design D4. Verify with 3.2 and 3.3.
+- [x] 3.2 `src/pages/CoursePage.test.tsx`, `[web-content-structure/R5-S10]` (unit): a state with another user's id and one with none give the `h1` "Course" while held and the not-found state after the 404s; the own state, and the state the Courses list's title link writes, give "English B1" while held. Add `userId` to the hand-built states of the existing tests. Verify `npm test`.
+- [x] 3.3 `src/pages/LessonPage.test.tsx`, `[web-content-structure/R9-S42]` (unit): the three runs of the scenario; teacher A's entry after the part pick and after a lesson rename, and a lesson opened from the tree, and the entry an item push below 64rem writes, still give the same teacher the titles while held. Add `userId` to `linkState` and to the hand-built states in `LessonPageActions.test.tsx`, `LessonPageMarker.test.tsx` and `PartDialogs.test.tsx` (the preview link's state and its `toEqual` stay); change the comment "(D30)" near line 4656 to "(D32)", the test title unchanged. Verify `npm test`.
 
 ## 4. Tags and comment (item 4)
 
-- [ ] 4.1 `src/pages/pages.test.tsx`: retag the `[web-content-structure/R9-S1]` test to `[web-client/R36-S1]` (it already asserts one `main`) and add the teacher rail assertions: no header (no `banner` landmark), the wordmark "teachdash" with `translate="no"` that is not a link, the `nav` "Main" after it with the links "Courses" to `/teacher` and "Students" to `/teacher/students` in that order, and the "Profile" button. Verify `npm test`.
-- [ ] 4.2 `e2e/focusRing.spec.ts`: retag the lesson page `[web-content-structure/R9-S10]` test to `[web-client/R30-S1]` and add, at its end, a visit to `/no-such-page` and the not-found page's home link reached by keyboard with the ring 2px solid at a 2px offset. Verify the spec passes on `desktop-chromium`.
-- [ ] 4.3 `e2e/lessons.spec.ts` near line 396: the comment reads "R5-S2: each title is a link to its lesson page; only the link targets are checked here." Verify by reading the diff.
-- [ ] 4.4 Verify `scripts/check-scenario-coverage.sh --strict` passes.
+- [x] 4.1 `src/pages/pages.test.tsx`: retag the `[web-content-structure/R9-S1]` test to `[web-client/R36-S1]` (it already asserts one `main`) and add the teacher rail assertions: no header (no `banner` landmark), the wordmark "teachdash" with `translate="no"` that is not a link, the `nav` "Main" after it with the links "Courses" to `/teacher` and "Students" to `/teacher/students` in that order, and the "Profile" button. Verify `npm test`.
+- [x] 4.2 `e2e/focusRing.spec.ts`: retag the lesson page `[web-content-structure/R9-S10]` test to `[web-client/R30-S1]` and add, at its end, a visit to `/no-such-page` and the not-found page's home link reached by keyboard with the ring 2px solid at a 2px offset. Verify the spec passes on `desktop-chromium`.
+- [x] 4.3 `e2e/lessons.spec.ts` near line 396: the comment reads "R5-S2: each title is a link to its lesson page; only the link targets are checked here." Verify by reading the diff.
+- [x] 4.4 Verify `scripts/check-scenario-coverage.sh --strict` passes.
 
 Item 6 (the rail) is already done on `main` by a52979ac: no task.
 
 ## 5. Checks, shots and reviews
 
-- [ ] 5.1 Run lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh --strict`; run `parts`, `lessons`, `focusRing` and `rail` on `desktop-chromium`. All pass.
+- [x] 5.1 Run lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh --strict`; run `parts`, `lessons`, `focusRing` and `rail` on `desktop-chromium`. All pass.
 - [ ] 5.2 Capture the shot list of design.md "UI design" (one full screen and the two tree-head crops, the "before" from `main`) in `screenshots/ui-course-lesson-page-followups/` by `.agents/zshots.md`.
 - [ ] 5.3 The `test-runner` role runs the full Playwright suite on all 3 projects. Verify it reports no failure of this change.
 - [ ] 5.4 Write the live-check items of design.md into the PR block.
