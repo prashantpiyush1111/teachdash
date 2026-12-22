@@ -41,9 +41,9 @@ which nobody reads; never ports 8080 or 8081).
 
 ## 3. No duplicate current-user request on /login (item 5)
 
-- [ ] 3.1 Remove the on-load check from `src/api/useReachability.ts`. Vitest for web-client/R12-S5
+- [x] 3.1 Remove the on-load check from `src/api/useReachability.ts`. Vitest for web-client/R12-S5
   and the new trigger of R12-S2 and R12-S4.
-- [ ] 3.2 Give the tests that relied on the on-load check an `online` (or visibility) trigger, with
+- [x] 3.2 Give the tests that relied on the on-load check an `online` (or visibility) trigger, with
   the same assertions: `src/pages/pages.test.tsx` (R12-S2, R12-S4 and the hook tests),
   `src/ruPages.test.tsx` (the login messages), `e2e/skeleton.spec.ts` (R12-S1, and R12-S3, which waits for two
   `me` requests), `e2e/publicFrame.spec.ts` (both R43-S6 runs) and `e2e/russianFit.spec.ts`
