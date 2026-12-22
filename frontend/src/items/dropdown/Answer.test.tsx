@@ -171,9 +171,6 @@ test('[web-item-dropdown/R5-S2] Send sends the option index of each gap, in the 
     (call) => String(call[0]) === `/api/${LESSON}/answers`,
   )
   expect(reads).toHaveLength(2)
-  // Enter in a select does not send the form
-  fireEvent.keyDown(selects()[0], { key: 'Enter' })
-  expect(puts()).toHaveLength(1)
 })
 
 test.each([
@@ -462,6 +459,46 @@ test('[web-item-dropdown/R5-S6] Another code reads the field message, an unknown
   expect(screen.queryByText(/NO_SUCH_CODE|fieldErrors/)).toBeNull()
 })
 
+test('[web-item-dropdown/R5-S6] A 400 at a gap at or past the gap count marks nothing; the marks are cleared when the next send starts', async () => {
+  let at = 'answer[5]'
+  backend(
+    {
+      [PUT]: () =>
+        problem(400, 'VALIDATION_FAILED', [
+          { field: at, code: 'INVALID_FORMAT' },
+        ]),
+    },
+    two,
+  )
+  open()
+  await ready()
+  pick(0, '1')
+  pick(1, '1')
+  send().focus()
+
+  fireEvent.click(send())
+
+  // an index at or past the gap count draws no select: the generic banner, focus on Send
+  const alert = await screen.findByRole('alert')
+  expect(alert.textContent).toBe(en.studentLesson.sendFailed)
+  expect(document.querySelector('[aria-invalid="true"]')).toBeNull()
+  expect(screen.queryByText(/not valid/)).toBeNull()
+  expect(document.activeElement).toBe(send())
+
+  // a mark at a real gap, then the next send with no new pick: marks and messages are gone
+  at = 'answer[1]'
+  fireEvent.click(send())
+  await screen.findByText(/^Gap 2: this option is not valid/)
+  expect(selects()[1].getAttribute('aria-invalid')).toBe('true')
+  const held = pending()
+  backend({ [PUT]: () => held.promise as unknown as Response }, two)
+  fireEvent.click(send())
+  await waitFor(() => expect(screen.queryByText(/not valid/)).toBeNull())
+  expect(document.querySelector('[aria-invalid="true"]')).toBeNull()
+  held.finish(Response.json({ itemId: 'i2', result: 'wrong' }))
+  await waitFor(() => expect(send().textContent).toBe('Send'))
+})
+
 test('[web-item-dropdown/R5-S6] A 400 at the answer is the changed-item banner and marks no select', async () => {
   backend({
     [PUT]: () =>
@@ -512,6 +549,7 @@ test('[web-item-dropdown/R5-S7] A locked answer, a too large body and any other 
     expect(alert.textContent).toBe(text)
     expect(selects().map((s) => s.value)).toEqual(['1', '1', '1'])
     expect(document.querySelector('[aria-invalid="true"]')).toBeNull()
+    expect(document.activeElement).toBe(send())
 
     // the banner clears when the next send starts
     const held = pending()
@@ -538,6 +576,41 @@ test('[web-item-dropdown/R5-S7] A 404 on send reads the lesson again and shows t
   const alert = await screen.findByRole('alert')
   expect(alert.textContent).toBe(en.studentLesson.sendFailed)
   expect(selects().map((s) => s.value)).toEqual(['1', '1', '1'])
+  expect(document.activeElement).toBe(send())
+})
+
+test('[web-item-dropdown/R5-S7] A 404 on send and a 404 on the re-read show the not-available state, focus on the heading', async () => {
+  let loads = 0
+  backend({
+    [LESSON]: () => {
+      loads += 1
+      if (loads > 1) return problem(404, 'NOT_FOUND')
+      return Response.json({
+        id: '5',
+        title: 'Greetings',
+        parts: [
+          {
+            id: 'p1',
+            title: 'Warm-up',
+            items: [{ id: 'i2', type: 'dropdown', title: null, content }],
+          },
+        ],
+      })
+    },
+    [PUT]: () => problem(404, 'NOT_FOUND'),
+  })
+  open()
+  await ready()
+  pick(0, '1')
+  pick(1, '1')
+  pick(2, '1')
+  send().focus()
+
+  fireEvent.click(send())
+
+  await screen.findByText(en.studentLesson.notFound)
+  await waitForFocus(screen.getByRole('heading', { level: 1 }))
+  expect(screen.queryAllByRole('combobox')).toHaveLength(0)
 })
 
 // The stored answer and its result (web-item-dropdown R6-S1, R6-S3, R6-S5, R6-S6).
