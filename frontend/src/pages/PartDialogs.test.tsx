@@ -1467,6 +1467,7 @@ test('[web-content-structure/R11-S10] Up stays ignored while "Try again" superse
   let lists = 0
   backend({
     [MOVE('p2')]: moving('p2'),
+    [MOVE('p3')]: moving('p3'),
     [`GET ${PARTS}`]: () => {
       lists++
       if (lists === 1) return json(stored)
