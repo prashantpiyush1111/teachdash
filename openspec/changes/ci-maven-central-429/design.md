@@ -30,12 +30,12 @@ Placed right after `setup-gradle`:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-v1-${{ runner.os }}-${{ hashFiles('backend/**/*.gradle.kts', 'backend/**/gradle-wrapper.properties', 'backend/gradle/*.versions.toml') }}
+          key: gradle-v1-${{ runner.os }}-${{ hashFiles('backend/**/*.gradle.kts', 'backend/**/gradle-wrapper.properties', 'backend/**/gradle.properties', 'backend/gradle/*.versions.toml') }}
           restore-keys: |
             gradle-v1-${{ runner.os }}-
 ```
 
-- The hash covers today `backend/build.gradle.kts`, `backend/settings.gradle.kts` and `backend/gradle/wrapper/gradle-wrapper.properties`. The version catalog pattern matches no file yet; it is there so that a later catalog cannot change versions under an unchanged key.
+- The hash covers today `backend/build.gradle.kts`, `backend/settings.gradle.kts` and `backend/gradle/wrapper/gradle-wrapper.properties`. The `gradle.properties` and version catalog patterns match no file yet; they are there so that a later file of either kind cannot change what is resolved under an unchanged key, which an exact hit would never save again.
 - The paths must be the same text in restore and save: `actions/cache` derives the entry version from them.
 - `cache-hit` (checked in `src/restoreImpl.ts` at the pinned SHA) is `true` on an exact key, `false` on a restore-keys hit (also stated in `restore/action.yml`) and not set on a miss. So `!= 'true'` covers both non-exact cases.
 - The paths are the ones the basic provider cached. Spotless 8.12.0 keeps its P2 cache under `<Gradle User Home>/caches/p2-data` (`GradleProvisioner.defaultP2CacheDirectory`), and for Eclipse 4.41 it has an embedded lockfile resolved from Maven repositories (`EquoBasedStepBuilder`, `v4.41.lockfile`), so these paths cover `spotlessCheck` too.
@@ -103,7 +103,9 @@ A Bash script, because the step, the test and shellcheck all already use Bash.
 - Runs the command with stderr merged into stdout, copied to the log while it is written to a temporary file (`tee`), so the output streams; the file is emptied for each try and removed on exit.
 - Exit 0: exits 0 at once.
 - Failure: exits with the command's own code (`PIPESTATUS`, not `tee`'s), unless the output matches a download pattern and a try is left.
-- Patterns (`grep -E`): `Received status code (429|5[0-9][0-9])`, `Could not (GET|HEAD) `, `Read timed out`, `Connection reset`. A compile, test or format failure prints none of them. `Could not GET` with another status (for example 403) is retried too, as A4 lists it.
+- Patterns (`grep -E`). A compile, test or format failure prints none of them. `Could not GET` with another status (for example 403) is retried too, as A4 lists it.
+  - Gradle: `Received status code (429|5[0-9][0-9])`, `Could not (GET|HEAD) `, `Read timed out`, `Connection reset`.
+  - Wrapper: `Server returned HTTP response code: (429|5[0-9][0-9]) for URL`, `Downloading from .* failed: timeout`, `HEAD request to .* failed`.
 - Tries: one plus the number of waits. Waits come from `CI_RETRY_WAITS`, default `60 120 240`; the test overrides it. It prints one line before each wait and one when it gives up, and never waits after the last try.
 
 In the steps (`working-directory: backend` stays):
@@ -112,11 +114,17 @@ In the steps (`working-directory: backend` stays):
 - `e2e`: `"$GITHUB_WORKSPACE/scripts/ci-retry-download" ./gradlew bootJar -x test`
 - `format`: as above.
 
-The download patterns are confirmed only for Gradle's dependency GET from Maven Central. The wording for plugin or formatter resolution and for the wrapper download is not confirmed (proposal, "Known limits").
+The wrapper wording is quoted from its source at Gradle tag `v9.8.2`, `platforms/core-runtime/wrapper-shared/src/main/java/org/gradle/wrapper/Download.java`:
+
+- `"Server returned HTTP response code: " + responseCode + " for URL: " + safeUrl`
+- `"Downloading from " + safeUrl + " failed: timeout (" + networkTimeout + "ms)"`
+- `"HEAD request to " + safeUrl + " failed: response code (" + responseCode + ")"`, with `, timeout (...ms)` added for an I/O error
+
+`gradle-wrapper.properties` has `retries=0`, so the wrapper itself tries once. In a CI log only Gradle's dependency GET from Maven Central has been seen. The wording of a plugin or formatter resolution failure is not confirmed (proposal, "Known limits").
 
 ### The test
 
-`scripts/test-ci-retry-download.sh` writes a fake `gradlew` into a temporary directory. It counts its calls, fails the first N with the real Gradle log text (`Could not GET 'https://repo.maven.apache.org/.../spring-boot-dependencies-4.1.2.pom'. Received status code 429 from server: Too Many Requests`) and then succeeds. With `CI_RETRY_WAITS="0 0 0"`:
+`scripts/test-ci-retry-download.sh` writes a fake `gradlew` into a temporary directory. It counts its calls, fails the first N and then succeeds. It writes its failure text to stderr, where Gradle and the wrapper write it, so a script that does not merge stderr fails the test. The N cases use the real Gradle log text (`Could not GET 'https://repo.maven.apache.org/.../spring-boot-dependencies-4.1.2.pom'. Received status code 429 from server: Too Many Requests`). With `CI_RETRY_WAITS="0 0 0"`:
 
 | Case | Expected |
 | --- | --- |
@@ -126,6 +134,18 @@ The download patterns are confirmed only for Gradle's dependency GET from Maven 
 | N = 4 | the command's exit code, 4 calls, 3 waits |
 | compile failure with its own exit code | that code, exactly 1 call |
 
+One case per pattern, each with N = 1, expects exit 0 and 2 calls. Each line matches only its own pattern:
+
+| Pattern | Line the fake writes |
+| --- | --- |
+| `Received status code ...` | `Received status code 503 from server: Service Unavailable` |
+| `Could not (GET\|HEAD) ` | `Could not HEAD 'https://repo.maven.apache.org/maven2/a.pom'.` |
+| `Read timed out` | `> Read timed out` |
+| `Connection reset` | `> Connection reset` |
+| `Server returned HTTP response code: ...` | `Server returned HTTP response code: 429 for URL: https://services.gradle.org/distributions/gradle-9.8.2-bin.zip` |
+| `Downloading from .* failed: timeout` | `Downloading from https://services.gradle.org/distributions/gradle-9.8.2-bin.zip failed: timeout (10000ms)` |
+| `HEAD request to .* failed` | `HEAD request to https://services.gradle.org/distributions/gradle-9.8.2-bin.zip failed: response code (503)` |
+
 One more case leaves `CI_RETRY_WAITS` unset and puts a fake `sleep` first on `PATH`: the recorded waits are 60, 120 and 240. The cases also check that the fake's output reaches the script's output.
 
 It runs as its own step in `coverage` after `scripts/test-scenario-coverage.sh`, and `scripts/ci-retry-download` and `scripts/test-ci-retry-download.sh` join the shellcheck list of "Workflow scripts". Nothing under `scripts/flow/` changes.
@@ -134,9 +154,15 @@ It runs as its own step in `coverage` after `scripts/test-scenario-coverage.sh`,
 
 Waits are 420 s in all. Measured green times: `backend` "Resolve dependencies" median 43 s, max 61 s; `e2e` jar 23-33 s; `format` job 23-30 s.
 
-`format` worst case, estimated (no cold run of the full writer has been measured): set-up and restore 60 s, cold full resolve 150 s (the measured maxima of the three jobs' Gradle work, about 125 s, rounded up), waits 420 s, three failed tries of up to 60 s each 180 s, daemon stop and save 30 s. Sum 840 s, 14 minutes. With failed tries as short as the observed ones (about 4 s) it is still about 11 minutes. Both are over 9 minutes, so `format` goes from `timeout-minutes: 10` to `15` (O2).
+Assumption: a failed try takes at most 100 s. A 429 fails in seconds (about 4 s observed). The slowest matched case is a read timeout: 30 s for each of Gradle's 3 requests plus its 1 s and 2 s back-off, about 93 s. The longest path is three failed tries and a fourth that succeeds. A try in which several requests time out one after another is not covered and can reach the job timeout.
 
-`backend` stays at 20 (about 13 at worst) and `e2e` at 35 (about 27 at worst).
+| Job | Estimated worst case | `timeout-minutes` |
+| --- | --- | --- |
+| `format` | set-up and restore 60 s + cold full resolve 150 s + waits 420 s + 3 failed tries 300 s + daemon stop and save 30 s = 960 s, 16 min | 10 to 20 (O2) |
+| `backend` | longest green job 312 s (holds the successful try) + restore 30 s + waits 420 s + 3 failed tries 300 s = 1062 s, about 18 min | 20, unchanged |
+| `e2e` | longest green job 1154 s (holds the successful try) + restore 30 s + waits 420 s + 3 failed tries 300 s = 1904 s, about 32 min | 35, unchanged |
+
+The cold full resolve has not been measured: 150 s is the measured maxima of the three jobs' Gradle work, about 125 s, rounded up. With 4 s failed tries `format` is still about 11 min, over today's 10.
 
 No `needs` change.
 
@@ -144,18 +170,21 @@ No `needs` change.
 
 No database migration. Old `setup-java-...` entries are never matched again and expire.
 
-The first `main` run after the merge is cold. What cannot be proven before the merge: the save on `main`, the exact hit of the next run, and the changed `e2e` step on a runner (pull request runs do not run `e2e`). Post-merge check, recorded in the PR block "Proofs" and not a task:
+Before the code gate, `ci` is dispatched on the branch (`gh workflow run ci.yml --ref ci-maven-central-429`): pull request runs do not run `e2e`, a dispatched run does, and it saves nothing because the save step is limited to `main`.
+
+The first `main` run after the merge is cold. What cannot be proven before the merge: the save on `main` and the exact hit of the next run. Post-merge check, recorded in the PR block "Proofs" and not a task:
 
 - first `main` run: `format` logs "Cache not found for input keys: gradle-v1-Linux-..." and "Cache saved with key: ..."; `e2e` passes its jar step;
 - `gh cache list --key gradle-v1-` shows one entry well above 194 MB (estimated 250-280 MB);
-- next `main` run without Gradle changes: every job logs "Cache restored from key: gradle-v1-Linux-<hash>" with that exact hash, `format` runs only `spotlessCheck`, and the resolve and jar steps log no 429.
+- next `main` run without Gradle changes: every job logs "Cache restored from key: gradle-v1-Linux-<hash>" with that exact hash, `format` runs only `spotlessCheck`, and the resolve and jar steps log no 429;
+- in that run the step times are compared with today's ("Resolve dependencies" median 43 s, jar 23-33 s): an incomplete entry still downloads without any 429, so times that are not at or below these need a look.
 
 Rollback: revert the PR.
 
 ## Risks / Trade-offs
 
-- [The back-off may not help: no run shows a block lifting on the same runner] → the cache is the main fix; the cost is up to 7 minutes more before a red job.
-- [The writer may miss something a job resolves] → proven offline before the merge (tasks); later drift as above.
-- [`format` now takes longer on a cold or changed cache] → timeout 15; on an exact hit it is as fast as today plus the restore.
+- [The back-off may not help: no run shows a block lifting on the same runner] → the cache is the main fix; the cost is up to 7 minutes of waits, and the failed tries, before a red job.
+- [The writer may miss something a job resolves] → proven offline before the merge, against only the two cached directories (tasks); later drift as above.
+- [`format` now takes longer on a cold or changed cache] → timeout 20; on an exact hit it is as fast as today plus the restore.
 - [The entry is larger than today's] → restore costs some seconds in each job; 10 GB limit not near.
 - [The known limits of the proposal] → accepted.

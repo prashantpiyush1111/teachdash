@@ -21,8 +21,10 @@ Each of the following was decided by the main agent on the engineer's delegation
 Decided by the main agent's orchestrator on the same delegation (unattended run, routine):
 
 - O1. In each job the retried work is one call of the script, so the waits are spent at most once per step. The two-command `backend` step is one call that runs both commands. Reason: two calls would double the worst case. Undo: split the call.
-- O2. The `format` timeout must hold the worst case. The estimate is over 9 minutes (design, "Timeouts"), so its `timeout-minutes` goes from 10 to 15. The other job timeouts stay. Undo: restore 10.
+- O2. The `format` timeout must hold the worst case. The estimate is about 16 minutes with slow failed tries (design, "Timeouts"), so its `timeout-minutes` goes from 10 to 20, the same as `backend` (changed from 15 after critic round 1). The other job timeouts stay. Undo: restore 10.
 - O3. `format` does the full resolve only when the restore was not an exact hit (`cache-hit != 'true'`); on an exact hit it runs `spotlessCheck` only. The save step runs only on `main`, only on a non-exact hit and only after success. Reason: nothing new to save on an exact hit. Undo: revert the PR.
+
+Critic round 1 (same delegation, routine) led to these changes: the wrapper download errors are retried; the test writes to stderr and has one case per pattern; a `ci` dispatch on the branch proves the `e2e` step before the merge; the offline proof copies only `caches` and `wrapper`; the post-merge check compares step times; `gradle.properties` is in the cache key; O2 is 20 minutes.
 
 Research angles (chosen by the orchestrator, unattended run):
 
@@ -49,7 +51,7 @@ The cache is therefore the main fix and the back-off a second line.
 - `format` becomes the only writer: on a non-exact hit it resolves everything the three jobs need, and on `main` it saves the cache.
 - A new `scripts/ci-retry-download` runs the Gradle call of each of the three jobs with 4 tries and waits of 60, 120 and 240 s, only for download errors.
 - `scripts/test-ci-retry-download.sh` runs in `coverage`; both scripts join its shellcheck list.
-- The `format` job timeout goes from 10 to 15 minutes.
+- The `format` job timeout goes from 10 to 20 minutes.
 
 ## Capabilities
 
@@ -71,7 +73,7 @@ Known limits:
 - The first `main` run after the merge is still cold, and so are pull request runs until it has saved the entry.
 - A pull request that changes Gradle files downloads the difference on each push, since only `main` saves.
 - A block longer than about 7 minutes (the sum of the waits) still fails.
-- A download error worded differently from the matched patterns is not retried.
+- A download error worded differently from the matched patterns is not retried. The wording of a plugin or formatter resolution failure is not confirmed; the wrapper's wording comes from its source, not from a CI log.
 
 ## Out of scope
 
