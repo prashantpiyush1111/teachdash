@@ -40,5 +40,5 @@ This is a frontend-only change: no "Failing tests" section and no test review ta
 ## Workflow follow-up
 
 - Run the full 3-project `test-runner` run after the last slice, and report in the PR the Risks of design.md (the itemChanged edge R-a, the client and backend edge R-b) and the "Engineer must look" decisions of proposal.md (D1, D5, D6, D7). Name D13 (the dot in a Russian result next to the student's comma) in the live check.
-- Archive the change in the same PR after code approval; sync the deltas (ADDED `web-item-numeric` R5, R6; MODIFIED R1, R3, R4) and verify scenario coverage.
+- Archive the change in the same PR after code approval; sync the deltas (ADDED `web-item-numeric` R5, R6; MODIFIED R1, R3, R4) and verify scenario coverage. After the sync, rename the R4-S6 title in `openspec/specs/web-item-numeric/spec.md` from "Until #534 a student sees the live questions and no Send button" to "A student sees the live questions in a form with one Send button" (the test's title; ID and scenario text unchanged; this wording supersedes the one in proposal.md D17, whose text the archive commit updates to match).
 - Mark the PR ready for the final code owner review.
