@@ -12,12 +12,12 @@ Every new assertion of existing behaviour is proven once by a temporary break of
 
 ## 2. Playwright
 
-- [ ] 2.1 `expectInert` in `e2e/layout.ts`, the R1-S18 test in `courseAssign.spec.ts` and the check in the R8-S3 test (decision 2).
-- [ ] 2.2 The R2-S1 English check, `csrfHeaders` in `auth.spec.ts` and the R2-S2 walk (decisions 3, 4). The changed spec files pass on `desktop-chromium`.
+- [x] 2.1 `expectInert` in `e2e/layout.ts`, the R1-S18 test in `courseAssign.spec.ts` and the check in the R8-S3 test (decision 2).
+- [x] 2.2 The R2-S1 English check, `csrfHeaders` in `auth.spec.ts` and the R2-S2 walk (decisions 3, 4). The changed spec files pass on `desktop-chromium`.
 
 ## 3. Full checks
 
-- [ ] 3.1 Type check, lint, format check, the whole Vitest suite and `scripts/check-scenario-coverage.sh --strict` pass.
+- [x] 3.1 Type check, lint, format check, the whole Vitest suite and `scripts/check-scenario-coverage.sh --strict` pass.
 - [ ] 3.2 `test-runner`: the full Playwright suite on `desktop-chromium`, `phone-chrome` and `phone-safari` passes.
 
 ## Workflow follow-up
