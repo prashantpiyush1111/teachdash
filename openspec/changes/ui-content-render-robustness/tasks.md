@@ -4,11 +4,14 @@
 
 - [ ] 1.1 In `frontend/src/ui/contentMarkdown.ts` add the scan memo of design decision 1 to `mathRule`; verify the existing tests of `contentMarkdown.test.ts` and `Content.test.tsx` pass unchanged.
 - [ ] 1.2 In `contentMarkdown.test.ts` move `timed` to file scope (R5-S32 bounds unchanged) and add the timing tests of design decision 3: `[web-content-items/R4-S15]` for `[$1` and `[web-content-items/R5-S15]` for `$1`, 100000 characters, no `data-formula`; verify both fail on the old rule and pass with the memo.
-- [ ] 1.3 In the same file add two regression cases titled `[web-content-items/R5-S3]`: in `[$a](https://x.y) b$` the output is the same as before the memo, and a valid `$x$` after more than 2000 characters of `$1` is a formula, also in a second paragraph; verify they pass before and after 1.1.
+- [ ] 1.3 In the same file add three regression cases titled `[web-content-items/R5-S3]`, each with its exact output (attributes of the formula `span` other than `data-formula` left out here); verify they pass before and after 1.1.
+  - `[$a](https://x.y) b$` (a formula runs from the `$` in the label over the address, so there is no link): `<p>[<span data-formula="inline">a](https://x.y) b</span></p>`.
+  - `'$1'.repeat(1200) + ' ' + 'a'.repeat(2000) + ' $x$'` (a formula after a long run of failed openers): `'<p>' + '$1'.repeat(1200) + ' ' + 'a'.repeat(2000) + ' <span data-formula="inline">x</span></p>'`.
+  - `'$1'.repeat(1200) + '\n\n$x$'` (the memo of one paragraph does not reach the next): `'<p>' + '$1'.repeat(1200) + '</p>\n<p><span data-formula="inline">x</span></p>'`.
 
 ## 2. Empty links (frontend, issue item 2)
 
-- [ ] 2.1 Add the empty-link rule of design decision 2 to `dropUnsafeLinksAndImages`, and one test `[web-content-items/R4-S18]` in `Content.test.tsx` with both runs of the scenario (plus `&shy;` and `&#x3164;` labels as more invisible characters); verify it fails before the rule and passes after, and that R4-S6, R4-S8, R4-S16 and R4-S17 still pass.
+- [ ] 2.1 Add the empty-link rule of design decision 2 to `dropUnsafeLinksAndImages`, and one test `[web-content-items/R4-S18]` in `Content.test.tsx` with both runs of the scenario, among them the `` [` `](...) ``, `[![ ](i.png)](...)`, line-break-only and `[![$x$](i.png)](...)` labels in the first and `[a&#8203;](...)` in the second (plus `&shy;` and `&#x3164;` labels as more invisible characters); verify it fails before the rule and passes after, and that R4-S6, R4-S8, R4-S16 and R4-S17 still pass.
 
 ## 3. Archived `ui-content-render` documents (issue items 3 and 4)
 
@@ -27,7 +30,7 @@
 
 ## 6. Slice checks
 
-- [ ] 6.1 Run the frontend unit tests, lint and build and `scripts/check-scenario-coverage.sh`; verify all pass, and that no rendered pixel changes (else raise a `QUESTION`, proposal Clarification 6).
+- [ ] 6.1 Run the frontend unit tests, lint and build and `scripts/check-scenario-coverage.sh`; verify all pass, and that no rendered pixel changes other than the underline of a dropped link with a blank label (else raise a `QUESTION`, proposal Clarifications 6 and 12).
 
 ## Workflow follow-up
 

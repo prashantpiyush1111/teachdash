@@ -15,11 +15,11 @@
 ### 1. Scan memo
 
 - A `WeakMap<StateInline, ...>` keeps, per inline state and per kind (`$`, `$$`), the range `[from, to)` already scanned with no valid closer. An opener with `open` inside the range starts the loop at `to`.
-- Only positions are stored, never a result: `posMax` shrinks inside a link label, so a `$` that fails there may close outside it. The loop bound (`i < posMax` and the 2000-character cap from the real opener) still gives the answer.
+- Only positions are stored, never a result: a result depends on `posMax` (smaller inside a link label) and on the cap, not on the position alone. The loop bound (`i < posMax` and the 2000-character cap from the real opener) still gives the answer.
 - On a stop without a closer (end, cap, line break for `$`) the range is stored: `from` stays when the scan resumed, else it is `open`; `to` is the farthest position reached. The two in-loop `return false` of the single-`$` rule become a stop, so they are recorded too. A found closer stores nothing.
 - Resuming is safe: whether a position is a closer depends on `src` only (the `i > open` condition cannot differ, as a later opener only looks after its own `open`), and an opener is never escaped, so backslash pairs line up.
 - Not `state.env`: it is one object for all blocks and alt parses of a render, so positions of different sources would collide. A formula in a second paragraph would stay text.
-- Rejected: caching "no formula here" per position (wrong under a shrunk `posMax`).
+- Rejected: caching "no formula here" per position (that result holds only for the `posMax` it was found under).
 - The prototype gave the same HTML on adversarial and random inputs; `$1` went from 928 to 9 ms and `[$1` from 999 to 54 ms on a loaded host.
 
 ### 2. Empty links, inside `dropUnsafeLinksAndImages`
@@ -28,9 +28,9 @@ Order within the one walk over an inline token's children:
 
 1. An image becomes its alt text, or nothing for an empty alt (as today).
 2. A `link_open` with a non-web address, or inside a kept link, is dropped with its `link_close` (as today). The stack entry of a kept link holds its open token, else nothing.
-3. At the `link_close` of a kept link, the tokens kept since its open token are the label after steps 1 and 2. When none is a `math_inline` and none has `content` with a character outside `[\s\p{Default_Ignorable_Code_Point}]` (flag `u`), the open token is removed and the close is not added.
+3. At the `link_close` of a kept link, the tokens kept since its open token are the label after steps 1 and 2, that is, the label as rendered: a formula inside an image alt is already gone (the alt text drops it), so it is no name. When none is a `math_inline` and none has `content` with a character outside `[\s\p{Default_Ignorable_Code_Point}]` (flag `u`), the open token is removed and the close is not added.
 
-The label tokens stay, as for an unsafe link; nothing else is added, so no placeholder and no new element. A paragraph that held only such a link has no text and adds no gap. The link's `title` goes with it: a title is not a visible name. `trim()` alone was rejected, because it keeps U+200B and U+00AD as content.
+The label tokens stay, as for an unsafe link; nothing else is added, so no placeholder and no new element. A paragraph that held only a link whose label leaves no box (`[]`, `[![](i.png)]`) is empty and adds no gap; a blank character such as `&nbsp;` or `&#x3164;` still keeps the paragraph's line, as today. The link's `title` goes with it: a title is not a visible name. `trim()` alone was rejected, because it keeps U+200B and U+00AD as content.
 
 ### 3. Timing case
 
@@ -59,7 +59,7 @@ As R5-S32: the Markdown step only (`renderContentHtml`), a warm-up on a short sa
 
 ## UI design
 
-No screenshots: a dropped empty link had no visible pixels (its hint is hidden), so before and after are pixel-identical; R4-S18 and the keyboard live check prove the behaviour, and the scan, test and wording edits change no rendering. If the code phase finds a changed pixel, the screenshot decision is reopened with a `QUESTION`.
+No screenshots: the only visible change is that the underline of a dead link with a blank label that takes width (such as `[&nbsp;]` or `[&#x3164;]`) disappears, which is intended (the Chromium probe of frontend-spec-critic round 1, F1: screenshots differ for these, and are identical for `[]` and `[&#8203;]`); R4-S18 checks that the link is gone, the keyboard live check the tab stop, and the scan, test and wording edits change no rendering. If the code phase finds any other changed pixel, the screenshot decision is reopened with a `QUESTION`.
 
 ### Screens touched
 
@@ -67,7 +67,7 @@ Every screen that shows the shared `Content` renderer (teacher lesson item previ
 
 ### Layout (desktop and 360 px)
 
-Unchanged. No new box; a paragraph holding only a dropped link has no height and its margins collapse. Desktop and 360 px identical.
+No new box. A paragraph holding only a dropped link whose label leaves no box (`[]`, `[![](i.png)]`) has no height and its margins collapse; a label with a blank character such as `&nbsp;` keeps the paragraph's line height. The same at desktop and 360 px.
 
 ### States per screen
 
@@ -94,7 +94,7 @@ No new component, token or CSS. Kept links, formula-only labels included, are un
 ### Live-check items
 
 1. `/teacher/courses/:courseId/lessons/:lessonId?item=<theory item>`, teacher, en, 1280 px: enter `a [](https://example.com) [![](x.png)](https://example.com) [ok](https://example.com) b`; Tab through the preview: one stop ("ok"). Not a shot: nothing visible differs.
-2. `/student/courses/:courseId/lessons/:lessonId`, student, ru, 360 px: the same item; no extra gap where an empty link stood alone on a line. Not a shot: phone and Russian are not shot.
+2. `/student/courses/:courseId/lessons/:lessonId`, student, ru, 360 px: the same item; no extra gap where a `[](https://example.com)` link stood alone in a paragraph. Not a shot: phone and Russian are not shot.
 3. Route of item 1, teacher, en: paste a long `$1$1...` line (tens of thousands of characters) into a theory item; typing and preview stay responsive. Not a shot: timing.
 
 ### Design rules in play
@@ -115,10 +115,10 @@ Valid for this change only; on a conflict `design-code.md` wins.
 
 ### Shot list
 
-No screenshots, for the reason above.
+No screenshots, for the reason at the top of this section.
 
 ## Risks / Trade-offs
 
-- [A memo shared between sources or caching results gives wrong output] → keyed by the `StateInline`, positions only; regression cases for a `$` that fails inside a link label and for a formula after more than 2000 characters of `$1`.
+- [A memo shared between sources or caching results gives wrong output] → keyed by the `StateInline`, positions only; regression cases with exact input and output (task 1.3): a formula that runs from inside a link label over the address, a formula after a long run of failed openers, and a formula in a second paragraph, which fails with a memo in `state.env`.
 - [The timing bound flakes on a loaded runner] → best of three, about five times the measured headroom.
 - [PR #859 edits the same test file] → new tests are added next to their neighbours; no reordering.

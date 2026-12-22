@@ -4,7 +4,7 @@
 
 ### Requirement: R4 Markdown rendering
 
-The shared content renderer SHALL turn a teacher's Markdown text into safe HTML: a fixed CommonMark and table subset, raw HTML shown as literal text, links only for `http` and `https` that open in a new tab and say so (others, and a link inside a link, are shown as their label; one with no name is dropped), images shown as alt text, headings placed from a level given by the caller, the content language on its root, text over a size cap shown as plain text, and nothing for empty text.
+The shared content renderer SHALL turn a teacher's Markdown text into safe HTML: a fixed CommonMark and table subset, raw HTML shown as literal text, links only for `http` and `https` that open in a new tab and say so (others, and a link inside a kept link, are shown as their label; one with no name is dropped), images shown as alt text, headings placed from a level given by the caller, the content language on its root, text over a size cap shown as plain text, and nothing for empty text.
 
 #### Scenario: web-content-items/R4-S1 The Markdown subset is rendered as elements
 - **GIVEN** the renderer with the language `en`
@@ -118,11 +118,11 @@ The shared content renderer SHALL turn a teacher's Markdown text into safe HTML:
 
 #### Scenario: web-content-items/R4-S18 A link with no name is dropped
 - **GIVEN** the renderer with the UI language `en`
-- **WHEN** it renders one paragraph that holds `Before`, the links `[](https://a.com)`, `[![](i.png)](https://a.com)` (an image with an empty alt), `[ ](https://a.com)`, `[&nbsp;](https://a.com)`, `[&#8203;](https://a.com)` and `[*![](i.png)*](https://a.com)` (an empty emphasis), and `after`; and in a second run `[![a cat](i.png)](https://b.com)` and `[$x$](https://c.com)`
+- **WHEN** it renders one paragraph that holds `Before`, the links `[](https://a.com)`, `[![](i.png)](https://a.com)` (an image with an empty alt), `[ ](https://a.com)`, `[&nbsp;](https://a.com)`, `[&#8203;](https://a.com)`, `[*![](i.png)*](https://a.com)` (an empty emphasis), `` [` `](https://a.com) `` (a code span of one space), `[![ ](i.png)](https://a.com)` (an alt of one space), a label that is only a line break (`[` ends one line, `](https://a.com)` starts the next) and `[![$x$](i.png)](https://d.com)` (a formula inside an image alt), and `after`; and in a second run `[![a cat](i.png)](https://b.com)`, `[$x$](https://c.com)` and `[a&#8203;](https://e.com)`
 - **THEN** the first run holds no `a` element, no "(opens in a new tab)" hint, no `img` element and no element that Tab can reach, the address is not shown, and "Before" and "after" show
-- **AND** what a dropped link's label held stays in place as plain content (its white space and invisible characters, an empty `em`), and nothing is added in place of the link
-- **AND** a link has no name when its label holds no formula and every character of its text (literal text, escapes and entities, code span content, image alt and line breaks) matches `\s` or `\p{Default_Ignorable_Code_Point}` (ECMAScript regular expression, `u` flag)
-- **AND** in the second run each link stays one `a` element with its hint: an image with a non-empty alt and a formula are names
+- **AND** what a dropped link's label held stays in place as plain content (its white space and invisible characters, an empty `em`, a `code` element of one space), and nothing is added in place of the link
+- **AND** a link has a name only when its label, as rendered, shows a drawn formula or text: a character of literal text, escapes and entities, code span content, image alt or line breaks that matches neither `\s` nor `\p{Default_Ignorable_Code_Point}` (ECMAScript regular expression, `u` flag); a formula inside an image alt is not drawn (the alt text drops it), so it is no name
+- **AND** in the second run each link stays one `a` element with its hint: an image alt with visible text, a drawn formula and visible text beside an invisible character are names
 
 ### Requirement: R5 Formulas
 
