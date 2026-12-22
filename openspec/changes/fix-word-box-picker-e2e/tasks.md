@@ -4,7 +4,7 @@ A tooling change with `skip_specs: true`: no "Failing tests" section, no Red ste
 
 ## 1. Part A: R4-S1 viewport height (#830)
 
-- [ ] 1.1 In `[web-item-word-box/R4-S1]` change both `840` to `910`: the `fresh(phone ? 360 : 1280, 840)` call and `page.setViewportSize({ width, height: 840 })`. Update the comment near the check with the Linux figures (panel about 839 en / 857 ru, room = height - 16, minimum 855 / 873). No tolerance, no assertion change. Proof: `git diff` shows only these two numbers and the comment in that test.
+- [ ] 1.1 In `[web-item-word-box/R4-S1]` change both `840` to `910`: the `fresh(phone ? 360 : 1280, 840)` call and `page.setViewportSize({ width, height: 840 })`. Also change the two comments that say 840 in that test (about lines 2083 and 2134) to 910. Update the comment near the check with the Linux figures (panel about 839 en / 857 ru, room = height - 16, minimum 855 / 873). No tolerance, no assertion change. Proof: `git diff` shows only these two numbers and the comments in that test, and no `840` is left in the R4-S1 test (a grep of the test's lines finds none).
 - [ ] 1.2 Local targeted run. Proof: `npx playwright test e2e/itemWordBox.spec.ts --project=desktop-chromium -g "R4-S1"` green for en and ru (2 passed). Limit, said in "Proofs": macOS has 128 / 92 px spare, so this shows no regression only; task 5.1 is the Linux proof.
 
 ## 2. Part B: the helper and the two calls (#832)
@@ -13,7 +13,7 @@ A tooling change with `skip_specs: true`: no "Failing tests" section, no Red ste
 - [ ] 2.2 Call it right before the hover at site A (`[web-item-dropdown/R5-S3]`, about lines 446-448) and site B (`busy()` in `[web-item-dropdown/R5-S5] While busy or held`, about lines 520-521), on the select being hovered. No `canHover` guard, no assertion removed or loosened. Proof: `git diff` shows only the helper and two calls.
 - [ ] 2.3 Targeted run. Proof: `npx playwright test e2e/itemDropdownAnswer.spec.ts --project=desktop-chromium -g "R5-S3\] Empty gaps|R5-S5\] While busy"` green.
 - [ ] 2.4 Mutation proof, site A: in `src/ui/InlineSelect.module.css` drop `:not(.invalid)` from `.select:hover:enabled:not(.invalid)`; run the command of 2.3. Proof: the R5-S3 check after the hover fails; output recorded.
-- [ ] 2.5 Mutation proof, site B: drop `:enabled` from the same rule; run the command of 2.3. Confirm the mutation flips the R5-S5 check; if `:hover` on a disabled element under `force` does not match, pick another mutation and record it. Proof: the R5-S5 check fails; output recorded.
+- [ ] 2.5 Mutation proof, site B: drop `:enabled` from the same rule; run the command of 2.3. Confirm the mutation flips the R5-S5 check; if `:hover` on a disabled element under `force` does not match, pick another mutation that still changes what `:hover` applies to the disabled select (only the hover rule's selector or its declarations); a mutation that changes the border without the hover is not allowed. If no such mutation flips the check, record "site B not provable by mutation" with the reason in "Proofs" and log the run decision in "Decisions to check". Proof: the R5-S5 check fails with output recorded, or the "not provable" record exists.
 - [ ] 2.6 Revert both mutations. Proof: `git status` shows no change under `frontend/src`; `git diff --stat` lists only the two e2e files.
 - [ ] 2.7 Run on all projects. Proof: `npx playwright test e2e/itemDropdownAnswer.spec.ts` green on desktop-chromium, phone-chrome and phone-safari.
 

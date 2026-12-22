@@ -2,7 +2,7 @@
 
 ## Context
 
-Two test fixes in one tooling change (`skip_specs: true`, no spec delta). Decisions: proposal Clarifications 1-7. Nothing under `frontend/src` changes; if a fix turns out to need it, the implementer stops and reports to the main agent (the change would no longer be a tooling change). Line numbers are at main 654c1877 and may shift; the implementer finds each site by its scenario ID.
+Two test fixes in one tooling change (`skip_specs: true`, no spec delta). Decisions: proposal Clarifications 1-8. Nothing under `frontend/src` changes; if a fix turns out to need it, the implementer stops and reports to the main agent (the change would no longer be a tooling change). Line numbers are at main 654c1877 and may shift; the implementer finds each site by its scenario ID.
 
 ## Part A: R4-S1 on Linux (#830)
 
@@ -22,9 +22,11 @@ Placement arithmetic: room = viewport height - 2 x 8 px (`pickerPlacement.ts`, i
 
 Why 910: a fixed height, +70 as in #470/#471/#472, one constant per call, easy to undo. A height derived from the panel's own `scrollHeight` is not taken: it is near-tautological, it can catch only a panel that grows after the measure or a wrong room formula, and it adds a measure-then-resize step.
 
-The change: both lines, the `fresh(..., 840)` call and `page.setViewportSize({ width, height: 840 })` in the width loop, become 910; the comment near the check says why (Linux panel about 839 / 857, room = height - 16, minimum 855 / 873). No tolerance is added and the THEN assertions are unchanged. The 360 px run is inline and unaffected.
+The change: both lines, the `fresh(..., 840)` call and `page.setViewportSize({ width, height: 840 })` in the width loop, become 910; the two comments that say 840 in the R4-S1 test (about line 2083, "the lesson page at 1280 x 840 and at 360", and about line 2134, "viewport height of 840 (the test sets it)") become 910 too, and the comment near the check says why (Linux panel about 839 / 857, room = height - 16, minimum 855 / 873). No tolerance is added and the THEN assertions are unchanged. The 360 px run is inline and unaffected.
 
 R1-S5 (en only, `fresh()` default 860, room 844 against Linux en 839): the premise holds with 5 px to spare and no assertion depends on it, so it stays; it is named in #766.
+
+The main spec wording stays: "840 CSS px or more" in R4-S1 and R1-S5 and the macOS "for information" figures are not edited here (840 is a lower bound, not wrong; this is easiest to undo and keeps `skip_specs`). Rewording it belongs to #766 (commented there 2026-12-22, Clarifications 8).
 
 Risk: the next picker entries (#473-#480, #547, 49-67 px each) break R4-S1 again, together with the `items.spec.ts` R2-S2/R2-S3/R2-S10 and `russianFit.spec.ts` tests. This is the root cause of #766 (fixed picker heights in tests); the general computed-height fix belongs there, not here.
 
@@ -48,7 +50,7 @@ This strengthens approved tests. It is a run decision, logged in "Decisions to c
 Each proof goes to the PR block "Proofs" (`scripts/flow/pr-block proofs <file>`).
 
 - Part A, local: R4-S1 en and ru green on desktop-chromium at 910. macOS has 128 / 92 px spare, so the local run proves no regression only; the Linux run below is the proof.
-- Part B, per site, a temporary CSS mutation in `frontend/src/ui/InlineSelect.module.css`, never committed: site A drops `:not(.invalid)` from `.select:hover:enabled:not(.invalid)`; site B drops `:enabled`. Caveat for B: `:hover` on a disabled element under `force` may not match, so the implementer confirms the mutation flips the check and picks another mutation if it does not. With the fix and the mutation the check fails; the mutation is reverted; the clean run is green. The mutation, the failing output and the revert are recorded.
+- Part B, per site, a temporary CSS mutation in `frontend/src/ui/InlineSelect.module.css`, never committed: site A drops `:not(.invalid)` from `.select:hover:enabled:not(.invalid)`; site B drops `:enabled`. Caveat for B: `:hover` on a disabled element under `force` may not match, so the implementer confirms the mutation flips the check. If it does not, the fallback mutation must still change what `:hover` applies to the disabled select (only the hover rule's selector or its declarations); a mutation that changes the border without the hover is not allowed. If no such mutation flips the check, this block says "site B not provable by mutation" with the reason, and the run decision is logged in "Decisions to check". With the fix and the mutation the check fails; the mutation is reverted; the clean run is green. The mutation, the failing output and the revert are recorded.
 - Linux: PR CI runs no e2e. On the final head before the code gate the orchestrator dispatches `gh workflow run ci --ref fix-word-box-picker-e2e` and reads the e2e jobs: R4-S1 en and ru green on desktop-chromium, `itemDropdownAnswer.spec.ts` green on desktop-chromium, phone-chrome and phone-safari. The run URL goes into "Proofs".
 
 ## UI design
