@@ -2379,6 +2379,12 @@ for (const lang of ['en', 'ru'] as const) {
         }),
       ).toHaveCount(1)
       await expect(
+        page.getByRole('button', {
+          name: copy(lang).studentLesson.send,
+          exact: true,
+        }),
+      ).toHaveCount(1)
+      await expect(
         page.getByText(copy(lang).studentLesson.unsupported),
       ).toHaveCount(0)
       await expect(
