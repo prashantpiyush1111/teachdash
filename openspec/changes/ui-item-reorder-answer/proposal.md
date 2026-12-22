@@ -24,7 +24,7 @@ Unattended run (orchestrator mode): the engineer delegated every gate and questi
 - **D13 A changed item.** With `itemChanged` the frame on `main` draws no `AnswerResult` (web-student-content R5, ui-answer-result-rows decision 17): the note, the item result line and no rows, and the View holds the units that still exist. The teacher's results page shows the rows through `AnswerResultItem` with no page change, so the rows accept client-projected content and `null` entries. Options: none, this is the behaviour of `main`. Run decision, orchestrator.
 - **D14 "At least 2 distinct units"** (issue comment 1) is already in R1-S2 and R4-S2; nothing changes. Run decision, orchestrator.
 - **D15 Existing tests that change** are named in design.md "Tests": `items/reorder/entry.test.tsx` R1-S1 and R3-S14, `items/reorder/StudentPage.test.tsx` R4-S5, `frontend/e2e/itemReorder.spec.ts` R4-S5. No assertion is weakened beyond what the MODIFIED text changes. Run decision, orchestrator.
-- **D16 A very large item** (near 200 units of 500 characters) gives an answer above the 64 KiB body limit and gets 413. This is the backend's limit, outside this change; the orchestrator handles it as a follow-up issue. Run decision, orchestrator.
+- **D16 A very large item** (near 200 units of 500 characters) gives an answer above the 64 KiB body limit and gets 413. This is the backend's limit, outside this change; follow-up issue #849 (filed after a search found no open issue that covers it). Run decision, orchestrator.
 
 ## Research
 
@@ -59,5 +59,5 @@ Frontend only: `frontend/src/items/reorder/entry.tsx` and its CSS module, the `e
 
 - `AnswerFrame`, the registry, `ResultRows`, `UnitMessages`, web-student-content and the backend.
 - The frame fix that makes the layout read unnecessary (#835).
-- The 64 KiB answer limit for a very large item (D16).
+- The 64 KiB answer limit for a very large item (D16, #849).
 - The editor, the previews and the lesson preview page beyond the focus rule of D6.
