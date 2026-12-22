@@ -10,7 +10,7 @@ import {
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { MemoryRouter, useLocation } from 'react-router'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest'
 import { App } from '../App'
 import { onCaughtError } from '../caughtError'
 import { setUiLanguage } from '../i18n'
@@ -1515,6 +1515,32 @@ test('[web-student-content/R4-S9] A failed retry keeps the text and focus; a 404
   expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }))
 })
 
+// jsdom has no layout and no `offsetHeight`: it is defined here to record the order of a
+// layout read, made while a mark is drawn, and the `focus()` of a marked unit. It proves
+// the order only, never the scroll.
+function traceMarkedFocus() {
+  const events: string[] = []
+  Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
+    configurable: true,
+    get() {
+      if (document.querySelector('[aria-invalid="true"]')) events.push('read')
+      return 0
+    },
+  })
+  const focus = HTMLElement.prototype.focus
+  const spy = vi
+    .spyOn(HTMLElement.prototype, 'focus')
+    .mockImplementation(function (this: HTMLElement, options) {
+      if (this.getAttribute('aria-invalid') === 'true') events.push('focus')
+      focus.call(this, options)
+    })
+  onTestFinished(() => {
+    spy.mockRestore()
+    Reflect.deleteProperty(HTMLElement.prototype, 'offsetHeight')
+  })
+  return events
+}
+
 test('[web-student-content/R4-S10] A 400 at a gap marks it, shows its message and focuses it', async () => {
   // given three gaps and a 400 at two of them
   const three = {
@@ -1570,6 +1596,27 @@ test('[web-student-content/R4-S10] A 400 at a gap marks it, shows its message an
   await waitFor(() => expect(inputs[1].getAttribute('aria-invalid')).toBeNull())
   expect(screen.queryByText(/Gap 2: the answer/)).toBeNull()
   held.finish(Response.json({ itemId: 'i3', result: 'wrong' }))
+})
+
+test('[web-student-content/R4-S10] The layout is read before the focus of the first marked gap', async () => {
+  // given a 400 at a gap
+  backend(lesson, {
+    [PUT_I3]: () =>
+      withErrors(400, 'VALIDATION_FAILED', [
+        { field: 'answer[1]', code: 'TOO_LONG' },
+      ]),
+  })
+  open()
+  await screen.findByText('Practice')
+  await act(async () => {})
+  const events = traceMarkedFocus()
+
+  // when
+  fireEvent.click(sendButtons()[1])
+
+  // then the read comes first, then the focus of the marked gap
+  await waitFor(() => expect(events).toContain('focus'))
+  expect(events[0]).toBe('read')
 })
 
 test('[web-student-content/R4-S11] A 400 at the answer is the changed item with Reload', async () => {
@@ -2277,6 +2324,36 @@ test('[web-student-content/R4-S18] An entry check stops the send, marks its unit
   expect(JSON.parse((puts()[1][1] as RequestInit).body as string)).toEqual({
     answer: ['', ''],
   })
+})
+
+test('[web-student-content/R4-S18] The layout is read before the focus of the first unit a check marks', async () => {
+  // given an entry whose check asks for every unit
+  const body = {
+    id: '5',
+    title: 'Greetings',
+    parts: [
+      {
+        id: 'p1',
+        title: 'Practice',
+        items: [{ id: 'a1', type: 'checked', title: null, content: {} }],
+      },
+    ],
+  }
+  backend(() => Response.json(body))
+  open(fromLink, { types: [...ITEM_TYPES, checkedEntry] })
+  await screen.findByText('Practice')
+  await act(async () => {})
+  fireEvent.change(screen.getByRole('textbox', { name: 'Unit 1' }), {
+    target: { value: 'x' },
+  })
+  const events = traceMarkedFocus()
+
+  // when
+  fireEvent.click(sendButtons()[0])
+
+  // then the read comes first, then the focus of the marked unit
+  await waitFor(() => expect(events).toContain('focus'))
+  expect(events[0]).toBe('read')
 })
 
 test('[web-student-content/R4-S18] A failing check clears an earlier banner, and an empty or undefined result sends', async () => {

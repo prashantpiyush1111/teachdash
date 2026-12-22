@@ -103,6 +103,9 @@ export function AnswerFrame({
   // (design.md decision 5).
   useLayoutEffect(() => {
     if (restore === 0) return
+    // WebKit can drop the scroll of a `focus()` made while the layout is dirty, leaving the
+    // target out of view; this read settles the layout first.
+    void form.current?.offsetHeight
     // Read and disarm first: an early return must not leave it armed for a later send.
     const unitPending = unitFocus.current
     unitFocus.current = false
