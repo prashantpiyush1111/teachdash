@@ -32,6 +32,10 @@ The run is unattended (delegated mode). Each answer says who decided it. Base: `
 18. (F7) The move and part-gone tests are tagged R11-S10 and R12-S7 or R11-S5, not R11-S14.
 19. (F8) R5 and R9 each get one SHALL sentence for the new rule; their other wording is shortened to stay under the validator's limit, with no rule removed.
 
+**Run decision of the code phase, on the engineer's delegation** (the engineer was not asked)
+
+20. The edits to existing tests are those of design.md "Existing tests this change edits". A fresh `reviewer` checked them: none weakens its scenario; the R36-S1 test got the rest of the teacher's rail clauses, and two `userId` additions were added to that list.
+
 **Research angles**
 
 One `frontend-researcher` angle (the 7 items against the current code, specs and tests; read from the code, nothing run). Conclusions: items 1 to 5 and 7 are still open; item 6 is already fixed; comparing `partsSeq` for item 1 would leave "Up" and "Down" locked; the lesson page has the leak of item 5 too; the Purpose line can only be edited directly (a delta `## Purpose` is ignored for an existing spec).
