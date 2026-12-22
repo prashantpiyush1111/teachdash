@@ -2152,3 +2152,180 @@ test('[web-student-content/R4-S13] The error copy exists in both languages', () 
     expect(ru.studentLesson[key]).not.toBe('')
   }
 })
+
+// --- The entry's check before a send (web-student-content R4-S18) ---
+
+// A stand-in entry A: one text input per unit, marked by `errors`, and a `check` that asks
+// for every blank unit.
+const checkedCheck = vi.fn(
+  (value: string[]): Record<number, readonly string[]> | undefined => {
+    const errors: Record<number, readonly string[]> = {}
+    value.forEach((text, at) => {
+      if (text === '') errors[at] = ['REQUIRED']
+    })
+    return errors
+  },
+)
+const checkedEntry = {
+  ...theoryEntry,
+  code: 'checked',
+  project: () => ({}),
+  View: ({
+    answer,
+    onAnswer,
+    errors,
+  }: {
+    answer?: string[]
+    onAnswer?: (value: string[]) => void
+    errors?: Readonly<Record<number, readonly string[]>>
+  }) => {
+    const value = answer ?? ['', '', '']
+    return (
+      <div>
+        {value.map((text, at) => (
+          <input
+            key={at}
+            aria-label={`Unit ${at + 1}`}
+            value={text}
+            aria-invalid={errors?.[at] ? true : undefined}
+            onChange={(event) =>
+              onAnswer?.(
+                value.map((old, to) => (to === at ? event.target.value : old)),
+              )
+            }
+          />
+        ))}
+      </div>
+    )
+  },
+  AnswerResult: () => null,
+  check: checkedCheck,
+} as unknown as AnyItemTypeEntry
+
+test('[web-student-content/R4-S18] An entry check stops the send, marks its units and moves focus; a clean check sends', async () => {
+  // given entry A with value ["x", "", ""] and a gap-fill item B with no check
+  checkedCheck.mockClear()
+  const body = {
+    id: '5',
+    title: 'Greetings',
+    parts: [
+      {
+        id: 'p1',
+        title: 'Practice',
+        items: [
+          { id: 'a1', type: 'checked', title: null, content: {} },
+          { id: 'i3', type: 'gap-fill', title: null, content: gapContent(2) },
+        ],
+      },
+    ],
+  }
+  backend(() => Response.json(body), {
+    [`${LESSON}/items/a1/answer`]: () =>
+      Response.json({ itemId: 'a1', result: 'wrong' }),
+    [PUT_I3]: () => Response.json({ itemId: 'i3', result: 'wrong' }),
+  })
+  open(fromLink, { types: [...ITEM_TYPES, checkedEntry] })
+  await ready()
+  const units = () =>
+    ['Unit 1', 'Unit 2', 'Unit 3'].map(
+      (name) => screen.getByRole('textbox', { name }) as HTMLInputElement,
+    )
+  fireEvent.change(units()[0], { target: { value: 'x' } })
+
+  // when "Send" is pressed in A
+  fireEvent.click(sendButtons()[0])
+
+  // then no request, units 2 and 3 marked, focus on the first marked one, no banner, idle
+  await waitFor(() =>
+    expect(units()[1].getAttribute('aria-invalid')).toBe('true'),
+  )
+  expect(units()[2].getAttribute('aria-invalid')).toBe('true')
+  expect(units()[0].getAttribute('aria-invalid')).toBeNull()
+  expect(puts()).toHaveLength(0)
+  expect(document.activeElement).toBe(units()[1])
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(sendButtons()[0].textContent).toBe(en.studentLesson.send)
+  expect((sendButtons()[0] as HTMLButtonElement).disabled).toBe(false)
+  expect(units()[0].value).toBe('x')
+  expect(checkedCheck).toHaveBeenLastCalledWith(['x', '', ''], {})
+
+  // when the blanks are filled and "Send" is pressed again
+  fireEvent.change(units()[1], { target: { value: 'y' } })
+  fireEvent.change(units()[2], { target: { value: 'z' } })
+  fireEvent.click(sendButtons()[0])
+
+  // then check ran with the current value, the errors are gone and the default body is sent
+  await waitFor(() => expect(puts()).toHaveLength(1))
+  expect(checkedCheck).toHaveBeenLastCalledWith(['x', 'y', 'z'], {})
+  expect(JSON.parse((puts()[0][1] as RequestInit).body as string)).toEqual({
+    answer: ['x', 'y', 'z'],
+  })
+  await waitFor(() =>
+    expect(document.querySelector('[aria-invalid="true"]')).toBeNull(),
+  )
+
+  // when "Send" is pressed in B with its inputs empty
+  fireEvent.click(sendButtons()[1])
+
+  // then B sends blanks at once
+  await waitFor(() => expect(puts()).toHaveLength(2))
+  expect(String(puts()[1][0])).toBe(`/api/${PUT_I3}`)
+  expect(JSON.parse((puts()[1][1] as RequestInit).body as string)).toEqual({
+    answer: ['', ''],
+  })
+})
+
+test('[web-student-content/R4-S18] A failing check clears an earlier banner, and an empty or undefined result sends', async () => {
+  // given a 500 on the first send, leaving the generic banner
+  const body = {
+    id: '5',
+    title: 'Greetings',
+    parts: [
+      {
+        id: 'p1',
+        title: 'Practice',
+        items: [{ id: 'a1', type: 'checked', title: null, content: {} }],
+      },
+    ],
+  }
+  let reply: () => Response = failing
+  backend(() => Response.json(body), {
+    [`${LESSON}/items/a1/answer`]: () => reply(),
+  })
+  open(fromLink, { types: [...ITEM_TYPES, checkedEntry] })
+  await screen.findByText('Practice')
+  const unit = (n: number) =>
+    screen.getByRole('textbox', { name: `Unit ${n}` }) as HTMLInputElement
+  for (const n of [1, 2, 3]) {
+    fireEvent.change(unit(n), { target: { value: 'v' } })
+  }
+  fireEvent.click(sendButtons()[0])
+  await screen.findByText(en.studentLesson.sendFailed)
+
+  // when a blank makes the check fail
+  fireEvent.change(unit(2), { target: { value: '' } })
+  fireEvent.click(sendButtons()[0])
+
+  // then the old banner is gone and the unit is marked
+  await waitFor(() => expect(unit(2).getAttribute('aria-invalid')).toBe('true'))
+  expect(screen.queryByText(en.studentLesson.sendFailed)).toBeNull()
+  expect(puts()).toHaveLength(1)
+
+  // when the check finds nothing as `{}` and as `undefined`
+  reply = () => Response.json({ itemId: 'a1', result: 'wrong' })
+  for (const none of [{}, undefined]) {
+    checkedCheck.mockReturnValueOnce(none)
+    fireEvent.click(sendButtons()[0])
+    await waitFor(() => expect(puts().length).toBeGreaterThan(1))
+    const sent = puts().length
+    await act(async () => {})
+    expect(puts()).toHaveLength(sent)
+    fireEvent.change(unit(2), { target: { value: '' } })
+  }
+
+  // then each send went on with the blank value
+  expect(puts()).toHaveLength(3)
+  expect(JSON.parse((puts()[2][1] as RequestInit).body as string)).toEqual({
+    answer: ['v', '', 'v'],
+  })
+})

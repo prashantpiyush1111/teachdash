@@ -13,6 +13,9 @@ export function InlineSelect({
   placeholder,
   lang,
   placeholderLang,
+  disabled,
+  invalid,
+  describedBy,
 }: {
   // The accessible name, for example "Gap 1".
   label: string
@@ -26,11 +29,20 @@ export function InlineSelect({
   lang?: string
   // The language of the empty option (the UI language).
   placeholderLang?: string
+  // Native disabled: dimmed with its chevron, no hover.
+  disabled?: boolean
+  // The strong danger border and `aria-invalid`; the padding gives the width back so nothing moves.
+  invalid?: boolean
+  // The id of the message that explains the mark.
+  describedBy?: string
 }) {
   return (
-    <span className={styles.wrap}>
+    <span className={`${styles.wrap} ${disabled ? styles.disabled : ''}`}>
       <select
-        className={styles.select}
+        className={`${styles.select} ${invalid ? styles.invalid : ''}`}
+        disabled={disabled}
+        aria-invalid={invalid ? true : undefined}
+        aria-describedby={describedBy}
         aria-label={label}
         value={value}
         lang={lang}
