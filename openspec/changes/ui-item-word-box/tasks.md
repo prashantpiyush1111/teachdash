@@ -45,7 +45,7 @@ This is a frontend-only change: no "Failing tests" section and no test review ta
 
 ## 8. Shots, live check, review
 
-- [ ] 8.1 Capture the shot list of design.md "UI design" (5 full screens and 9 crops: C1 to C9) in `frontend/screenshots/ui-item-word-box/` by `.agents/zshots.md`; all shots are 1280x800.
+- [x] 8.1 Capture the shot list of design.md "UI design" (5 full screens and 9 crops: C1 to C9) in `frontend/screenshots/ui-item-word-box/` by `.agents/zshots.md`; all shots are 1280x800 (the element crops are taken with a tall viewport at the same width, so a tall element is not cut).
 - [ ] 8.2 Write the live-check content for L1 to L9 of design.md for the PR block (L1 also reports the scroll from the box to a distant gap; L2 reads the Russian copy; L4 the screen readers on the gap names, the used words, the status and "Select a word first."; L6 the tap path and the keyboard hints of #768; L7 the stacked gaps; L8 the gap's border against the preview box); run the bug hunt (`.agents/reports/bug-hunt/ui-item-word-box-1.md`), which looks for timing and cross-tab bugs (a placement during a preview re-projection (and the focus after a reset), a text edit that changes the box or the number of gaps while a word is picked, equal words and the focus after emptying, a Save in flight while the text changes).
 - [ ] 8.3 Run the code review gate with `code-gate-reviewer` and `visual-reviewer` together (the review range, the screenshot folder and the live-check plan); a fresh `reviewer` checks the diff of the existing tests named in design.md against their scenarios (no assertion dropped, no THEN weakened) and that the "Must not change" files are untouched.
 
