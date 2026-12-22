@@ -4,7 +4,7 @@
 
 ### Requirement: R20 Add a lesson from the tree and rename it from the head
 
-Once the lessons load, the tree SHALL show a quiet "Add lesson" below them, opening the R6 create dialog; the page stays on the open lesson. Once the page loads, the head SHALL show a quiet "Rename" under the `h1`, opening the R6 rename dialog. Quiet button groups of the lesson page, and "Assign student", SHALL be shifted so their label or icon glyph is on the content edge from 64rem, nearer it below, in the tree on the chevrons' centre line (S1, S12, S13). A 404 on either request SHALL show lesson not-found. Phones have no "Add lesson".
+Once lessons load, the tree SHALL show a quiet "Add lesson" below them, opening the R6 create dialog; the page stays on the lesson. Once the page loads, a quiet "Rename" under the `h1` SHALL open the R6 rename dialog. Quiet button groups of the lesson page, and "Assign student", SHALL be shifted: label or icon glyph on the content edge from 64rem, nearer it below, in the tree on the chevrons' centre line (S1, S12, S13). A 404 on either request SHALL show lesson not-found. Phones have no "Add lesson".
 
 #### Scenario: web-content-structure/R20-S1 "Add lesson" sits below the lessons in the tree
 - **GIVEN** the course "English B1" with the lessons "Greetings" (current, expanded with its parts), "At the market" and "Past simple", at 80rem and wider
