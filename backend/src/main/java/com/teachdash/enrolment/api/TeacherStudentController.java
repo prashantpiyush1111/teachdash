@@ -23,12 +23,15 @@ import com.teachdash.accounts.domain.MailDelivery;
 import com.teachdash.accounts.domain.MailDeliveryProperties;
 import com.teachdash.accounts.domain.MailedAccount;
 import com.teachdash.common.search.PagedResponse;
+import com.teachdash.enrolment.api.dto.BulkRegisterRequest;
+import com.teachdash.enrolment.domain.BulkRegisterResponse;
 import com.teachdash.enrolment.api.dto.MailedStudent;
 import com.teachdash.enrolment.api.dto.RegisterStudentRequest;
 import com.teachdash.enrolment.api.dto.RegisteredStudent;
 import com.teachdash.enrolment.api.dto.UpdateStudentLanguageRequest;
 import com.teachdash.enrolment.api.dto.UserSummaryResponse;
 import com.teachdash.enrolment.domain.EnrolmentQueryService;
+import com.teachdash.enrolment.domain.StudentBulkService;
 import com.teachdash.enrolment.domain.StudentEmailService;
 import com.teachdash.enrolment.domain.StudentLanguageService;
 import com.teachdash.enrolment.domain.StudentRegistrationService;
@@ -51,9 +54,11 @@ class TeacherStudentController {
 	private final StudentLanguageService languages;
 	private final StudentEmailService emailCorrections;
 	private final MailDeliveryProperties delivery;
+	private final StudentBulkService bulk;
 
 	TeacherStudentController(
 			StudentRegistrationService registration,
+			StudentBulkService bulk,
 			EnrolmentQueryService queries,
 			StudentRemovalService removal,
 			StudentResetLinkService resetLinks,
@@ -61,6 +66,7 @@ class TeacherStudentController {
 			StudentEmailService emailCorrections,
 			MailDeliveryProperties delivery) {
 		this.registration = registration;
+		this.bulk = bulk;
 		this.queries = queries;
 		this.removal = removal;
 		this.resetLinks = resetLinks;
@@ -92,6 +98,14 @@ class TeacherStudentController {
 								request.email(),
 								request.timeZone(),
 								request.nativeLanguage())));
+	}
+
+	@PostMapping("/api/teacher/students/bulk")
+	BulkRegisterResponse registerStudents(
+			@Valid @RequestBody BulkRegisterRequest request,
+			Principal principal) {
+		UUID teacherId = UUID.fromString(principal.getName());
+		return bulk.register(teacherId, request.timeZone(), request.nativeLanguage(), request.students());
 	}
 
 	@GetMapping("/api/teacher/students")
