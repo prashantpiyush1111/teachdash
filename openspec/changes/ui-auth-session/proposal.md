@@ -11,7 +11,7 @@ twice. The fault behind item 3 also makes an e2e test flake.
 ## Clarifications
 
 The engineer was not asked in a dialogue: the run is unattended. Decisions 1-6 come from the
-engineer or from the main agent on his delegation; D1-D22 are all decided by the main agent on the
+engineer or from the main agent on his delegation; D1-D24 are all decided by the main agent on the
 engineer's delegation.
 
 1. Scope is the 8 checklist items of the issue and its two comments; no new requirement.
@@ -77,6 +77,13 @@ Decided by the main agent on the engineer's delegation:
 - D21. After a 403 with an unchanged role focus is on the pressed control.
 - D22. No `.agents/design/` edit: the busy Log out item's use of `aria-disabled` is a departure
   recorded in design.md and commented on #816.
+- D23 (engineer must look, in the code phase). Existing tests not named in tasks.md changed, with no assertion
+  weakened (checked by a fresh `reviewer`, no findings): in `pages.test.tsx` the "hidden tab" test
+  now expects no request on load and one after `online` (R12 as modified); the e2e R43-S4 gained an
+  `online` trigger; `languageSwitch.test.tsx` R20-S3 opens `/set-password` with a token and waits
+  for the field; `LessonPageActions.test.tsx` gained the usual `overlayPosition` mock.
+- D24. The e2e `partsPhone.spec.ts` web-content-structure/R12-S9 fails as often on `main` (13 of
+  120 runs) as on this branch (12 of 120): not fixed here, noted on #817.
 
 ## Research angles
 
