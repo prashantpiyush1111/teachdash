@@ -4,11 +4,11 @@ This is a frontend-only change: no "Failing tests" section and no test review ta
 
 ## 1. Extraction with no visible change
 
-- [ ] 1.1 Before any production-code change, take the "before" set of design.md "Shot list" (1 to 11) from `main` into `frontend/screenshots/ui-answer-result-rows/before/` by `.agents/zshots.md`, with fixed seeded texts.
-- [ ] 1.2 Add the `items/` module (`isMarkList`, `isAcceptedList`, the slot character, `withSlot`) with its Vitest, and use it in the gap-fill, dropdown and matching entries in place of the three copies.
-- [ ] 1.3 Add `ui/ResultRows` and `ui/UnitMessages` with their CSS modules and Vitest (design.md decisions 1 to 3, 5 and 7), still with today's mark box width; move the three entries onto them, delete their copied row and message CSS and the `styles.sent` reference.
-- [ ] 1.4 Retake crops 4 to 11 of the shot list and pixel-diff them against "before": the diff must be empty (no new dependency for the comparison). Record the result in the slice report.
-- [ ] 1.5 Run lint, format check, unit tests (existing tests unchanged, said in the slice report), build, `scripts/check-scenario-coverage.sh`, and `studentLesson`, `studentResults`, `itemDropdownAnswer`, `itemMatchingAnswer` and `itemGapFill` on `desktop-chromium`. Commit this slice on its own.
+- [x] 1.1 Before any production-code change, take the "before" set of design.md "Shot list" (1 to 11) from `main` into `frontend/screenshots/ui-answer-result-rows/before/` by `.agents/zshots.md`, with fixed seeded texts.
+- [x] 1.2 Add the `items/` module (`isMarkList`, `isAcceptedList`, the slot character, `withSlot`) with its Vitest, and use it in the gap-fill, dropdown and matching entries in place of the three copies.
+- [x] 1.3 Add `ui/ResultRows` and `ui/UnitMessages` with their CSS modules and Vitest (design.md decisions 1 to 3, 5 and 7), still with today's mark box width; move the three entries onto them, delete their copied row and message CSS and the `styles.sent` reference.
+- [x] 1.4 Retake crops 4 to 11 of the shot list and pixel-diff them against "before": the diff must be empty (no new dependency for the comparison). Record the result in the slice report.
+- [x] 1.5 Run lint, format check, unit tests (existing tests unchanged, said in the slice report), build, `scripts/check-scenario-coverage.sh`, and `studentLesson`, `studentResults`, `itemDropdownAnswer`, `itemMatchingAnswer` and `itemGapFill` on `desktop-chromium`. Commit this slice on its own.
 
 ## 2. The row edge and the gap above "Send"
 

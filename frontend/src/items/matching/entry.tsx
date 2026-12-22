@@ -1,10 +1,11 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { FieldError } from '../../ui/FieldError'
-import { RightIcon, WrongIcon } from '../../ui/icons'
 import { LiveStatus } from '../../ui/LiveStatus'
+import { ResultRow, ResultRows } from '../../ui/ResultRows'
+import { UnitMessages } from '../../ui/UnitMessages'
 import { catalogueRowOf } from '../catalogue'
 import { PlainText } from '../PlainText'
+import { isAcceptedList, isMarkList, SLOT, withSlot } from '../resultUnits'
 import type {
   AnswerResultProps,
   ItemTypeEntry,
@@ -229,15 +230,7 @@ function Item({
           <PlainText text={text} lang={lang || undefined} />
         </span>
       </button>
-      {marked ? (
-        <div className={styles.messages}>
-          {messages.map((message) => (
-            <FieldError key={message.id} id={message.id}>
-              {message.text}
-            </FieldError>
-          ))}
-        </div>
-      ) : null}
+      <UnitMessages inset messages={messages} />
     </li>
   )
 }
@@ -523,42 +516,6 @@ function MatchingView({
   )
 }
 
-const MARKS = ['correct', 'wrong']
-
-function isMarkList(value: unknown, count: number): value is string[] {
-  return (
-    Array.isArray(value) &&
-    value.length === count &&
-    value.every((mark) => typeof mark === 'string' && MARKS.includes(mark))
-  )
-}
-
-function isAcceptedList(value: unknown, count: number): value is string[][] {
-  return (
-    Array.isArray(value) &&
-    value.length === count &&
-    value.every(
-      (list) =>
-        Array.isArray(list) && list.every((word) => typeof word === 'string'),
-    )
-  )
-}
-
-// A character no text holds, standing for the text inside a translated line.
-const SLOT = '\u0000'
-
-// A translated line with one text in its slot, the text through `PlainText` (a text node in a
-// span with the content language), the words around it as they are.
-function withText(line: string, text: string, lang: string | undefined) {
-  return line
-    .split(SLOT)
-    .flatMap((part, index) =>
-      index === 0
-        ? [part]
-        : [<PlainText key="text" text={text} lang={lang} />, part],
-    )
-}
-
 // The per-pair result of a matching answer (web-item-matching R6-S1 to R6-S4, R6-S8): a row for
 // each left item of the current content whatever the result is. The marks and the right
 // answers come from the snapshot at the send, the left text from the current content. Marks,
@@ -585,53 +542,37 @@ function MatchingAnswerResult({
   // failed): no `lang` attribute.
   const own = lang === '' ? undefined : lang
   return (
-    <ol
-      className={styles.result}
-      aria-label={t('items.matching.result.perPair')}
-    >
+    <ResultRows label={t('items.matching.result.perPair')} layout="stacked">
       {marks.map((mark, at) => {
-        const right = mark === 'correct'
         const sent = answer[at]
         const accepted = acceptedAnswers[at][0]
         return (
-          <li key={at} className={styles.row}>
-            <span className={right ? styles.rightMark : styles.wrongMark}>
-              {right ? <RightIcon size="small" /> : <WrongIcon size="small" />}
-            </span>
-            <div className={styles.rowBody}>
-              <span className={styles.visuallyHidden}>
-                {t(
-                  right
-                    ? 'studentLesson.result.correct'
-                    : 'studentLesson.result.wrong',
-                )}
-              </span>
-              <p className={styles.leftText}>
-                <PlainText text={left[at]} lang={own} />
-              </p>
-              <p className={styles.line}>
-                {typeof sent === 'string'
-                  ? withText(
-                      t('items.matching.result.yourMatch', { match: SLOT }),
-                      sent,
-                      own,
-                    )
-                  : t('items.matching.result.notPaired')}
-              </p>
-              {!right && accepted !== undefined && (
-                <p className={styles.rightAnswer}>
-                  {withText(
+          <ResultRow
+            key={at}
+            mark={mark}
+            label={<PlainText text={left[at]} lang={own} />}
+            sent={
+              typeof sent === 'string'
+                ? withSlot(
+                    t('items.matching.result.yourMatch', { match: SLOT }),
+                    <PlainText text={sent} lang={own} />,
+                  )
+                : t('items.matching.result.notPaired')
+            }
+            rightAnswer={
+              mark === 'correct' || accepted === undefined ? undefined : (
+                <p>
+                  {withSlot(
                     t('items.matching.result.rightAnswer', { answer: SLOT }),
-                    accepted,
-                    own,
+                    <PlainText text={accepted} lang={own} />,
                   )}
                 </p>
-              )}
-            </div>
-          </li>
+              )
+            }
+          />
         )
       })}
-    </ol>
+    </ResultRows>
   )
 }
 

@@ -1,10 +1,11 @@
 import { Fragment, useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { FieldError } from '../../ui/FieldError'
-import { RightIcon, WrongIcon } from '../../ui/icons'
 import { InlineSelect } from '../../ui/InlineSelect'
+import { ResultRow, ResultRows } from '../../ui/ResultRows'
+import { UnitMessages } from '../../ui/UnitMessages'
 import type { AnswerResultProps, ItemTypeEntry, ViewProps } from '../registry'
 import { catalogueRowOf } from '../catalogue'
+import { isAcceptedList, isMarkList, SLOT, withSlot } from '../resultUnits'
 import { outlineText, segmentsOf, typeOf } from '../segments'
 import { DropdownEditor, type DropdownPayload } from './Editor'
 import styles from './entry.module.css'
@@ -240,43 +241,11 @@ function DropdownView({
       })}
     </p>
   )
-  const rows = messages.flat()
-  if (rows.length === 0) return text
   return (
     <>
       {text}
-      <div className={styles.messages}>
-        {rows.map((message) => (
-          <FieldError key={message.id} id={message.id}>
-            {message.text}
-          </FieldError>
-        ))}
-      </div>
+      <UnitMessages messages={messages.flat()} />
     </>
-  )
-}
-
-// A character no text holds, standing for the span of the right answer inside the sentence.
-const SLOT = '\u0000'
-
-const MARKS = ['correct', 'wrong']
-
-function isMarkList(value: unknown, gaps: number): value is string[] {
-  return (
-    Array.isArray(value) &&
-    value.length === gaps &&
-    value.every((mark) => typeof mark === 'string' && MARKS.includes(mark))
-  )
-}
-
-function isAcceptedList(value: unknown, gaps: number): value is string[][] {
-  return (
-    Array.isArray(value) &&
-    value.length === gaps &&
-    value.every(
-      (list) =>
-        Array.isArray(list) && list.every((word) => typeof word === 'string'),
-    )
   )
 }
 
@@ -306,61 +275,32 @@ function DropdownAnswerResult({
   // failed): no `lang` attribute.
   const own = lang === '' ? undefined : lang
   return (
-    <ol
-      className={styles.result}
-      aria-label={t('items.dropdown.result.perGap')}
-    >
+    <ResultRows label={t('items.dropdown.result.perGap')} layout="line">
       {marks.map((mark, at) => {
-        const right = mark === 'correct'
         const sent = chosen(answer[at], gaps[at])
           ? gaps[at][answer[at] as number]
           : null
         const accepted = acceptedAnswers[at][0]
         return (
-          <li key={at} className={styles.row}>
-            <span className={right ? styles.rightMark : styles.wrongMark}>
-              {right ? <RightIcon size="small" /> : <WrongIcon size="small" />}
-            </span>
-            <div className={styles.rowBody}>
-              <span className={styles.visuallyHidden}>
-                {t(
-                  right
-                    ? 'studentLesson.result.correct'
-                    : 'studentLesson.result.wrong',
-                )}
-              </span>
-              <span className={styles.gapName}>
-                {t('items.gapFill.gapLabel', { number: at + 1 })}
-              </span>
-              {sent !== null && (
-                <>
-                  {' '}
-                  <span lang={own}>{sent}</span>
-                </>
-              )}
-              {!right && accepted !== undefined && (
-                <p className={styles.rightAnswer}>
-                  {t('items.dropdown.result.rightAnswer', {
-                    answer: SLOT,
-                  })
-                    .split(SLOT)
-                    .flatMap((part, index) =>
-                      index === 0
-                        ? [part]
-                        : [
-                            <span key="a" lang={own}>
-                              {accepted}
-                            </span>,
-                            part,
-                          ],
-                    )}
+          <ResultRow
+            key={at}
+            mark={mark}
+            label={t('items.gapFill.gapLabel', { number: at + 1 })}
+            sent={sent === null ? undefined : <span lang={own}>{sent}</span>}
+            rightAnswer={
+              mark === 'correct' || accepted === undefined ? undefined : (
+                <p>
+                  {withSlot(
+                    t('items.dropdown.result.rightAnswer', { answer: SLOT }),
+                    <span lang={own}>{accepted}</span>,
+                  )}
                 </p>
-              )}
-            </div>
-          </li>
+              )
+            }
+          />
         )
       })}
-    </ol>
+    </ResultRows>
   )
 }
 

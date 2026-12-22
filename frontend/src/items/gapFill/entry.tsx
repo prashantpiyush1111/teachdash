@@ -1,10 +1,11 @@
 import { Fragment, useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { FieldError } from '../../ui/FieldError'
-import { RightIcon, WrongIcon } from '../../ui/icons'
 import { InlineAnswerInput } from '../../ui/InlineAnswerInput'
+import { ResultRow, ResultRows } from '../../ui/ResultRows'
+import { UnitMessages } from '../../ui/UnitMessages'
 import type { AnswerResultProps, ItemTypeEntry, ViewProps } from '../registry'
 import { catalogueRowOf } from '../catalogue'
+import { isAcceptedList, isMarkList, SLOT, withSlot } from '../resultUnits'
 import { outlineText, segmentsOf, typeOf } from '../segments'
 import { GapFillEditor, type GapFillPayload } from './Editor'
 import { MAX_TYPED_ANSWER_LENGTH } from './limits'
@@ -164,40 +165,11 @@ function GapFillView({
       })}
     </p>
   )
-  const rows = messages.flat()
-  if (rows.length === 0) return text
   return (
     <>
       {text}
-      <div className={styles.messages}>
-        {rows.map((message) => (
-          <FieldError key={message.id} id={message.id}>
-            {message.text}
-          </FieldError>
-        ))}
-      </div>
+      <UnitMessages messages={messages.flat()} />
     </>
-  )
-}
-
-const MARKS = ['correct', 'wrong']
-
-function isMarkList(value: unknown, gaps: number): value is string[] {
-  return (
-    Array.isArray(value) &&
-    value.length === gaps &&
-    value.every((mark) => typeof mark === 'string' && MARKS.includes(mark))
-  )
-}
-
-function isAcceptedList(value: unknown, gaps: number): value is string[][] {
-  return (
-    Array.isArray(value) &&
-    value.length === gaps &&
-    value.every(
-      (list) =>
-        Array.isArray(list) && list.every((word) => typeof word === 'string'),
-    )
   )
 }
 
@@ -211,9 +183,6 @@ function listOf(words: string[], lang: string, ui: string): string {
     return new Intl.ListFormat(ui, { type: 'disjunction' }).format(words)
   }
 }
-
-// A character no text holds, standing for the span of the right answers inside the sentence.
-const SLOT = ''
 
 // The per-gap result of a gap-fill answer (web-student-content R5-S2 to R5-S4, R5-S8): a row
 // for each gap whatever the result is. Units that do not line up with the content, or an
@@ -241,51 +210,30 @@ function GapFillAnswerResult({
   // failed): no `lang` attribute, lists in the UI language.
   const own = lang === '' ? undefined : lang
   return (
-    <ol className={styles.result} aria-label={t('items.gapFill.result.perGap')}>
-      {marks.map((mark, at) => {
-        const right = mark === 'correct'
-        const sentence = right
-          ? ''
-          : t('items.gapFill.result.rightAnswer', { answers: SLOT })
-        const [before, after = ''] = sentence.split(SLOT)
-        return (
-          <li key={at} className={styles.row}>
-            <span className={right ? styles.rightMark : styles.wrongMark}>
-              {right ? <RightIcon size="small" /> : <WrongIcon size="small" />}
-            </span>
-            <div className={styles.rowBody}>
-              <span className={styles.visuallyHidden}>
-                {t(
-                  right
-                    ? 'studentLesson.result.correct'
-                    : 'studentLesson.result.wrong',
-                )}
-              </span>
-              <span className={styles.gapName}>
-                {t('items.gapFill.gapLabel', { number: at + 1 })}
-              </span>
-              {answer[at] !== '' && (
-                <>
-                  {' '}
-                  <span lang={own} className={styles.sent}>
-                    {answer[at]}
-                  </span>
-                </>
-              )}
-              {!right && (
-                <p className={styles.rightAnswer}>
-                  {before}
+    <ResultRows label={t('items.gapFill.result.perGap')} layout="line">
+      {marks.map((mark, at) => (
+        <ResultRow
+          key={at}
+          mark={mark}
+          label={t('items.gapFill.gapLabel', { number: at + 1 })}
+          sent={
+            answer[at] === '' ? undefined : <span lang={own}>{answer[at]}</span>
+          }
+          rightAnswer={
+            mark === 'correct' ? undefined : (
+              <p>
+                {withSlot(
+                  t('items.gapFill.result.rightAnswer', { answers: SLOT }),
                   <span lang={own}>
                     {listOf(acceptedAnswers[at], own ?? ui, ui)}
-                  </span>
-                  {after}
-                </p>
-              )}
-            </div>
-          </li>
-        )
-      })}
-    </ol>
+                  </span>,
+                )}
+              </p>
+            )
+          }
+        />
+      ))}
+    </ResultRows>
   )
 }
 
