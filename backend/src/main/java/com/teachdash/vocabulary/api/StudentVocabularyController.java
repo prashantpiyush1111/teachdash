@@ -56,6 +56,12 @@ class StudentVocabularyController {
 				.body(VocabularyEntryResponse.from(entry));
 	}
 
+	// STUB: vocabulary-import pass 1, pass 2 rewrites it
+	@PostMapping("/api/student/vocabulary/import")
+	ResponseEntity<Void> importEntries() {
+		return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+	}
+
 	@GetMapping("/api/student/vocabulary")
 	ResponseEntity<PagedResponse<VocabularyEntryResponse>> list(
 			@RequestParam(defaultValue = "0") @Min(0) int page,

@@ -2,10 +2,10 @@
 
 ## 1. Failing tests
 
-- [ ] 1.1 Add stubs so the tests fail at their THEN step: the two `POST .../vocabulary/import` endpoints in `StudentVocabularyController` and `TeacherVocabularyController` that return 501 marked `STUB`, without reading the body; verify by compiling and calling one of them
-- [ ] 1.2 Write tests for vocabulary R10-S1 to R10-S12, one per scenario with the ID in `@DisplayName` and `// given`, `// when`, `// then`; data and sessions are created directly (the `ApiTest` helpers), except the R1 add of R10-S6, an existing endpoint; R10-S9 and R10-S10 set the cap to 3 with `@TestPropertySource`; R10-S10 uses `Parallel`; R10-S12 captures the log as item-wordlist R3-S11 does
-- [ ] 1.3 Write tests for vocabulary R11-S1 to R11-S6 the same way; entries with another `teacher_id` are inserted directly; R11-S4 sets the cap to 3; R11-S6 uses `Parallel`
-- [ ] 1.4 Run `./gradlew test` and `scripts/check-scenario-coverage.sh`; verify every new test fails at its THEN step (not in setup), every other test passes and the coverage script passes; report any new test that passes anyway
+- [x] 1.1 Add stubs so the tests fail at their THEN step: the two `POST .../vocabulary/import` endpoints in `StudentVocabularyController` and `TeacherVocabularyController` that return 501 marked `STUB`, without reading the body; verify by compiling and calling one of them
+- [x] 1.2 Write tests for vocabulary R10-S1 to R10-S12, one per scenario with the ID in `@DisplayName` and `// given`, `// when`, `// then`; data and sessions are created directly (the `ApiTest` helpers), except the R1 add of R10-S6, an existing endpoint; R10-S9 and R10-S10 set the cap to 3 with `@TestPropertySource`; R10-S10 uses `Parallel`; R10-S12 captures the log as item-wordlist R3-S11 does
+- [x] 1.3 Write tests for vocabulary R11-S1 to R11-S6 the same way; entries with another `teacher_id` are inserted directly; R11-S4 sets the cap to 3; R11-S6 uses `Parallel`
+- [x] 1.4 Run `./gradlew test` and `scripts/check-scenario-coverage.sh`; verify every new test fails at its THEN step (not in setup), every other test passes and the coverage script passes; report any new test that passes anyway
 
 ## 2. Test review
 

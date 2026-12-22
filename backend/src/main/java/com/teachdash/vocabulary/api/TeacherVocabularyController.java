@@ -139,6 +139,12 @@ class TeacherVocabularyController {
 				.body(VocabularyEntryResponse.from(entry));
 	}
 
+	// STUB: vocabulary-import pass 1, pass 2 rewrites it
+	@PostMapping(BASE + "/import")
+	ResponseEntity<Void> importEntries() {
+		return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+	}
+
 	@PatchMapping(BASE + "/{id}")
 	ResponseEntity<VocabularyEntryResponse> edit(
 			@PathVariable UUID studentId,
