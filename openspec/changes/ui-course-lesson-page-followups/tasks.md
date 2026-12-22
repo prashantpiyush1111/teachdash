@@ -36,7 +36,7 @@ Item 6 (the rail) is already done on `main` by a52979ac: no task.
 - [x] 5.2 Capture the shot list of design.md "UI design" (one full screen and the two tree-head crops, the "before" from `main`) in `screenshots/ui-course-lesson-page-followups/` by `.agents/zshots.md`.
 - [x] 5.3 The `test-runner` role runs the full Playwright suite on all 3 projects. Verify it reports no failure of this change.
 - [x] 5.4 Write the live-check items of design.md into the PR block.
-- [ ] 5.5 PR-level review: `code-gate-reviewer` and `visual-reviewer` together; no open finding to fix in the PR.
+- [x] 5.5 PR-level review: `code-gate-reviewer` and `visual-reviewer` together; no open finding to fix in the PR.
 
 ## Workflow follow-up
 
