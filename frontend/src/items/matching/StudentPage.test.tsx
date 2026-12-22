@@ -124,7 +124,7 @@ test.each([
     named: 'Москва, пара 1',
   },
 ])(
-  '[web-item-matching/R4-S6] A student sees the live lists and no Send button, UI language $ui',
+  '[web-item-matching/R4-S6] A student sees the answer form with the two lists and Send, UI language $ui',
   async ({ ui, target, bundle, content, first, second, named }) => {
     // given a student's lesson page with a matching, a theory and an unregistered item
     await setUiLanguage(ui)
