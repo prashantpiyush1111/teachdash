@@ -34,8 +34,8 @@ Item 1 is the engineer's own answer. Items 2 to 16 were decided by the main agen
 - A multi-line `$$` block: a later line that starts with `$$` closes it only when it is bare, and an escaped `$$` does not close it.
 - A one-line `$$` block skips escaped characters, so `$$x = 5\$$$` is a display formula and `$$a\$$` is text.
 - The 2000-character cap counts the source without the white space around it on every path.
-- An outdented `$$` line after a list item is no longer shown as code; a column-1 `$$` block after a nested list is a display formula.
-- Stated in the spec with no code change: a display-only source drawn inline shows the error node; a formula in an image alt is left out of the shown text.
+- A `$$` line outdented from an item of a list that is not nested is no longer shown as code; a column-1 `$$` block after a nested list is a display formula.
+- Stated in the spec with no code change: a display-only source drawn inline shows the error node; a formula in a one-line image alt is left out of the shown text, while a `$$` line inside an alt wins as a block.
 - Three scenario titles are renamed (R4-S16, R5-S2, R5-S14), with the test titles that quote them.
 - Stored text that holds these cases renders differently after the change; no data changes.
 
@@ -44,6 +44,7 @@ Item 1 is the engineer's own answer. Items 2 to 16 were decided by the main agen
 - The content heading scale (stays open on #867): `.headingLarge`, the design code and every token.
 - A formula in an image alt text (option C).
 - The items of #573.
+- F5 of the spec critique, already in `main`, is recorded on #573 (a refused over-cap `$$` pair leaves its closer free to open a formula).
 - No new requirement, dependency, migration, component, copy or CSS.
 
 ## Capabilities

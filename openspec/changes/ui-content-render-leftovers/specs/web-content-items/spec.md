@@ -48,9 +48,10 @@ The shared content renderer SHALL turn a teacher's Markdown text into safe HTML:
 
 #### Scenario: web-content-items/R4-S8 An image is shown as its alt text
 - **GIVEN** the renderer
-- **WHEN** it renders `![a cat on a mat](https://example.com/cat.png)`, `![](https://example.com/empty.png)`, `![x](data:image/png;base64,AAAA)`, `![a *b* [l](javascript:x) c](https://example.com/u.png)`, `![Tom &amp; Jerry](https://example.com/t.png)`, `![costs \$5](https://example.com/c.png)`, `![area $x^2$](i.png)` and `![$x$](i.png)`
+- **WHEN** it renders `![a cat on a mat](https://example.com/cat.png)`, `![](https://example.com/empty.png)`, `![x](data:image/png;base64,AAAA)`, `![a *b* [l](javascript:x) c](https://example.com/u.png)`, `![Tom &amp; Jerry](https://example.com/t.png)`, `![costs \$5](https://example.com/c.png)`, `![area $x^2$](i.png)`, `![$x$](i.png)`, `![$$a$$](i.png)` and the three lines `![see`, `$$a$$`, `](i.png)`
 - **THEN** the root shows "a cat on a mat", "x", "a b l c", "Tom & Jerry" and "costs $5" as plain text (not `![x](...)` and not the address) and shows nothing for the empty alt text
-- **AND** a formula in an image alt is left out of the shown text: `![area $x^2$](i.png)` shows "area " and `![$x$](i.png)` shows nothing, with no formula drawn and no dollar sign
+- **AND** a formula in an image alt on one line is left out of the shown text: `![area $x^2$](i.png)` shows "area ", and `![$x$](i.png)` and `![$$a$$](i.png)` show nothing, with no formula drawn and no dollar sign
+- **AND** a `$$` line inside an alt wins as a block, as R4-S16 and R5-S27 say for links and emphasis: the three lines give the text `![see`, a display formula group with the source `a` and the text `](i.png)`
 - **AND** the root contains no `img`, `em` or `a` element and makes no request for any of the image addresses
 
 #### Scenario: web-content-items/R4-S9 Heading levels follow the level given by the caller
@@ -356,6 +357,7 @@ The shared content renderer SHALL render `$...$` inline and `$$...$$` display fo
 
 #### Scenario: web-content-items/R5-S36 An outdented `$$` line after a list item
 - **GIVEN** the renderer
-- **WHEN** it renders, with no blank line, `10.  Solve:` followed by `    $$x^2 = 4$$` (indented four spaces); the same with `100. Solve:`; `-    c` followed by `    $$x^2 = 4$$`; the block quote `> 10.  Solve:`, `>     $$x^2 = 4$$`; the five lines `- a`, `   - b`, ` $$`, `x`, `$$` (the opening line indented one space); the three lines `- a`, `   - b`, ` $$x$$`; and the four lines `- a`, ` $$`, `x`, `$$`
+- **WHEN** it renders, with no blank line, `10.  Solve:` followed by `    $$x^2 = 4$$` (indented four spaces); the same with `100. Solve:`; `-    c` followed by `    $$x^2 = 4$$`; the block quote `> 10.  Solve:`, `>     $$x^2 = 4$$`; the five lines `- a`, `   - b`, ` $$`, `x`, `$$` (the opening line indented one space); the three lines `- a`, `   - b`, ` $$x$$`; the four lines `- a`, ` $$`, `x`, `$$`; and the five lines `- a`, `   - b`, `  $$`, `x`, `$$` (the opening line indented two spaces)
 - **THEN** in the first four texts the list item holds its own text and then the formula `x^2 = 4` drawn inline, the list inside the `blockquote` in the fourth, with no `pre` or `code` element, no dollar sign and no element with `role="group"`
-- **AND** in each of the last three texts the list is followed by one display formula group, outside the list, with the source `x`: the multi-line form gives the same result as the one-line form
+- **AND** in each of the fifth, sixth and seventh texts the list is followed by one display formula group, outside the list, with the source `x`: the multi-line form gives the same result as the one-line form
+- **AND** in the last text `x` is drawn inline inside the nested item "b" and is not moved out of it (there the one-line `  $$x$$` is a display formula group in item "a", so the two forms agree for the line indented one space only)

@@ -6,7 +6,7 @@
 
 ## Goals / Non-Goals
 
-**Goals:** one reading of a `$$` delimiter on the block, one-line and inline paths; one way of counting the cap; no `$$` line turned into code by a list item.
+**Goals:** one reading of a `$$` delimiter on the block, one-line and inline paths; one way of counting the cap; no `$$` line turned into code by an item of a list that is not nested (nested case: Risks).
 
 **Non-Goals:** the single `$` rule, `altText`, any CSS, component or copy; see "Out of Scope" in the proposal.
 
@@ -47,7 +47,7 @@ const indent = column < state.blkIndent && column < 2 ? 0 : Math.min(state.blkIn
 
 ### 5. Stated, not coded
 
-A display-only source drawn inline keeps the error node (R5-S35); a formula in an image alt stays dropped (R4-S8).
+A display-only source drawn inline keeps the error node (R5-S35); a formula in a one-line image alt stays dropped, and a `$$` line inside an alt wins as a block (R4-S8).
 
 ### 6. Test titles that quote the renamed scenarios
 
@@ -77,7 +77,7 @@ No new or changed string or i18n key.
 
 ### A11y (focus order, keyboard, aria-*)
 
-No new control or `aria-*`. A newly drawn display formula has the existing scroll group and one tab stop (R5-S2, R6-S3); an inline formula has none. A formula in an image alt stays out of the text, as today.
+No new control or `aria-*`. A newly drawn display formula has the existing scroll group and one tab stop (R5-S2, R6-S3); an inline formula has none. A formula in a one-line image alt stays out of the text, as today.
 
 ### Components and tokens
 
@@ -94,10 +94,10 @@ No new component or token; `Content` and its styles are reused unchanged.
 
 | Route, account | State | Why not a shot |
 |---|---|---|
-| `/student/courses/:courseId/lessons/:lessonId`, student, `en`, 360 px | a wide newly drawn display formula scrolls in its group; no page scroll | phone width is not shot |
+| `/student/courses/:courseId/lessons/:lessonId`, student, `en`, 360 px, the shot list's item | the wide newly drawn display formula scrolls in its group; no page scroll | phone width is not shot |
 | same, 360 px | list `10.  Solve:` with the outdented formula: inline, no overflow | phone width |
-| same, 360 px | a long error node wraps | phone width |
-| `/teacher/courses/:courseId/lessons/:lessonId`, teacher, `ru`, desktop | builder preview: `align` inside a sentence shows the error node with the Russian prefix (screen reader or DOM) | hidden text, other locale |
+| same, 360 px | the long `\tag` error node wraps | phone width |
+| `/teacher/courses/:courseId/lessons/:lessonId`, teacher, `ru`, desktop | builder preview: `\tag` inside a sentence shows the error node with the Russian prefix (screen reader or DOM) | hidden text, other locale |
 | `/teacher/courses/:courseId/lessons/:lessonId/preview`, teacher, `ru`, desktop | the same content renders as in the builder preview | other locale |
 
 ### Design rules in play
@@ -121,7 +121,7 @@ Valid for this change only; on a conflict `design-code.md` wins.
 
 ### Shot list
 
-1280x800, one seeded theory item holding: `$$x = 5\$$$`; `$$` / `a` / `$$b$$`; `10.  Solve:` with the outdented formula; `- a` with a column-1 `$$` block; `![area $x^2$](i.png)`; `a $$\tag{1}x$$ b`.
+1280x800, one seeded theory item holding: the wide `$$x_1 + x_2 + x_3 + x_4 + x_5 + x_6 + x_7 + x_8 + x_9 + x_{10} + x_{11} + x_{12} = 5\$$$`; `$$a\$$`; `$$` / `a` / `$$b$$`; `10.  Solve:` with the outdented formula; `- a` with a column-1 `$$` block; `![area $x^2$](i.png)`; the long `a $$\tag{1} x_1 + x_2 + x_3 + x_4 + x_5 + x_6 + x_7 + x_8 + x_9 + x_{10} + x_{11} + x_{12}$$ b`.
 
 1. Element crop of the content box on `/teacher/courses/:courseId/lessons/:lessonId/preview`, before (from `main`). Reason: the look changes.
 2. The same crop, after. Reason: the one view that shows every changed rendering.
@@ -131,6 +131,6 @@ No full screens: no screen, component or CSS changes (a departure from the 3-5 f
 ## Risks / Trade-offs
 
 - [Stored text with `$$ … $$b$$` or `a\$$` renders differently] → the old output was mostly an error node; no data changes.
-- [Condition 1 is exact for one list level] → inferred, not reproduced: a line outdented past two levels, with a parent item 5 or more columns wider than its own parent, can still become code.
+- [Condition 1 is exact for one list level] → reproduced and left as is: in `10.  a` / `     - b` / `    $$x$$` (also the multi-line form) the line is still code with its dollar signs, as today.
 - [The unbounded `$$` scan could turn quadratic after a later change] → the timing cases of R5-S32, R4-S15 and R5-S15.
 - [Out of scope, unchanged] → the block path trims `$$x\ $$` to `x\` and shows an error node; a `$$` line indented 4 or more columns after a blank line stays a code block, as CommonMark says.
