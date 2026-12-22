@@ -7,7 +7,8 @@ import {
 } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ru from '../src/i18n/ru.json' with { type: 'json' }
-import { tabKey } from './accounts'
+import { ACCEPT } from '../src/api/headers'
+import { csrfHeaders, loginContext, tabKey } from './accounts'
 import { holdRequest } from './hold'
 import { settle, stableBox } from './layout'
 import {
@@ -21,6 +22,7 @@ import {
   lessonUrl,
   longLesson,
   notHidden,
+  putAnswer,
   seedStudent,
   textSegment,
   traceCalls,
@@ -1445,12 +1447,80 @@ test('[web-student-content/R5-S5] A changed item shows a note above the result b
   ).toHaveCount(0)
   await expect(first.getByRole('textbox', { name: 'Gap 1' })).toHaveValue('cat')
   await expect(first.getByRole('textbox', { name: 'Gap 2' })).toHaveValue('')
-  // the second has one gap, the same as the stored answer: the rows of the old marks
-  const rows = form(page, 1).getByRole('list', {
-    name: en.items.gapFill.result.perGap,
+  // the second has one gap, the same as the stored answer: still no rows
+  await expect(resultWord(page, en.studentLesson.result.wrong, 1)).toBeVisible()
+  await expect(
+    form(page, 1).getByRole('list', { name: en.items.gapFill.result.perGap }),
+  ).toHaveCount(0)
+})
+
+test('[web-student-content/R5-S10] A changed gap-fill item shows no rows', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  // given a gap-fill item of two gaps answered ["cat", "dog"], the second one wrong, and the
+  // teacher then swapping the two gaps
+  const payload = (first: string, second: string) => ({
+    segments: [gapSegment(first), textSegment(' and '), gapSegment(second)],
   })
-  await expect(rows.getByRole('listitem')).toHaveCount(1)
-  await expect(rows).toContainText('Right answer: cat or kitty')
+  const item: SeedItem = {
+    type: 'gap-fill',
+    title: 'Pair',
+    payload: payload('cat', 'bird'),
+  }
+  const { seed, itemId } = await stubbed(page, playwright, baseURL, [
+    {
+      title: 'Greetings',
+      open: true,
+      parts: [{ title: 'Changed', items: [item] }],
+    },
+  ])
+  await putAnswer(page, seed, 0, itemId, ['cat', 'dog'])
+
+  const teacher = await loginContext(
+    playwright,
+    baseURL,
+    seed.teacher.email,
+    seed.teacher.password,
+  )
+  const parts = `/api/teacher/courses/${seed.courseId}/lessons/${seed.lessons[0].id}/parts`
+  const get = async (path: string) =>
+    (await teacher.get(path, { headers: { Accept: ACCEPT } })).json()
+  const [part] = (await get(parts)) as { id: string }[]
+  const [saved] = (await get(`${parts}/${part.id}/items`)) as {
+    title: string
+    version: number
+  }[]
+  const edited = await teacher.patch(`${parts}/${part.id}/items/${itemId}`, {
+    headers: await csrfHeaders(teacher),
+    data: {
+      version: saved.version,
+      title: saved.title,
+      payload: payload('bird', 'cat'),
+    },
+  })
+  expect(edited.status(), 'the teacher edits the item').toBe(200)
+  await teacher.dispose()
+
+  // when the student opens the lesson
+  await openLesson(page, seed)
+
+  // then the note and the item result line are shown
+  await expect(
+    form(page).getByRole('status').filter({
+      hasText: en.studentLesson.itemChanged,
+    }),
+  ).toBeVisible()
+  await expect(resultWord(page, en.studentLesson.result.wrong)).toBeVisible()
+  // with no rows and no right answer
+  await expect(
+    form(page).getByRole('list', { name: en.items.gapFill.result.perGap }),
+  ).toHaveCount(0)
+  await expect(form(page).getByText(/Right answer/)).toHaveCount(0)
+  // and the inputs still hold what was sent
+  await expect(gap(page, 1)).toHaveValue('cat')
+  await expect(gap(page, 2)).toHaveValue('dog')
 })
 
 // --- R4-S15: keyboard order and the phone ---------------------------------------------------

@@ -808,7 +808,9 @@ test('[web-item-dropdown/R6-S6] A changed item shows the note and the missing ch
     'Choose',
     'cat',
   ])
-  expect(rows()).toHaveLength(2)
+  // the item result line is shown, with no rows although the units line up
+  expect(screen.getByText('Not correct')).toBeTruthy()
+  expect(rows()).toHaveLength(0)
   cleanup()
 
   // three gaps now: the marks hold two, no rows

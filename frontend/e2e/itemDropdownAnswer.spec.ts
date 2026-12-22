@@ -898,6 +898,9 @@ test('[web-item-dropdown/R6-S6] A changed item shows the note and the choices th
   await expect(select(page, 1)).toContainText('Choose')
   await expect(select(page, 2)).toHaveValue('1')
   await expect(select(page, 2)).toContainText('cat')
+  // and the item result line is shown with no rows, although the units line up
+  await expect(resultWord(page, en.studentLesson.result.wrong)).toBeVisible()
+  await expect(rowsOf(page)).toHaveCount(0)
 
   // when the item now has three gaps
   await teacherEdit(playwright, baseURL, seeded, 0, [

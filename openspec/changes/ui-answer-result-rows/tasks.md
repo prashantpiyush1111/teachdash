@@ -19,10 +19,10 @@ This is a frontend-only change: no "Failing tests" section and no test review ta
 
 ## 3. No rows for a changed item
 
-- [ ] 3.1 In `ui/AnswerFrame` render no `AnswerResult` when the shown entry's `itemChanged` is true, and write the contract comment on `AnswerResultProps` in `items/registry.ts` (design.md decision 9).
-- [ ] 3.2 Change the expected results of exactly these existing tests, and of no other: `src/pages/StudentLessonPage.test.tsx` "[web-student-content/R5-S5] A changed item shows a note" (the one-gap item has no rows); `src/items/dropdown/Answer.test.tsx` "[web-item-dropdown/R6-S6] ..." (first run no rows); `src/items/matching/Result.test.tsx` "[web-item-matching/R6-S6] ..." (first run no rows); `e2e/studentLesson.spec.ts` "[web-student-content/R5-S5] ..." (the second item has no rows); `e2e/itemMatchingAnswer.spec.ts` "[web-item-matching/R6-S6] A changed item shows the note and drops the pair ..." (first run no rows); `e2e/itemDropdownAnswer.spec.ts` "[web-item-dropdown/R6-S6] ..." (gains the no-rows assertion of the first run).
-- [ ] 3.3 Add the Playwright test `[web-student-content/R5-S10]` (real backend). The teacher page is proven by the existing tests of web-course-students R6-S5 and R6-S6, unchanged.
-- [ ] 3.4 Run lint, format check, unit tests, build, `scripts/check-scenario-coverage.sh --strict`, and the specs of 1.5 on `desktop-chromium`, then R5-S10 on `phone-chrome` and `phone-safari` once. Commit this slice with a one-line message.
+- [x] 3.1 In `ui/AnswerFrame` render no `AnswerResult` when the shown entry's `itemChanged` is true, and write the contract comment on `AnswerResultProps` in `items/registry.ts` (design.md decision 9).
+- [x] 3.2 Change the expected results of exactly these existing tests, and of no other: `src/pages/StudentLessonPage.test.tsx` "[web-student-content/R5-S5] A changed item shows a note" (the one-gap item has no rows); `src/items/dropdown/Answer.test.tsx` "[web-item-dropdown/R6-S6] ..." (first run no rows); `src/items/matching/Result.test.tsx` "[web-item-matching/R6-S6] ..." (first run no rows); `e2e/studentLesson.spec.ts` "[web-student-content/R5-S5] ..." (the second item has no rows); `e2e/itemMatchingAnswer.spec.ts` "[web-item-matching/R6-S6] A changed item shows the note and drops the pair ..." (first run no rows); `e2e/itemDropdownAnswer.spec.ts` "[web-item-dropdown/R6-S6] ..." (gains the no-rows assertion of the first run).
+- [x] 3.3 Add the Playwright test `[web-student-content/R5-S10]` (real backend). The teacher page is proven by the existing tests of web-course-students R6-S5 and R6-S6, unchanged.
+- [x] 3.4 Run lint, format check, unit tests, build, `scripts/check-scenario-coverage.sh --strict`, and the specs of 1.5 on `desktop-chromium`, then R5-S10 on `phone-chrome` and `phone-safari` once. Commit this slice with a one-line message.
 
 ## 4. Full suite, shots, live check, review
 

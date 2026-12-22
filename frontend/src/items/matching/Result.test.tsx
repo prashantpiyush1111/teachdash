@@ -448,10 +448,8 @@ test('[web-item-matching/R6-S6] A changed item shows the note and drops the pair
     '2',
   ])
   expect(item('dog').hasAttribute('aria-invalid')).toBe(false)
-  // the rows hold the stored text
-  expect(resultRows()[1]).toBe(
-    'Not correctdog' + 'Your match: собака' + 'Right answer: собака',
-  )
+  // no rows, although the units line up
+  expect(screen.queryByRole('list', { name: 'Result per pair' })).toBeNull()
 
   fireEvent.click(send())
   await screen.findByText('Pair this item.')

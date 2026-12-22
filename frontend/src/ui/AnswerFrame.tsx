@@ -316,7 +316,7 @@ export function AnswerFrame({
             </StatusMessage>
           ) : null}
           <ResultLine result={shown.result} />
-          {AnswerResult ? (
+          {AnswerResult && !shown.itemChanged ? (
             <ItemBoundary resetKeys={[itemId, content, shown]} fallback={null}>
               <AnswerResult
                 content={content}

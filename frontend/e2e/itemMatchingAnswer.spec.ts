@@ -1218,10 +1218,9 @@ test('[web-item-matching/R6-S6] A changed item shows the note and drops the pair
   await expect(paired(rightList(page), 'яблоко', 1)).toBeVisible()
   await expect(paired(rightList(page), 'дом', 2)).toBeVisible()
 
-  // and the rows show the stored text as stored
-  const rows = rowsOf(page).getByRole('listitem')
-  await expect(rows).toHaveCount(3)
-  await expect(rows.nth(1)).toHaveText(/^Correct\s*dog\s*Your match: собака$/)
+  // and no rows are drawn, although the units line up
+  await expect(resultWord(page, en.studentLesson.result.correct)).toBeVisible()
+  await expect(rowsOf(page)).toHaveCount(0)
 
   // when the student presses "Send", "dog" is unpaired: nothing is sent and it is marked
   const before = calls.length
