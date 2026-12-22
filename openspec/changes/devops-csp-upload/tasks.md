@@ -2,10 +2,11 @@
 
 Tooling change (`skip_specs: true`): no failing tests section and no test review stop. Each task says how its part is proven; the results go to the PR block "Proofs". Expected results are in design "Proofs". Take the "before" upload of task 2.1 first, before the edits of section 1 and before any rebuild with them.
 
-## 1. Caddyfile
+## 1. Caddyfile and policy test
 
 - [x] 1.1 In `(static)`, extend the CSP line and add the `Permissions-Policy` comment, as design "CSP line" and "`Permissions-Policy` comment" say. Proven by: the diff equals the design text; tasks 2.2 and 2.3.
 - [x] 1.2 Add `/api/student/media` to the `@upload` path, as design "`@upload` matcher" says. Proven by: the diff equals the design text; tasks 2.4 and 2.5.
+- [ ] 1.3 Add `frame-src`, `media-src` and `img-src` to `POLICY_DIRECTIVES` in `frontend/e2e/contentRender.spec.ts`; change nothing else in the test (proposal D8). Proven by: `[web-client/R8-S2]` passing on the 3 projects and the report of a fresh `reviewer` on the test diff.
 
 ## 2. Proofs on the local stack
 

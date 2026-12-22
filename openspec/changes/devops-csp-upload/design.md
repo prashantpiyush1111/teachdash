@@ -30,7 +30,7 @@
 
 `media-src` and `img-src` replace the `default-src` fallback for their resource type, so `'self'` is repeated in both; without it the app's own media and images would be blocked. `frame-src` also replaces the fallback and lists no `'self'`: the app frames no page of its own, and I1 gives the list as it is. No `unsafe-inline`, no wildcard. `data:` stays blocked, as today.
 
-The e2e fixtures that mount test pages copy the CSP of `GET /`, so they run under the new policy too.
+The e2e fixtures that mount test pages copy the CSP of `GET /`, so they run under the new policy too. `[web-client/R8-S2]` in `frontend/e2e/contentRender.spec.ts` also holds the closed list `POLICY_DIRECTIVES` of the directives the policy may have; it gains exactly `frame-src`, `media-src` and `img-src`, and the rest of the test stays (D8).
 
 ### `Permissions-Policy` comment
 
@@ -85,7 +85,7 @@ The login body is valid JSON because a body that fails to parse early is answere
 
 The `curl` results are from this machine only (D2). The client is not disguised to get past the challenge.
 
-The full Playwright suite on the 3 projects runs on the final code (D6).
+The full Playwright suite on the 3 projects runs on the final code, and again in full after the test fix (D6, D8).
 
 ## Risks / Trade-offs
 

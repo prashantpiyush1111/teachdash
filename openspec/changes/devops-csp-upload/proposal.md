@@ -16,8 +16,9 @@ Each of the following was decided by the main agent on the engineer's delegation
 - D3. The student route joins the existing `@upload` matcher, not a new block. Reason (routine): it needs the same rule. Undo: revert.
 - D4. Extra proofs beyond the issue: the 5 MB upload before (bare 413 on `main`) and after; an 11 MB student upload gives the backend's JSON 413 `FILE_TOO_LARGE` with `limitBytes` 10485760; a body over 1 MB to another `/api/*` route still gets the proxy's bare 413. Reason: they prove the whole of I2 cheaply. Undo: nothing to undo.
 - D5. No new permanent automated test. Reason: the issue names the proofs, and a frontend scenario would need a spec; `skeleton.spec.ts` keeps covering `web-client` R8. Undo: add an e2e test later.
-- D6. The full Playwright suite on the 3 projects runs once on the final code through the `test-runner`. Reason: the header is visible to the frontend. Undo: nothing to undo.
+- D6. The full Playwright suite on the 3 projects runs on the final code through the `test-runner`, and runs again in full after the test fix of D8. Reason: the header is visible to the frontend. Undo: nothing to undo.
 - D7. `docs/deployment.md` does not change. Reason: it describes neither the CSP nor body limits, and no variable or deployment step changes. Undo: add a paragraph later.
+- D8. **For the engineer to look at** (a changed existing test). The first full run at e771538c gave 2676 passed, 3 failed, 663 skipped, with no CSP violation shown: all 3 failures are `[web-client/R8-S2]` in `frontend/e2e/contentRender.spec.ts` on the 3 projects, whose closed list `POLICY_DIRECTIVES` of allowed directives lacks the new ones. The list gains exactly `frame-src`, `media-src` and `img-src`; nothing else in the test changes. No assertion is removed, any other new directive still fails, and `unsafe-inline`, `style-src`, `style-src-attr` and `font-src` stay forbidden, so the THEN of R8-S2 is checked as before. Options: extend the list (chosen), or drop the closed list (rejected, it weakens the check). A fresh `reviewer` checks the test diff. Undo: revert together with the CSP line.
 
 Spec critic round 1 (same delegation, routine) led to naming a valid JSON body for the 1 MB login proof.
 
@@ -29,11 +30,13 @@ The proxy blocks what coming frontend changes need: the CSP blocks frames of You
 
 ## What Changes
 
-All in `infra/Caddyfile`:
+In `infra/Caddyfile`:
 
 - The static pages' CSP allows frames from the three hosts, and `'self'` and `blob:` for media and images.
 - `POST /api/student/media` gets the 32MB body limit of the teacher media upload, so the backend answers a too-large file in JSON.
 - A comment says why `Permissions-Policy` is not set.
+
+Outside it, one e2e test constant: the list of allowed CSP directives in `frontend/e2e/contentRender.spec.ts` gains the three new ones (D8).
 
 ## Capabilities
 
@@ -48,7 +51,8 @@ None.
 ## Impact
 
 - `infra/Caddyfile`, which is copied into the frontend image (`frontend/Dockerfile`).
-- No backend or frontend code, API, migration, variable or new dependency.
+- `frontend/e2e/contentRender.spec.ts`: the constant `POLICY_DIRECTIVES` (D8).
+- No backend code, nothing under `frontend/src`, no API, migration, variable or new dependency.
 - The frontend issues #475, #547, #479 and #480 depend on this change.
 
 Known limits:
