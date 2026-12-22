@@ -27,6 +27,15 @@
   padding-inline: var(--space-group);
 }
 
+/* Here the row's gutter is its own padding, so Button's .startEdge shift comes out of it: a
+   negative margin would put the row's box outside the screen. */
+@media (max-width: 63.999rem) {
+  .header .actions {
+    margin-inline-start: 0;
+    padding-inline-start: calc(var(--space-group) - var(--space-inline));
+  }
+}
+
 @media (min-width: 64rem) {
   .header {
     display: flex;

@@ -1,4 +1,5 @@
 import type { ReactNode, Ref } from 'react'
+import buttonStyles from './Button.module.css'
 import styles from './BuilderHeader.module.css'
 import { TitleBar, type Back } from './TitleBar'
 
@@ -28,11 +29,17 @@ export function BuilderHeader({
 }) {
   return (
     <div className={styles.header}>
-      {treeButton ? <div className={styles.tree}>{treeButton}</div> : null}
+      {treeButton ? (
+        <div className={`${styles.tree} ${buttonStyles.startEdge}`}>
+          {treeButton}
+        </div>
+      ) : null}
       {course ? <p className={styles.course}>{course}</p> : null}
       <TitleBar title={title} back={back} titleRef={titleRef} />
       {actions || reserveActions ? (
-        <div className={styles.actions}>{actions}</div>
+        <div className={`${styles.actions} ${buttonStyles.startEdge}`}>
+          {actions}
+        </div>
       ) : null}
     </div>
   )

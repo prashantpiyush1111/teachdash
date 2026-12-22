@@ -44,6 +44,26 @@
   padding-inline-start: calc(var(--space-group) - var(--button-icon-inset));
 }
 
+/* Put on a group of quiet buttons: the label or the glyph of its first button starts on the
+   content edge from 64rem; below, the 12px gutter leaves less room for the focus ring. */
+.startEdge {
+  margin-inline-start: calc(-1 * var(--space-inline));
+}
+
+@media (min-width: 64rem) {
+  .startEdge {
+    margin-inline-start: calc(-1 * (var(--space-group) + var(--border-width)));
+  }
+}
+
+/* The same for the lesson tree: the icon is centred under the lesson chevrons. */
+.startEdgeTree {
+  margin-inline-start: calc(
+    var(--row-action-size) / 2 - var(--space-group) - var(--icon-size) / 2 +
+      var(--button-icon-inset) - var(--border-width)
+  );
+}
+
 .rowAction {
   display: inline-grid;
   grid-auto-flow: column;
