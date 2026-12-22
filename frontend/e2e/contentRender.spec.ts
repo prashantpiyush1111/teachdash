@@ -13,6 +13,9 @@ const POLICY_DIRECTIVES = [
   'base-uri',
   'form-action',
   'frame-ancestors',
+  'frame-src',
+  'media-src',
+  'img-src',
 ]
 
 // The value a design token has for one CSS property, as the browser computes it.
