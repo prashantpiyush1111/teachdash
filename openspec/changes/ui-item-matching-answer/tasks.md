@@ -17,9 +17,9 @@ This is a frontend-only change: no "Failing tests" section and no test review ta
 
 ## 3. `AnswerResult` and the rows
 
-- [ ] 3.1 `entry.tsx` and `entry.module.css`: `AnswerResult` (design.md decision 8: the `<ol>` named by `items.matching.result.perPair`, a row per left item with the mark icon, the hidden word, the left text, "Your match" or "Not paired" and, for a wrong mark, "Right answer"; nothing when the inputs do not line up), the left text, the stored text and the right answer through `PlainText`, the copied CSS (design.md decision 11, rows `--space-group` apart), the keys `items.matching.result.*` in `en` and `ru`; registered as the entry's `AnswerResult`. Cover web-item-matching/R6-S1, R6-S2, R6-S3 and R6-S4 (component and unit tests over the page and the entry).
-- [ ] 3.2 Component tests over the page for the stored answer: the reload with the stored pairs, their numbers and the result, `[]`, the held frame, and `itemChanged` with its note and the dropped pairs (web-item-matching/R6-S5 and R6-S6), and the teacher's results page over `AnswerResultItem` with `lang` `''` and `en` (web-item-matching/R6-S8).
-- [ ] 3.3 Run lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh`.
+- [x] 3.1 `entry.tsx` and `entry.module.css`: `AnswerResult` (design.md decision 8: the `<ol>` named by `items.matching.result.perPair`, a row per left item with the mark icon, the hidden word, the left text, "Your match" or "Not paired" and, for a wrong mark, "Right answer"; nothing when the inputs do not line up), the left text, the stored text and the right answer through `PlainText`, the copied CSS (design.md decision 11, rows `--space-group` apart), the keys `items.matching.result.*` in `en` and `ru`; registered as the entry's `AnswerResult`. Cover web-item-matching/R6-S1, R6-S2, R6-S3 and R6-S4 (component and unit tests over the page and the entry).
+- [x] 3.2 Component tests over the page for the stored answer: the reload with the stored pairs, their numbers and the result, `[]`, the held frame, and `itemChanged` with its note and the dropped pairs (web-item-matching/R6-S5 and R6-S6), and the teacher's results page over `AnswerResultItem` with `lang` `''` and `en` (web-item-matching/R6-S8).
+- [x] 3.3 Run lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh`.
 
 ## 4. Real-backend Playwright
 
