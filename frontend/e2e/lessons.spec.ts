@@ -109,10 +109,18 @@ test('[web-content-structure/R5-S9] The page fits a 360 px screen', async ({
     }
     // The number sits beside the first line of the title; a wrapped title continues
     // under the title, not under the number.
-    const numberBox = (await rows
-      .nth(1)
-      .getByText('1', { exact: true })
-      .boundingBox())!
+    const number = rows.nth(1).getByText('1', { exact: true })
+    // The number slot is one control height wide.
+    const slot = await page.evaluate(() => {
+      const probe = document.createElement('div')
+      probe.style.minWidth = 'var(--control-height)'
+      document.body.append(probe)
+      const width = getComputedStyle(probe).minWidth
+      probe.remove()
+      return width
+    })
+    await expect(number).toHaveCSS('min-width', slot)
+    const numberBox = (await number.boundingBox())!
     expect(numberBox.x + numberBox.width).toBeLessThanOrEqual(longBox.x + 1)
     expect(numberBox.y + numberBox.height).toBeLessThanOrEqual(
       longBox.y + longBox.height / 2,
