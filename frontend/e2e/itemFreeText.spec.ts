@@ -1634,7 +1634,7 @@ test('[web-item-free-text/R4-S5] The lesson preview page shows the prompt and th
 
 // ---- The student's lesson page (R4-S6) ----
 
-test('[web-item-free-text/R4-S6] A student sees the live prompt, a text area as wide as the item column and the counter, and no Send button', async ({
+test('[web-item-free-text/R4-S6] A student sees the live prompt, a text area as wide as the item column and the counter, in a form with one Send button per item', async ({
   page,
   playwright,
   baseURL,
@@ -1722,10 +1722,12 @@ test('[web-item-free-text/R4-S6] A student sees the live prompt, a text area as 
   expect(order.first).toBeLessThan(order.roomPrompt)
   expect(order.roomPrompt).toBeLessThan(order.second)
 
-  // and there is no "Send" button and no unsupported line, and no request was sent
+  // and each of the two items is a form with one "Send" button (R5), no unsupported line, and
+  // no request was sent
+  await expect(page.locator('form')).toHaveCount(2)
   await expect(
     page.getByRole('button', { name: en.studentLesson.send }),
-  ).toHaveCount(0)
+  ).toHaveCount(2)
   await expect(page.getByText(en.studentLesson.unsupported)).toHaveCount(0)
   await settle(page)
   expect(sent.length).toBe(loaded)
