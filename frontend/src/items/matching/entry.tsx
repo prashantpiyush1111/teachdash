@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LiveStatus } from '../../ui/LiveStatus'
 import { catalogueRowOf } from '../catalogue'
@@ -95,15 +95,96 @@ function freeNumber(made: readonly Made[]): number {
   return number
 }
 
+// The right text of each left item by left index, `null` for an unpaired one: the answer of a
+// matching item (web-item-matching R5-S1).
+type Answer = (string | null)[]
+
+// The pairs an answer holds for the current content: a left item whose value is not a text
+// of the right items, not a string, or repeated by an earlier left item is unpaired; extra
+// values are ignored.
+function pairsOf(
+  answer: unknown,
+  left: readonly string[],
+  right: readonly string[],
+): { left: number; right: string }[] {
+  const given = Array.isArray(answer) ? answer : []
+  const taken = new Set<string>()
+  const pairs: { left: number; right: string }[] = []
+  left.forEach((_, index) => {
+    const value = given[index]
+    if (typeof value !== 'string' || !right.includes(value)) return
+    if (taken.has(value)) return
+    taken.add(value)
+    pairs.push({ left: index, right: value })
+  })
+  return pairs
+}
+
+const fittedOf = (
+  pairs: readonly { left: number; right: string }[],
+  count: number,
+): Answer =>
+  Array.from(
+    { length: count },
+    (_, index) => pairs.find((pair) => pair.left === index)?.right ?? null,
+  )
+
+// The answer is already the fitted array: one value per left item, a pair or `null`.
+function fitsAlready(
+  answer: unknown,
+  left: readonly string[],
+  right: readonly string[],
+): boolean {
+  return (
+    Array.isArray(answer) &&
+    answer.length === left.length &&
+    pairsOf(answer, left, right).length ===
+      answer.filter((value) => value !== null).length
+  )
+}
+
+// The numbers of pairs that come from outside: dense in left order, the k-th paired left item
+// is pair k.
+const numbered = (pairs: readonly { left: number; right: string }[]): Made[] =>
+  pairs.map((pair, at) => ({ ...pair, number: at + 1 }))
+
+const signature = (made: readonly Made[]) =>
+  JSON.stringify(made.map((pair) => [pair.left, pair.right]))
+
+// The client check of the answer frame (web-item-matching R5-S3): every left item whose value
+// is `null`, not a right text of the content, or a repeat of an earlier unit's text is
+// `REQUIRED`; nothing when all are paired. Never throws, also for content with no left item.
+function check(
+  value: Answer,
+  content: MatchingContent,
+): Record<number, string[]> | undefined {
+  const left = textsOf(content?.left)
+  const right = textsOf(content?.right)
+  const given = Array.isArray(value) ? value : []
+  const found: Record<number, string[]> = {}
+  const seen = new Set<string>()
+  left.forEach((_, index) => {
+    const item = given[index]
+    if (typeof item !== 'string' || !right.includes(item) || seen.has(item)) {
+      found[index] = ['REQUIRED']
+      return
+    }
+    seen.add(item)
+  })
+  return Object.keys(found).length > 0 ? found : undefined
+}
+
 function Item({
   text,
   lang,
   number,
   pressed,
+  disabled,
   onPress,
 }: {
   text: string
   lang: Lang
+  disabled?: boolean
   // The formatted pair number of a paired item.
   number?: string
   pressed: boolean
@@ -121,6 +202,7 @@ function Item({
             ? undefined
             : `${text}${t('items.matching.view.pairSuffix', { number })}`
         }
+        disabled={disabled}
         onClick={onPress}
       >
         {number === undefined ? null : (
@@ -136,19 +218,41 @@ function Item({
   )
 }
 
-// The View of a matching item (web-item-matching R3): two lists of native buttons, select an
-// item and then its match, a press on a paired item undoes its pair. The state is local, by
-// the left item's index and the right item's value, and nothing is sent: it has no controlled
-// mode until the answer issue (#532), so it ignores `answer`, `onAnswer`, `disabled` and
-// `errors`. A pick or a pair whose item is no longer in the content is dropped (the preview
-// follows the typing). One hidden polite status announces the pick, the pair and the undo;
+// The View of a matching item (web-item-matching R3, R5): two lists of native buttons, select
+// an item and then its match, a press on a paired item undoes its pair. Without `onAnswer` the
+// state is local, by the left item's index and the right item's value, and nothing is sent. With
+// `onAnswer` it is controlled by the answer frame (R5-S1): the pairs are derived from `answer`
+// (the right text of each left item), a press reports the whole fitted array, and the fitted
+// array is also reported when the View mounts and when the left count changes, only when
+// `answer` does not already fit. The number of a pair is View state: a pair that comes from
+// outside is numbered densely in left order, a pair made by a press takes the lowest free
+// number; the View tells the echo of its own report from a change from outside by the pairs.
+// A pick or a pair whose item is no longer in the content is dropped (the preview follows the
+// typing). One hidden polite status announces the pick, the pair and the undo of presses only;
 // the instruction line is static, so the lists never move.
-function MatchingView({ content, lang }: ViewProps<MatchingContent, unknown>) {
+function MatchingView({
+  content,
+  lang,
+  answer,
+  onAnswer,
+  disabled,
+}: ViewProps<MatchingContent, Answer>) {
   const { t, i18n } = useTranslation()
   const headingId = useId()
   const left = textsOf(content?.left)
   const right = textsOf(content?.right)
-  const [made, setMade] = useState<readonly Made[]>([])
+  const controlled = onAnswer !== undefined
+  const [local, setLocal] = useState<readonly Made[]>([])
+  // The numbers the View holds for the pairs it shows (`sig` names the pairs), and the numbers
+  // of its own last report, kept until the answer echoes it back.
+  const [numbering, setNumbering] = useState<{
+    sig: string | null
+    made: readonly Made[]
+  }>({ sig: null, made: [] })
+  const [echo, setEcho] = useState<{
+    sig: string
+    made: readonly Made[]
+  } | null>(null)
   const [pending, setPending] = useState<Pending | null>(null)
   const [status, setStatus] = useState('')
   // The same message twice in a row would change nothing in the region and stay silent (a pick,
@@ -159,10 +263,27 @@ function MatchingView({ content, lang }: ViewProps<MatchingContent, unknown>) {
 
   // State derived from props is settled during the render, as React advises: what the content
   // no longer holds is dropped at once.
-  const live = made.filter(
-    (pair) => pair.left < left.length && right.includes(pair.right),
-  )
-  if (live.length !== made.length) setMade(live)
+  let live: readonly Made[]
+  if (controlled) {
+    const derived = pairsOf(answer, left, right)
+    const sig = signature(numbered(derived))
+    if (echo !== null && echo.sig === sig) {
+      live = echo.made
+      if (numbering.sig !== sig) setNumbering(echo)
+      setEcho(null)
+    } else if (numbering.sig === sig) {
+      live = numbering.made
+    } else {
+      live = numbered(derived)
+      setNumbering({ sig, made: live })
+      if (echo !== null) setEcho(null)
+    }
+  } else {
+    live = local.filter(
+      (pair) => pair.left < left.length && right.includes(pair.right),
+    )
+    if (live.length !== local.length) setLocal(live)
+  }
   const waiting =
     pending === null
       ? null
@@ -174,6 +295,24 @@ function MatchingView({ content, lang }: ViewProps<MatchingContent, unknown>) {
           ? pending
           : null
   if (waiting !== pending) setPending(waiting)
+
+  const latest = useRef({ answer, onAnswer })
+  useEffect(() => {
+    latest.current = { answer, onAnswer }
+  })
+  // The last press and the `answer` it was made over: a press made before the report effect
+  // has run is not in the `answer` that effect sees yet, so the effect fits the press and
+  // never reports the old answer over it.
+  const lastPress = useRef<{ over: unknown; value: Answer } | null>(null)
+  useEffect(() => {
+    const { answer: rendered, onAnswer: report } = latest.current
+    const press = lastPress.current
+    const current = press && press.over === rendered ? press.value : rendered
+    if (report && !fitsAlready(current, left, right)) {
+      report(fittedOf(pairsOf(current, left, right), left.length))
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [left.length, controlled])
 
   if (left.length === 0 && right.length === 0) {
     return (
@@ -188,15 +327,30 @@ function MatchingView({ content, lang }: ViewProps<MatchingContent, unknown>) {
     setPending(pick)
     announce(t('items.matching.view.selected', { text }))
   }
+  // The pairs after a press: kept locally, or reported with the numbers kept for the echo.
+  const commit = (next: readonly Made[]) => {
+    if (!onAnswer) {
+      setLocal(next)
+      return
+    }
+    const reported = fittedOf(next, left.length)
+    setEcho({ sig: signature(next), made: next })
+    lastPress.current = { over: answer, value: reported }
+    onAnswer(reported)
+  }
   const undo = (pair: Made) => {
-    setMade(live.filter((other) => other !== pair))
+    commit(live.filter((other) => other !== pair))
     announce(
       t('items.matching.view.unpaired', { number: format.format(pair.number) }),
     )
   }
   const join = (leftIndex: number, rightValue: string) => {
     const number = freeNumber(live)
-    setMade([...live, { left: leftIndex, right: rightValue, number }])
+    commit(
+      [...live, { left: leftIndex, right: rightValue, number }].sort(
+        (a, b) => a.left - b.left,
+      ),
+    )
     setPending(null)
     const paired = t('items.matching.view.paired', {
       number: format.format(number),
@@ -247,6 +401,7 @@ function MatchingView({ content, lang }: ViewProps<MatchingContent, unknown>) {
                   lang={lang}
                   number={own ? format.format(own.number) : undefined}
                   pressed={waiting?.side === 'left' && waiting.index === index}
+                  disabled={controlled ? disabled : undefined}
                   onPress={() => pressLeft(index)}
                 />
               )
@@ -267,6 +422,7 @@ function MatchingView({ content, lang }: ViewProps<MatchingContent, unknown>) {
                   lang={lang}
                   number={own ? format.format(own.number) : undefined}
                   pressed={waiting?.side === 'right' && waiting.value === text}
+                  disabled={controlled ? disabled : undefined}
                   onPress={() => pressRight(text)}
                 />
               )
@@ -284,7 +440,7 @@ const MATCHING = catalogueRowOf('matching')
 export const matchingEntry: ItemTypeEntry<
   MatchingPayload,
   MatchingContent,
-  unknown
+  Answer
 > = {
   code: MATCHING.code,
   names: MATCHING.names,
@@ -301,4 +457,5 @@ export const matchingEntry: ItemTypeEntry<
   Editor: MatchingEditor,
   project,
   View: MatchingView,
+  check,
 }
