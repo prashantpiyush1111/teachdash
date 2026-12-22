@@ -20,7 +20,7 @@ All answers below are decided by the main agent on the engineer's delegation (un
 
 - D1. Busy width (item 1, comments #121/#658): `Button` reserves `busyLabel` by itself while idle, as generated text (`const reserved = reserveLabel ?? busyLabel` for the existing reserve branch; rowAction and busy branches unchanged). `reserveLabel` stays for the password toggle. The duplicate `reserveLabel` in EditorFooter.tsx and AnswerFrame.tsx is removed. Every idle button with a longer busy label gets wider (largest: Set password ru 141 to 197 px). Undo: remove the fallback. Look.
 - D2. Start edge (item 2, comment #658 F5), scope: lesson page head actions, "Show lessons", part head actions, "Add item", "Add part", the tree's "Add lesson" and "Hide", the course page's "Assign student". Not: item editors, the student's "Start again", table row actions, mid-row or pager buttons. A class on the GROUP (wrapped lines move too), defined once in Button.module.css.
-- D3. Start edge, value: from 64rem minus (`--space-group` + `--border-width`), below 64rem minus `--space-inline` (a full shift puts the box at x -1 at 360 and clips the focus ring). Icon-led buttons keep `--button-icon-inset`, so the shift for them must put the glyph, not the box, on the edge; design.md gives the exact arithmetic. The tree uses minus `--space-adjacent` (plus under the chevrons, label under the names): a second value, because its rows have their own inset. Hover fill and ring extend left into the gutter. Existing design precedent: the dialog close button is pulled into the padding. It departs from "components do not carry outer margins". Look.
+- D3. Start edge, value: from 64rem minus (`--space-group` + `--border-width`), below 64rem minus `--space-inline` (a full shift puts the box at x -1 at 360 and clips the focus ring). Icon-led buttons keep `--button-icon-inset`, so the shift for them must put the glyph, not the box, on the edge; design.md gives the exact arithmetic. The tree uses minus `--space-adjacent` (plus under the chevrons, label under the names): a second value, because its rows have their own inset (the value is replaced by F6 below). Hover fill and ring extend left into the gutter. Existing design precedent: the dialog close button is pulled into the padding. It departs from "components do not carry outer margins". Look.
 - D4. ariaDisabled (item 3): the issue is stale (grid labels already dim, the icon gap is kept, `muted` is a real caller in StudentLessonsPage). The type allows it only for `secondary` and `muted`. The literal `variant?:` union line stays readable for the R27-S2 test. Types only, no scenario.
 - D5. overflow-wrap (item 4): already in effect, `body { overflow-wrap: anywhere }` is inherited (probe: an 80-letter name wraps at 360). No CSS change. One regression assertion at 360 on the real `/join` page; if it fails there, the fix belongs to this change.
 - D6. Menu (item 5): fill on `:focus-visible`, hover only inside `@media (hover: hover)`; when the pointer rests on another enabled item, the focused item keeps its ring and loses its fill, so one item is filled. The busy item's focus fill follows `:focus-visible` too. Look (design-code wording changes).
@@ -36,6 +36,16 @@ All answers below are decided by the main agent on the engineer's delegation (un
 - D16. Existing tests change only where D14 changes their scenario (Button.test.tsx R29-S1; lessonMarks.spec.ts R20-S1, S12, S13) or where the type rejects them (Button.test.tsx ariaDisabled cases get `variant="muted"`); same number of assertions or more; a fresh `reviewer` checks that diff in the code phase. Look.
 - D17. Shots: the researcher's list (3 full screens, 5 crops), no "full retake" of older sets.
 
+Fix round after `frontend-spec-critic` 1, decided by the main agent on the engineer's delegation:
+
+- F1. `.startEdge` goes on the `.picker` container itself, with no wrapper around the trigger; web-content-items R2-S7 stays as written. R21-S1 ("left-aligned") is not edited.
+- F2. Both menu fills come before `.action:active`, so the pressed fill stays visible.
+- F3. R35-S7 gets a run with the logout held, tested on the real Profile menu.
+- F4. The wrap clause leaves R20-S12; the class-on-the-group rule stays in design.md.
+- F5. The texts of web-client R35 and web-content-structure R20 get one SHALL sentence each.
+- F6. The tree value (replaces D3's `--space-adjacent`) is `calc(var(--row-action-size) / 2 - var(--space-group) - var(--icon-size) / 2 + var(--button-icon-inset) - var(--border-width))`: -4px with a fine pointer, +2px on touch from 64rem.
+- F7. Two more crops (the busy Log out item, a busy row action), 7 crops with D17's 5.
+
 ## Research
 
 - `frontend-researcher` 1 (the seven items and the issue's comments): all fit one PR with no new requirement or token; `overflow-wrap` and the dialog reopen are already true in the code; three comment candidates stay out (D12).
@@ -49,8 +59,8 @@ None.
 
 ### Modified Capabilities
 
-- `web-client`: R29 (one width idle and busy; S1, S2), R32 (S3: repeated Escape while busy), R35 (new S7: one filled menu item), R45 (S4, and the "renders as before" sentence, which now also excludes a `busyLabel`). No added requirement.
-- `web-content-structure`: R20 (S1, S12, S13: the start edge).
+- `web-client`: R29 (one width idle and busy; S1, S2), R32 (S3: repeated Escape while busy), R35 (text and new S7: one filled menu item, the pressed fill), R45 (S4, and the "renders as before" sentence, which now also excludes a `busyLabel`). No added requirement.
+- `web-content-structure`: R20 (text, S1, S12, S13: the start edge).
 
 ## Out of scope
 

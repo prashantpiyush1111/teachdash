@@ -12,12 +12,12 @@ A frontend-only change: no "Failing tests" section and no test review task. Each
 
 ## 2. Start edge
 
-- [ ] 2.1 `.startEdge` and `.startEdgeTree` in `Button.module.css`, on the groups of decision 2 (`BuilderHeader`, `PartOutline`, `ItemPicker`, `LessonTree`, `ButtonRow`, `CoursePage`). Verify the type check and the Vitest suite pass.
-- [ ] 2.2 `lessonMarks.spec.ts`: update the R20-S1, S12 and S13 tests to their scenarios (S12 and S13 include the part actions, "Add item", "Add part", "Show lessons", a wrapped line and the course page's "Assign student"; the S1 chevron and name checks only on a fine pointer). Verify `lessonMarks.spec.ts`, `courses.spec.ts` and `courseAssign.spec.ts` pass on `desktop-chromium` with `--grep-invert zshots`, and `scripts/check-scenario-coverage.sh` passes.
+- [ ] 2.1 `.startEdge` and `.startEdgeTree` in `Button.module.css`, on the groups of decision 2 (`BuilderHeader`, `PartOutline`, `ItemPicker` on `.picker` with its panel width, `LessonTree`, `ButtonRow`, `CoursePage`). Verify the type check and the Vitest suite pass, and `itemsPhone.spec.ts` (R2-S7) and `items.spec.ts` on all 3 projects.
+- [ ] 2.2 `lessonMarks.spec.ts`: update the R20-S1, S12 and S13 tests to their scenarios (S12 and S13 include the part actions, "Add item", "Add part", "Show lessons", the course page's "Assign student"; in S1 the box offset per pointer, the icon centres for both and the label check on a fine pointer only). Verify `lessonMarks.spec.ts`, `courses.spec.ts` and `courseAssign.spec.ts` pass on `desktop-chromium` with `--grep-invert zshots`, and `scripts/check-scenario-coverage.sh` passes.
 
 ## 3. Menu, dialog, link, long names, design code
 
-- [ ] 3.1 `ui/Menu.module.css` (decision 4) with the R35-S7 test in `menu.spec.ts` (pointer runs on projects whose input hovers). Verify `menu.spec.ts` and `rail.spec.ts` (R36-S30) pass on all 3 projects.
+- [ ] 3.1 `ui/Menu.module.css` (decision 4) with the R35-S7 tests (on projects whose input hovers): in `menu.spec.ts` the pointer, keyboard and resting-pointer runs and the pressed fill of a keyboard-focused item held down by the pointer; in `rail.spec.ts` the held-logout run on the real Profile menu. Verify `menu.spec.ts` and `rail.spec.ts` (R36-S30) pass on all 3 projects.
 - [ ] 3.2 `ui/Dialog.tsx` (decision 5) with a Vitest case in `Dialog.test.tsx` (Escape is default-prevented while busy and not when idle, also from `<body>`), and extend the R32-S3 test of `adminDialogs.spec.ts`: three presses, also with focus on `<body>`, no `cancel` or `close` event, then the scripted close, and a failed create after which one Escape closes. Verify both pass (`adminDialogs.spec.ts` on `desktop-chromium`).
 - [ ] 3.3 If `main` with the R1-S18 test of PR #865 is on this branch, give its single Escape the further presses (D8); else record the note for the PR. Verify by `git log` and, if changed, that test.
 - [ ] 3.4 `text-underline-offset` in `TextLink.module.css` with a rule test in `cssRules.test.ts`; verify it passes.
@@ -27,13 +27,13 @@ A frontend-only change: no "Failing tests" section and no test review task. Each
 ## 4. Checks and shots
 
 - [ ] 4.1 `test-runner`: the full Playwright suite on `desktop-chromium`, `phone-chrome` and `phone-safari` passes; record the result and commit here.
-- [ ] 4.2 Capture the shots of design.md "Shot list" in `frontend/screenshots/ui-shared-components-polish/` by `.agents/zshots.md`, and put the live-check items into the PR block. Verify the files of items 1 to 8 exist and `zshots.spec.ts` is deleted.
+- [ ] 4.2 Capture the shots of design.md "Shot list" in `frontend/screenshots/ui-shared-components-polish/` by `.agents/zshots.md`, and put the live-check items into the PR block. Verify the files of items 1 to 10 exist and `zshots.spec.ts` is deleted.
 - [ ] 4.3 A fresh `reviewer` checks the diff of the changed existing tests against their scenarios; verify its report says none is weakened, and list the changes under "Engineer must look".
 
 ## Workflow follow-up
 
 - File one follow-up issue for the D12 points, after a search of the open issues.
-- "Engineer must look": D1, D3 (with the tree on a touch screen from 64rem), D6, D12, D15, D16; the D8 note if the #865 test is not on the branch.
+- "Engineer must look": D1, D3, D6, D12, D15, D16; the D8 note if the #865 test is not on the branch.
 - Code review gate with `code-gate-reviewer` and `visual-reviewer`.
 - Archive the change in the same PR after code approval and check scenario coverage.
 - Mark the PR ready for the final code owner review.

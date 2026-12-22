@@ -4,7 +4,7 @@
 
 ### Requirement: R20 Add a lesson from the tree and rename it from the head
 
-Once the lessons have loaded, the tree SHALL show a quiet "Add lesson" button below the lessons that opens the create-lesson dialog of R6 and keeps the page on the open lesson. Once the page has loaded, the outline head SHALL show a quiet "Rename" button for the open lesson, under the `h1` (on phones under the title bar, in the outline view only), that opens the rename dialog of R6. A 404 on either request SHALL show the lesson not-found state. Phones have no "Add lesson".
+Once the lessons load, the tree SHALL show a quiet "Add lesson" below them, opening the R6 create dialog while the page stays on the open lesson. Once the page loads, the outline head SHALL show a quiet "Rename" under the `h1`, opening the R6 rename dialog. The quiet button groups of the lesson page and "Assign student" SHALL be shifted toward the start as S1, S12 and S13 say. A 404 on either request SHALL show the lesson not-found state. Phones have no "Add lesson".
 
 #### Scenario: web-content-structure/R20-S1 "Add lesson" sits below the lessons in the tree
 - **GIVEN** the course "English B1" with the lessons "Greetings" (current, expanded with its parts), "At the market" and "Past simple", at 80rem and wider
@@ -12,7 +12,8 @@ Once the lessons have loaded, the tree SHALL show a quiet "Add lesson" button be
 - **THEN** the tree shows, after the last lesson row and after any parts listed under it, one quiet button with the plus icon and the word "Add lesson", named "Add lesson"
 - **AND** it does not touch the last lesson row: the tree's `--space-group` gap separates them
 - **AND** it is inside the tree's navigation landmark "Lessons", and the page has no other "Add lesson" button
-- **AND** the boxes of the tree's "Hide" and "Add lesson" start `--space-adjacent` left of the tree's content edge (within 1 CSS px), with no fill; with a fine pointer the centre of the plus icon is on the centre line of the lesson chevrons (within 1 CSS px) and the left edge of the label "Add lesson" is within 3 CSS px of the left edge of the lesson names
+- **AND** the tree's "Hide" and "Add lesson" have no fill, and the centres of their icons are on the centre line of the lesson chevrons (within 1 CSS px), with a fine pointer and on touch, so their boxes start 4 CSS px left of the tree's content edge with a fine pointer and 2 CSS px right of it on touch (within 1 CSS px)
+- **AND** with a fine pointer the left edge of the label "Add lesson" is within 3 CSS px of the left edge of the lesson names
 
 #### Scenario: web-content-structure/R20-S2 "Add lesson" waits for the lessons
 - **GIVEN** the lessons request is held, and in a second run it fails with a server error
@@ -84,7 +85,7 @@ Once the lessons have loaded, the tree SHALL show a quiet "Add lesson" button be
 - **AND** it does not touch the `h1`; the row wraps, with `--space-button-gap` between buttons, and the head link "Preview" (web-content-items/R21) stands on its right
 - **AND** at 1024 CSS px "Show lessons" and the course line stay above the `h1`, as today
 - **AND** the pencil icon's box starts `--button-icon-inset` left of the `h1`'s left edge, so the drawn icon is on that edge (within 1 CSS px)
-- **AND** the outline's other quiet button groups start on the same edge: the icons of "Show lessons" (at 1024 CSS px), "Add item" and "Add part" measured as the pencil, and the label of the first head action of each part on the left edge of the part's name (within 1 CSS px); a wrapped line of a group starts where its first line does
+- **AND** the outline's other quiet button groups start on the same edge: the icons of "Show lessons" (at 1024 CSS px), "Add item" and "Add part" measured as the pencil, and the label of the first head action of each part on the left edge of the part's name (within 1 CSS px)
 - **AND** in a further run on the course screen at 80rem and wider, the icon of "Assign student" is on the left edge of the "Students" heading, measured the same way
 
 #### Scenario: web-content-structure/R20-S13 On phones "Rename" sits under the title bar in the outline view only

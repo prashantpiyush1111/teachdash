@@ -25,7 +25,10 @@ Two classes in `Button.module.css`, put on group containers by importing that mo
 @media (min-width: 64rem) {
   .startEdge { margin-inline-start: calc(-1 * (var(--space-group) + var(--border-width))); }
 }
-.startEdgeTree { margin-inline-start: calc(-1 * var(--space-adjacent)); }
+.startEdgeTree {
+  margin-inline-start: calc(var(--row-action-size) / 2 - var(--space-group) - var(--icon-size) / 2
+    + var(--button-icon-inset) - var(--border-width));
+}
 ```
 
 Arithmetic, with the content edge at x = 0 and a shift S:
@@ -39,11 +42,17 @@ The icons are drawn in a 20-unit view box at 20px, stroke 1.75: the plus and the
 
 - From 64rem, S = -13: word label at 0; icon box at -3, plus ink at +0.1. The outline has `--space-block` (20px) of padding and the course page `--space-page` (32px), so the box (-13) and the ring (-17: offset 2 + width 2) are not clipped.
 - Below 64rem, S = -8, the gutter is 12px: box at x = 4, ring outer edge at x = 0; label and ink 5px right of the edge. S = -13 would put the box at x = -1.
-- Tree, S = -4 (pane padding 12, not clipped by the pane's `overflow-y: auto`), fine pointer (`--row-action-size` 32px): chevron centre 16; "Add lesson" icon box -4 + 10 = 6, centre 16. Lesson name text 32 + 4 = 36; button label 6 + 20 + 8 = 34.
+- Tree: the chevron centre is at `--row-action-size` / 2 and the icon centre of an icon-led button at S + 1 + 9 + 10 = S + 20, so the formula of `.startEdgeTree` is S = chevron centre - 20 (pane padding 12, not clipped by the pane's `overflow-y: auto`).
+  - Fine pointer (`--row-action-size` 32px): S = -4; chevron centre 16, "Add lesson" icon box 6, centre 16. Lesson name text 32 + 4 = 36, button label 6 + 20 + 8 = 34.
+  - Touch from 64rem (`--row-action-size` 44px): S = +2; chevron centre 22, icon centre 22. "Hide" takes the same class, so its box also moves 2px right of the content edge and its icon is centred under the chevrons; nothing is clipped. Lesson name text 48, button label 40: the label alignment is claimed for a fine pointer only.
 
-Checked against the callers: `BuilderHeader` `.actions` and `.tree` (from 64rem `.actions` has no inline padding and no inline margin of its own); `PartOutline` `.actions` and `.add`; `ItemPicker` needs a wrapper around the trigger only (the class on `.picker` would move the phone panel); `LessonTree` `.hide` and `.add` (structure unchanged); `ButtonRow` gets a `startEdge` prop, and `CoursePage` wraps "Assign student" in `<ButtonRow flush startEdge>`.
+Checked against the callers: `BuilderHeader` `.actions` and `.tree` (from 64rem `.actions` has no inline padding and no inline margin of its own); `PartOutline` `.actions` and `.add`; `ItemPicker` puts `.startEdge` on the `.picker` container itself, with no wrapper around the trigger (see below); `LessonTree` `.hide` and `.add` (structure unchanged); `ButtonRow` gets a `startEdge` prop, and `CoursePage` wraps "Assign student" in `<ButtonRow flush startEdge>`.
 
-Rejected: a `Button` prop on the first button (wrapped lines stay indented); a selector on every quiet button (moves row and pager buttons); compact padding (5px left everywhere).
+`ItemPicker`: below 64rem the inline panel moves with the button, so it stays left-aligned with it (web-content-items/R2-S7, unchanged). `.picker` stretches to the part, so the negative margin widens it to the left and its right edge stays; its only children are the button and the panel (the error banner is inside the panel). The panel becomes `inline-size: min(100% - var(--space-inline), var(--picker-width))`, so it is never wider than the part: at 360 it is 320px from x = 4; at 320 it is 296px, the part's width, from x = 4, where `min(100%, ...)` would give 304px. From 64rem the panel is `position: fixed`, has its own width rule and is placed from the button by `pickerPlacement`, so it follows the button.
+
+web-content-items/R21-S1 says the head row is "left-aligned"; it is not edited: the group is still at the left, only pulled into the gutter.
+
+Rejected: a wrapper around the trigger (the panel would stay while the button moves); a `Button` prop on the first button (wrapped lines stay indented); a selector on every quiet button (moves row and pager buttons); compact padding (5px left everywhere).
 
 ### 3. `ariaDisabled` type (D4)
 
@@ -51,13 +60,13 @@ The props become the base object intersected with `{ variant: 'secondary' | 'mut
 
 ### 4. Menu fill (D6)
 
-`Menu.module.css`: `.action:focus-visible` gets the sunken fill (beside its inset outline); `.action:hover` moves into `@media (hover: hover)`, where also
+`Menu.module.css`: a `.action:focus-visible` rule gives the sunken fill, and `.action:hover` moves into `@media (hover: hover)`. Both fills come before `.action:active`, so the pressed fill stays visible (the `.action:focus-visible` outline-offset rule stays where it is). In the same media block, also before `.action:active`:
 
 ```css
-.menu:has(.action:not([aria-disabled='true']):hover) .action:focus-visible:not(:hover) { background: transparent; }
+.menu:has(.action:not([aria-disabled='true']):hover) .action:focus-visible:not(:hover):not(:active) { background: transparent; }
 ```
 
-`.action[aria-disabled='true']:focus` becomes `:focus-visible` and stays after the `[aria-disabled]:hover, :active` transparent rule. The `:not([aria-disabled])` keeps a hovered busy item from emptying the focused one. Probe: after a pointer open the script focus does not match `:focus-visible` (Chromium, WebKit); after a keyboard open or an arrow it does. Rejected: focus following the pointer (a behaviour change).
+`.action[aria-disabled='true']:focus` becomes `:focus-visible` and stays after the `[aria-disabled]:hover, :active` transparent rule. The `:not([aria-disabled])` keeps a hovered busy item from emptying the focused one; `:not(:active)` keeps the pressed fill of a focused item held by Space while the pointer rests elsewhere. Probe: after a pointer open the script focus does not match `:focus-visible` (Chromium, WebKit); after a keyboard open or an arrow it does. Rejected: focus following the pointer (a behaviour change).
 
 ### 5. Escape while busy (D7)
 
@@ -74,7 +83,7 @@ In `Dialog.tsx`, an effect that runs only while `busy`: a capture `keydown` list
 ### 7. `design-code.md` wording (D15)
 
 - `#Components/Menu`, for "hover and focus on the sunken fill": the sunken fill on keyboard focus (`:focus-visible`) and on hover (only where the primary input hovers), one item filled at a time: while the pointer rests on another enabled item, the focused item keeps its ring and loses its fill.
-- `#Button roles`, one new bullet: the quiet button groups under a heading or list on the lesson page, and "Assign student" on the course page, are pulled into the gutter so that the label or the icon's glyph is on the content edge: by `--space-group` plus `--border-width` from 64rem, by `--space-inline` below, in the lesson tree by `--space-adjacent`; a departure from "components do not carry outer margins".
+- `#Button roles`, one new bullet: the quiet button groups under a heading or list on the lesson page, and "Assign student" on the course page, are pulled into the gutter so that the label or the icon's glyph is on the content edge: by `--space-group` plus `--border-width` from 64rem, by `--space-inline` below, in the lesson tree so that the icon centre is on the centre line of the lesson chevrons (half `--row-action-size` minus `--space-group`, half `--icon-size` and `--border-width`, plus `--button-icon-inset`); a departure from "components do not carry outer margins".
 - `#States` Loading, for "its minimum width is kept": its width does not change, because the width of the longer label is reserved while idle.
 
 ## Files
@@ -83,6 +92,7 @@ In `Dialog.tsx`, an effect that runs only while `busy`: a capture `keydown` list
 |---|---|
 | `ui/Button.tsx` | decisions 1 and 3 |
 | `ui/Button.module.css` | `.startEdge`, `.startEdgeTree`, the row icon rule; the comment on `.labels` |
+| `ui/ItemPicker.module.css` | decision 2: the inline panel's width |
 | `ui/EditorFooter.tsx`, `ui/AnswerFrame.tsx` | remove the duplicate `reserveLabel` |
 | `ui/ErrorWithRetry.tsx` | the typed spread |
 | `ui/BuilderHeader.tsx`, `ui/PartOutline.tsx`, `ui/ItemPicker.tsx`, `ui/LessonTree.tsx`, `ui/ButtonRow.tsx`, `pages/CoursePage.tsx` | decision 2 |
@@ -101,17 +111,17 @@ Buttons that get wider while idle (en): Assign, Sign in, Set password, Change pa
 | `ui/Button.test.tsx` (`ariaDisabled` cases) | web-course-students/R3-S6 | `variant="muted"` (type); assertions unchanged |
 | `e2e/busyButton.spec.ts` (`expectNotNarrower`) | web-client/R29-S2 | equal width |
 | `e2e/adminDialogs.spec.ts` | web-client/R32-S3 | repeated Escape, events counted, a failed run |
-| `e2e/menu.spec.ts` | web-client/R35-S7 | new test |
-| `e2e/lessonMarks.spec.ts` ("Add lesson" `left` = content left) | web-content-structure/R20-S1 | the tree shift and the icon under the chevrons |
+| `e2e/menu.spec.ts` | web-client/R35-S7 | new test: fills and pressed fill |
+| `e2e/rail.spec.ts` | web-client/R35-S7 | new test on the Profile menu with the logout held |
+| `e2e/lessonMarks.spec.ts` ("Add lesson" `left` = content left) | web-content-structure/R20-S1 | the tree shift and the icon under the chevrons, per pointer |
 | `e2e/lessonMarks.spec.ts` (`box.x` = `h1.x`) | web-content-structure/R20-S12 | the icon box at the edge minus the inset |
 | `e2e/lessonMarks.spec.ts` (inset = `--space-group`) | web-content-structure/R20-S13 | group minus inline |
 
-Expected to stay green, run them: `Button.test.tsx` other R29 and R45-S4 tests (R45-S4's plain button has no `busyLabel`), `Field.test.tsx`, `LessonPageMarker.test.tsx`, `cssRules.test.ts` (R27-S2, R27-S8), `e2e/rail.spec.ts` R36-S30. A test that expects the text of an idle button with a `busyLabel` to be the button itself now finds a `span`; the full Vitest run shows such cases. Any other existing test that fails is reported, not edited, unless D16 covers it.
+Expected to stay green, run them: `Button.test.tsx` other R29 and R45-S4 tests (R45-S4's plain button has no `busyLabel`), `Field.test.tsx`, `LessonPageMarker.test.tsx`, `cssRules.test.ts` (R27-S2, R27-S8), `e2e/rail.spec.ts` R36-S30, `e2e/itemsPhone.spec.ts` (R2-S7) and `e2e/items.spec.ts`. A test that expects the text of an idle button with a `busyLabel` to be the button itself now finds a `span`; the full Vitest run shows such cases. Any other existing test that fails is reported, not edited, unless D16 covers it.
 
 ## Risks / Trade-offs
 
 - [Set password ru grows by 56px for a short word] -> accepted by D1; undo by removing the fallback.
-- [The tree value is derived for a fine pointer: on a touch screen from 64rem `--row-action-size` is 44px, the chevron centre is at 22 and the "Add lesson" icon centre moves from 20 to 16] -> the scenario claims the alignment for a fine pointer only; D3 is carried out as given. Listed for the engineer.
 - [R36-S30 presses the pointer on the keyboard-focused busy item; WebKit drops focus on mousedown] -> run it on all 3 projects.
 - [`:has` for the menu] -> Chrome 105, Firefox 121, Safari 15.4; without it two fills show, nothing breaks.
 - [The `ButtonRow` around "Assign student" is a flex box, the button was inline in a block] -> a height change of a few px against the "Loading..." reserve is possible; the course page shots and tests show it.
@@ -125,7 +135,7 @@ Lesson page and course page (start edge); every screen with a submit button whos
 
 ### Layout (desktop and 360 px)
 
-No new element and no changed order. Desktop: the groups of D2 move 13px left (the tree 4px). 360: they move 8px left; widened buttons are only profile Save and Change password (others are full width or stacked). No ASCII sketch: no significant layout change.
+No new element and no changed order. Desktop: the groups of D2 move 13px left (the tree 4px; 2px right on a touch screen). 360: they move 8px left; widened buttons are only profile Save and Change password (others are full width or stacked). No ASCII sketch: no significant layout change.
 
 ### States per screen
 
@@ -150,7 +160,7 @@ Reused: `Button`, `ButtonRow`, `BuilderHeader`, `PartOutline`, `ItemPicker`, `Le
 
 ### Visual plan
 
-- Lesson page, idle: hierarchy unchanged (h1, parts and items, quiet actions). From 64rem the glyphs of the head actions, part actions, "Add item", "Add part" and "Show lessons" are on the h1 and part-name edge. Shift `--space-group` + `--border-width` from 64rem, `--space-inline` below. Hover fill extends left into the gutter by design. Tree: "Add lesson" and "Hide" shifted `--space-adjacent`; plus under the chevrons, label under the lesson names (within 2px); density unchanged.
+- Lesson page, idle: hierarchy unchanged (h1, parts and items, quiet actions). From 64rem the glyphs of the head actions, part actions, "Add item", "Add part" and "Show lessons" are on the h1 and part-name edge. Shift `--space-group` + `--border-width` from 64rem, `--space-inline` below. Hover fill extends left into the gutter by design. Tree: "Add lesson" and "Hide" shifted so their icons are on the centre line of the chevrons (4px left with a fine pointer, 2px right on touch); with a fine pointer the label is under the lesson names (within 2px); density unchanged.
 - Course page, Students: the "Assign student" glyph on the h2 and table-text edge; the "Loading..." to button swap keeps the edge. Lesson rows unchanged.
 - Dialogs, login, set password, profile: primary and danger keep one width idle and busy, label centred; the secondary button never moves. Below 64rem unchanged except the profile buttons. No colour or height change.
 - Profile menu: pointer open, no fill on the focused first item, the hovered item is the only fill; keyboard, `--color-surface-sunken` fill and inset ring; resting pointer with arrows, fill on the hovered item, ring only on the focused one; busy item, dimmed children, fill only with keyboard focus.
@@ -182,6 +192,8 @@ Crops:
 6. Assign dialog buttons, idle (before and after) and busy: the width and "Cancel" position.
 7. "Add part" focused: the ring of a shifted button.
 8. Login primary button, before and after: the widened idle width outside a dialog.
+9. Busy Log out menu item with keyboard focus, logout held (`teacher-menu-logout-busy-en-1280.png`): its fill now follows `:focus-visible`.
+10. Busy admin row action with its icon, request held (`admin-row-action-busy-en-1280.png`): the icon rule also applies to the busy label.
 
 ### Design rules in play
 

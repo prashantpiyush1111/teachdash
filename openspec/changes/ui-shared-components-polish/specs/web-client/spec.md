@@ -101,7 +101,7 @@ Admin dialogs SHALL be native modals named by their titles and set initial focus
 
 ### Requirement: R35 Shared menu keyboard and focus behavior
 
-A shared menu SHALL have a native opener and an accessible name from its noninteractive header. It SHALL manage focus through its actionable items and preserve the normal focus destination on Tab, outside click and selection. Escape SHALL close the menu and restore focus to its opener.
+A shared menu SHALL have a native opener and an accessible name from its noninteractive header. It SHALL manage focus through its actionable items and preserve the normal focus destination on Tab, outside click and selection. Escape SHALL close the menu and restore focus to its opener. It SHALL fill at most one item that is not pressed: the focused one only for keyboard focus, a hovered one only where the primary input hovers. A pressed item SHALL show the pressed fill.
 
 #### Scenario: web-client/R35-S1 The menu opens from the native trigger and focuses its first action
 - **GIVEN** a closed menu with a native opener, a noninteractive heading and multiple actions
@@ -137,11 +137,12 @@ A shared menu SHALL have a native opener and an accessible name from its noninte
 
 #### Scenario: web-client/R35-S7 At most one menu item is filled
 - **GIVEN** the Profile menu in a browser whose primary input hovers
-- **WHEN** in one run it is opened by a pointer press and the pointer then rests on another enabled item, in a second run it is opened from the keyboard and moved with the arrow keys, with the pointer away, and in a third run the pointer rests on one enabled item while the arrow keys move focus to another
+- **WHEN** in one run it is opened by a pointer press and the pointer then rests on another enabled item, in a second run it is opened from the keyboard and moved with the arrow keys, with the pointer away, in a third run the pointer rests on one enabled item while the arrow keys move focus to another, and in a fourth run the logout request is held, the busy item (R36-S30) is given keyboard focus, and the pointer then rests on it while another item has keyboard focus
 - **THEN** in the pointer run the focused first item has no fill (also before the pointer reaches an item), and the hovered item is the only filled one
 - **AND** in the keyboard run the focused item has the `--color-surface-sunken` fill and its `:focus-visible` ring
 - **AND** in the third run the focused item keeps its ring and has no fill, and the item under the pointer is the only filled one
-- **AND** the busy item (R36-S30) is filled only while it has keyboard focus, and the pointer resting on it takes no fill from another focused item
+- **AND** in the fourth run the busy item is filled only while it has keyboard focus, and the pointer resting on it takes no fill from the other focused item
+- **AND** while the pointer is held down on the keyboard-focused item, it has the `--color-neutral-background` fill
 - **AND** the CSS declares the hover fill only inside `@media (hover: hover)`
 
 ### Requirement: R45 The password toggle keeps its width
