@@ -195,25 +195,25 @@ SHALL also be real 404s.
 ### Requirement: R12 Backend reachability warning
 
 The login page SHALL warn when the backend cannot be reached and SHALL show no warning
-when it can. A successful JSON response or a complete problem response means reachable.
-A network failure, a dropped or hung response or any other response means unreachable.
-The page SHALL check once on load and again when the tab becomes visible or the browser
-comes back online, and SHALL NOT poll on a timer. The checks SHALL NOT send the session
-cookie, so they never extend a session.
+when it can. A JSON success or a complete problem response means reachable; a network
+failure, a dropped or hung response or any other response means unreachable. On load it
+SHALL send no check of its own (web-auth R2 is that check). It SHALL check again when
+the tab becomes visible or the browser comes back online, and SHALL NOT poll. The checks
+SHALL NOT send the session cookie, so they extend no session.
 
 #### Scenario: web-client/R12-S1 Reachable backend shows no warning
 - **GIVEN** the local stack is running and the user is not logged in
-- **WHEN** a user opens `/login`
+- **WHEN** a user opens `/login`, then the tab becomes visible again and the status request answers
 - **THEN** the page shows no "unreachable" warning
 
 #### Scenario: web-client/R12-S2 Backend cannot be reached
 - **GIVEN** the status request fails with a network error, or returns a 502 that is not a problem response, or returns a 200 with HTML, or returns a 200 with JSON whose body drops or hangs
-- **WHEN** the login page is rendered
+- **WHEN** the login page is shown and then the tab becomes visible again, or the browser comes back online
 - **THEN** the page shows the translated "unreachable" warning
 
 #### Scenario: web-client/R12-S3 Status check does not send the session cookie
 - **GIVEN** the local stack is running and the browser holds a `SESSION` cookie
-- **WHEN** the login page sends a status request
+- **WHEN** the tab becomes visible again and the login page sends a status request
 - **THEN** the request has no `Cookie` header with that session
 
 #### Scenario: web-client/R12-S4 Page checks again when the tab is shown, and not on a timer
@@ -221,6 +221,12 @@ cookie, so they never extend a session.
 - **WHEN** a long time passes, and then the tab becomes visible and the backend now answers
 - **THEN** no status request is sent before the tab is visible
 - **AND** the warning disappears without a reload
+
+#### Scenario: web-client/R12-S5 Opening the login page asks for the current user once
+- **GIVEN** an anonymous user and a backend that answers, and in a second run a backend that cannot be reached
+- **WHEN** `/login` is opened
+- **THEN** in the first run exactly one current-user request is sent in total and no "unreachable" warning is shown
+- **AND** in the second run the startup error with "Try again" is shown (web-auth R2-S7), not the login form with a warning
 
 ### Requirement: R13 Select arrow
 
@@ -863,7 +869,12 @@ pointer.
 
 ### Requirement: R29 Busy button
 
-A button whose request is in flight SHALL be natively disabled, have `aria-busy="true"` and show its own busy label, with no spinner and a width that never shrinks while busy (it may grow). This covers the form submits, the deactivate "Confirm" and the pressed row button, and nothing else (not Log out, not "Try again"). A busy label ends with "…" and, in Russian, is a noun. Starting a request SHALL announce nothing.
+A button whose request is in flight SHALL be natively disabled, have `aria-busy="true"`
+and show its own busy label, with no spinner and a width that never shrinks while busy
+(it may grow). This covers the form submits, the deactivate "Confirm" and the pressed
+row button, and no other button (not "Try again"). The Log out menu item has its own
+busy state (R36-S30). A busy label ends with "…" and, in Russian, is a noun. Starting a
+request SHALL announce nothing.
 
 #### Scenario: web-client/R29-S1 A busy button is disabled, marked busy and named by its busy label
 - **GIVEN** a `Button` with an idle label and a busy label, rendered idle and then busy (a unit test)
@@ -1131,11 +1142,12 @@ A shared menu SHALL have a native opener and an accessible name from its noninte
 
 ### Requirement: R36 Desktop rail and Profile menu
 
-A signed-in page SHALL show a sticky rail at 64rem and wider, or a fixed bottom tab bar and an in-flow title bar below 64rem. Both navigation layouts SHALL offer the role's links (one for the admin, Courses and Students for the teacher, and Home and Teachers for the student) and the same Profile menu. A role link is current on its own routes only, so at most one role link is current at a time; the student's Home link is current on `/student` and on every `/student/courses/*` route, and the student's Teachers link on `/student/teachers`. The main app column SHALL remain the `main` size container. A user-initiated view change SHALL focus the destination h1. A change of the query string alone, made by a page's own controls (a pager press, a search, "Clear search") or by Back or Forward between such states of the same path, SHALL NOT move focus; a link to that same path, such as the rail link, is a view change and focuses the h1.
-
-Log out SHALL focus the Profile button while pending, then the login h1 on success or session end. A failure SHALL show an alert under the current h1.
-
-For signed-in page scenarios that refer to the former app header, read the account name from the open Profile menu head (web-auth R5-S10, web-profile R2 and web-client R17-S7). Read the Russian name and role on separate lines in that head (web-client R15-S4). The localized Back control in web-profile R1-S4 supplies the Back copy for web-client R15-S3. Signed-in logout feedback follows R36-S11 (web-client R31-S2).
+A signed-in page SHALL show a sticky rail at 64rem and wider, else a fixed bottom tab
+bar and an in-flow title bar, both with the role's links and one Profile menu, around a
+`main` size container. A view change the user makes SHALL focus the destination h1. Log
+out SHALL focus the Profile button while pending, then the login h1 once the session
+ends; while pending it SHALL NOT be sent again. A failure SHALL show an alert under the
+h1 of the open signed-in page, except as web-auth R6 says.
 
 #### Scenario: web-client/R36-S1 The rail shows the wordmark, the role's item and the Profile button
 - **GIVEN** a logged-in admin, teacher and student, one at a time, at 64rem and wider
@@ -1207,7 +1219,7 @@ For signed-in page scenarios that refer to the former app header, read the accou
 - **WHEN** the student activates the role link "Home", then presses the browser's Back button, then Forward
 - **THEN** after each step the new page's h1 is focused (`/student`, then `/profile`, then `/student`)
 - **AND** a first load of any logged-in page does not move focus to the h1
-- **AND** a change of the query string alone made by a page's own control, and Back or Forward between such states, does not move focus (web-admin-teachers R6)
+- **AND** a change of the query string alone made by a page's own control (a pager press, a search, "Clear search"), and Back or Forward between such states, does not move focus (web-admin-teachers R6)
 - **AND** the h1 has `tabindex="-1"` and is not in the tab order
 - **AND** the focused h1 hugs its text, so its focus ring wraps the heading only, not the content column
 
@@ -1224,7 +1236,7 @@ For signed-in page scenarios that refer to the former app header, read the accou
 - **WHEN** the teacher chooses "Log out" in the Profile menu
 - **THEN** the menu is closed, the page stays, and a danger banner with `role="alert"` and the translated text "Could not log out. Please try again." (Russian from `header.logoutError`) is shown inside the page's `<main>`, under the h1
 - **AND** focus is on the Profile button
-- **AND** the banner is the same on the cabinet, Teachers and Profile pages, on the student's `/student/teachers` and on the admin's `/admin/teachers/<id>`, and a second attempt hides it first and, if it succeeds, shows the login page
+- **AND** the banner is the same on the cabinet, Teachers and Profile pages, on the student's `/student/teachers`, on the admin's `/admin/teachers/<id>`, and on the teacher's lesson preview and student results pages, and a second attempt hides it first and, if it succeeds, shows the login page
 
 #### Scenario: web-client/R36-S12 Rail labels wrap and the rail stays in view
 - **GIVEN** a logged-in student with the UI language `ru`, and a logged-in teacher with the UI language `ru`, each on a tall page, at 1024 CSS px, 1280 and 1920 wide
@@ -1271,6 +1283,8 @@ For signed-in page scenarios that refer to the former app header, read the accou
 - **GIVEN** the UI language is `ru` and a logged-in teacher named "Анна"
 - **WHEN** the Profile menu is opened below 64rem and in a separate run at 64rem and wider
 - **THEN** its head shows «Анна» and «учитель» in lowercase on separate lines
+- **AND** a signed-in page scenario that refers to the former app header reads the account name from this menu head (web-auth R5-S10, web-profile R2, web-client R17-S7) and the Russian name and role from these lines (R15-S4)
+- **AND** the localized Back control of web-profile R1-S4 supplies the Back copy for R15-S3, and signed-in logout feedback follows R36-S11 (R31-S2)
 
 #### Scenario: web-client/R36-S18 Focus never falls to the body when the layout switches
 - **GIVEN** a logged-in teacher with focus on a role link, a Profile button or an item in the open Profile menu in either layout, or on the narrow Back control on `/profile`
@@ -1345,6 +1359,31 @@ For signed-in page scenarios that refer to the former app header, read the accou
 - **AND** on `/profile` the Profile button is current and the two role links are not
 - **AND** the current link has its 3px accent bar at the top on phones and along the start edge on the rail, and in Russian at 1024 px the labels «Главная» and «Учителя» are complete, with no clipping and no horizontal page scroll
 - **AND** activating the Teachers link from `/student` focuses the new page's h1 (the view-change rule above)
+
+#### Scenario: web-client/R36-S30 A Log out in progress is shown busy and is not sent twice
+- **GIVEN** a signed-in user with the logout request held, in separate runs below 64rem and at 64rem and wider, in `en` and in `ru`
+- **WHEN** the user chooses "Log out", opens the Profile menu again and presses the item again, also after the viewport crossed 64rem
+- **THEN** the item reads "Logging out…" (Russian «Выход…»), is dimmed, has `aria-disabled="true"` and `aria-busy="true"`, is not natively disabled and can still be focused with the arrow keys
+- **AND** the press sends no second logout request, keeps the menu open and asks no "Discard changes?" question; two presses in quick succession also send one request
+- **AND** Escape, Tab or a press outside close the menu without cancelling the request, and the other menu items work
+- **AND** when the request then fails with the menu open, the item reads "Log out" again, the menu and focus stay, and the failure banner is shown
+- **AND** when the user goes to `/join` or `/set-password` during the request and comes back without a reload, the item is still busy; if the request failed while that page was open, the item reads "Log out" and no failure banner is shown
+
+#### Scenario: web-client/R36-S31 A failure after the view changed is shown where the user is
+- **GIVEN** a teacher's logout request is held, in separate runs below 64rem and at 64rem and wider
+- **WHEN** the teacher moves to another signed-in page (including lesson preview and student results), or the viewport crosses 64rem, and then the request fails
+- **THEN** the failure banner is shown under the h1 of the page now open, and focus is not moved
+
+#### Scenario: web-client/R36-S32 A change that keeps the path keeps the failure banner
+- **GIVEN** the failed Log out banner is shown, and in a second run the logout request is held and fails afterwards
+- **WHEN** the page replaces its own history entry (selecting an item or renaming a lesson), changes only its query string (a pager press), or Back or Forward moves between such states
+- **THEN** the banner is shown, under the same h1
+
+#### Scenario: web-client/R36-S33 The banner uses the language active when the request failed
+- **GIVEN** the logout request is held and the UI language is `en`
+- **WHEN** the user chooses "Русский" in the Profile menu and then the request fails
+- **THEN** the banner shows the Russian text of `header.logoutError`
+- **AND** a language chosen after the banner is shown does not change its text (R20-S7)
 
 ### Requirement: R37 Data table semantics
 
@@ -1501,7 +1540,7 @@ A data table row SHALL accept an optional follow row: its own row with one cell,
 
 ### Requirement: R42 Page header
 
-The page header SHALL be one row: the title and a muted count on the left, the action on the right, capped to the list width. The title SHALL be the page's `h1` with `tabindex="-1"`, the count a separate element. Below 64rem the `h1` SHALL be on its own line, then the count and the action (wrapping under the count), with `--space-group` inline padding. Its `padding-block-end` SHALL be the block space token, with no outer margin; the title's default margin stays elsewhere, none in the header.
+The page header SHALL show title and muted count left, action right, capped to list width. The title SHALL be the page's `h1` (`tabindex="-1"`), the count separate. Below 64rem the `h1` has its own line, then count and action (wrapping under), with `--space-group` inline padding. From 64rem: one row if all fit, else count and action together below the title, action not narrowed. Bottom padding SHALL be the block space token, no outer margin; only in the header the title has no margin.
 
 #### Scenario: web-client/R42-S1 The header renders the h1, the count beside it and the action
 - **GIVEN** a page header with a title, a count text and an action button, in a unit test
@@ -1510,12 +1549,13 @@ The page header SHALL be one row: the title and a muted count on the left, the a
 - **AND** the count text is in a separate element after the `h1`, and the action is a button that is the last item in the header
 
 #### Scenario: web-client/R42-S2 On wide screens the header lines up with the table and is capped
-- **GIVEN** the page header above the table in a browser fixture whose main column is offset by the rail width, in separate runs at 1280 px and at 1920 px
+- **GIVEN** the page header above the table in a browser fixture whose main column is offset by the rail width, in separate runs at 1280 px and at 1920 px, and in a further run at 1024 px with a title that leaves less than the action's own width beside it and still fits on one line
 - **WHEN** it is rendered
-- **THEN** the title and the count are on one line at the left, and the action is at the right end of the capped header, vertically centred with the title
+- **THEN** in the 1280 and 1920 runs the title and the count are on one line at the left, and the action is at the right end of the capped header, vertically centred with the title
 - **AND** the title's left edge equals the table's first content edge
 - **AND** the header's right edge is at most 72rem from its left edge, and at 1920 px it is left-aligned beside the rail
-- **AND** the count is muted, in base-size type, and aligned to the title's baseline
+- **AND** in the 1280 and 1920 runs the count is muted, in base-size type, and aligned to the title's baseline
+- **AND** in the 1024 px run the count and the action are below the title with a gap, the action is at the right end of the header, and its label is on one line
 
 #### Scenario: web-client/R42-S3 Below 64rem the header keeps the h1 and the action wraps
 - **GIVEN** the page header above the table in a browser fixture at 360 CSS px with a long action label, in English and in Russian, and with a short action, and a run at 600 CSS px

@@ -38,6 +38,12 @@ async function expectFitsPhoneScreen(
 ) {
   await page.goto(path)
   await expect(page.getByRole('heading')).toBeVisible()
+  if (path.startsWith('/set-password')) {
+    // the h1 also heads the loading screen: measure the form
+    await expect(
+      page.getByLabel(en.setPassword.password, { exact: true }),
+    ).toBeVisible()
+  }
   await settle(page)
 
   const layout = await page.evaluate(() => ({
@@ -122,14 +128,23 @@ test('The icon is served as an image under the security headers', async ({
 test('[web-client/R12-S1] Reachable backend shows no warning', async ({
   page,
 }) => {
-  const meResponse = page.waitForResponse(
+  await page.goto('/login')
+  await expect(page.getByLabel(en.login.email)).toBeVisible()
+  const statusResponse = page.waitForResponse(
     (response) => new URL(response.url()).pathname === '/api/me',
   )
-  await page.goto('/login')
-  await meResponse
-  await expect(
-    page.getByRole('heading', { name: en.login.title }),
-  ).toBeVisible()
+  // The page is visible, so this is the tab becoming visible again.
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event('visibilitychange')),
+  )
+  await (await statusResponse).finished()
+  // Two frames: the page has rendered what the answer says.
+  await page.evaluate(
+    () =>
+      new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      ),
+  )
 
   await expect(page.getByText(en.login.unreachable)).toHaveCount(0)
   await expect(page.getByRole('alert')).toHaveCount(0)
@@ -150,11 +165,12 @@ test('[web-client/R12-S3] Status check does not send the session cookie', async 
   })
 
   await page.goto('/login')
-  await expect(
-    page.getByRole('heading', { name: en.login.title }),
-  ).toBeVisible()
+  await expect(page.getByLabel(en.login.email)).toBeVisible()
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event('visibilitychange')),
+  )
   // The page sends two requests to /api/me: loading the user, which carries the session,
-  // and the status check, which must not.
+  // and the status check when the tab is visible again, which must not.
   await expect.poll(() => meRequests.length).toBe(2)
   const cookies = await Promise.all(
     meRequests.map(

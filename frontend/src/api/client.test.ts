@@ -435,6 +435,7 @@ test('onUnauthorized is called on a 401 from an ordinary request', async () => {
   setUnauthorizedHandler(undefined)
   expect(error.status).toBe(401)
   expect(handler).toHaveBeenCalledTimes(1)
+  expect(handler).toHaveBeenCalledWith({ pathname: '/', search: '' })
 })
 
 test('onUnauthorized is not called for login, logout, me and password links', async () => {

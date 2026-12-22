@@ -1,5 +1,6 @@
 import { StrictMode } from 'react'
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -82,6 +83,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   fetchMock.mockReset()
   vi.unstubAllGlobals()
   window.history.replaceState(null, '', '/')
@@ -358,3 +360,134 @@ test('[web-client/R29-S3] The set-password button shows its busy label while the
   expect(again.disabled).toBe(false)
   expect(again.getAttribute('aria-busy')).toBeNull()
 })
+
+// Holds /api/me until `release`; a time-limit abort rejects it, as `fetch` does.
+function holdMe() {
+  let release: (response: Response) => void = () => undefined
+  fetchMock.mockImplementation((url: string, init: RequestInit) =>
+    url.endsWith('/me')
+      ? new Promise<Response>((resolve, reject) => {
+          release = resolve
+          init.signal?.addEventListener('abort', () =>
+            reject(init.signal?.reason as Error),
+          )
+        })
+      : Promise.resolve(teacher()),
+  )
+  return (response: Response) => release(response)
+}
+
+function admin() {
+  return new Response(
+    JSON.stringify({
+      id: '9',
+      name: 'Ada Admin',
+      email: 'a@example.com',
+      role: 'ADMIN',
+      timeZone: 'UTC',
+    }),
+    { status: 200, headers: { 'Content-Type': 'application/json' } },
+  )
+}
+
+function expectNoForm() {
+  expect(screen.queryByLabelText(en.setPassword.password)).toBeNull()
+  expect(screen.queryByLabelText(en.setPassword.confirm)).toBeNull()
+  expect(
+    screen.queryByRole('button', { name: en.setPassword.submit }),
+  ).toBeNull()
+}
+
+function sentToken() {
+  return (JSON.parse(String(linkCalls()[0][1].body)) as { token: string }).token
+}
+
+test.each([
+  ['401', () => problem(401, 'UNAUTHENTICATED')],
+  ['a signed-in admin', admin],
+])(
+  '[web-auth/R5-S11] The form waits for the current-user check, answered with %s',
+  async (_name, answer) => {
+    // given the current-user request is held
+    const release = holdMe()
+
+    // when
+    open('#token=abc', true)
+
+    // then the title and "Loading…", no field, no button, no fragment
+    expect(
+      screen.getByRole('heading', { name: en.setPassword.title }),
+    ).toBeTruthy()
+    expect(screen.getByText(en.ui.loading)).toBeTruthy()
+    expectNoForm()
+    expect(window.location.hash).toBe('')
+
+    // and when the request answers
+    release(answer())
+
+    // then the form is shown, the app moves no focus, and the token is sent
+    expect(await screen.findByLabelText(en.setPassword.password)).toBeTruthy()
+    expect(document.activeElement).toBe(document.body)
+    await submit('long-enough-1')
+    await waitFor(() => expect(linkCalls()).toHaveLength(1))
+    expect(sentToken()).toBe('abc')
+  },
+)
+
+test('[web-auth/R5-S11] A link without a token says so while the current-user check is held', () => {
+  // given
+  holdMe()
+
+  // when
+  open('')
+
+  // then the message is there at once, with no "Loading…"
+  expect(screen.getByRole('alert').textContent).toBe(
+    en.setPassword.incompleteLink,
+  )
+  expect(screen.queryByText(en.ui.loading)).toBeNull()
+  expectNoForm()
+})
+
+test.each(['a network error', 'a 500', 'no answer in 10 seconds'])(
+  '[web-auth/R5-S12] The current-user check fails with %s',
+  async (failure) => {
+    // given
+    const timedOut = failure === 'no answer in 10 seconds'
+    if (timedOut) {
+      vi.useFakeTimers()
+      holdMe()
+    } else {
+      fetchMock.mockImplementation(() =>
+        failure === 'a 500'
+          ? Promise.resolve(problem(500, 'INTERNAL_ERROR'))
+          : Promise.reject(new TypeError('Failed to fetch')),
+      )
+    }
+
+    // when
+    open('#token=abc')
+    if (timedOut) {
+      await act(() => vi.advanceTimersByTimeAsync(10_000))
+      vi.useRealTimers()
+    }
+
+    // then the title and the startup error with "Try again", and no form
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toBe(en.startup.error)
+    const heading = screen.getByRole('heading', { name: en.setPassword.title })
+    const retry = screen.getByRole('button', { name: en.ui.tryAgain })
+    expectNoForm()
+
+    // and after the backend recovers, "Try again" focuses the title, then shows the form
+    const release = holdMe()
+    fireEvent.click(retry)
+    expect(document.activeElement).toBe(heading)
+    expect(screen.getByText(en.ui.loading)).toBeTruthy()
+    release(problem(401, 'UNAUTHENTICATED'))
+    await submit('long-enough-1')
+    expect(document.activeElement).toBe(heading)
+    await waitFor(() => expect(linkCalls()).toHaveLength(1))
+    expect(sentToken()).toBe('abc')
+  },
+)

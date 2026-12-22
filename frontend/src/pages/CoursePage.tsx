@@ -732,6 +732,7 @@ function CourseView({ courseId }: { courseId: string }) {
         <DataTable
           label={t('courseStudents.tableLabel')}
           columns={studentColumns}
+          regularNames
         >
           {students.map((student) => {
             const line = assignedLine(student)

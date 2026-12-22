@@ -93,7 +93,7 @@ test('[web-client/R15-S6] Russian pages fit a phone screen: login, set-password,
   ).toBeVisible()
   await expectFits(page, 'not found')
 
-  // the server cannot be reached: the session check answers, the reachability check fails
+  // the server cannot be reached: the session check answers, the check on `online` fails
   let calls = 0
   await page.route('**/api/me', (route) =>
     ++calls === 1
@@ -101,6 +101,8 @@ test('[web-client/R15-S6] Russian pages fit a phone screen: login, set-password,
       : route.abort(),
   )
   await page.goto('/login')
+  await expect(page.getByLabel(ru.login.email)).toBeVisible()
+  await page.evaluate(() => window.dispatchEvent(new Event('online')))
   await expect(page.getByRole('alert')).toHaveText(ru.login.unreachable)
   await expectFits(page, 'login, unreachable banner')
   await page.unroute('**/api/me')

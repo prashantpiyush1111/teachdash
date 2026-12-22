@@ -5,6 +5,9 @@ import {
   chooseLanguage,
   createTeacher,
   createTeacherAndLoginInUi,
+  expectUserName,
+  fillChecked,
+  linkPath,
   loginAsAdminInUi,
 } from './accounts'
 import { settle, stableBox } from './layout'
@@ -640,4 +643,49 @@ test('[web-admin-teachers/R6-S18] A pager press keeps focus off the heading and 
     .click()
   await expect(page).toHaveURL(/\/admin$/)
   await expect(heading).toBeFocused()
+})
+
+test('[web-admin-teachers/R5-S6] A link request after the session became a teacher’s', async ({
+  page,
+  context,
+  playwright,
+  baseURL,
+}) => {
+  // given an admin on /admin, on the row of a teacher without a password
+  const api = await playwright.request.newContext({ baseURL })
+  const teacher = await createTeacher(api, 'Second Tab Teacher')
+  const other = await createTeacher(api, 'Invited Teacher')
+  await api.dispose()
+  await loginAsAdminInUi(page)
+  await page.goto(`/admin?q=${encodeURIComponent(other.email)}`)
+  const invite = page.getByRole('button', {
+    name: en.adminTeachers.actions.inviteLink,
+  })
+  await expect(invite).toBeVisible()
+
+  // and another tab has used a teacher's set-password link
+  const second = await context.newPage()
+  await second.goto(linkPath(teacher.setPasswordLink))
+  await fillChecked(
+    second.getByLabel(en.setPassword.password, { exact: true }),
+    'teacher-pass-1',
+  )
+  await fillChecked(
+    second.getByLabel(en.setPassword.confirm, { exact: true }),
+    'teacher-pass-1',
+  )
+  await second.getByRole('button', { name: en.setPassword.submit }).click()
+  await expect(second).toHaveURL(/\/teacher$/)
+  await second.close()
+
+  // when
+  await invite.click()
+
+  // then the teacher's cabinet, with no error and focus on its h1
+  await expect(page).toHaveURL(/\/teacher$/)
+  await expect(
+    page.getByRole('heading', { level: 1, name: en.rail.courses }),
+  ).toBeFocused()
+  await expectUserName(page, teacher.name)
+  await expect(page.getByRole('alert')).toHaveCount(0)
 })

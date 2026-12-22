@@ -23,6 +23,7 @@ vi.mock('../auth/AuthProvider', () => ({
     state: auth.state,
     login: vi.fn(),
     logout: vi.fn(),
+    watchLogoutFailure: () => () => {},
   }),
 }))
 
@@ -80,27 +81,40 @@ test('[web-client/R12-S2] Backend cannot be reached', async () => {
     ],
   ]
 
-  for (const [name, respond] of failures) {
-    // given
-    fetchMock.mockImplementationOnce(respond)
+  const triggers: Array<[string, () => void]> = [
+    [
+      'visibilitychange',
+      () => document.dispatchEvent(new Event('visibilitychange')),
+    ],
+    ['online', () => window.dispatchEvent(new Event('online'))],
+  ]
 
-    // when
-    const view = render(
-      <MemoryRouter>
-        <LoginPage />
-      </MemoryRouter>,
-    )
+  for (const [trigger, fire] of triggers) {
+    for (const [failure, respond] of failures) {
+      const name = `${failure} on ${trigger}`
+      // given
+      fetchMock.mockImplementationOnce(respond)
 
-    // then
-    const main = within(screen.getByRole('main'))
-    const heading = main.getByRole('heading', { name: en.login.title })
-    const alert = await main.findByRole('alert')
-    expect(alert.textContent, name).toBe(en.login.unreachable)
-    expect(
-      heading.compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING,
-      name,
-    ).toBeTruthy()
-    view.unmount()
+      // when
+      const view = render(
+        <MemoryRouter>
+          <LoginPage />
+        </MemoryRouter>,
+      )
+      await act(async () => fire())
+
+      // then
+      const main = within(screen.getByRole('main'))
+      const heading = main.getByRole('heading', { name: en.login.title })
+      const alert = await main.findByRole('alert')
+      expect(alert.textContent, name).toBe(en.login.unreachable)
+      expect(
+        heading.compareDocumentPosition(alert) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+        name,
+      ).toBeTruthy()
+      view.unmount()
+    }
   }
 })
 
@@ -114,6 +128,7 @@ test('A problem response whose body read fails counts as unreachable', async () 
       <LoginPage />
     </MemoryRouter>,
   )
+  await comeOnline()
 
   const alert = await screen.findByRole('alert')
   expect(alert.textContent).toBe(en.login.unreachable)
@@ -140,6 +155,7 @@ test('Any response with a problem body or a 2xx status means the backend is reac
         <LoginPage />
       </MemoryRouter>,
     )
+    await comeOnline()
 
     await expectReachable()
     view.unmount()
@@ -154,6 +170,7 @@ test('Status is "checking" until the request finishes', async () => {
       <LoginPage />
     </MemoryRouter>,
   )
+  await comeOnline()
 
   expect(screen.queryByRole('alert')).toBeNull()
 })
@@ -175,6 +192,7 @@ test('A request that never answers counts as unreachable after 10 seconds', asyn
         <LoginPage />
       </MemoryRouter>,
     )
+    await comeOnline()
 
     await act(() => vi.advanceTimersByTimeAsync(9_999))
     expect(screen.queryByRole('alert')).toBeNull()
@@ -202,6 +220,7 @@ test('A JSON content type with parameters or a +json suffix is reachable', async
         <LoginPage />
       </MemoryRouter>,
     )
+    await comeOnline()
 
     await expectReachable()
     view.unmount()
@@ -219,6 +238,7 @@ test('Unmounting aborts the running request', async () => {
       <LoginPage />
     </MemoryRouter>,
   )
+  await comeOnline()
   expect(signal?.aborted).toBe(false)
 
   view.unmount()
@@ -249,6 +269,7 @@ test('A JSON 200 whose body hangs is unreachable after 10 seconds', async () => 
         <LoginPage />
       </MemoryRouter>,
     )
+    await comeOnline()
 
     await act(() => vi.advanceTimersByTimeAsync(9_999))
     expect(screen.queryByRole('alert')).toBeNull()
@@ -267,11 +288,19 @@ test('The status check does not send cookies', async () => {
       <LoginPage />
     </MemoryRouter>,
   )
+  await comeOnline()
 
   await expectReachable()
 
   expect(fetchMock.mock.calls[0][1].credentials).toBe('omit')
 })
+
+// The page sends no check on load (web-client R12): this starts one.
+function comeOnline() {
+  return act(async () => {
+    window.dispatchEvent(new Event('online'))
+  })
+}
 
 function stubHidden(hidden: boolean) {
   Object.defineProperty(document, 'hidden', {
@@ -297,6 +326,7 @@ test('[web-client/R12-S4] Page checks again when the tab is shown, and not on a 
         <LoginPage />
       </MemoryRouter>,
     )
+    await comeOnline()
     await act(() => vi.advanceTimersByTimeAsync(0))
     expect(screen.getByRole('alert').textContent).toBe(en.login.unreachable)
     stubHidden(true)
@@ -322,6 +352,7 @@ test('Becoming hidden does not start a check', async () => {
       <LoginPage />
     </MemoryRouter>,
   )
+  await comeOnline()
   await expectReachable()
 
   await act(async () => stubHidden(true))
@@ -338,6 +369,7 @@ test('The browser coming online starts a check, without showing "checking"', asy
       <LoginPage />
     </MemoryRouter>,
   )
+  await comeOnline()
   await screen.findByText(en.login.unreachable)
 
   await act(async () => {
@@ -354,6 +386,7 @@ test('A check does not start while another is running', async () => {
       <LoginPage />
     </MemoryRouter>,
   )
+  await comeOnline()
 
   await act(async () => {
     window.dispatchEvent(new Event('online'))
@@ -388,6 +421,7 @@ for (const [name, fire] of [
         <LoginPage />
       </MemoryRouter>,
     )
+    await comeOnline()
 
     await act(async () => fire())
     expect(fetchMock).toHaveBeenCalledTimes(1)
@@ -408,6 +442,7 @@ test('Several events during one check cause only one more check', async () => {
       <LoginPage />
     </MemoryRouter>,
   )
+  await comeOnline()
 
   await act(async () => {
     window.dispatchEvent(new Event('online'))
@@ -429,6 +464,7 @@ test('A visibilitychange to hidden during a running check causes no more check',
       <LoginPage />
     </MemoryRouter>,
   )
+  await comeOnline()
 
   await act(async () => stubHidden(true))
   await act(async () => first.reject(new TypeError('Failed to fetch')))
@@ -447,6 +483,7 @@ test('The request timer is cleared when the check ends', async () => {
         <LoginPage />
       </MemoryRouter>,
     )
+    await comeOnline()
 
     await act(() => vi.advanceTimersByTimeAsync(0))
 
@@ -471,12 +508,13 @@ test('A 2xx response that is not JSON has its body discarded', async () => {
       <LoginPage />
     </MemoryRouter>,
   )
+  await comeOnline()
 
   expect(await screen.findByText(en.login.unreachable)).toBeTruthy()
   expect(cancel).toHaveBeenCalledTimes(1)
 })
 
-test('A tab that opens hidden is checked once', async () => {
+test('A hidden tab is checked once, only when the browser comes online', async () => {
   Object.defineProperty(document, 'hidden', {
     configurable: true,
     get: () => true,
@@ -487,6 +525,8 @@ test('A tab that opens hidden is checked once', async () => {
       <LoginPage />
     </MemoryRouter>,
   )
+  expect(fetchMock).not.toHaveBeenCalled()
+  await comeOnline()
 
   await expectReachable()
   expect(fetchMock).toHaveBeenCalledTimes(1)
@@ -501,6 +541,7 @@ test('Nothing is sent on a timer', async () => {
         <LoginPage />
       </MemoryRouter>,
     )
+    await comeOnline()
     await act(() => vi.advanceTimersByTimeAsync(0))
 
     await act(() => vi.advanceTimersByTimeAsync(10 * 60_000))
@@ -520,6 +561,7 @@ test('StrictMode leaves one active setup', async () => {
       </MemoryRouter>
     </StrictMode>,
   )
+  await comeOnline()
   await expectReachable()
   const afterStart = fetchMock.mock.calls.length
 
@@ -538,6 +580,7 @@ test('Unmounting removes the listeners', async () => {
       <LoginPage />
     </MemoryRouter>,
   )
+  await comeOnline()
   await expectReachable()
   view.unmount()
 

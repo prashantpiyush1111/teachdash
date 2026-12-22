@@ -12,6 +12,21 @@ const labels = {
 
 const html = (text: string) => renderContentHtml(labels, text, 2)
 
+// A short sample of each input builds the cached markdown-it instance and warms up the
+// paths it takes, so only the parse is timed; the best of three runs leaves out a pause of
+// the runner. The cost is linear, so neither hides a rule that is not.
+const timed = (text: string) => {
+  html(text.slice(0, 1000))
+  let best = { out: '', ms: Infinity }
+  for (let run = 0; run < 3; run++) {
+    const started = performance.now()
+    const out = html(text)
+    const ms = performance.now() - started
+    if (ms < best.ms) best = { out, ms }
+  }
+  return best
+}
+
 test('[web-content-items/R4-S14] The Markdown HTML string has alignment classes and no style attribute', () => {
   const out = html('| a | b | c | d |\n|:--|--:|:-:|--|\n| 1 | 2 | 3 | 4 |')
   expect(out).not.toMatch(/style=/i)
@@ -31,6 +46,14 @@ test('[web-content-items/R4-S15] The text cap is exactly 100000 characters', () 
   expect(over).toBe(
     `<p class="${styles.plain}">${head}${'a'.repeat(100001 - head.length)}</p>`,
   )
+})
+
+test('[web-content-items/R4-S15] Unclosed `$` inside link brackets is parsed in linear time', () => {
+  const text = '[$1'.repeat(33334).slice(0, 100000)
+  expect(text).toHaveLength(100000)
+  const result = timed(text)
+  expect(result.ms).toBeLessThan(300)
+  expect(result.out).not.toContain('data-formula')
 })
 
 test('[web-content-items/R4-S4] Markup characters in plain text are escaped', () => {
@@ -63,21 +86,32 @@ test('[web-content-items/R5-S3] The delimiter rules leave currency and escapes a
   expect(html('Pay \\$5 or \\$10.')).toContain('Pay $5 or $10.')
 })
 
+// The formula span without its class and `tabindex`.
+const bare = (text: string) =>
+  html(text).replace(/<span [^>]*(data-formula="[a-z]+")>/g, '<span $1>')
+
+test('[web-content-items/R5-S3] A formula runs from a `$` in a link label over the address', () => {
+  expect(bare('[$a](https://x.y) b$')).toBe(
+    '<p>[<span data-formula="inline">a](https://x.y) b</span></p>',
+  )
+})
+
+test('[web-content-items/R5-S3] A formula after a long run of failed openers is found', () => {
+  const run = '$1'.repeat(1200) + ' ' + 'a'.repeat(2000)
+  expect(bare(run + ' $x$')).toBe(
+    '<p>' + run + ' <span data-formula="inline">x</span></p>',
+  )
+})
+
+test('[web-content-items/R5-S3] Failed openers of one paragraph do not reach the next', () => {
+  expect(bare('$1'.repeat(1200) + '\n\n$x$')).toBe(
+    '<p>' +
+      '$1'.repeat(1200) +
+      '</p>\n<p><span data-formula="inline">x</span></p>',
+  )
+})
+
 test('[web-content-items/R5-S32] Parsing `$$` stays linear in the length of the text', () => {
-  // A short sample of each input builds the cached markdown-it instance and warms up the
-  // paths it takes, so only the parse is timed; the best of three runs leaves out a pause of
-  // the runner. The cost is linear, so neither hides a rule that is not.
-  const timed = (text: string) => {
-    html(text.slice(0, 1000))
-    let best = { out: '', ms: Infinity }
-    for (let run = 0; run < 3; run++) {
-      const started = performance.now()
-      const out = html(text)
-      const ms = performance.now() - started
-      if (ms < best.ms) best = { out, ms }
-    }
-    return best
-  }
   const sameLine = '$$a$$ '.repeat(16667).slice(0, 100000)
   const opening = '$$x\n'.repeat(25000)
   expect(sameLine).toHaveLength(100000)
@@ -97,4 +131,12 @@ test('[web-content-items/R5-S15] The cap is 2000 characters of source', () => {
   expect(html(`$${'x'.repeat(2001)}$`)).not.toContain('data-formula')
   expect(html(`$$${'x'.repeat(2000)}$$`)).toContain('data-formula')
   expect(html(`$$${'x'.repeat(2001)}$$`)).not.toContain('data-formula')
+})
+
+test('[web-content-items/R5-S15] Unclosed `$` is parsed in linear time', () => {
+  const text = '$1'.repeat(50000)
+  expect(text).toHaveLength(100000)
+  const result = timed(text)
+  expect(result.ms).toBeLessThan(300)
+  expect(result.out).not.toContain('data-formula')
 })
