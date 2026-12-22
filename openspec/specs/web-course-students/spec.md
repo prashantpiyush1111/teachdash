@@ -96,7 +96,7 @@ The course page (web-content-structure R5) SHALL show, once the course and lesso
 #### Scenario: web-course-students/R1-S13 The unassign dialog asks first and puts the safe choice first
 - **GIVEN** the table holds "Anna Smith"
 - **WHEN** the teacher presses the "Unassign" button of "Anna Smith"
-- **THEN** a dialog titled "Unassign Anna Smith?" opens with the text "The student no longer sees the course, and the lessons opened for them are closed. Assigning the course again starts with all lessons closed." and the buttons "Keep student" (secondary) and then "Unassign student" (danger), and focus is on "Keep student"
+- **THEN** a dialog titled "Unassign Anna Smith?" opens with the text "The student no longer sees the course. Their lesson access and answers in this course, with their answer files, are deleted. If the course is assigned again, none of the deleted data comes back, and all lessons start closed." and the buttons "Keep student" (secondary) and then "Unassign student" (danger), and focus is on "Keep student"
 - **AND** no request is sent, and on a screen below 64rem the buttons are stacked with "Keep student" first
 
 #### Scenario: web-course-students/R1-S14 Keeping the student closes the dialog without a request
@@ -153,7 +153,7 @@ With the UI language `ru` the section, both dialogs and their messages SHALL sho
 - **WHEN** the teacher opens the course page, the assign dialog, an assign without a choice, an assign, an unassign dialog, an unassign, an unassign answered with 404, an assign answered with 404, and the empty and all-assigned states of the assign dialog
 - **THEN** the section reads «Ученики», the button «Прикрепить ученика», the table is named «Прикреплённые ученики» with the columns «Имя» and «Действия», each row shows the line «Дата прикрепления: 1 декабря 2026 г.» (and «Дата прикрепления: 3 декабря 2026 г.») and the button «Открепить» with the accessible name «Открепить: » and the student's name
 - **AND** the assign dialog reads «Прикрепление ученика», the field «Ученик» with the placeholder «Выберите ученика…», the error «Выберите ученика.», and the buttons «Отмена» and «Прикрепить», busy «Прикрепление…»
-- **AND** the unassign dialog reads «Открепить ученика: Анна Иванова?» with the text «Ученик больше не видит курс, а открытые для него уроки закрываются. После повторного прикрепления все уроки закрыты.», the buttons «Оставить ученика» and «Открепить ученика», busy «Открепление…»
+- **AND** the unassign dialog reads «Открепить ученика: Анна Иванова?» with the text «Ученик больше не будет видеть курс. Его доступ к урокам и ответы в этом курсе вместе с файлами ответов будут удалены. Если снова прикрепить ученика к курсу, ничего из удалённого не вернётся, и все уроки будут закрыты.», the buttons «Оставить ученика» and «Открепить ученика», busy «Открепление…»
 - **AND** the statuses read «Ученик прикреплён к курсу: …» and «Ученик откреплён от курса: …», the gone messages «Этого ученика больше нет. Список обновлён.» and «Этот ученик уже не прикреплён. Список обновлён.»
 - **AND** the empty section text reads «Ученики пока не прикреплены. Прикрепите первого кнопкой выше.», the load errors «Не удалось загрузить прикреплённых учеников.» and «Не удалось загрузить список учеников.», the dialog banners «Учеников пока нет. Сначала добавьте ученика на странице «Ученики».» with the link «К списку учеников», «Все ваши ученики уже прикреплены к этому курсу.» with «Закрыть», and no text is English
 
