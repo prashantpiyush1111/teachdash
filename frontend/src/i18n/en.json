@@ -1212,7 +1212,7 @@
       "action": "Unassign",
       "actionFor": "Unassign: {{name}}",
       "title": "Unassign {{name}}?",
-      "body": "The student no longer sees the course, and the lessons opened for them are closed. Assigning the course again starts with all lessons closed.",
+      "body": "The student no longer sees the course. Their lesson access and answers in this course, with their answer files, are deleted. If the course is assigned again, none of the deleted data comes back, and all lessons start closed.",
       "keep": "Keep student",
       "confirm": "Unassign student",
       "confirming": "Unassigning…"
