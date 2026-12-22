@@ -24,7 +24,7 @@ import com.teachdash.accounts.domain.MailDeliveryProperties;
 import com.teachdash.accounts.domain.MailedAccount;
 import com.teachdash.common.search.PagedResponse;
 import com.teachdash.enrolment.api.dto.BulkRegisterRequest;
-import com.teachdash.enrolment.api.dto.BulkRegisterResponse;
+import com.teachdash.enrolment.domain.BulkRegisterResponse;
 import com.teachdash.enrolment.api.dto.MailedStudent;
 import com.teachdash.enrolment.api.dto.RegisterStudentRequest;
 import com.teachdash.enrolment.api.dto.RegisteredStudent;

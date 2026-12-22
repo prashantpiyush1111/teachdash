@@ -17,9 +17,6 @@ import com.teachdash.accounts.domain.MailedAccount;
 import com.teachdash.common.ApiException;
 import com.teachdash.common.FieldErrorCodes;
 import com.teachdash.common.FieldErrorDetail;
-import com.teachdash.enrolment.api.dto.BulkLineResult;
-import com.teachdash.enrolment.api.dto.BulkRegisterResponse;
-import com.teachdash.enrolment.api.dto.BulkStudentLine;
 import com.teachdash.enrolment.api.dto.RegisterStudentRequest;
 
 import jakarta.validation.ConstraintViolation;

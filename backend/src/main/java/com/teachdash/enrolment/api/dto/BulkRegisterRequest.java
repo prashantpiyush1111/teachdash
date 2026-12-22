@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.teachdash.common.validation.Normalize;
 import com.teachdash.common.validation.TimeZoneId;
+import com.teachdash.enrolment.domain.BulkStudentLine;
 import com.teachdash.languages.api.validation.NativeLanguage;
 
 import jakarta.validation.constraints.NotBlank;
