@@ -131,6 +131,22 @@ test('a pending focus whose element never renders is dropped', () => {
   expect(document.activeElement).toBe(document.body)
 })
 
+test('a pending focus on a disabled field that is removed is dropped', () => {
+  const h = setup({ disabled: true })
+  h.place(problem(['email', 'REQUIRED']))
+  h.update({ disabled: true, showEmail: false })
+  h.update({ disabled: false, showEmail: true })
+  expect(document.activeElement).toBe(document.body)
+})
+
+test('clear of another field keeps the pending focus', () => {
+  const h = setup({ disabled: true })
+  h.place(problem(['email', 'REQUIRED']))
+  act(() => h.api().clear('name'))
+  h.update({ disabled: false })
+  expect(document.activeElement).toBe(screen.getByLabelText('email'))
+})
+
 test('clear cancels the pending focus of that field', () => {
   const h = setup({ disabled: true })
   h.place(problem(['email', 'REQUIRED']))

@@ -4,6 +4,7 @@ import {
   fillChecked,
   fillLoginForm,
   createTeacher,
+  csrfHeaders,
   expectUserName,
   goToProfile,
   linkPath,
@@ -74,12 +75,8 @@ test.describe('with a teacher created by the admin', () => {
     const token = new URLSearchParams(link.hash.slice(1)).get('token')
     await admin.dispose()
     const anonymous = await playwright.request.newContext({ baseURL })
-    await anonymous.get('/api/me')
-    const xsrf = (await anonymous.storageState()).cookies.find(
-      (cookie) => cookie.name === 'XSRF-TOKEN',
-    )?.value
     const set = await anonymous.post('/api/password-links', {
-      headers: { 'X-XSRF-TOKEN': xsrf! },
+      headers: await csrfHeaders(anonymous),
       data: { token, password: TEACHER_PASSWORD },
     })
     expect(set.status()).toBe(200)

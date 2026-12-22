@@ -245,7 +245,8 @@ test('[web-student-content/R2-S2] An open row is one tab stop, a closed row is n
   // when Tab walks the page, focus enters each open row once, in the list order, never a closed row
   await page.getByRole('heading', { level: 1 }).focus()
   const entered: string[] = []
-  for (let step = 0; step < 14; step += 1) {
+  let left = false
+  for (let step = 0; step < 40 && !left; step += 1) {
     // plain Tab moves no focus in WebKit on macOS (links included)
     await page.keyboard.press(tabKey(browserName))
     const inside = await page.evaluate(() => {
@@ -255,11 +256,10 @@ test('[web-student-content/R2-S2] An open row is one tab stop, a closed row is n
         : null
     })
     if (inside !== null) entered.push(inside)
+    else left = entered.length > 0
   }
+  expect(left, 'focus entered the list and left it').toBe(true)
   expect(entered).toEqual([
-    `Greetings ${en.lessonAccess.state.open}`,
-    `Colours ${en.lessonAccess.state.open}`,
-    // the walk has gone round the whole page: each open row once more, no closed row
     `Greetings ${en.lessonAccess.state.open}`,
     `Colours ${en.lessonAccess.state.open}`,
   ])

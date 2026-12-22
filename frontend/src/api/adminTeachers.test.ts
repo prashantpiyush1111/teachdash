@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { createTeacher, listTeachers, listTeachersPage } from './adminTeachers'
+import {
+  createTeacher,
+  listTeachers,
+  listTeacherStudents,
+  listTeachersPage,
+} from './adminTeachers'
 import { ApiError } from './client'
 
 const fetchMock = vi.fn()
@@ -165,4 +170,46 @@ test('[web-admin-teachers/R2-S6] A network failure still rejects', async () => {
   fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
 
   await expect(createTeacher(newTeacher)).rejects.toBeInstanceOf(ApiError)
+})
+
+const student = {
+  id: 's1',
+  name: 'Boris Ivanov',
+  email: 'boris@example.com',
+  timeZone: 'Europe/Moscow',
+  active: true,
+  nativeLanguage: 'ru',
+}
+
+test.each([
+  ['a null item', null],
+  ['no id', { ...student, id: undefined }],
+  ['an empty id', { ...student, id: '' }],
+  ['a number as name', { ...student, name: 5 }],
+  ['no email', { ...student, email: undefined }],
+  ['no time zone', { ...student, timeZone: undefined }],
+])('a student list item with %s is rejected', async (_name, item) => {
+  fetchMock.mockResolvedValueOnce(reply([student, item]))
+
+  await expect(listTeacherStudents('10')).rejects.toThrow(
+    'Response is not a teacher student',
+  )
+})
+
+test('a numeric student id without active and native language is accepted', async () => {
+  fetchMock.mockResolvedValueOnce(
+    reply([
+      { ...student, id: 7, active: undefined, nativeLanguage: undefined },
+    ]),
+  )
+
+  expect(await listTeacherStudents('10')).toEqual([
+    {
+      id: '7',
+      name: student.name,
+      email: student.email,
+      timeZone: student.timeZone,
+      active: false,
+    },
+  ])
 })

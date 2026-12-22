@@ -168,6 +168,23 @@ async function expectWhole(
   ).toBe(true)
 }
 
+// Neither the visible text nor an accessible label holds a Latin letter. A course level code
+// is data, not interface text.
+async function expectNoLatin(
+  locator: ReturnType<Page['locator']>,
+  where: string,
+) {
+  const text = await locator.evaluate((root) =>
+    [
+      (root as HTMLElement).innerText,
+      ...[root, ...root.querySelectorAll('[aria-label]')].map(
+        (node) => node.getAttribute('aria-label') ?? '',
+      ),
+    ].join('\n'),
+  )
+  expect(text.replaceAll('B1', ''), where).not.toMatch(/\p{Script=Latin}/u)
+}
+
 async function openCourse(page: Page, lang: 'en' | 'ru') {
   if (lang === 'ru') await chooseLanguage(page, 'ru')
   await page.goto('/teacher/courses/c1')
@@ -217,9 +234,23 @@ test('[web-course-students/R2-S1] The section and dialogs read in Russian', asyn
   }
   const vera = { id: 's3', name: 'Вера Сидорова' }
   const gleb = { id: 's4', name: 'Глеб Орлов' }
-  const state = backend({ assigned: [anna, boris], offered: [vera, gleb] })
+  const state = backend({
+    assigned: [anna, boris],
+    offered: [vera, gleb],
+    lessons: ['Приветствие', 'Числа'],
+  })
   await createTeacherAndLoginInUi(page, playwright, baseURL, 'Anna')
   await mockBackend(page, state)
+  await page.route('**/api/teacher/courses/c1', (route) =>
+    route.fulfill({
+      json: {
+        id: 'c1',
+        title: 'Английский B1',
+        instructionLanguage: 'en',
+        targetLanguage: null,
+      },
+    }),
+  )
   await page.setViewportSize({ width: 1280, height: 900 })
   await openCourse(page, 'ru')
 
@@ -243,6 +274,8 @@ test('[web-course-students/R2-S1] The section and dialogs read in Russian', asyn
   await expect(
     table.getByRole('button', { name: `${c.unassign.action}: Анна Иванова` }),
   ).toHaveText(c.unassign.action)
+  const main = page.locator('main')
+  await expectNoLatin(main, 'loaded table')
 
   // the assign dialog: the field error, a held assign, a 404 on the assign
   await page.getByRole('button', { name: c.assign }).click()
@@ -252,16 +285,19 @@ test('[web-course-students/R2-S1] The section and dialogs read in Russian', asyn
   await expect(select.locator('option').first()).toHaveText(
     c.assignDialog.placeholder,
   )
+  await expectNoLatin(dialog, 'assign dialog')
   await dialog.getByRole('button', { name: c.assignDialog.submit }).click()
   await expect(dialog.getByText(c.assignDialog.required)).toBeVisible()
   await expect(
     dialog.getByRole('button', { name: c.assignDialog.cancel }),
   ).toBeVisible()
+  await expectNoLatin(dialog, 'assign dialog with the field error')
 
   state.putStatus = 404
   await select.selectOption({ label: 'Глеб Орлов' })
   await dialog.getByRole('button', { name: c.assignDialog.submit }).click()
   await expect(dialog.getByText(c.assignDialog.gone)).toBeVisible()
+  await expectNoLatin(dialog, 'assign dialog, student gone')
 
   let release: () => void = () => undefined
   state.gate = new Promise<void>((resolve) => {
@@ -273,12 +309,14 @@ test('[web-course-students/R2-S1] The section and dialogs read in Russian', asyn
   await expect(
     dialog.getByRole('button', { name: c.assignDialog.submitting }),
   ).toBeVisible()
+  await expectNoLatin(dialog, 'busy assign dialog')
   state.gate = undefined
   release()
   await expect(dialog).toHaveCount(0)
   await expect(
     page.getByText('Ученик прикреплён к курсу: Вера Сидорова.'),
   ).toBeVisible()
+  await expectNoLatin(main, 'status after the assign')
 
   // the unassign dialog: held, then a 404, then the plain unassign
   await table
@@ -291,6 +329,7 @@ test('[web-course-students/R2-S1] The section and dialogs read in Russian', asyn
   await expect(
     unassign.getByRole('button', { name: c.unassign.keep }),
   ).toBeVisible()
+  await expectNoLatin(unassign, 'unassign dialog')
   state.gate = new Promise<void>((resolve) => {
     release = resolve
   })
@@ -298,12 +337,14 @@ test('[web-course-students/R2-S1] The section and dialogs read in Russian', asyn
   await expect(
     unassign.getByRole('button', { name: c.unassign.confirming }),
   ).toBeVisible()
+  await expectNoLatin(unassign, 'busy unassign dialog')
   state.gate = undefined
   release()
   await expect(unassign).toHaveCount(0)
   await expect(
     page.getByText('Ученик откреплён от курса: Анна Иванова.'),
   ).toBeVisible()
+  await expectNoLatin(main, 'status after the unassign')
 
   state.deleteStatus = 404
   await table
@@ -312,12 +353,14 @@ test('[web-course-students/R2-S1] The section and dialogs read in Russian', asyn
   await page.getByRole('button', { name: c.unassign.confirm }).click()
   await expect(page.getByText(c.errors.notAssigned)).toBeVisible()
   await expect(table.getByText('Борис Петров')).toHaveCount(0)
+  await expectNoLatin(main, 'status after the unassign 404')
 
   // the all-assigned and the empty states of the dialog
   state.offered = []
   await page.getByRole('button', { name: c.assign }).click()
   const all = page.getByRole('dialog', { name: c.assignDialog.title })
   await expect(all.getByText(c.assignDialog.allAssigned)).toBeVisible()
+  await expectNoLatin(all, 'all-assigned dialog')
   await all
     .getByRole('button', { name: c.assignDialog.close, exact: true })
     .first()
@@ -325,25 +368,29 @@ test('[web-course-students/R2-S1] The section and dialogs read in Russian', asyn
   state.assigned = []
   await page.reload()
   await expect(page.getByText(c.empty)).toBeVisible()
+  await expectNoLatin(main, 'empty section')
   await page.getByRole('button', { name: c.assign }).click()
   const none = page.getByRole('dialog', { name: c.assignDialog.title })
   await expect(none.getByText(c.assignDialog.none)).toBeVisible()
   await expect(
     none.getByRole('link', { name: c.assignDialog.toStudents }),
   ).toBeVisible()
+  await expectNoLatin(none, 'no-students dialog')
   await page.keyboard.press('Escape')
 
   // the load errors of the section and of the dialog
   state.offeredStatus = 500
   await page.getByRole('button', { name: c.assign }).click()
   await expect(page.getByText(c.assignDialog.loadFailed)).toBeVisible()
+  await expectNoLatin(page.getByRole('dialog'), 'dialog load error')
   await page.keyboard.press('Escape')
   state.studentsStatus = 500
   await page.reload()
   await expect(page.getByText(c.loadFailed)).toBeVisible()
+  await expectNoLatin(main, 'section load error')
 
   // no English is left on the page
-  const text = await page.locator('main').innerText()
+  const text = await main.innerText()
   expect(text).not.toContain(en.courseStudents.assign)
   expect(text).not.toContain(en.courseStudents.title)
 })
