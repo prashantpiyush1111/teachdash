@@ -78,7 +78,7 @@ New keys under `items.dropdown` (neutral tone, sentence case; Russian is a draft
 
 ### A11y (focus order, keyboard, aria-*)
 
-- Tab order: the selects in the order of the text, then "Send"; messages, rows and live region are no tab stops. Arrows, Home, End and typing change a select natively; Enter in a select does not submit (only "Send" does); Escape and Enter do nothing of the page's.
+- Tab order: the selects in the order of the text, then "Send"; messages, rows and live region are no tab stops. Arrows, Home, End and typing change a select natively; Enter in a select does not submit (only "Send" does; in the answer mode the `View` renders a hidden, disabled default submit button that blocks implicit submission, proposal D12, and no key handler); Escape and Enter do nothing of the page's.
 - A marked select has `aria-invalid="true"` and `aria-describedby` naming its message; the messages have no `role="alert"` (the select reads its description once on focus). Focus goes to the first marked select by the frame's unit focus; after a request it returns to the control that had it, else "Send".
 - Rows: the mark icon `aria-hidden` with the hidden word; the visible word is the item result line, announced by the item's live region (cleared and then written, so an identical result is announced again). The sent option and the right answer carry the content `lang`.
 
