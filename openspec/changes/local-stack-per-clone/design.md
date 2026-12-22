@@ -2,7 +2,7 @@
 
 ## Context
 
-See `proposal.md` for the decisions (G1-G4, D1-D11).
+See `proposal.md` for the decisions (G1-G4, D1-D18).
 
 - Literals today: `name: teachdash` at `compose.yaml:1` and `infra/docker-compose.yml:1`; host ports `127.0.0.1:5432`, `8080`, `1025`, `8025`, `8081` in `infra/docker-compose.dev.yml`; `baseURL: 'http://localhost:8081'` at `frontend/playwright.config.ts:13`; the proxy `'^/api/': 'http://localhost:8080'` at `frontend/vite.config.ts:15`; port 8081 in `.agents/roles/test-runner.md:13`, `.agents/roles/frontend-implementer.md:62`, `.agents/zshots.md:5`; ports in `README.md:21,32-39,49` and `docs/deployment.md:44`.
 - `compose.yaml` includes `infra/docker-compose.yml` and `infra/docker-compose.dev.yml` and sets `env_file: infra/dev.env` (`compose.yaml:7`).
