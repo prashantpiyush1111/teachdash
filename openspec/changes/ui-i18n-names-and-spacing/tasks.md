@@ -26,11 +26,11 @@ is a run decision named in the slice report. The local stack of this clone is co
 
 ## 3. One-letter words in Russian
 
-- [ ] 3.1 The Vitest-only transform in `vite.config.ts` (design.md decision 7). Verify: the unit tests pass, and `npm run build` output keeps the U+00A0.
-- [ ] 3.2 Put U+00A0 after every one-letter word in `ru.json`, except inside «ст о л» (design.md decision 6); extend the `[web-client/R15-S5]` test in `copyRules.test.ts` to read the raw file and check the rule and the single exception, with a synthetic failing and passing case. Verify: it fails on the file from `main` and passes after.
-- [ ] 3.3 Add to `.agents/design/design-code.md` "Copy and languages" exactly one line: "In Russian copy a one-letter word is followed by a non-breaking space (U+00A0)." Verify: the diff of that file is one added line.
-- [ ] 3.4 Extend `[web-client/R43-S7]` in `e2e/publicFrame.spec.ts` to 1280 and 360: the U+00A0 is there and no line ends on a one-letter word.
-- [ ] 3.5 Run lint, format check, unit tests, build, `scripts/check-scenario-coverage.sh --strict` and the targeted Playwright specs (`publicFrame`, `russianFit`, the `*Fit` specs, and any spec with a regex or `textContent` comparison over Russian text).
+- [x] 3.1 The Vitest-only transform in `vite.config.ts` (design.md decision 7). Verify: the unit tests pass, and `npm run build` output keeps the U+00A0.
+- [x] 3.2 Put U+00A0 after every one-letter word in `ru.json`, except inside «ст о л» (design.md decision 6); extend the `[web-client/R15-S5]` test in `copyRules.test.ts` to read the raw file and check the rule and the single exception, with a synthetic failing and passing case. Verify: it fails on the file from `main` and passes after.
+- [x] 3.3 Add to `.agents/design/design-code.md` "Copy and languages" exactly one line: "In Russian copy a one-letter word is followed by a non-breaking space (U+00A0)." Verify: the diff of that file is one added line.
+- [x] 3.4 Extend `[web-client/R43-S7]` in `e2e/publicFrame.spec.ts` to 1280 and 360: the U+00A0 is there and no line ends on a one-letter word.
+- [x] 3.5 Run lint, format check, unit tests, build, `scripts/check-scenario-coverage.sh --strict` and the targeted Playwright specs (`publicFrame`, `russianFit`, the `*Fit` specs, and any spec with a regex or `textContent` comparison over Russian text).
 
 ## 4. Shots, live check, review
 

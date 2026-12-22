@@ -5828,7 +5828,7 @@ test('[web-content-items/R8-S13] Errors at the title show at the Title field per
       ui: 'ru',
       title: '!!!',
       code: 'INVALID_FORMAT',
-      message: 'Добавьте в название хотя бы одну букву или цифру.',
+      message: 'Добавьте в' + NBSP + 'название хотя бы одну букву или цифру.',
     },
   ] as const
   for (const run of runs) {
