@@ -1949,32 +1949,41 @@ test("[web-profile/R6-S3] A field's message goes away when it is edited", async 
   expect(document.activeElement).toBe(field(en.profile.currentPassword))
 })
 
-test('[web-profile/R6-S4] Login and set-password keep the browser validation', async () => {
-  // given: login
+test('[web-profile/R6-S4] Login and set-password show the shared required message', async () => {
   fetchMock.mockImplementation(() =>
     Promise.resolve(problem(401, 'UNAUTHENTICATED')),
   )
-  open('/login')
-  const login = (await screen.findByLabelText(en.login.password)).closest(
-    'form',
-  )!
-  expect(login.noValidate).toBe(false)
-  expect(
-    (screen.getByLabelText(en.login.password) as HTMLInputElement).required,
-  ).toBe(true)
-  cleanup()
+  const cases = [
+    {
+      path: '/login',
+      labels: [en.login.email, en.login.password],
+      submit: en.login.submit,
+    },
+    {
+      path: '/set-password',
+      labels: [en.setPassword.password, en.setPassword.confirm],
+      submit: en.setPassword.submit,
+    },
+  ]
+  for (const { path, labels, submit } of cases) {
+    // given
+    window.history.replaceState(null, '', `${path}#token=abc`)
+    open(path)
+    await screen.findByLabelText(labels[0])
+    const requests = fetchMock.mock.calls.length
 
-  // and set-password
-  window.history.replaceState(null, '', '/set-password#token=abc')
-  open('/set-password')
-  const set = (await screen.findByLabelText(en.setPassword.password)).closest(
-    'form',
-  )!
-  expect(set.noValidate).toBe(false)
-  expect(
-    (screen.getByLabelText(en.setPassword.password) as HTMLInputElement)
-      .required,
-  ).toBe(true)
+    // when
+    fireEvent.click(screen.getByRole('button', { name: submit }))
+
+    // then
+    expect(field(labels[0]).closest('form')!.noValidate).toBe(true)
+    for (const label of labels) {
+      expect(field(label).required).toBe(true)
+      expect(describedBy(label)).toBe(en.fieldErrors.REQUIRED)
+    }
+    expect(fetchMock.mock.calls).toHaveLength(requests)
+    cleanup()
+  }
   window.history.replaceState(null, '', '/')
 })
 

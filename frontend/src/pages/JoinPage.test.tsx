@@ -1052,3 +1052,161 @@ test.each(['TEACHER', 'ADMIN'])(
     expect(calls('me')).toHaveLength(2)
   },
 )
+
+// Every element the field's `aria-describedby` names, in its order.
+function descriptions(field: HTMLElement) {
+  return (field.getAttribute('aria-describedby') ?? '')
+    .split(' ')
+    .filter(Boolean)
+    .map((id) => document.getElementById(id)?.textContent)
+}
+
+function fieldsIn(text: typeof en) {
+  const byLabel = (label: string) =>
+    screen.getByLabelText<HTMLInputElement>(label)
+  return {
+    name: byLabel(text.join.name),
+    email: byLabel(text.join.email),
+    language: byLabel(text.join.nativeLanguage),
+    password: byLabel(text.join.password),
+    confirm: byLabel(text.join.confirm),
+    submit: screen.getByRole<HTMLButtonElement>('button', {
+      name: text.join.submit,
+    }),
+  }
+}
+
+test('[web-auth/R7-S18] An empty join submit marks each empty field', async () => {
+  for (const [language, text] of [
+    ['en', en],
+    ['ru', ru],
+  ] as const) {
+    // given
+    await setUiLanguage(language)
+    backend()
+    const view = open()
+    await screen.findByLabelText(text.join.name)
+    const fields = fieldsIn(text)
+    const marked = [
+      fields.name,
+      fields.email,
+      fields.language,
+      fields.password,
+      fields.confirm,
+    ]
+
+    // when
+    fireEvent.click(fields.submit)
+
+    // then
+    await waitFor(() => expect(document.activeElement).toBe(fields.name))
+    for (const field of marked) {
+      const message =
+        field === fields.language
+          ? text.languages.required
+          : text.fieldErrors.REQUIRED
+      expect(field.getAttribute('aria-invalid')).toBe('true')
+      expect(descriptions(field)).toContain(message)
+    }
+    expect(descriptions(fields.language)).toContain(text.join.languageHint)
+    expect(fields.name.closest('form')!.noValidate).toBe(true)
+    expect(calls('join-links/join')).toHaveLength(0)
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(fields.submit.disabled).toBe(false)
+
+    // and editing a marked field removes its message
+    type(fields.name, 'Anna')
+    expect(fields.name.hasAttribute('aria-invalid')).toBe(false)
+    expect(fields.email.getAttribute('aria-invalid')).toBe('true')
+    type(fields.confirm, 'x')
+    type(fields.confirm, '')
+    expect(fields.confirm.hasAttribute('aria-invalid')).toBe(false)
+    view.unmount()
+    fetchMock.mockReset()
+  }
+  await setUiLanguage('en')
+
+  // the banner of a refused join goes with a submit of an emptied field
+  backend({ 'join-links/join': () => problem(429, 'RATE_LIMITED') })
+  open()
+  await fill()
+  fireEvent.click(form.submit())
+  await screen.findByRole('alert')
+  type(form.name(), '')
+  fireEvent.click(form.submit())
+  await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+  expect(calls('join-links/join')).toHaveLength(1)
+
+  // a name of spaces is empty, a password of spaces is filled
+  type(form.name(), '   ')
+  type(form.password(), '        ')
+  type(form.confirm(), '        ')
+  fireEvent.click(form.submit())
+  await waitFor(() => expect(document.activeElement).toBe(form.name()))
+  expect(descriptions(form.name())).toEqual([en.fieldErrors.REQUIRED])
+  for (const field of [form.email(), form.password(), form.confirm()]) {
+    expect(field.hasAttribute('aria-invalid')).toBe(false)
+  }
+
+  // only the repeat field is empty
+  type(form.name(), 'Anna')
+  type(form.password(), 'student-pass-1')
+  type(form.confirm(), '')
+  fireEvent.click(form.submit())
+  await waitFor(() => expect(document.activeElement).toBe(form.confirm()))
+  expect(descriptions(form.confirm())).toEqual([en.fieldErrors.REQUIRED])
+  for (const field of [
+    form.name(),
+    form.email(),
+    form.language(),
+    form.password(),
+  ]) {
+    expect(field.hasAttribute('aria-invalid')).toBe(false)
+  }
+  expect(screen.queryByText(en.password.mismatch)).toBeNull()
+
+  // a short password beside an empty repeat
+  type(form.password(), 'abc')
+  fireEvent.click(form.submit())
+  await waitFor(() => expect(document.activeElement).toBe(form.password()))
+  expect(descriptions(form.password())).toEqual([en.password.tooShort])
+  expect(descriptions(form.confirm())).toEqual([en.fieldErrors.REQUIRED])
+  expect(calls('join-links/join')).toHaveLength(1)
+})
+
+test('[web-auth/R7-S19] A malformed email is checked by the backend', async () => {
+  for (const [language, text] of [
+    ['en', en],
+    ['ru', ru],
+  ] as const) {
+    // given
+    backend({
+      'join-links/join': () =>
+        problem(400, 'VALIDATION_FAILED', [
+          { field: 'email', code: 'INVALID_FORMAT' },
+        ]),
+    })
+    const view = open()
+    await fill()
+    type(form.email(), 'anna')
+    await setUiLanguage(language)
+    const fields = fieldsIn(text)
+
+    // when
+    fireEvent.click(fields.submit)
+
+    // then
+    await waitFor(() => expect(document.activeElement).toBe(fields.email))
+    expect(calls('join-links/join')).toHaveLength(1)
+    expect(bodyOf(calls('join-links/join')[0]).email).toBe('anna')
+    expect(descriptions(fields.email)).toEqual([
+      text.fieldErrors.INVALID_FORMAT,
+    ])
+    expect(fields.name.value).toBe('Anna Student')
+    expect(fields.email.value).toBe('anna')
+    expect(fields.password.value).toBe('student-pass-1')
+    view.unmount()
+    fetchMock.mockReset()
+    await setUiLanguage('en')
+  }
+})

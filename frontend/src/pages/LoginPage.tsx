@@ -14,6 +14,7 @@ import { Text } from '../ui/Text'
 import { TextInput } from '../ui/TextInput'
 import { Title } from '../ui/Title'
 import { useFieldErrors } from '../ui/useFieldErrors'
+import { missingFields } from '../userRules'
 
 // The remembered page is used only when it belongs to the role's cabinet, or is the
 // profile page, which every role has (a trailing slash is ignored there).
@@ -61,10 +62,15 @@ export function LoginPage() {
     if (inFlight.current) {
       return
     }
-    inFlight.current = true
-    setSubmitting(true)
     setError(undefined)
     fieldErrors.clearAll()
+    const missing = missingFields({ email, password }, t)
+    if (Object.keys(missing).length > 0) {
+      fieldErrors.show(missing)
+      return
+    }
+    inFlight.current = true
+    setSubmitting(true)
     try {
       const user = await login(email, password)
       const cabinet = cabinetPath[user.role]

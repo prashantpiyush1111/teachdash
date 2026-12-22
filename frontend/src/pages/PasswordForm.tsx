@@ -11,6 +11,7 @@ import { PasswordInput } from '../ui/PasswordInput'
 import { StatusMessage } from '../ui/StatusMessage'
 import { useFieldErrors } from '../ui/useFieldErrors'
 import { useHintAnnouncement } from '../ui/useHintAnnouncement'
+import { missingFields } from '../userRules'
 
 type Message = { tone: 'success' | 'danger'; text: string }
 
@@ -69,16 +70,7 @@ export function PasswordForm({
     fieldErrors.clearAll()
     // An empty field always shows REQUIRED; the mismatch hint needs a non-empty repeat,
     // so the two never show together.
-    const missing: Partial<Record<'current' | 'next' | 'repeat', string>> = {}
-    if (current === '') {
-      missing.current = t('fieldErrors.REQUIRED')
-    }
-    if (next === '') {
-      missing.next = t('fieldErrors.REQUIRED')
-    }
-    if (repeat === '') {
-      missing.repeat = t('fieldErrors.REQUIRED')
-    }
+    const missing = missingFields({ current, next, repeat }, t)
     // The first field from the top with a message, from the hook or from the hints;
     // focusing it makes assistive technology read it.
     const first = (['current', 'next', 'repeat'] as const).find((key) =>
@@ -141,7 +133,7 @@ export function PasswordForm({
   }
 
   return (
-    <Form noValidate onSubmit={(event) => void onSubmit(event)}>
+    <Form onSubmit={(event) => void onSubmit(event)}>
       <PasswordInput
         key={`currentPassword-${round}`}
         label={t('profile.currentPassword')}

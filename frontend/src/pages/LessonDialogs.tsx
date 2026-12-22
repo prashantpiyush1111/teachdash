@@ -85,7 +85,7 @@ export function TitleDialog({
       onClose={onCancel}
       busy={submitting}
     >
-      <Form noValidate onSubmit={onSubmit}>
+      <Form onSubmit={onSubmit}>
         <TextInput
           label={titleLabel}
           required

@@ -699,3 +699,114 @@ test('[web-client/R12-S5] Opening the login page asks for the current user once'
   expect(screen.queryByLabelText(en.login.email)).toBeNull()
   expect(screen.queryByText(en.login.unreachable)).toBeNull()
 })
+
+test('[web-auth/R1-S7] An empty submit marks each empty field', async () => {
+  const description = (field: HTMLElement) =>
+    document.getElementById(field.getAttribute('aria-describedby') ?? '')
+      ?.textContent
+  for (const [language, text] of [
+    ['en', en],
+    ['ru', ru],
+  ] as const) {
+    await setUiLanguage(language)
+    for (const run of ['both empty', 'password', 'email', 'after a failure']) {
+      // given
+      backend({ 'auth/login': () => problem(401, 'INVALID_CREDENTIALS') })
+      open('/login')
+      const email = await screen.findByLabelText<HTMLInputElement>(
+        text.login.email,
+      )
+      const password = screen.getByLabelText<HTMLInputElement>(
+        text.login.password,
+      )
+      const button = screen.getByRole<HTMLButtonElement>('button', {
+        name: text.login.submit,
+      })
+      if (run === 'password') {
+        fireEvent.change(password, { target: { value: 'secret-pass' } })
+      }
+      if (run === 'email') {
+        fireEvent.change(email, { target: { value: 'a@example.com' } })
+      }
+      if (run === 'after a failure') {
+        await submitLoginIn(text)
+        await screen.findByRole('alert')
+        fireEvent.change(email, { target: { value: '' } })
+      }
+      const sent = loginCalls().length
+      const empty = [email, password].filter((field) => field.value === '')
+
+      // when
+      fireEvent.click(button)
+
+      // then
+      await waitFor(() => expect(document.activeElement).toBe(empty[0]))
+      for (const field of [email, password]) {
+        expect(field.required).toBe(true)
+        if (empty.includes(field)) {
+          expect(field.getAttribute('aria-invalid')).toBe('true')
+          expect(description(field)).toBe(text.fieldErrors.REQUIRED)
+        } else {
+          expect(field.hasAttribute('aria-invalid')).toBe(false)
+        }
+      }
+      expect(email.closest('form')!.noValidate).toBe(true)
+      expect(loginCalls()).toHaveLength(sent)
+      expect(screen.queryByRole('alert')).toBeNull()
+      expect(button.disabled).toBe(false)
+
+      // and typing removes that field's message only
+      fireEvent.change(empty[0], { target: { value: 'x' } })
+      expect(empty[0].hasAttribute('aria-invalid')).toBe(false)
+      for (const other of empty.slice(1)) {
+        expect(other.getAttribute('aria-invalid')).toBe('true')
+      }
+      cleanup()
+      fetchMock.mockReset()
+    }
+  }
+  await setUiLanguage('en')
+
+  // a password of spaces only counts as filled
+  backend({ 'auth/login': () => problem(401, 'INVALID_CREDENTIALS') })
+  open('/login')
+  await submitLogin('a@example.com', '   ')
+  await screen.findByText(en.errors.INVALID_CREDENTIALS)
+  expect(loginCalls()).toHaveLength(1)
+  expect(JSON.parse(String(loginCalls()[0][1].body))).toMatchObject({
+    password: '   ',
+  })
+  expect(screen.queryByText(en.fieldErrors.REQUIRED)).toBeNull()
+})
+
+async function submitLoginIn(text: typeof en) {
+  fireEvent.change(screen.getByLabelText(text.login.email), {
+    target: { value: 'a@example.com' },
+  })
+  fireEvent.change(screen.getByLabelText(text.login.password), {
+    target: { value: 'secret-pass' },
+  })
+  fireEvent.click(screen.getByRole('button', { name: text.login.submit }))
+}
+
+test('[web-auth/R1-S8] A malformed email is sent as a failed login', async () => {
+  // given
+  backend({ 'auth/login': () => problem(401, 'INVALID_CREDENTIALS') })
+  open('/login')
+
+  // when
+  await submitLogin('anna')
+
+  // then
+  expect(await screen.findByText(en.errors.INVALID_CREDENTIALS)).toBeTruthy()
+  expect(loginCalls()).toHaveLength(1)
+  expect(JSON.parse(String(loginCalls()[0][1].body))).toMatchObject({
+    email: 'anna',
+  })
+  expectFormReset('anna')
+  for (const label of [en.login.email, en.login.password]) {
+    expect(screen.getByLabelText(label).hasAttribute('aria-invalid')).toBe(
+      false,
+    )
+  }
+})

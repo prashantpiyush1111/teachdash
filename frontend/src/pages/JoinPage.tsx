@@ -30,6 +30,7 @@ import { TextLink } from '../ui/TextLink'
 import { Title } from '../ui/Title'
 import { useFieldErrors } from '../ui/useFieldErrors'
 import { useHintAnnouncement } from '../ui/useHintAnnouncement'
+import { missingFields, USER_FIELDS } from '../userRules'
 import { useSubmit } from './useSubmit'
 
 // What the link check found. The check starts when the auth status is known.
@@ -373,14 +374,16 @@ function JoinForm({
   const passwordRef = useRef<HTMLInputElement>(null)
   const confirmRef = useRef<HTMLInputElement>(null)
   const fieldErrors = useFieldErrors([
-    { key: 'name', backend: 'name', ref: nameRef },
-    { key: 'email', backend: 'email', ref: emailRef },
-    { key: 'timeZone', backend: 'timeZone', ref: timeZoneRef },
-    { key: 'nativeLanguage', backend: 'nativeLanguage', ref: languageRef },
+    { ...USER_FIELDS.name, ref: nameRef },
+    { ...USER_FIELDS.email, ref: emailRef },
+    { ...USER_FIELDS.timeZone, ref: timeZoneRef },
+    { ...USER_FIELDS.nativeLanguage, ref: languageRef },
     { key: 'password', backend: 'password', ref: passwordRef },
+    // The server never names it: it holds the empty repeat field's message.
+    { key: 'confirm', backend: 'confirm', ref: confirmRef },
   ])
   const { errors } = fieldErrors
-  const { error, submitting, inFlight, run } = useSubmit()
+  const { error, submitting, inFlight, run, clearError } = useSubmit()
   const hints = passwordHints(password, confirm)
   const announcer = useHintAnnouncement(password, confirm)
 
@@ -398,16 +401,37 @@ function JoinForm({
       return
     }
     setEmailTaken(false)
+    clearError()
     fieldErrors.clearAll()
-    if (nativeLanguage === '') {
-      fieldErrors.show({ nativeLanguage: t('languages.required') })
-      return
-    }
-    if (passwordProblem(password, confirm)) {
-      // The hint is the message: focusing its field makes assistive technology read it.
-      announcer
-        .beforeFocus((hints.password ? passwordRef : confirmRef).current)
-        ?.focus()
+    const missing = missingFields(
+      { name, email, timeZone, nativeLanguage, password, confirm },
+      t,
+    )
+    // The first field from the top with a message or a hint.
+    const first = (
+      [
+        'name',
+        'email',
+        'timeZone',
+        'nativeLanguage',
+        'password',
+        'confirm',
+      ] as const
+    ).find(
+      (key) =>
+        missing[key] !== undefined ||
+        (key === 'password' && hints.password !== undefined) ||
+        (key === 'confirm' && hints.repeat !== undefined),
+    )
+    if (first !== undefined || passwordProblem(password, confirm)) {
+      const focused = first ?? (hints.password ? 'password' : 'confirm')
+      // A hint is the message: focusing its field makes assistive technology read it.
+      if (focused === 'password' && hints.password) {
+        announcer.beforeFocus(passwordRef.current)
+      } else if (focused === 'confirm' && hints.repeat) {
+        announcer.beforeFocus(confirmRef.current)
+      }
+      fieldErrors.show(missing, focused)
       return
     }
     onJoin(teacher)
@@ -513,9 +537,12 @@ function JoinForm({
           autoComplete="new-password"
           required
           inputRef={confirmRef}
-          error={hints.repeat ? t(hints.repeat) : undefined}
+          error={hints.repeat ? t(hints.repeat) : errors.confirm}
           value={confirm}
-          onChange={setConfirm}
+          onChange={(value) => {
+            setConfirm(value)
+            fieldErrors.clear('confirm')
+          }}
         />
         <LiveStatus message={announcer.announcement} />
         {emailTaken ? (

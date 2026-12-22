@@ -1587,9 +1587,7 @@ test('[web-student-content/R4-S10] A 400 at a gap marks it, shows its message an
   const first = await screen.findByText(
     'Gap 2: the answer is too long: at most 200 characters.',
   )
-  const second = screen.getByText(
-    'Gap 3: This value is not valid. Please check it.',
-  )
+  const second = screen.getByText('Gap 3: This value is not valid. Check it.')
   expect(inputs[1].getAttribute('aria-invalid')).toBe('true')
   expect(inputs[2].getAttribute('aria-invalid')).toBe('true')
   expect(inputs[0].getAttribute('aria-invalid')).toBeNull()

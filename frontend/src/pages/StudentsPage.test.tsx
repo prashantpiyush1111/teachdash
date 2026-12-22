@@ -902,6 +902,38 @@ test('[web-teacher-students/R2-S3] No language, no request', async () => {
   await waitFor(() => expect(document.activeElement).toBe(languageField()))
 })
 
+test('An empty Add student submit marks every empty field at once and sends nothing', async () => {
+  // given: a create that failed with a banner
+  addWorld({ [ADD]: () => problem(409, 'STUDENT_EXISTS') })
+  open()
+  await openDialog()
+  const marked = [nameField, emailField, languageField]
+
+  // when
+  fireEvent.click(submitButton())
+
+  // then
+  await waitFor(() => expect(document.activeElement).toBe(nameField()))
+  for (const field of marked) {
+    expect(field().getAttribute('aria-invalid')).toBe('true')
+  }
+  expect(screen.getAllByText(en.fieldErrors.REQUIRED)).toHaveLength(2)
+  expect(screen.getByText(en.languages.required)).toBeTruthy()
+  expect(calls(ADD)).toHaveLength(0)
+
+  // and an empty submit removes the banner of a failed create
+  await screen.findByRole('option', { name: 'German' })
+  fireEvent.change(nameField(), { target: { value: 'Zoe Young' } })
+  fireEvent.change(emailField(), { target: { value: 'zoe@example.com' } })
+  fireEvent.change(languageField(), { target: { value: 'de' } })
+  fireEvent.click(submitButton())
+  await screen.findByRole('alert')
+  fireEvent.change(nameField(), { target: { value: '' } })
+  fireEvent.click(submitButton())
+  await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+  expect(calls(ADD)).toHaveLength(1)
+})
+
 test('[web-teacher-students/R2-S4] The language list does not load', async () => {
   // given
   let attempt = 0

@@ -46,7 +46,12 @@ export function useSubmit() {
     }
   }
 
-  return { error, submitting, inFlight, run }
+  // For a form's own check that refuses a submit: the last request's banner goes too.
+  function clearError() {
+    setError(undefined)
+  }
+
+  return { error, submitting, inFlight, run, clearError }
 }
 
 // After a form-level error, put focus back inside when disabling the submit button moved it out.
