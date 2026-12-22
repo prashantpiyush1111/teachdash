@@ -1,11 +1,16 @@
 package com.teachdash.vocabulary.api.dto;
 
-/** STUB: pass 2 adds the validation; `lessonId` and `itemId` are not part of it, so they are ignored. */
+import com.teachdash.common.validation.CanonicalUuid;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+/** `lessonId` and `itemId` are not part of it, so they are ignored. */
 public record TeacherCreateVocabularyRequest(
-		String courseId,
-		String text,
-		String translation,
-		String context) {
+		@NotBlank @CanonicalUuid String courseId,
+		@NotBlank @Size(max = 200) String text,
+		@NotBlank @Size(max = 500) String translation,
+		@Size(max = 1000) String context) {
 
 	@Override
 	public String toString() {
