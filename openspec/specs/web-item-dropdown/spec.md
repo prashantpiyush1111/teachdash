@@ -292,7 +292,7 @@ On the student page the `View` of `dropdown` SHALL be controlled by the answer f
 
 ### Requirement: R6 The result and the stored answer of a dropdown item
 
-After a send and after a reload the dropdown item SHALL show its stored answer in the selects and its result under "Send": the item result once, then `AnswerResult`, one row per gap with its mark, "Gap n" and the option sent, and "Right answer: <text>" for a wrong gap. It renders nothing when `answer`, `marks` or `acceptedAnswers` do not line up with the gap count. The rows belong to the stored answer.
+After a send and after a reload the dropdown item SHALL show its stored answer in the selects and its result under "Send": the item result once, then `AnswerResult`, one row per gap with its mark, "Gap n" and the option sent, and "Right answer: <text>" for a wrong gap. It renders nothing when `answer`, `marks` or `acceptedAnswers` do not line up with the gap count. The rows belong to the stored answer. A changed item shows none (web-student-content R5).
 
 #### Scenario: web-item-dropdown/R6-S1 A correct result has a row for every gap
 - **GIVEN** a dropdown item of two gaps, "is", "was", "are" and "dog", "cat", answered `[1, 0]` with `marks` `["correct", "correct"]` and `acceptedAnswers` `[["was"], ["dog"]]`, `itemChanged` false, content language `en`, UI language `en`, in a second run `ru` (a component test of the `AnswerResult`, and the page over stubbed requests)
@@ -328,9 +328,9 @@ After a send and after a reload the dropdown item SHALL show its stored answer i
 #### Scenario: web-item-dropdown/R6-S6 A changed item shows the note and the choices that no longer exist as unchosen
 - **GIVEN** a dropdown item answered `[2, 1]` with `itemChanged` true, `marks` and `acceptedAnswers` of two gaps, while the teacher has since removed the third option of the first gap (a component test; with the real backend the teacher edits the item through the API), and in a second run the item now has three gaps, in a third run one gap
 - **WHEN** the page is shown
-- **THEN** the neutral status message with the `info` icon and `role="status"`, "The teacher changed this item after your answer." (Russian «Учитель изменил этот элемент после вашего ответа.»), stands above the result block, and "Gap 1" shows "Choose" (the stored index has no option) while "Gap 2" shows its option
-- **AND** the second run shows "Gap 3" as "Choose" and no rows (the marks hold two gaps, the item three: R6-S4), and the third run shows the one gap fitted and no rows
-- **AND** an index that still exists keeps pointing at the option now at that place, the one text the `View` and the rows can show (design.md Risks), and the note is the only warning
+- **THEN** the neutral status message with the `info` icon and `role="status"`, "The teacher changed this item after your answer." (Russian «Учитель изменил этот элемент после вашего ответа.»), stands above the result block, and "Gap 1" shows "Choose" (the stored index has no option) while "Gap 2" shows its option, and the item result line is shown with no rows, although the units line up
+- **AND** the second run shows "Gap 3" as "Choose" and no rows, and the third run shows the one gap fitted and no rows
+- **AND** an index that still exists keeps pointing at the option now at that place, the one text the `View` can show (design.md Risks), and the note is the only warning
 
 #### Scenario: web-item-dropdown/R6-S7 The rows fit a phone screen in English and Russian
 - **GIVEN** a dropdown item of 25 gaps all wrong, the sent option of one gap 100 letters long, accepted answers of 100 letters each, in `en` and in `ru` (a browser test against the real backend)
