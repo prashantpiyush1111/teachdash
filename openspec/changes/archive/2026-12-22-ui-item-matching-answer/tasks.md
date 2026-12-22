@@ -31,7 +31,7 @@ This is a frontend-only change: no "Failing tests" section and no test review ta
 
 - [x] 5.1 Capture the shot list of design.md "UI design" in `frontend/screenshots/ui-item-matching-answer/` by `.agents/zshots.md`, including the before crop from `main`.
 - [x] 5.2 Write the live-check content for LC1 to LC13 of design.md (LC7 with the VoiceOver and NVDA check of `aria-invalid` on a button) for the PR block (not carried out in an unattended run); the bug hunt of the code phase runs as the brief says.
-- [ ] 5.3 Run the code review gate with `code-gate-reviewer` and `visual-reviewer` together (the review range, the screenshot folder and the live-check plan); a fresh test-diff `reviewer` checks the diff of every existing test named in design.md "Tests" against its scenarios (no assertion dropped, no THEN weakened) and that no gap-fill or dropdown test changed.
+- [x] 5.3 Run the code review gate with `code-gate-reviewer` and `visual-reviewer` together (the review range, the screenshot folder and the live-check plan); a fresh test-diff `reviewer` checks the diff of every existing test named in design.md "Tests" against its scenarios (no assertion dropped, no THEN weakened) and that no gap-fill or dropdown test changed.
 
 ## Workflow follow-up
 
