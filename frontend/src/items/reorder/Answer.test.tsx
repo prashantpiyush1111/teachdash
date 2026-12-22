@@ -659,7 +659,9 @@ test('[web-item-reorder/R5-S8] A 404 on send and on the re-read of the lesson sh
 
   pressSend()
 
-  await waitFor(() => expect(document.querySelector('form')).toBeNull())
+  await screen.findByText(en.studentLesson.notFound)
+  await waitForFocus(screen.getByRole('heading', { level: 1 }))
+  expect(document.querySelector('form')).toBeNull()
 })
 
 test('[web-item-reorder/R5-S8] A corrupt content with no usable entry shows the muted line and Send posts an empty answer', async () => {

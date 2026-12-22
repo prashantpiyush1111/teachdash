@@ -41,7 +41,7 @@ Frontend only: no migration, no data change. Rollback is a revert.
 
 Existing tests that change (D15), each edit a run decision named in the slice report and checked by a fresh test-diff `reviewer`; no assertion is weakened beyond what the MODIFIED text changes:
 - `frontend/src/items/reorder/entry.test.tsx` R1-S1: `AnswerResult` and `check` are functions; the `answerBody` assertion stays.
-- the same file, R3-S14 "The controlled props are ignored": `onAnswer` is no longer passed (and its not-called assertion goes with it); the rest stays.
+- the same file, R3-S14 "Without `onAnswer` the controlled props are ignored": `onAnswer` is no longer passed (and its not-called assertion goes with it); the rest stays.
 - `frontend/src/items/reorder/StudentPage.test.tsx` R4-S5: "no Send button" becomes one "Send" per reorder item.
 - `frontend/e2e/itemReorder.spec.ts` R4-S5: the same.
 

@@ -855,7 +855,7 @@ test('[web-item-reorder/R3-S14] The picks are kept by slot while the units of th
   expect(texts(lines()[1])).toEqual(['books'])
 })
 
-test('[web-item-reorder/R3-S14] The controlled props are ignored', () => {
+test('[web-item-reorder/R3-S14] Without `onAnswer` the controlled props are ignored', () => {
   // given the View with `answer`, `disabled` and `errors` and no `onAnswer`
   render(
     <View

@@ -199,6 +199,16 @@ test('[web-item-reorder/R5-S7] A value from outside takes the lowest free places
   expect(report).toHaveBeenCalledTimes(1)
 })
 
+test('[web-item-reorder/R5-S7] Of equal units a value from outside takes the first slot', () => {
+  // given a stored answer of one "go", received as go, went, go
+  // when the View is shown
+  render(<Stored content={EQUAL} start={[['go']]} report={vi.fn()} />)
+
+  // then the first slot is in the line (the third one would leave go, went in the bank)
+  expect(texts(lines()[0])).toEqual(['go'])
+  expect(texts(banks()[0])).toEqual(['went', 'go'])
+})
+
 test('[web-item-reorder/R5-S7] A change of the units refits the value once and keeps the status', () => {
   // given "go" and "go" placed
   const report = vi.fn()

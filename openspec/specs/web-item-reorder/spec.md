@@ -430,7 +430,7 @@ The `View` SHALL show each entry's units as native buttons in the order it recei
 - **AND** each Enter places the focused unit and focus moves as R3-S3 and R3-S4 say, so four Enters place "apples", "I", "green", "like" in the received order and leave focus on "like" in the line; the fifth Enter takes "like" back (focus on "green" in the line, R3-S5), and Space on a unit of the line takes that unit back as a click does
 - **AND** Escape does nothing of the page's (no dialog, no request, no submit, since the preview is outside the editor form), and the page has no key handler of its own on the buttons
 
-#### Scenario: web-item-reorder/R3-S14 The picks are local, kept by slot while an entry's units are unchanged, and the controlled props are ignored
+#### Scenario: web-item-reorder/R3-S14 The picks are kept by slot while an entry's units are unchanged, and without `onAnswer` the controlled props are ignored
 - **GIVEN** the `View` of R3-S1 with "green" placed in exercise 1 and "books" in exercise 2, then rendered again with the hint of the first entry changed, then with the units of exercise 2 changed, then with the units of exercise 1 changed (one unit's text), then with the same units in another order, then with `answer`, `onAnswer`, `disabled` and `errors` props given (a component test)
 - **WHEN** the content changes as said, and a unit is pressed in the last run
 - **THEN** after the hint change both picks stay; after the change of exercise 2 the pick of exercise 1 stays and exercise 2 is empty again; after the change of exercise 1 its line is empty again (its list of received units changed, so a slot no longer names the same unit) and the pick of exercise 2 stays if its units are unchanged
@@ -480,7 +480,7 @@ The picker SHALL list "Ordering" after "Matching" in the group "Order and match"
 - **THEN** the item shows its title when it has one, the instruction line, and each exercise with its line, hint, units and "Start again" in the reading column, the units in the order `project` gives them, and the page mounts the `View` for this type where it showed "This item cannot be shown yet." before
 - **AND** no request is sent for the presses, nothing but the hidden status of R3-S9 is announced, there is no form and no button of the item besides the unit buttons and "Start again", and the DOM holds no `data-*` attribute that tells the correct order
 
-#### Scenario: web-item-reorder/R4-S5 Until #537 a student sees the live exercises and no Send button
+#### Scenario: web-item-reorder/R4-S5 A student sees the answer form with the exercises and Send
 - **GIVEN** the application's registry and a student's lesson page holding a reorder item (its `content` the student's shape `{"mode": "words", "entries": [{"units": [...], "hint": ...}, ...]}` as the backend gives it, the units already shuffled, and in another item the mode `letters`), a theory item and an item of an unregistered type, in a component test over a stubbed lesson in `en` and in `ru`, and a browser test at 360 CSS px (the phone projects set the viewport to 360) and at 1280 CSS px (the item column measured in this change: 336 CSS px at 360 and 640 at 1280)
 - **WHEN** the page is shown and the student places and takes back units
 - **THEN** each reorder item shows its units in exactly the order received (the `View` never shuffles or sorts them), the line, the hint and "Start again", and no "Send" button, since its entry has no `AnswerResult` (web-student-content R3-S3); the picks are shown in the line, and no request is sent for them

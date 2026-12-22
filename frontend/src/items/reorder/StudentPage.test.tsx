@@ -152,7 +152,7 @@ test.each([
     hint: 'Скажи, что любит Анна',
   },
 ])(
-  '[web-item-reorder/R4-S5] A student sees the live exercises and no Send button, UI language $ui',
+  '[web-item-reorder/R4-S5] A student sees the answer form with the exercises and Send, UI language $ui',
   async ({
     ui,
     target,

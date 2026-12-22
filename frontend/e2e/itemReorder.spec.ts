@@ -2873,7 +2873,7 @@ function unitLists(json: unknown): string[][] {
 }
 
 for (const lang of ['en', 'ru'] as const) {
-  test(`[web-item-reorder/R4-S5] Until #537 a student sees the live exercises and no Send button (${lang})`, async ({
+  test(`[web-item-reorder/R4-S5] A student sees the answer form with the exercises and Send (${lang})`, async ({
     page,
     playwright,
     baseURL,

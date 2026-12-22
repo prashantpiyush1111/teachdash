@@ -207,4 +207,5 @@
    R6-S3). */
 .sentence {
   display: block;
+  text-wrap: pretty;
 }

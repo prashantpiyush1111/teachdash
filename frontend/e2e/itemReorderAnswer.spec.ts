@@ -931,8 +931,9 @@ test('[web-item-reorder/R3-S17] A tap on "Start again" does not scroll to the fi
   // then focus is on that unit, which is still wholly above the window
   await expect(line(form(page)).getByRole('button')).toHaveCount(0)
   await expect(first).toBeFocused()
-  // WebKit reveals a focused element some time after the focus call, past two frames: a scroll
-  // that must not happen has no event to wait for, so give it the time to happen
+  // Only phone-chrome proves the rule: WebKit does not scroll for a focus made inside a tap, even
+  // without `preventScroll`, so the phone-safari run checks the focus target and position only. A
+  // scroll that must not happen has no event to wait for, so give it the time to happen
   await page.waitForTimeout(700)
   const after = (await first.boundingBox())!
   expect(after.y + after.height).toBeLessThan(0)
