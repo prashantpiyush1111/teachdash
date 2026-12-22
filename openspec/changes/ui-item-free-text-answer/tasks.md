@@ -4,7 +4,7 @@ This is a frontend-only change: no "Failing tests" section and no test review ta
 
 ## 0. Dependency
 
-- [ ] 0.1 Check that `frontend/src/ui/AnswerFrame.tsx` draws `AnswerResult` only when `!shown.itemChanged`, runs the entry's `check` before the request and keeps the "item changed" banner for a 400 at `answer`, that `frontend/src/ui/TextArea.tsx` and `frontend/src/ui/LiveStatus.tsx` exist, and that no open PR modifies a `web-item-free-text` requirement or `web-course-students` R6. If `main` moved, merge `origin/main` with a plain merge (no rebase, no force-push). If a check fails, return BLOCKED.
+- [x] 0.1 Check that `frontend/src/ui/AnswerFrame.tsx` draws `AnswerResult` only when `!shown.itemChanged`, runs the entry's `check` before the request and keeps the "item changed" banner for a 400 at `answer`, that `frontend/src/ui/TextArea.tsx` and `frontend/src/ui/LiveStatus.tsx` exist, and that no open PR modifies a `web-item-free-text` requirement or `web-course-students` R6. If `main` moved, merge `origin/main` with a plain merge (no rebase, no force-push). If a check fails, return BLOCKED.
 
 ## 1. The controlled View and the check
 
