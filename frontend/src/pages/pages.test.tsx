@@ -563,7 +563,7 @@ async function waitForCalls(count: number) {
   )
 }
 
-test('[web-content-structure/R9-S1] The lesson page has one h1, its landmarks, the skip target and the builder layout', async () => {
+test('[web-client/R36-S1] The lesson page has one h1, its landmarks, the skip target and the builder layout', async () => {
   auth.state = {
     status: 'user',
     user: {
@@ -648,6 +648,38 @@ test('[web-content-structure/R9-S1] The lesson page has one h1, its landmarks, t
     expect(
       tree.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
+
+    // no header; the rail holds the plain-text wordmark, then the nav and "Profile"
+    expect(screen.queryByRole('banner')).toBeNull()
+    expect(screen.queryByRole('button', { name: /^(Back|Назад):/ })).toBeNull()
+    const wordmark = screen.getByText('teachdash')
+    expect(wordmark.getAttribute('translate')).toBe('no')
+    expect(wordmark.closest('a')).toBeNull()
+    const nav = screen.getByRole('navigation', { name: en.rail.label })
+    expect(
+      wordmark.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(
+      within(nav)
+        .getAllByRole('link')
+        .map((link) => [link.textContent, link.getAttribute('href')]),
+    ).toEqual([
+      [en.rail.courses, '/teacher'],
+      [en.rail.students, '/teacher/students'],
+    ])
+    expect(
+      within(nav).getByRole('button', {
+        name: new RegExp(`^${en.header.profile}`),
+      }),
+    ).toBeTruthy()
+    const links = within(nav).getAllByRole('link')
+    for (const link of links) expect(link.querySelector('svg')).toBeTruthy()
+    const buttons = within(nav.parentElement!).getAllByRole('button')
+    expect(buttons.map((button) => button.textContent)).toEqual([
+      en.header.profile,
+    ])
+    expect(nav.contains(buttons[0])).toBe(true)
+    expect(links.at(-1)!.nextElementSibling).toBe(buttons[0])
   } finally {
     window.matchMedia = real
     auth.state = { status: 'anonymous' }

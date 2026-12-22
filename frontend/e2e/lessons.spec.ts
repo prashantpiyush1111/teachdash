@@ -393,7 +393,7 @@ test('[web-content-structure/R8-S3] Keyboard order, Escape and focus return', as
     await expect(
       page.getByRole('table', { name: en.lessons.tableLabel }),
     ).toBeVisible()
-    // R5-S2: each title is a link to its lesson page (the page itself arrives with the builder).
+    // R5-S2: each title is a link to its lesson page; only the link targets are checked here.
     const link = page.getByRole('link', { name: 'Greetings' })
     await expect(link).toHaveAttribute('href', '/teacher/courses/c1/lessons/l1')
     await expect(page.getByRole('link', { name: 'Short' })).toHaveAttribute(

@@ -103,6 +103,9 @@ export function AnswerFrame({
   // (design.md decision 5).
   useLayoutEffect(() => {
     if (restore === 0) return
+    // WebKit can drop the scroll of a `focus()` made while the layout is dirty, leaving the
+    // target out of view; this read settles the layout first.
+    void form.current?.offsetHeight
     // Read and disarm first: an early return must not leave it armed for a later send.
     const unitPending = unitFocus.current
     unitFocus.current = false
@@ -119,7 +122,12 @@ export function AnswerFrame({
         '[aria-invalid="true"]',
       )
       if (invalid) {
-        if (!elsewhere) invalid.focus()
+        if (!elsewhere) {
+          invalid.focus()
+          // WebKit brings only the caret line of a text input into view, so the field can
+          // land clipped; nothing moves when the whole unit is already in view.
+          invalid.scrollIntoView({ block: 'nearest' })
+        }
         return
       }
       // Nothing was drawn (an index past the gap count): the generic banner (R4-S17),

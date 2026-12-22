@@ -1009,12 +1009,12 @@ for (const width of [360, 320]) {
       expect(firstBox.y + firstBox.height / 2).toBeLessThanOrEqual(bar.y)
       const button = sendButton(page, lang)
       await button.focus()
+      await expect.poll(() => notHidden(button)).toBe(true)
       const sendBox = (await button.boundingBox())!
       expect(sendBox.width).toBeCloseTo(
         (await form(page).boundingBox())!.width,
         0,
       )
-      expect(await notHidden(button)).toBe(true)
       expect(sendBox.y + sendBox.height).toBeLessThanOrEqual(bar.y + 1)
 
       // and the chevron of a marked select stays at the inset of an unmarked one
