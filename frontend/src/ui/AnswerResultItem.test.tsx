@@ -265,7 +265,22 @@ test.each([
     ).toEqual(expected)
     if (lang === '')
       expect(container.querySelectorAll('[lang]')).toHaveLength(0)
-    // no control, no pair index in the document
+    // the item result line says "Not correct" once, outside the rows
+    expect(
+      screen.getAllByText('Not correct').filter((node) => !node.closest('ol')),
+    ).toHaveLength(1)
+    // no control, no pair index and no answer key in the document: no data attribute and no
+    // attribute value that holds "correct"
     expect(container.querySelector('button, [tabindex]')).toBeNull()
+    for (const element of container.querySelectorAll('*')) {
+      expect(
+        element.getAttributeNames().filter((name) => name.startsWith('data-')),
+      ).toEqual([])
+      for (const name of element.getAttributeNames()) {
+        expect(element.getAttribute(name)!.toLowerCase()).not.toContain(
+          'correct',
+        )
+      }
+    }
   },
 )

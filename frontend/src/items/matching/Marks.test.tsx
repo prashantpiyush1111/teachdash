@@ -642,6 +642,48 @@ test('[web-item-matching/R5-S7] A 404 on send and a 404 on the re-read show the 
   expect(screen.queryAllByRole('button', { name: 'apple' })).toHaveLength(0)
 })
 
+test('[web-item-matching/R5-S7] A 404 on send and a 200 on the re-read show the could-not-be-sent banner, the pairs stay and focus is on Send', async () => {
+  let loads = 0
+  backend(
+    {
+      [LESSON]: () => {
+        loads += 1
+        return Response.json({
+          id: '5',
+          title: 'Greetings',
+          parts: [
+            {
+              id: 'p1',
+              title: 'Warm-up',
+              items: [
+                { id: 'i2', type: 'matching', title: null, content: three },
+              ],
+            },
+          ],
+        })
+      },
+      [PUT]: () => problem(404, 'NOT_FOUND'),
+    },
+    three,
+  )
+  open()
+  await ready()
+  pair('apple', 'яблоко')
+  pair('dog', 'собака')
+  pair('house', 'дом')
+  send().focus()
+
+  fireEvent.click(send())
+
+  const alert = await screen.findByRole('alert')
+  expect(alert.textContent).toBe(en.studentLesson.sendFailed)
+  expect(loads).toBeGreaterThan(1)
+  expect(screen.queryByText(en.studentLesson.notFound)).toBeNull()
+  expect(item('dog').textContent).toContain('2')
+  expect(document.querySelector('[aria-invalid="true"]')).toBeNull()
+  await waitForFocus(send())
+})
+
 test('[web-item-matching/R5-S7] A corrupt item with no left item shows the form, Send posts an empty answer and a 400 at the answer is the banner', async () => {
   backend(
     {

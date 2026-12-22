@@ -202,6 +202,27 @@ test('[web-item-matching/R5-S1] A change of the left count reports the fitted ar
   )
   expect(onAnswer).toHaveBeenCalledTimes(1)
   expect(onAnswer).toHaveBeenCalledWith(['яблоко', 'собака', 'дом', null])
+  cleanup()
+
+  // a press made before the content changes is the answer that stands (the parent has not
+  // handed it back yet): the effect fits the press and does not report the old answer over it
+  const second = vi.fn()
+  const stored: Answer = ['яблоко', 'собака', 'дом']
+  const view = (data: MatchingContent) => (
+    <View
+      content={data}
+      lang="en"
+      answer={stored}
+      onAnswer={second}
+      errors={{}}
+    />
+  )
+  const again = render(view(content))
+  press('apple')
+  expect(second).toHaveBeenLastCalledWith([null, 'собака', 'дом'])
+  again.rerender(view(content4))
+  expect(second).toHaveBeenCalledTimes(2)
+  expect(second).toHaveBeenLastCalledWith([null, 'собака', 'дом', null])
 })
 
 test('[web-item-matching/R5-S1] Without onAnswer the View keeps its own state and sends nothing', () => {
@@ -223,6 +244,15 @@ test('[web-item-matching/R5-S1] Without onAnswer the View keeps its own state an
   expect(badge('apple')).toBe('1')
   expect(container.querySelector('[aria-invalid]')).toBeNull()
   expect(requests).not.toHaveBeenCalled()
+  // and the markup holds no answer key: no data attribute, no attribute value with "correct"
+  for (const element of container.querySelectorAll('*')) {
+    expect(
+      element.getAttributeNames().filter((name) => name.startsWith('data-')),
+    ).toEqual([])
+    for (const name of element.getAttributeNames()) {
+      expect(element.getAttribute(name)!.toLowerCase()).not.toContain('correct')
+    }
+  }
 })
 
 test('[web-item-matching/R5-S2] The reported array is the right text of each left item in the left order', () => {
@@ -365,10 +395,12 @@ test('[web-item-matching/R6-S5] A change of the answer from outside renumbers de
   expect(status()).toBe('Selected: dog. Select its match.')
   // the answer is replaced from outside: the pairs are numbered densely, the status is not
   // written, and the pick is kept
-  act(() => rerender(view([null, 'собака', null, 'яблоко'])))
-  expect(['dog', 'tree'].map(badge)).toEqual(['1', '2'])
+  act(() => rerender(view([null, null, 'собака', 'яблоко'])))
+  expect(['house', 'tree'].map(badge)).toEqual(['1', '2'])
   expect(status()).toBe('Selected: dog. Select its match.')
-  expect(item('apple').hasAttribute('aria-pressed')).toBe(true)
+  // the pick is still on "dog", the item that holds it
+  expect(item('dog').getAttribute('aria-pressed')).toBe('true')
+  expect(item('apple').getAttribute('aria-pressed')).toBe('false')
   expect(onAnswer).not.toHaveBeenCalled()
 })
 

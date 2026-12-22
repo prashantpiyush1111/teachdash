@@ -303,6 +303,14 @@ const px = async (page: Page, token: string) =>
 const canHover = (page: Page) =>
   page.evaluate(() => matchMedia('(hover: hover)').matches)
 
+// Switches the border and fill transition off (reduced motion), so that a colour read after a
+// hover is the settled one and not the start of the 120 ms transition. An assertion "the
+// colour did not change" would pass during the transition even without the rule it checks.
+async function withoutTransitions(page: Page, item: Locator) {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(item).toHaveCSS('transition-duration', '0s')
+}
+
 const REQUIRED = (lang: Lang) => copy(lang).items.matching.unitErrors.REQUIRED
 const INVALID = (lang: Lang) => copy(lang).items.matching.unitErrors.invalid
 
@@ -311,6 +319,23 @@ const messageOf = (page: Page, item: Locator) =>
   item
     .getAttribute('aria-describedby')
     .then((id) => page.locator(`[id="${id}"]`))
+
+// The box of an item's text (its offset in the button) and the height of its button: the strong border takes one border
+// width from the padding, so neither moves when an item is marked or pending.
+function shapeOf(item: Locator) {
+  return item.evaluate((el) => {
+    const label = el.querySelector('span:last-child')!.getBoundingClientRect()
+    const own = el.getBoundingClientRect()
+    // the offset in the button, as the messages above move the buttons
+    return {
+      x: label.x - own.x,
+      y: label.y - own.y,
+      width: label.width,
+      height: label.height,
+      button: own.height,
+    }
+  })
+}
 
 // The distances, in CSS px, from a marked item's button to its message and from the message
 // to the next item of its list (null for the last item).
@@ -455,6 +480,10 @@ for (const [variant, lang, run] of [
       marked = ['apple', 'dog', 'house', 'tree']
     }
     const before = await allStatuses(page)
+    const shapes = new Map<string, Awaited<ReturnType<typeof shapeOf>>>()
+    for (const text of marked) {
+      shapes.set(text, await shapeOf(unpaired(left, text)))
+    }
 
     // when the student presses "Send" from the keyboard
     await send(page, lang, 0, 'Space')
@@ -483,6 +512,18 @@ for (const [variant, lang, run] of [
       )
     }
     await expect(form(page).getByRole('alert')).toHaveCount(0)
+
+    // and the text does not move and the button keeps its height, for a marked item and for
+    // the marked and pending one
+    for (const text of marked) {
+      const after = await shapeOf(unpaired(left, text))
+      const was = shapes.get(text)!
+      for (const key of Object.keys(was) as (keyof typeof was)[]) {
+        expect(Math.abs(after[key] - was[key]), `${text} ${key}`).toBeLessThan(
+          0.5,
+        )
+      }
+    }
 
     // and focus is on the first marked item, with its ring
     const first = unpaired(left, marked[0])
@@ -529,6 +570,7 @@ for (const [variant, lang, run] of [
     // and under a hover a marked item keeps its danger border and an unmarked one the hover
     // border (desktop; the phones do not hover)
     if (await canHover(page)) {
+      await withoutTransitions(page, unpaired(left, marked[0]))
       for (const text of marked) {
         await unpaired(left, text).hover()
         await expect(unpaired(left, text)).toHaveCSS('border-top-color', colour)
@@ -557,6 +599,9 @@ test('[web-item-matching/R5-S5] While busy or held the items are disabled and fo
   const idle = (await sendButton(page).boundingBox())!
   const opacity = await tokenOf(page, 'opacity', '--opacity-disabled')
   const hovers = await canHover(page)
+  if (hovers) {
+    await withoutTransitions(page, paired(leftList(page), 'apple', 1))
+  }
   const border = await paired(leftList(page), 'apple', 1).evaluate(
     (el) => getComputedStyle(el).borderTopColor,
   )
@@ -824,6 +869,7 @@ test('[web-item-matching/R5-S9] A marked item reads its state and its message, a
   // and under a hover a marked item keeps its danger border (desktop)
   const hovers = await canHover(page)
   if (hovers) {
+    await withoutTransitions(page, dog)
     for (const item of [dog, second]) {
       await item.hover()
       await expect(item).toHaveCSS('border-top-color', danger)
@@ -1046,6 +1092,20 @@ test('[web-item-matching/R6-S3] After a result the lists stay editable, the rows
     /^Correct\s*dog\s*Your match: собака$/,
   )
   await expect(form(page).getByText('Right answer')).toHaveCount(0)
+
+  // and the frame's live region reads the new result word after the re-read
+  await expect(frameStatus(page)).toHaveText(en.studentLesson.result.correct)
+
+  // and a send with the same result clears the region and reads the word again
+  const again = await hold(page, ANSWER_PUT, 'PUT')
+  await send(page)
+  await expect(
+    page.getByRole('button', { name: en.studentLesson.sending }),
+  ).toBeDisabled()
+  await expect(frameStatus(page)).toHaveText('')
+  again.release()
+  await again.stop()
+  await expect(frameStatus(page)).toHaveText(en.studentLesson.result.correct)
 })
 
 test('[web-item-matching/R6-S5] A reload shows the stored pairs with numbers in left order and the result', async ({

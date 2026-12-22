@@ -315,6 +315,8 @@ test('[web-item-matching/R6-S3] A pair changes no row, the buttons carry no mark
     ]),
   )
   expect(container.querySelector('[aria-busy="true"]')).toBeNull()
+  // the frame's live region reads the new result word
+  expect(frameOf()).toEqual(['Correct'])
 })
 
 test('[web-item-matching/R6-S5] A reload shows the stored pairs with numbers in left order and the result, and a pair made afterwards takes the lowest free number', async () => {
