@@ -136,5 +136,5 @@ The student view of a `wordlist` item SHALL be the allowlist `{translationLangua
 
 #### Scenario: item-wordlist/R3-S13 The body is read after the access checks: a broken body to a hidden item is 404
 - **GIVEN** a student W assigned to the course of R3-S1 with the lesson open, the `wordlist` item of that lesson, a student Y of teacher A not assigned to the course, and a student Z with the lesson not open
-- **WHEN** Y, Z and W (to an unknown item id) post the broken JSON `{"words":`, the JSON with trailing tokens `{"all":true} xyz`, an empty body, `{"all": 5}` and `{"words": "x"}`; and W posts the broken JSON, the trailing tokens and an empty body to the `wordlist` item
-- **THEN** every response to the hidden items is 404 `NOT_FOUND` with no `errors` property (never 400), the three to the `wordlist` item are 400 `MALFORMED_REQUEST` with no `errors` property (as api-errors R1-S8), and no entry exists
+- **WHEN** Y, Z and W (to an unknown item id) post the broken JSON `{"words":`, the JSON with trailing tokens `{"all":true} xyz`, an empty body, `{"all": 5}` and `{"words": "x"}`; and W posts the broken JSON, the trailing tokens, an empty body and the non-object bodies `null`, `[]` and `"x"` to the `wordlist` item
+- **THEN** every response to the hidden items is 404 `NOT_FOUND` with no `errors` property (never 400), the six to the `wordlist` item are 400 `MALFORMED_REQUEST` with no `errors` property (as api-errors R1-S8), and no entry exists
