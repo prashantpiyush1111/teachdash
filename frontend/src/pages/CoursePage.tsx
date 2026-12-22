@@ -702,14 +702,16 @@ function CourseView({ courseId }: { courseId: string }) {
             ) : students === undefined ? (
               <Text reserveControl>{t('ui.loading')}</Text>
             ) : (
-              <Button
-                ref={assignButton}
-                variant="quiet"
-                icon="plus"
-                onClick={(event) => onAssign(event.currentTarget)}
-              >
-                {t('courseStudents.assign')}
-              </Button>
+              <ButtonRow flush startEdge>
+                <Button
+                  ref={assignButton}
+                  variant="quiet"
+                  icon="plus"
+                  onClick={(event) => onAssign(event.currentTarget)}
+                >
+                  {t('courseStudents.assign')}
+                </Button>
+              </ButtonRow>
             )}
           </Section>
           <StatusMessage

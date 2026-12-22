@@ -1,3 +1,4 @@
 .link {
   color: var(--color-accent);
+  text-underline-offset: var(--underline-offset);
 }

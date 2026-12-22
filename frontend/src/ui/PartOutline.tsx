@@ -4,6 +4,7 @@ import type {
   ReactNode,
   Ref,
 } from 'react'
+import buttonStyles from './Button.module.css'
 import styles from './PartOutline.module.css'
 
 // The outline's list of parts, named by the caller ("Parts").
@@ -89,7 +90,10 @@ export function PartHead({
         ) : null}
       </div>
       {revealed && actions ? (
-        <div className={styles.actions} data-head-actions="">
+        <div
+          className={`${styles.actions} ${buttonStyles.startEdge}`}
+          data-head-actions=""
+        >
           {actions}
         </div>
       ) : null}
@@ -105,5 +109,7 @@ export function PartHead({
 // The row after the last part (or after the empty text) that holds "Add part": it keeps the
 // button's own width instead of the body's full width.
 export function AddPartRow({ children }: { children: ReactNode }) {
-  return <div className={styles.add}>{children}</div>
+  return (
+    <div className={`${styles.add} ${buttonStyles.startEdge}`}>{children}</div>
+  )
 }

@@ -1205,14 +1205,16 @@ In the lesson tree, in place and in the drawer, the link of the part that holds 
 
 ### Requirement: R20 Add a lesson from the tree and rename it from the head
 
-Once the lessons have loaded, the tree SHALL show a quiet "Add lesson" button below the lessons that opens the create-lesson dialog of R6 and keeps the page on the open lesson. Once the page has loaded, the outline head SHALL show a quiet "Rename" button for the open lesson, under the `h1` (on phones under the title bar, in the outline view only), that opens the rename dialog of R6. A 404 on either request SHALL show the lesson not-found state. Phones have no "Add lesson".
+Once lessons load, the tree SHALL show a quiet "Add lesson" below them, opening the R6 create dialog; the page stays on the lesson. Once the page loads, quiet "Rename" under the `h1` SHALL open the R6 rename dialog. Quiet button groups of the lesson page, and "Assign student", SHALL be shifted: label or glyph on the content edge from 64rem, nearer it below, in the tree on the chevrons' centre line (S1, S12, S13). A 404 on either request SHALL show lesson not-found. Phones have no "Add lesson".
 
 #### Scenario: web-content-structure/R20-S1 "Add lesson" sits below the lessons in the tree
 - **GIVEN** the course "English B1" with the lessons "Greetings" (current, expanded with its parts), "At the market" and "Past simple", at 80rem and wider
 - **WHEN** the lesson page has loaded
-- **THEN** the tree shows, after the last lesson row and after any parts listed under it, one quiet button with the plus icon and the word "Add lesson", named "Add lesson", left-aligned
+- **THEN** the tree shows, after the last lesson row and after any parts listed under it, one quiet button with the plus icon and the word "Add lesson", named "Add lesson"
 - **AND** it does not touch the last lesson row: the tree's `--space-group` gap separates them
 - **AND** it is inside the tree's navigation landmark "Lessons", and the page has no other "Add lesson" button
+- **AND** the tree's "Hide" and "Add lesson" have no fill, and the centres of their icons are on the centre line of the lesson chevrons (within 1 CSS px), with a fine pointer and on touch, so their boxes start 4 CSS px left of the tree's content edge with a fine pointer and 2 CSS px right of it on touch (within 1 CSS px)
+- **AND** with a fine pointer the left edge of the label "Add lesson" is within 3 CSS px of the left edge of the lesson names
 
 #### Scenario: web-content-structure/R20-S2 "Add lesson" waits for the lessons
 - **GIVEN** the lessons request is held, and in a second run it fails with a server error
@@ -1280,15 +1282,20 @@ Once the lessons have loaded, the tree SHALL show a quiet "Add lesson" button be
 #### Scenario: web-content-structure/R20-S12 "Rename" sits under the lesson title from 64rem
 - **GIVEN** the lesson "Greetings" loaded, at 80rem and wider, and in a second run at 1024 CSS px
 - **WHEN** the page is shown
-- **THEN** in both runs the outline head shows, on its own row under the `h1`, the quiet button with the pencil icon and the word "Rename", left-aligned, named "Rename: Greetings"
-- **AND** it does not touch the `h1`; the row is left-aligned and wraps, with `--space-button-gap` between buttons, and the head link "Preview" (web-content-items/R21) stands on its right
+- **THEN** in both runs the outline head shows, on its own row under the `h1`, the quiet button with the pencil icon and the word "Rename", named "Rename: Greetings"
+- **AND** it does not touch the `h1`; the row wraps, with `--space-button-gap` between buttons, and the head link "Preview" (web-content-items/R21) stands on its right
 - **AND** at 1024 CSS px "Show lessons" and the course line stay above the `h1`, as today
+- **AND** the pencil icon's box starts `--button-icon-inset` left of the `h1`'s left edge, so the drawn icon is on that edge (within 1 CSS px)
+- **AND** the outline's other quiet button groups start on the same edge: the icons of "Show lessons" (at 1024 CSS px), "Add item" and "Add part" measured as the pencil, and the label of the first head action of each part on the left edge of the part's name (within 1 CSS px)
+- **AND** in a further run on the course screen at 80rem and wider, the icon of "Assign student" is on the left edge of the "Students" heading, measured the same way
 
 #### Scenario: web-content-structure/R20-S13 On phones "Rename" sits under the title bar in the outline view only
 - **GIVEN** the lesson "Greetings" loaded, at 360 CSS px
 - **WHEN** the outline view is shown, and in a second run the editor view (`?item` naming an item)
 - **THEN** in the outline view the first row under the title bar, before any banner and the parts, holds the quiet button with the pencil icon and the word "Rename", named "Rename: Greetings", with its label shown (never icon-only)
 - **AND** in the editor view there is no "Rename" button for the lesson
+- **AND** in the outline view the boxes of "Rename", of the first head action of each part, of "Add item" and of "Add part" start `--space-inline` left of the edge of the outline's `--space-group` gutter (within 1 CSS px), and so does "Assign student" on the course screen
+- **AND** each of them, focused by keyboard, has its whole focus ring inside the viewport, and the page has no horizontal scroll
 
 #### Scenario: web-content-structure/R20-S14 "Rename" waits for the page, keeps its row on a load error and is absent on not-found
 - **GIVEN** the course, lessons and parts requests held, in a second run the parts request failing with a server error, in a third run the lessons request failing with a server error, and in a fourth run the lesson not found (R9-S6)
