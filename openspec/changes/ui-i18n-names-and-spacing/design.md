@@ -28,20 +28,28 @@ new dependency or token; existing tests keep their assertions.
    lower-cases with the UI language and matches a substring of the name, of the id with `_` as
    a space (the query likewise), or of the offset written four ways: `utc+03:00`, `utc+3`,
    `gmt+03:00`, `gmt+3` (minutes kept when not zero: `utc+5:30`). "+1" therefore also matches
-   "+10"; that is substring search. A query of spaces counts as empty.
+   "+10" ("+3" does not match "+13"); that is substring search. A query of spaces counts as empty.
 3. **Caching and cost.** Measured 2026-12-22 for the whole list (418-445 zones), names, offsets
    and sort: Chromium 63-94 ms, WebKit 283-305 ms, Node about 390 ms; creating the `<option>`s
    1-5 ms. Cache at module level, lazily per id: names per UI language, and the `en-US` offset
    formatter per id. The offset string is read from the cached formatter when a form or row is
    rendered, so a long-lived tab does not keep a pre-DST offset. A row computes only its own id.
 4. **Field component.** `ui/TimeZoneSelect` (label, value, onChange, zones, error, required,
-   disabled, `inputRef` to the select): a wrapper with the search field (label "Search zones",
-   input `type="search"`, `autocomplete="off"`, the looks of `Field.module.css`, native
-   appearance off as `SearchField.module.css` does) and under it the existing `Select` with
-   `labels` and `hint`. `SearchField` itself is not reused: it renders its own `<form>`, and
+   disabled, `inputRef` to the select): a `<fieldset>` whose visible `<legend>` is `label`
+   ("Time zone", the field label look), then the search field (label "Search zones", input
+   `type="search"`, `autocomplete="off"`, the looks of `Field.module.css`, native appearance
+   off as `SearchField.module.css` does), then the existing `Select` with the same `label`,
+   `hideLabel`, `labels`, `hint` and `flush`; the hint and the error stay inside `Select`. The
+   fieldset has no border or padding, `min-inline-size: 0`, `--space-block` below it, and
+   `--space-adjacent` under the legend and between its parts (a legend is not a flex item, so
+   its gap is set on it or through an inner wrapper). A fieldset, not `role="group"` with
+   `aria-labelledby`, which `getByLabel("Time zone")` would also match. `SearchField` itself
+   is not reused: it renders its own `<form>`, and
    these fields are inside a form. `Select` gets an optional `id` so the input can point to it
    with `aria-controls`. Enter in the input calls `preventDefault`. The query is local state:
-   typing does not clear errors or messages. The status region is the existing `LiveStatus`.
+   typing does not clear errors or messages. The status region is the existing `LiveStatus`,
+   mounted when the search input first gets focus and kept mounted: it is in the page, empty,
+   before its text changes, and a form where nobody searches keeps its single status region.
    Alternatives: see proposal.md, Clarifications 7.
 5. **Zone cell.** `ui/TimeZoneCell` with its own CSS module renders the two lines inside the
    existing cell; `DataTable` and its tracks are unchanged.
@@ -67,11 +75,13 @@ Levels: R2-S11 (implicit submission is a browser behaviour) and the 360 part of 
 Playwright; R2-S12 reload is Playwright against the real backend; R43-S7 stays in
 `e2e/publicFrame.spec.ts`; the rest of R2-S6 to R2-S16 and R15-S5 are Vitest. Each title starts
 with its ID. Literals: only zones without DST (Europe/Moscow, Asia/Tokyo, Africa/Nairobi,
-Asia/Riyadh, Europe/Minsk, `Etc/GMT+3`) and the names measured equal in the three engines
+Asia/Riyadh, Europe/Minsk, `Etc/GMT+3`, `Etc/GMT+10`, `Etc/GMT-13`, Asia/Kolkata) and the names measured equal in the three engines
 (Moscow in en and ru); elsewhere compare with what the runtime's `Intl` returns, or assert ids
 and their order. R2-S8's order was checked in Node 25; the first letters that decide it are the
 same in the WebKit names measured for Moscow, but CI's Node 26 was not measured. A test that
-searches America/New_York (DST) asserts only which options remain. Tests that do not read the
+searches America/New_York (DST) fixes the clock in January; R2-S6 fixes it in July for the
+America/New_York offset. R2-S9 sets the browser's zone to Europe/Moscow. A new test focuses
+the search input before it types, or the status region is not mounted. Tests that do not read the
 zone list use `test-timezones.fewTimeZones` (a zone form mount is about 0.4 s slower in jsdom).
 
 Existing tests that change, none with fewer assertions:
@@ -79,13 +89,28 @@ Existing tests that change, none with fewer assertions:
 - Cell or option text (Clarifications 18): `i18n/translations.test.tsx` (strip names and offsets,
   not only ids), `pages/AdminTeacherPage.test.tsx` (cell arrays), `pages/StudentsPage.test.tsx`
   (cell and option text), `pages/AdminTeachersPage.test.tsx` (option text).
-- Field lists that gain the search input, not named in Clarifications 18:
-  `pages/StudentsPage.test.tsx` R2-S2 (the dialog's `label` texts gain "Search zones") and
-  `pages/JoinPage.test.tsx` R7-S5 (the `main input, main select` list gains the input). The
-  scenarios' field order stays true: the search input is part of the time zone field (R2-S6).
+- Field lists that gain the search input (Clarifications 22):
+  `pages/StudentsPage.test.tsx` R2-S2 (the dialog's `label` texts gain "Search zones" before
+  "Time zone") and `pages/JoinPage.test.tsx` R7-S5 (the label list behind the
+  `main input, main select` comparison gains "Search zones" before "Time zone", so the later
+  positions shift by one). `web-auth` R7-S5 and `web-teacher-students` R2-S2 stay true: the
+  search input is part of the time zone field (R2-S6), whose legend is above it.
 - Any assertion that the time zone select's `aria-describedby` is the error id alone now also
   gets the hint id.
 - `i18n/copyRules.test.ts` (R15-S5) and `e2e/publicFrame.spec.ts` R43-S7 gain assertions.
+
+The legend puts the text "Time zone" in each form twice (legend and hidden label). This breaks
+no existing selector: no unit or e2e test reads a form's `timeZone` string by `getByText` or
+`textContent` (searched in `frontend/src` and `frontend/e2e`), and every `getByLabelText` /
+`getByLabel` of it still matches the one `<select>`, because a `<legend>` is not a label to
+either library; table header queries are by the `columnheader` role. "Search zones" does not
+contain "Time zone".
+
+The existing status assertions stay true without an edit, because none of them focuses the
+search input, so no second region is mounted: `ProfilePage.test.tsx` (the `findByRole('status')`
+checks of a save and the "no form-level message" check of R17-S2),
+`AdminTeachersPage.test.tsx` (R17-S1 and `statusRegion()`) and `e2e/fieldErrors.spec.ts`
+(R17-S5 and R17-S7).
 
 ## UI design
 
@@ -97,15 +122,16 @@ the line breaks of other Russian screens.
 
 ### Layout (desktop and 360 px)
 
-One column in the field's width at both widths: search label and input, "Time zone" label,
-select, hint, error; `--space-adjacent` inside the field, `--space-block` to the next field;
-full width at 360. In tables the zone column keeps its place and track; the two lines wrap, the
-id with `overflow-wrap: anywhere`; no tooltip, no truncation.
+One column in the field's width at both widths: "Time zone" legend, search label and input,
+select (its label visually hidden), hint, error; `--space-adjacent` inside the field,
+`--space-block` to the next field; full width at 360. In tables the zone column keeps its place
+and track; the two lines wrap, the id with `overflow-wrap: anywhere`; no tooltip, no
+truncation.
 
 ```
-Search zones                 | Anna Smith        Active   Moscow Standard Time (UTC+03:00)
-[____________________]       | anna@example.com           Europe/Moscow
-Time zone                    |
+Time zone                    | Anna Smith        Active   Moscow Standard Time (UTC+03:00)
+Search zones                 | anna@example.com           Europe/Moscow
+[____________________]       |
 [Moscow Standard Time ( v]
 UTC+03:00, Europe/Moscow
 ```
@@ -116,7 +142,7 @@ UTC+03:00, Europe/Moscow
 |---|---|---|
 | Default | chosen zone selected, hint for it, search empty | two lines |
 | Filtered | matches plus the chosen zone; count announced only | - |
-| No match (empty) | muted text under the input; select keeps the chosen zone | tables' empty states unchanged |
+| No match (empty) | muted text between the input and the select; select keeps the chosen zone | tables' empty states unchanged |
 | Error | on the select (`aria-invalid`, message under the hint) | tables' error states unchanged |
 | Loading | none: the list is local | unchanged |
 | Disabled | profile saving: input and select natively disabled | - |
@@ -141,9 +167,12 @@ In the bundle `{{count}}` and the noun are joined by U+00A0, as other counts are
 
 ### a11y
 
-Tab order: search input, select. A dialog's first focus is unchanged. The input has
+The fieldset's legend "Time zone" names the group of both controls; the select's accessible
+name stays "Time zone" (hidden label), the input's is "Search zones". Tab order: search input,
+select. A dialog's first focus is unchanged; focus after a field error stays on the select. The input has
 `aria-controls` to the select; while there is no match it has `aria-describedby` to that text.
-The count and the no-match text go to the `LiveStatus` region without moving focus. The hint is
+The count and the no-match text go to the `LiveStatus` region (mounted on the input's first
+focus, decision 4) without moving focus. The hint is
 the select's description; with an error the select is described by both. No key handler but
 Enter on the input.
 
@@ -156,7 +185,7 @@ Reused: `Select`, `LiveStatus`, the input, select and hint looks of `Field.modul
 
 ### Visual plan
 
-- **Time zone field** (four forms). Hierarchy: the "Time zone" label (600) primary, the select
+- **Time zone field** (four forms). Hierarchy: the "Time zone" legend (600) primary, the select
   value next, the search input and the hint secondary. No new primary action. Hint
   `--text-small`, muted. Density: one field's gaps.
 - **Zone cell** (three tables). Hierarchy: the person's name primary; zone name and offset
@@ -209,11 +238,19 @@ valid for this change only; on a conflict `design-code.md` wins
 1. Full `/admin`, ru, rows with a short, a long and a UTC zone, before and after: the main table
    changes.
 2. Full `/teacher/students`, ru, after only: the same cell as 1.
-3. Full Add teacher dialog, en, closed state with the hint, before and after: the new field.
+3. Full Add teacher dialog, en, closed state with the legend, search and hint, before and
+   after: the new field.
 4. Crop: the field with "+3" typed: the filtered state.
 5. Crop: the field with no match: the empty state.
 6. Crop: the `/profile` field, ru, a long name in the closed select with its hint: truncation.
 7. Crop: the `/login` help line, ru, before and after: the line break.
+8. Crop: the `/profile` field with a time zone error under the hint (mocked save answer with a
+   `timeZone` field error): the error state.
+9. Crop: the `/profile` field while a save is held: the disabled state.
+10. Crop: the `/profile` field with the stored id "Mars/Olympus" (mocked profile answer; the
+    backend refuses such an id): the unknown stored id.
+11. Crop: two zone cells, "Etc/GMT+3" (offset and id) and "Mars/Olympus" (raw id on one line,
+    mocked list answer): the cell's other forms.
 
 ## Risks / Trade-offs
 
@@ -229,9 +266,12 @@ valid for this change only; on a conflict `design-code.md` wins
 - [Merge risk: #850 adds 1 and #858 adds 2 `ru` strings that the new test rejects
   (`items.reorder.unitErrors.invalid`; `items.sort.unitErrors.REQUIRED` and `.invalid`)] →
   whoever merges second puts U+00A0 in them.
-- [Merge risk: #851 edits `AdminTeachersPage.tsx`, `JoinPage.tsx`, `StudentsPage.tsx` and both
-  bundles; #862 modifies `web-admin-teachers` R1 and R2] → merge `origin/main` with a plain
-  merge commit; this change edits no requirement of either.
+- [Merge risk: #862 adds `ru` `adminTeachers.create.noLink`, which the one-letter test
+  rejects, edits `AdminTeachersPage.tsx` and `AdminTeachersPage.test.tsx` and modifies
+  `web-admin-teachers` R1 and R2; #860 edits `copyRules.test.ts` and both bundles; #851 edits
+  `AdminTeachersPage.tsx`, `JoinPage.tsx`, `StudentsPage.tsx` and both bundles] → merge
+  `origin/main` with a plain merge commit; whoever merges second puts U+00A0 in the new
+  string; this change edits no requirement of `web-admin-teachers`.
 
 ## Migration Plan
 

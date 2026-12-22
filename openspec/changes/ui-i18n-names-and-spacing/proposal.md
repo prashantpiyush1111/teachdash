@@ -22,6 +22,13 @@ engineer's delegation (unattended run, issue #560).
 17. (M) Left out: the « и » joined in code in `items/reorder/Editor.tsx` and the ru mail templates (outside the issue's `ru.json` wording). Open PRs #850 (1 string) and #858 (2 strings) add `ru` strings the new test rejects: whoever merges second fixes them.
 18. (M) Existing tests whose exact cell or option text changes (`translations.test.tsx`, `AdminTeacherPage.test.tsx`, `StudentsPage.test.tsx`, `AdminTeachersPage.test.tsx`) are updated to the new text with no fewer assertions; a run decision, a fresh reviewer checks that test diff.
 
+After `frontend-spec-critic-1`, all decided by the main agent on the engineer's delegation:
+
+19. (M) The time zone field is a `<fieldset>` whose visible legend "Time zone" comes first and names both controls; then the search input with its visible label "Search zones" / «Поиск часового пояса»; then the native select with its existing "Time zone" label visually hidden (the existing `hideLabel` prop); then hint and error. A fieldset, not `role=group` with `aria-labelledby`, because the latter would also match `getByLabel("Time zone")`. The legend uses the existing field label look; no new token.
+20. (M) The `LiveStatus` is mounted when the search input first gets focus and stays mounted (it is in the page before its text changes), so forms where nobody searches keep a single status region and no existing test changes for this.
+21. (M) The `TARGET_ACCOUNT_DEACTIVATED` sentence stays in `web-client` R2; detail about zones moves to scenarios to keep the 500-character limit.
+22. (M) Two more existing tests change because the search input is a new control: the `StudentsPage.test.tsx` R2-S2 label list and the `JoinPage.test.tsx` R7-S5 input list (as decision 18, no fewer assertions).
+
 ### Research
 
 One angle, agreed by the main agent on the engineer's delegation (`frontend-researcher`): where
@@ -65,8 +72,8 @@ None.
 ## Out of scope
 
 - The « и » joined in code in `items/reorder/Editor.tsx`, and the Russian mail templates.
-- City names in Russian (only the Latin id matches «Берлин» or «Киев» cities that have no
-  Russian zone name), alias search ("Kyiv" where the browser lists `Europe/Kiev`), pinned or
+- City names in Russian: a city that no Russian zone name holds is not found by it («Берлин»
+  or «Киев» finds nothing; the Latin id and the offset still match), alias search ("Kyiv" where the browser lists `Europe/Kiev`), pinned or
   recent zones, an own combobox.
 - Requirements of `web-admin-teachers`, `web-auth`, `web-teacher-students`, `web-profile` and
   item capabilities.
@@ -79,4 +86,4 @@ None.
   transform), unit and e2e tests.
 - `.agents/design/design-code.md`: one line.
 - No new dependency, token or migration.
-- Merge risk with open PRs #850, #858, #851 and #862 (design.md).
+- Merge risk with open PRs #850, #851, #858, #860 and #862 (design.md).

@@ -10,12 +10,12 @@ is a run decision named in the slice report. The local stack of this clone is co
 
 ## 1. The time zone field
 
-- [ ] 1.1 Zone text, order, search and cache (design.md decisions 1-3) with Vitest cases for the text forms, the offset forms and the order.
-- [ ] 1.2 `ui/TimeZoneSelect` with its CSS module, the optional `id` of `Select`, and the `timeZone.*` keys in `en` and `ru` (design.md decision 4, "UI design"); use it in the four forms. Verify by 1.3.
-- [ ] 1.3 Vitest tests for web-client/R2-S6, R2-S8, R2-S9, R2-S10, R2-S13 and R2-S14 (option and hint), R2-S15, R2-S16, and the request part of R2-S12.
+- [ ] 1.1 Zone text, order, search and cache (design.md decisions 1-3) with Vitest cases for the text forms, the offset forms of web-client/R2-S9 (negative, minutes, "+3" not matching "+13") and the order (negative offsets included).
+- [ ] 1.2 `ui/TimeZoneSelect` (a fieldset with a legend; the status region mounted on the search input's first focus) with its CSS module, the optional `id` of `Select`, and the `timeZone.*` keys in `en` and `ru` (design.md decision 4, "UI design"); use it in the four forms. Verify by 1.3.
+- [ ] 1.3 Vitest tests for web-client/R2-S6, R2-S8, R2-S9, R2-S10, R2-S13 and R2-S14 (option and hint), R2-S15, R2-S16, and the request part of R2-S12; R2-S6 has the July run with a fixed clock, R2-S9 fixes the browser's zone and focuses the input before typing.
 - [ ] 1.4 Playwright tests for web-client/R2-S11 (all four forms) and R2-S12 (pick by search, save, reload `/profile`).
 - [ ] 1.5 Update the existing tests of design.md "Tests" that the field changes (translations, option text, the label and control lists of `StudentsPage` R2-S2 and `JoinPage` R7-S5, descriptions), with no fewer assertions.
-- [ ] 1.6 Run lint, format check, unit tests, build, `scripts/check-scenario-coverage.sh` and the targeted Playwright specs (the new one, `adminTeachers`, `adminDialogs`, `profile`, `students`, `join`, `selectArrow`, `chevron`, `fieldStates`).
+- [ ] 1.6 Run lint, format check, unit tests, build, `scripts/check-scenario-coverage.sh` and the targeted Playwright specs (the new one, `adminTeachers`, `adminDialogs`, `profile`, `students`, `join`, `fieldErrors`, `selectArrow`, `chevron`, `fieldStates`).
 
 ## 2. The table rows
 
@@ -34,7 +34,7 @@ is a run decision named in the slice report. The local stack of this clone is co
 
 ## 4. Shots, live check, review
 
-- [ ] 4.1 Capture the final shots of the shot list of design.md "UI design" in `frontend/screenshots/ui-i18n-names-and-spacing/` by `.agents/zshots.md`, with the before shots from `main`.
+- [ ] 4.1 Capture the final shots of the shot list of design.md "UI design" in `frontend/screenshots/ui-i18n-names-and-spacing/` by `.agents/zshots.md`, with the before shots from `main`; the states the backend cannot produce or hold (shots 8-11) use `page.route` answers.
 - [ ] 4.2 Put the live-check items of design.md into the PR block.
 - [ ] 4.3 Code review gate with `code-gate-reviewer` and `visual-reviewer`; a fresh test-diff `reviewer` checks the edits to existing tests and the transform; the `test-runner` role runs the full suite on all 3 projects (`desktop-chromium`, `phone-chrome`, `phone-safari`).
 

@@ -5,11 +5,11 @@
 ### Requirement: R2 Translated UI strings
 
 Every string the web client shows to a user SHALL come from the translation resources,
-except time zone names, which come from `Intl` in the UI language. The UI languages are
-English (`en`) and Russian (`ru`). The `en` and `ru` resources SHALL each hold every
-string (R15), and a key missing in the active language SHALL still show its `en` text.
-Time zones SHALL show name, UTC offset and IANA id and be searchable by them; the id stays
-the stored and sent value.
+except time zone names, from `Intl` in the UI language. The UI languages are English (`en`)
+and Russian (`ru`). The `en` and `ru` resources SHALL each hold every string (R15), and a key
+missing in the active language SHALL still show its `en` text. The
+`TARGET_ACCOUNT_DEACTIVATED` problem code SHALL have its own translated message in both
+languages. Zone search SHALL match name, offset and IANA id.
 
 #### Scenario: web-client/R2-S1 Page text comes from the translation resources
 - **GIVEN** the translation resources are replaced with test values
@@ -41,10 +41,12 @@ the stored and sent value.
 #### Scenario: web-client/R2-S6 The time zone select shows name, offset and id
 - **GIVEN** the browser's zone and the user's stored zone are "Europe/Moscow", in separate runs with the UI language `en` and `ru`
 - **WHEN** each of the four forms with a time zone is shown: the admin's "Add teacher" dialog, the teacher's "Add student" dialog, `/join` and `/profile`
-- **THEN** the time zone field holds a search input labelled "Search zones" (ru «Поиск часового пояса») above the select; the search input is part of the time zone field, not a form field of its own, and it is marked as controlling the select (`aria-controls`)
+- **THEN** the time zone field is a group named by its visible legend "Time zone" (ru «Часовой пояс»), which comes first and names both controls
+- **AND** under the legend are, in order, a search input with the visible label "Search zones" (ru «Поиск часового пояса»), the select, whose own label "Time zone" is visually hidden, and the hint; the search input is part of the time zone field, not a form field of its own, and it is marked as controlling the select (`aria-controls`)
 - **AND** the chosen option reads "Moscow Standard Time (UTC+03:00), Europe/Moscow" (ru «Москва, стандартное время (UTC+03:00), Europe/Moscow»)
 - **AND** the hint under the select, which is part of the select's description, reads "UTC+03:00, Europe/Moscow"
-- **AND** every other option has the same form, with that zone's own `Intl` `longGeneric` name in the UI language and its current offset
+- **AND** every other option of a zone for which `Intl` gives a name has the same form, with that zone's own `longGeneric` name in the UI language and its current offset; the others read as in R2-S13 and R2-S14
+- **AND** in a run with the clock fixed in July, the option of "America/New_York" shows the offset "(UTC-04:00)", the one in force then
 
 #### Scenario: web-client/R2-S7 Table rows show the name and the id
 - **GIVEN** people with the zones "Europe/Moscow" and "America/Argentina/ComodRivadavia", in separate runs with the UI language `en` and `ru`
@@ -53,27 +55,29 @@ the stored and sent value.
 - **AND** at 360 CSS pixels both lines of every zone cell wrap and are never cut, and the page has no horizontal scroll
 
 #### Scenario: web-client/R2-S8 Zones are ordered by offset, then by name in the UI language
-- **GIVEN** a browser whose zone list (stubbed) holds "Asia/Tokyo", "Africa/Nairobi", "Asia/Riyadh", "Europe/Moscow" and "Europe/Minsk", and whose own zone is "Europe/Moscow"
+- **GIVEN** a browser whose zone list (stubbed) holds "Asia/Tokyo", "Africa/Nairobi", "Asia/Riyadh", "Europe/Moscow", "Europe/Minsk", "Etc/GMT+3" and "Etc/GMT+10", and whose own zone is "Europe/Moscow"
 - **WHEN** the time zone select is shown with the UI language `en`, and in another run `ru`
-- **THEN** in `en` the options are in the order "UTC", "Asia/Riyadh", "Africa/Nairobi", "Europe/Minsk", "Europe/Moscow", "Asia/Tokyo"
-- **AND** in `ru` the order is "UTC", "Africa/Nairobi", "Europe/Minsk", "Europe/Moscow", "Asia/Riyadh", "Asia/Tokyo"
+- **THEN** in `en` the options are in the order "Etc/GMT+10", "Etc/GMT+3", "UTC", "Asia/Riyadh", "Africa/Nairobi", "Europe/Minsk", "Europe/Moscow", "Asia/Tokyo"
+- **AND** in `ru` the order is "Etc/GMT+10", "Etc/GMT+3", "UTC", "Africa/Nairobi", "Europe/Minsk", "Europe/Moscow", "Asia/Riyadh", "Asia/Tokyo"
 - **AND** "Europe/Minsk" and "Europe/Moscow", which have the same name and offset, are ordered by id
 - **AND** "Europe/Moscow" is preselected and no zone is pinned to the top
 
 #### Scenario: web-client/R2-S9 The search filters by name, id and offset
-- **GIVEN** a time zone form in January with "Europe/Moscow" chosen and a zone list (stubbed) that also holds "Asia/Tokyo" and "America/New_York"
-- **WHEN** the user types in the search input, one run for each text: "JAPAN" (UI language `en`), «япония» (`ru`), "tokyo", "new york", "+3", "+03", "utc+3" and "GMT+3"
+- **GIVEN** a time zone form in January, the browser's zone "Europe/Moscow" and a zone list (stubbed) that holds "Europe/Moscow", "Asia/Tokyo", "America/New_York", "Asia/Kolkata" and "Etc/GMT-13" (UTC+13:00)
+- **WHEN** the user types in the search input, one run for each text: with "Europe/Moscow" chosen, "JAPAN" (UI language `en`), «япония» (`ru`), "tokyo" and "new york"; with "Asia/Tokyo" chosen, "+3", "+03", "utc+3" and "GMT+3"
 - **THEN** the options are the zones whose name, id (with `_` read as a space) or offset holds the text, compared case-insensitively, in the order of R2-S8, and the chosen zone, which stays an option and stays chosen
-- **AND** "japan", «япония» and "tokyo" leave "Asia/Tokyo" and the chosen zone, "new york" leaves "America/New_York" and the chosen zone, and each of the four offset texts leaves "Europe/Moscow"
-- **AND** the status region announces the number of matching zones, "1 time zone" or "{{count}} time zones" (Russian plural forms, R16), a chosen zone that does not match not counted
+- **AND** "japan", «япония» and "tokyo" leave "Asia/Tokyo" and "Europe/Moscow", "new york" leaves "America/New_York" and "Europe/Moscow", and each of the four offset texts leaves "Europe/Moscow" and "Asia/Tokyo", so "+3" does not match "UTC+13:00"
+- **AND** an offset is matched as written "UTC+03:00", "UTC+3", "GMT+03:00" and "GMT+3", with "-" for a negative one and the minutes kept when not zero: "+5:30", "+05:30" and "gmt+5:30" each find "Asia/Kolkata", and "-5" finds "America/New_York"
+- **AND** the time zone field adds no status region until its search input first gets focus; from then on the region stays in the page, and it is there, empty, before its text first changes
+- **AND** the region announces the number of matching zones, a chosen zone that does not match not counted: in each run above "1 time zone" (ru «1 часовой пояс»); other counts read "{{count}} time zones" (Russian plural forms, R16)
 - **AND** clearing the input brings back every zone and empties the announcement, and an input of spaces only counts as empty
 
 #### Scenario: web-client/R2-S10 A search with no match
 - **GIVEN** a time zone form with "Europe/Moscow" chosen, in separate runs with the UI language `en` and `ru`
 - **WHEN** the user types "zzzz" in the search input
-- **THEN** the muted text "No time zones match" (ru «Подходящих часовых поясов нет») shows under the search input and describes it
+- **THEN** the muted text "No time zones match" (ru «Подходящих часовых поясов нет») shows between the search input and the select, and describes the input
 - **AND** the select offers only the chosen zone, still chosen
-- **AND** the status region announces the same text
+- **AND** the status region of R2-S9 announces the same text
 
 #### Scenario: web-client/R2-S11 Enter in the search does not submit
 - **GIVEN** each of the four time zone forms with every required field filled and "tokyo" typed in the search input
