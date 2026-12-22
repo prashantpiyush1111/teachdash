@@ -34,7 +34,7 @@ The label tokens stay, as for an unsafe link; nothing else is added, so no place
 
 ### 3. Timing case
 
-As R5-S32: the Markdown step only (`renderContentHtml`), a warm-up on a short sample, the best of three runs, under 300 ms, for 100000 characters of `[$1` (R4-S15) and of `$1` (R5-S15). The `timed` helper of the R5-S32 test moves to file scope in `contentMarkdown.test.ts` and is shared; the R5-S32 bounds do not change. Known limits: a small flake risk on a loaded host; a much faster machine could pass the old code. The bound was not yet run under Vitest or CI load. Rejected: a step counter exported from production code; a ratio between sizes (today's code is also linear above the cap).
+As R5-S32: the Markdown step only (`renderContentHtml`), a warm-up on a short sample, the best of three runs, under 300 ms, for 100000 characters of `[$1` (R4-S15) and of `$1` (R5-S15). The `timed` helper of the R5-S32 test moves to file scope in `contentMarkdown.test.ts` and is shared; the R5-S32 bounds do not change. Known limits: a small flake risk on a loaded host; a much faster machine could pass the old code. Measured, best of three, host load average about 26: `$1` 20 ms and `[$1` 152 ms; both cases passed locally under Vitest. No CI timing has been read. Rejected: a step counter exported from production code; a ratio between sizes (today's code is also linear above the cap).
 
 ### 4. Test tidying (issue item 5)
 
@@ -59,7 +59,7 @@ As R5-S32: the Markdown step only (`renderContentHtml`), a warm-up on a short sa
 
 ## UI design
 
-No screenshots: the only visible change is that the underline of a dead link with a blank label that takes width (such as `[&nbsp;]` or `[&#x3164;]`) disappears, which is intended (the Chromium probe of frontend-spec-critic round 1, F1: screenshots differ for these, and are identical for `[]` and `[&#8203;]`); R4-S18 checks that the link is gone, the keyboard live check the tab stop, and the scan, test and wording edits change no rendering. If the code phase finds any other changed pixel, the screenshot decision is reopened with a `QUESTION`.
+No screenshots. Two pixel differences are allowed (proposal Clarifications 12 and 14). First, the underline of a dead link with a blank label that takes width (such as `[&nbsp;]` or `[&#x3164;]`) disappears, which is intended (the Chromium probe of frontend-spec-critic round 1, F1: screenshots differ for these; for `[]` they are identical only with no words around the link). Second, the glyph right after a dropped link that sat between words is antialiased differently (37-57 pixels in a box about 7 px wide, max channel delta 70 of 255, no glyph moved or resized; Chromium at 1280 and 360 px, WebKit not compared; `.agents/reports/ui-content-render-robustness/frontend-implementer-1.md`); the cause is inferred, not proven: the text runs around the removed `a` become one text node. R4-S18 checks that the link is gone, the keyboard live check the tab stop, and the scan, test and wording edits change no rendering. A pixel change of another kind (a moved or resized glyph, a changed box, a difference away from a dropped link) reopens the screenshot decision with a `QUESTION`.
 
 ### Screens touched
 
@@ -93,7 +93,7 @@ No new component, token or CSS. Kept links, formula-only labels included, are un
 
 ### Live-check items
 
-1. `/teacher/courses/:courseId/lessons/:lessonId?item=<theory item>`, teacher, en, 1280 px: enter `a [](https://example.com) [![](x.png)](https://example.com) [ok](https://example.com) b`; Tab through the preview: one stop ("ok"). Not a shot: nothing visible differs.
+1. `/teacher/courses/:courseId/lessons/:lessonId?item=<theory item>`, teacher, en, 1280 px: enter `a [](https://example.com) [![](x.png)](https://example.com) [ok](https://example.com) b`; Tab through the preview: one stop ("ok"). Not a shot: no layout or text difference to see.
 2. `/student/courses/:courseId/lessons/:lessonId`, student, ru, 360 px: the same item; no extra gap where a `[](https://example.com)` link stood alone in a paragraph. Not a shot: phone and Russian are not shot.
 3. Route of item 1, teacher, en: paste a long `$1$1...` line (tens of thousands of characters) into a theory item; typing and preview stay responsive. Not a shot: timing.
 
@@ -120,5 +120,5 @@ No screenshots, for the reason at the top of this section.
 ## Risks / Trade-offs
 
 - [A memo shared between sources or caching results gives wrong output] → keyed by the `StateInline`, positions only; regression cases with exact input and output (task 1.3): a formula that runs from inside a link label over the address, a formula after a long run of failed openers, and a formula in a second paragraph, which fails with a memo in `state.env`.
-- [The timing bound flakes on a loaded runner] → best of three, about five times the measured headroom.
+- [The timing bound flakes on a loaded runner] → best of three; at a host load average of about 26 the headroom was about 2x for `[$1` (152 ms; `$1` 20 ms), so that case can still flake (proposal Clarification 15).
 - [PR #859 edits the same test file] → new tests are added next to their neighbours; no reordering.

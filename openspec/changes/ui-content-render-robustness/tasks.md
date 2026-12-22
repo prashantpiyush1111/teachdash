@@ -30,7 +30,7 @@
 
 ## 6. Slice checks
 
-- [ ] 6.1 Run the frontend unit tests, lint and build and `scripts/check-scenario-coverage.sh`; verify all pass, and that no rendered pixel changes other than the underline of a dropped link with a blank label (else raise a `QUESTION`, proposal Clarifications 6 and 12).
+- [x] 6.1 Run the frontend unit tests, lint and build and `scripts/check-scenario-coverage.sh`; verify all pass, and that no rendered pixel changes other than the underline of a dropped link with a blank label and the antialiasing of the glyph right after a dropped link between words (else raise a `QUESTION`, proposal Clarifications 6, 12 and 14).
 
 ## Workflow follow-up
 
