@@ -33,6 +33,28 @@
   transition: border-color var(--duration-fast);
 }
 
+/* The strong border takes one border width more, so the padding gives one back and the text
+   and the chevron stay where they were. */
+.invalid {
+  padding-inline: calc(
+      var(--space-group) - (var(--border-width-strong) - var(--border-width))
+    )
+    calc(
+      var(--space-group) + var(--icon-size) + var(--space-inline) -
+        (var(--border-width-strong) - var(--border-width))
+    );
+  border: var(--border-width-strong) solid var(--color-danger-text);
+}
+
+.select:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: not-allowed;
+}
+
+.disabled .arrow {
+  opacity: var(--opacity-disabled);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .select {
     transition: none;
@@ -40,7 +62,7 @@
 }
 
 @media (hover: hover) {
-  .select:hover {
+  .select:hover:enabled:not(.invalid) {
     border-color: var(--color-text-muted);
   }
 }

@@ -94,7 +94,11 @@ async function pickGapFill(page: Page, lang: Lang = 'en') {
   await page
     .getByRole('list', { name: copy(lang).items.picker.label })
     .getByRole('button', {
-      name: new RegExp(copy(lang).items.types.gapFill.full),
+      // the name and the description, so "Gap fill with a word box" (or «Пропуски со списком
+      // слов») is not matched
+      name: new RegExp(
+        `${copy(lang).items.types.gapFill.full}\\s*${copy(lang).items.types.gapFill.description}`,
+      ),
     })
     .click()
   await expect(page).toHaveURL(/\?item=new$/)

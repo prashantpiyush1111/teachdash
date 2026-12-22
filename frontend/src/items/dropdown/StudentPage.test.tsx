@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { App } from '../../App'
@@ -132,13 +138,16 @@ test.each([
     const requests = fetchMock.mock.calls.length
     fireEvent.change(select, { target: { value: '1' } })
 
-    // then the dropdown shows its text with the select and no Send button
+    // then the dropdown is one form with its text, the select and one Send button
     expect(select.getAttribute('lang')).toBe(target)
     expect(select.options[0].textContent).toBe(bundle.items.dropdown.choose)
     expect(select.options[0].getAttribute('lang')).toBe(ui)
+    const form = select.closest('form')!
     expect(
-      screen.queryByRole('button', { name: bundle.studentLesson.send }),
-    ).toBeNull()
+      within(form).getAllByRole('button', { name: bundle.studentLesson.send }),
+    ).toHaveLength(1)
+    expect(form.textContent).toContain('The cat')
+    expect(document.querySelectorAll('form')).toHaveLength(1)
 
     // and the pick stays in the select and no request is sent for it
     expect(select.selectedOptions[0].textContent).toBe('was')

@@ -10,6 +10,7 @@ import { sortEntry } from './sort/entry'
 import { testEntry } from './test/entry'
 import { theoryEntry } from './theory/entry'
 import { trueFalseEntry } from './true-false/entry'
+import { wordBoxEntry } from './wordBox/entry'
 
 // The item type registry and the contract every item editor plugs into (web-content-items
 // R7, design.md decision 1). The picker lists the registered types; a row and the editor
@@ -78,6 +79,13 @@ type EntryCommon<P, C, A> = {
   View: ComponentType<ViewProps<C, A>>
   // The body of an answer; the default is `{answer: value}` (voice and photo return value).
   answerBody?: (value: A) => unknown
+  // A client check run by the answer frame before a send (web-student-content R4-S18): unit
+  // errors by index stop the send and reach the `View` as `errors`; `undefined` or `{}` is
+  // "nothing found" and the send goes on. Only units the `View` marks belong in the result.
+  check?: (
+    value: A,
+    content: C,
+  ) => Readonly<Record<number, readonly string[]>> | undefined
   // Answerable types only.
   AnswerResult?: ComponentType<AnswerResultProps<C, A>>
 }
@@ -103,7 +111,7 @@ export type ItemTypeEntry<P = unknown, C = unknown, A = unknown> = EntryCommon<
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type AnyItemTypeEntry = ItemTypeEntry<any, any, any>
 
-// The application's registry, in the picker's order: Theory (#119), then Gap fill (#120), then List choice (#464), then Matching (#465), then Test (#466), then Number answer (#467), then Written answer (#468), then True or false (#469), then Ordering (#470), then Sorting into columns (#471).
+// The application's registry, in the picker's order: Theory (#119), then Gap fill (#120), then List choice (#464), then Matching (#465), then Test (#466), then Number answer (#467), then Written answer (#468), then True or false (#469), then Ordering (#470), then Sorting into columns (#471), then Gap fill with a word box (#472).
 export const ITEM_TYPES: readonly AnyItemTypeEntry[] = [
   theoryEntry,
   gapFillEntry,
@@ -115,6 +123,7 @@ export const ITEM_TYPES: readonly AnyItemTypeEntry[] = [
   trueFalseEntry,
   reorderEntry,
   sortEntry,
+  wordBoxEntry,
 ]
 
 // The registry the picker, the rows and the editor pane read; a component test gives a stub.

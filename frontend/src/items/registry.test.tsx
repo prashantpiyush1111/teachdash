@@ -22,6 +22,7 @@ import { sortEntry } from './sort/entry'
 import { testEntry } from './test/entry'
 import { theoryEntry, type TheoryPayload } from './theory/entry'
 import { trueFalseEntry } from './true-false/entry'
+import { wordBoxEntry } from './wordBox/entry'
 
 afterEach(async () => {
   await i18next.changeLanguage('en')
@@ -149,7 +150,7 @@ test.each([
     // when the Theory entry is read
     const theory = entryFor('theory')
 
-    // then it is the first of the ten entries, with its code, name keys and the Theory type icon
+    // then it is the first of the eleven entries, with its code, name keys and the Theory type icon
     expect(ITEM_TYPES.map((entry) => entry.code)).toEqual([
       'theory',
       'gap-fill',
@@ -161,6 +162,7 @@ test.each([
       'true-false',
       'reorder',
       'sort',
+      'gap-fill-word-box',
     ])
     expect(theory).toBe(theoryEntry)
     expect(theory?.code).toBe('theory')
@@ -244,6 +246,11 @@ test.each([
         'Sort',
         'The student sorts words into columns.',
       ],
+      'gap-fill-word-box': [
+        'Gap fill with a word box',
+        'Words',
+        'The student fills the gaps from a box of words.',
+      ],
     },
   },
   {
@@ -291,6 +298,11 @@ test.each([
         'Группы',
         'Ученик раскладывает слова по столбцам.',
       ],
+      'gap-fill-word-box': [
+        'Пропуски со списком слов',
+        'Слова',
+        'Ученик заполняет пропуски словами из набора.',
+      ],
     },
   },
 ])(
@@ -299,7 +311,7 @@ test.each([
     // given the application's registry and the UI language
     await i18next.changeLanguage(ui)
 
-    // when the entries of theory, gap-fill, dropdown, matching, test, numeric, free-text, true-false, reorder and sort are read
+    // when the entries of theory, gap-fill, dropdown, matching, test, numeric, free-text, true-false, reorder, sort and gap-fill-word-box are read
     for (const entry of [
       theoryEntry,
       gapFillEntry,
@@ -311,6 +323,7 @@ test.each([
       trueFalseEntry,
       reorderEntry,
       sortEntry,
+      wordBoxEntry,
     ]) {
       const row = catalogueRowOf(entry.code)
 
@@ -325,7 +338,7 @@ test.each([
       ]).toEqual(texts[entry.code as keyof typeof texts])
     }
 
-    // and the keys stay items.types.theory.*, items.types.gapFill.* items.types.dropdown.*, items.types.matching.*, items.types.test.*, items.types.numeric.*, items.types.freeText.*, items.types.trueFalse.*, items.types.reorder.* and items.types.sort.*
+    // and the keys stay items.types.theory.*, items.types.gapFill.* items.types.dropdown.*, items.types.matching.*, items.types.test.*, items.types.numeric.*, items.types.freeText.*, items.types.trueFalse.*, items.types.reorder.*, items.types.sort.* and items.types.gapFillWordBox.*
     expect(theoryEntry.names).toEqual({
       short: 'items.types.theory.short',
       full: 'items.types.theory.full',
@@ -375,6 +388,11 @@ test.each([
       short: 'items.types.sort.short',
       full: 'items.types.sort.full',
       description: 'items.types.sort.description',
+    })
+    expect(wordBoxEntry.names).toEqual({
+      short: 'items.types.gapFillWordBox.short',
+      full: 'items.types.gapFillWordBox.full',
+      description: 'items.types.gapFillWordBox.description',
     })
   },
 )

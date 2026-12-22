@@ -59,3 +59,62 @@ test('The wrapper is a span, so the select stands valid inside a paragraph', () 
   expect(select.parentElement?.tagName).toBe('SPAN')
   expect(select.closest('p')).not.toBeNull()
 })
+
+function renderWith(props: {
+  disabled?: boolean
+  invalid?: boolean
+  describedBy?: string
+}) {
+  render(
+    <p>
+      <InlineSelect
+        label="Gap 1"
+        value=""
+        onChange={() => {}}
+        options={['is']}
+        placeholder="Choose"
+        {...props}
+      />
+    </p>,
+  )
+  return screen.getByRole('combobox', { name: 'Gap 1' }) as HTMLSelectElement
+}
+
+test('[web-item-dropdown/R5-S5] disabled makes the select natively disabled, and an enabled one is not', () => {
+  expect(renderWith({ disabled: true }).disabled).toBe(true)
+  cleanup()
+  expect(renderWith({}).disabled).toBe(false)
+})
+
+test('[web-item-dropdown/R5-S3] invalid sets aria-invalid and describedBy names the message, neither is set otherwise', () => {
+  const marked = renderWith({ invalid: true, describedBy: 'msg-1' })
+  expect(marked.getAttribute('aria-invalid')).toBe('true')
+  expect(marked.getAttribute('aria-describedby')).toBe('msg-1')
+  cleanup()
+  const plain = renderWith({})
+  expect(plain.hasAttribute('aria-invalid')).toBe(false)
+  expect(plain.hasAttribute('aria-describedby')).toBe(false)
+})
+
+test('[web-item-dropdown/R5-S2] Enter in a select does not submit the form it stands in', () => {
+  const submit = vi.fn((event: { preventDefault: () => void }) =>
+    event.preventDefault(),
+  )
+  render(
+    <form onSubmit={submit}>
+      <InlineSelect
+        label="Gap 1"
+        value=""
+        onChange={() => undefined}
+        options={['a', 'b']}
+        placeholder="Choose"
+      />
+    </form>,
+  )
+  const field = screen.getByRole('combobox', { name: 'Gap 1' })
+  // the keypress's default is what Chromium turns into a submit; the keydown is left alone
+  expect(fireEvent.keyDown(field, { key: 'Enter' })).toBe(true)
+  expect(fireEvent.keyPress(field, { key: 'Enter', charCode: 13 })).toBe(false)
+  expect(fireEvent.keyPress(field, { key: 'a', charCode: 97 })).toBe(true)
+  expect(submit).not.toHaveBeenCalled()
+})
