@@ -111,7 +111,7 @@ class StudentBulkResponseModeTest extends ApiTest {
 		assertEquals(1, usersWithEmail(jdbc, emails[0]));
 	}
 
-	/** Lines 1 to 3 are refused before anything is stored; the ApiException with a 403 and a delay is a mock. */
+	/** Lines 1 to 3 are refused before anything is stored: a 409, a 403 with a delay (a mock) and a 500. */
 	private void refuseLines123() {
 		StudentRegistrationService target = AopTestUtils
 				.<StudentRegistrationService>getUltimateTargetObject(registration);
@@ -123,7 +123,7 @@ class StudentBulkResponseModeTest extends ApiTest {
 		doAnswer(invocation -> switch (calls.getAndIncrement()) {
 			case 1 -> throw ApiException.field(HttpStatus.CONFLICT, "STUDENT_LIMIT_REACHED", "email");
 			case 2 -> throw forbidden;
-			case 3 -> throw new IllegalStateException("boom");
+			case 3 -> throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "SOME_SERVER_FAULT");
 			default -> invocation.callRealMethod();
 		}).when(target).register(any(), any(), any(), any(), any());
 	}
