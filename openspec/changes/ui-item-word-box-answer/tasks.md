@@ -27,5 +27,5 @@ A frontend-only change: no "Failing tests" section and no test review task. Each
 
 - [x] 4.1 Capture the shot list of design.md "UI design" in `frontend/screenshots/ui-item-word-box-answer/` by `.agents/zshots.md`, with the before crop from `main`.
 - [x] 4.2 Put the live-check items L1 to L12 into the PR block.
-- [ ] 4.3 Code review gate with `code-gate-reviewer` and `visual-reviewer`; a fresh test-diff `reviewer` checks the edits to existing tests; full 3-project `test-runner` run.
+- [x] 4.3 Code review gate with `code-gate-reviewer` and `visual-reviewer`; a fresh test-diff `reviewer` checks the edits to existing tests; full 3-project `test-runner` run.
 - [ ] 4.4 Archive the change in the same PR after code approval and check scenario coverage.
