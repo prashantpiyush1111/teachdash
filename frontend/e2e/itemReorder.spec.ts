@@ -2873,7 +2873,7 @@ function unitLists(json: unknown): string[][] {
 }
 
 for (const lang of ['en', 'ru'] as const) {
-  test(`[web-item-reorder/R4-S5] Until #537 a student sees the live exercises and no Send button (${lang})`, async ({
+  test(`[web-item-reorder/R4-S5] A student sees the answer form with the exercises and Send (${lang})`, async ({
     page,
     playwright,
     baseURL,
@@ -2951,13 +2951,24 @@ for (const lang of ['en', 'ru'] as const) {
         ),
       ).toBeVisible()
 
-      // and no "Send" button stands in the page
+      // and each of the three reorder items has one "Send" button
       await expect(
         page.getByRole('button', {
           name: copy(lang).studentLesson.send,
           exact: true,
         }),
-      ).toHaveCount(0)
+      ).toHaveCount(3)
+      for (const mode of modes) {
+        await expect(
+          main
+            .locator('form')
+            .filter({ has: viewOf(page, lang, mode) })
+            .getByRole('button', {
+              name: copy(lang).studentLesson.send,
+              exact: true,
+            }),
+        ).toHaveCount(1)
+      }
 
       // and the wrap follows the rule read from the DOM, the column measured
       const t = await tokensOf(page)
