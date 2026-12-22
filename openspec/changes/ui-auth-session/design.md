@@ -101,9 +101,10 @@ An unsaved draft cannot block the replace and is dropped, as on a 401 today (D17
 
 ### Log out (D1, D3, D4, D5, D19)
 
-The busy flag and a ref for the same-tick double press live in `AppFrame`, not in `Menu` or
-`Rail`: a layout switch remounts the menu. `Rail` checks busy before `guard.leave`, so a press on
-the busy item does not ask "Discard changes?". `Menu` actions gain a busy state: `aria-disabled`
+The in-flight state and the guard for the same-tick double press live in `AuthProvider`, not in
+`Menu`, `Rail` or `AppFrame`: a layout switch remounts the menu, and `/join` and `/set-password` are
+outside the frame, so Back and Forward remount it (D25). A newer sign-in starts idle. `Menu` checks
+busy before the item's action, so a press on the busy item does not ask "Discard changes?". `Menu` actions gain a busy state: `aria-disabled`
 and `aria-busy` (a natively disabled item would break the arrow keys), presses ignored, menu kept
 open.
 
@@ -299,3 +300,5 @@ valid for this change only; on a conflict `design-code.md` wins
 5. Crop: Profile menu, "Logging out…" focused. Before crop: the same menu with "Log out".
 6. Crop: student results page head with the banner (second new placement; reason: it uses another
    page intro).
+7. Crop: the "Add teacher" dialog after a 403 with the same role: the alert and the focused
+   "Create teacher" button.

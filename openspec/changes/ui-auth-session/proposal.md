@@ -11,7 +11,7 @@ twice. The fault behind item 3 also makes an e2e test flake.
 ## Clarifications
 
 The engineer was not asked in a dialogue: the run is unattended. Decisions 1-6 come from the
-engineer or from the main agent on his delegation; D1-D24 are all decided by the main agent on the
+engineer or from the main agent on his delegation; D1-D26 are all decided by the main agent on the
 engineer's delegation.
 
 1. Scope is the 8 checklist items of the issue and its two comments; no new requirement.
@@ -84,6 +84,12 @@ Decided by the main agent on the engineer's delegation:
   for the field; `LessonPageActions.test.tsx` gained the usual `overlayPosition` mock.
 - D24. The e2e `partsPhone.spec.ts` web-content-structure/R12-S9 fails as often on `main` (13 of
   120 runs) as on this branch (12 of 120): not fixed here, noted on #817.
+- D25. A Log out in flight stays busy when the person leaves the frame for `/join` or
+  `/set-password` and returns. A failure that arrives after the return shows on the view that is
+  open then (D4). A failure that arrives while a page outside the frame is open is not shown on
+  return: the item is idle again, as D5 drops a banner on a view change. The alternative, showing
+  it on return, needs a second rule for when it ends.
+- D26. After a role switch in place on `/profile` the forms start again with the new user's data.
 
 ## Research angles
 
