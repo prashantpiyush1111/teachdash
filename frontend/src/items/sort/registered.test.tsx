@@ -82,8 +82,9 @@ test.each([
       sortEntry.draftPayload?.('en'),
     )
 
-    // and the entry has no AnswerResult and no answerBody
-    expect(sortEntry.AnswerResult).toBeUndefined()
+    // and the entry has an AnswerResult and a check, and no answerBody
+    expect(sortEntry.AnswerResult).toBeTypeOf('function')
+    expect(sortEntry.check).toBeTypeOf('function')
     expect(sortEntry.answerBody).toBeUndefined()
   },
 )

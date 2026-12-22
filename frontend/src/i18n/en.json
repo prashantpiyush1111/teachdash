@@ -1045,6 +1045,15 @@
         "columnsTooMany": "Use at most {{max, number}}\u00a0columns.",
         "totalTooMany": "Use at most {{max, number}}\u00a0words in all columns."
       },
+      "result": {
+        "perWord": "Result per word",
+        "yourColumn": "Your column: {{title}}",
+        "rightAnswer": "Right answer: {{answer}}"
+      },
+      "unitErrors": {
+        "REQUIRED": "Put this word in a column.",
+        "invalid": "These words are not valid here. Reload the lesson and place the words again."
+      },
       "view": {
         "hint": "Select a word, then select the column it belongs to. Select a placed word to take it back.",
         "bankName": "Words to sort",
