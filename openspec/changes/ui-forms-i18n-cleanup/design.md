@@ -17,9 +17,9 @@ No new dependency, no Flyway migration, no new design token.
 
 ## Decisions
 
-The choices and their reasons are D1-D17 in `proposal.md`. The shapes below follow from them.
+The choices and their reasons are D1-D20 in `proposal.md`. The shapes below follow from them.
 
-### Empty-field check (D1-D3)
+### Empty-field check (D1-D3, D18)
 
 `frontend/src/userRules.ts`, beside `passwordRules.ts`, holds the user field names and one
 `missingFields` helper: text values are empty when `trim() === ''`, passwords and selects when
@@ -32,7 +32,9 @@ Order in a submit handler:
 
 1. The in-flight guard.
 2. Clear the old banner, then `fieldErrors.clearAll()` (the hook records the focused element there).
-   On login this and the check run before `inFlight` is set.
+   On login this and the check run before `inFlight` is set. On join and Add student the banner is
+   `useSubmit().error`, so `useSubmit` also returns `clearError()`, called here (D18); `run` still
+   clears it itself. `AssignStudentDialog` does not call it.
 3. The empty check, collecting **all** empty fields.
 4. Only then the password length and match rules.
 5. The request.
@@ -133,7 +135,7 @@ shows a generic field error (text only).
 
 ### Layout (desktop and 360 px)
 
-No layout change. Messages sit under their fields in the existing field layout; the form grows
+No layout change. An empty submit removes an old form banner on every converted form (D18). Messages sit under their fields in the existing field layout; the form grows
 downward only and scrolls; at 360 px `ru` messages wrap with no horizontal scroll.
 
 ### States per screen
@@ -142,8 +144,8 @@ downward only and scrolls; at 360 px `ru` messages wrap with no horizontal scrol
 |---|---|---|---|
 | `/login` | both fields marked, focus topmost, no request | backend banner as today, 429 included | unchanged |
 | `/set-password` | both fields marked, focus "New password" | hints as today | unchanged |
-| `/join` visitor | five fields marked, focus Name | `INVALID_FORMAT` under Email | unchanged |
-| Add student dialog | name, email, language marked, focus Name | as today | unchanged |
+| `/join` visitor | five fields marked, focus Name, old banner gone | `INVALID_FORMAT` under Email | unchanged |
+| Add student dialog | name, email, language marked, focus Name, old banner gone | as today | unchanged |
 | Language selects | - | unchanged | options in shown-name order |
 
 ### Copy (i18n keys and text)

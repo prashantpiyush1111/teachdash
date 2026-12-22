@@ -44,12 +44,12 @@ A submit with an empty field SHALL mark it and send nothing.
 - **AND** the form can be submitted again
 
 #### Scenario: web-auth/R1-S7 An empty submit marks each empty field
-- **GIVEN** `/login` in `en` and in `ru`, with both fields empty; in a second run only the password filled and an email of spaces only; in a third run only the email filled; in a fourth run both empty after a failed login whose banner is shown
+- **GIVEN** `/login` in `en` and in `ru`, with both fields empty; in a second run only the password filled; in a third run only the email filled; in a fourth run both empty after a failed login whose banner is shown
 - **WHEN** the user submits the form
-- **THEN** each empty field is `aria-invalid="true"` and shows "Fill this in." (Russian «Заполните это поле.») under it as its description, the browser's own validation message is not shown, the required fields keep `required` and no login request is sent
-- **AND** focus is on the topmost marked field, no summary or banner is added (the banner of the fourth run is gone) and the submit button stays enabled
+- **THEN** each empty field is `aria-invalid="true"` and shows "Fill this in." (Russian «Заполните это поле.») under it as its description, the browser's own validation message is not shown, the required fields keep `required` and no login request is sent in these four runs
+- **AND** in those four runs focus is on the topmost marked field, no summary or banner is added (the banner of the fourth run is gone) and the submit button stays enabled
 - **AND** typing in a marked field removes that field's message only
-- **AND** an email of spaces only counts as empty, and a password of spaces only counts as filled
+- **AND** in a fifth run, with the email filled and a password of spaces only, the password counts as filled: no field is marked and one login request is sent with that password
 
 #### Scenario: web-auth/R1-S8 A malformed email is sent as a failed login
 - **GIVEN** the email "anna" (no "@") and a password are entered, and the backend answers the login with `INVALID_CREDENTIALS`
@@ -150,7 +150,7 @@ link account's cabinet, replacing any session.
 
 ### Requirement: R7 Join page for a visitor
 
-`/join`, open to everyone in the public frame (web-client R43), SHALL keep the token of the URL fragment in the address bar, wait for the session check and ask for the link's teacher (student-enrolment R9). A visitor SHALL see the constant heading "Join your teacher", the teacher's name and a form with a required native language, nothing preselected and a hint. Its language options are sorted by shown name. A join SHALL open `/student` with a one-time "You joined {teacher}." status.
+`/join`, open to all in the public frame (web-client R43), SHALL keep the URL token in the address bar, await the session check and ask for the link's teacher (student-enrolment R9). A visitor SHALL see the constant heading "Join your teacher", the teacher's name and a form with a required native language, none preselected, a hint and options sorted by shown name. Empty fields SHALL be marked and block sending. A join SHALL open `/student` with a one-time "You joined {teacher}." status.
 
 #### Scenario: web-auth/R7-S1 A visitor joins and lands in the student cabinet
 - **GIVEN** `/join#token=abc` is opened by a visitor, the preview answers 200 with the teacher name "Мария", and the join answers 201
@@ -255,7 +255,9 @@ link account's cabinet, replacing any session.
 - **WHEN** the visitor submits
 - **THEN** the name, email, password and repeat fields are `aria-invalid="true"` with "Fill this in." (Russian «Заполните это поле.») and the language select shows "Choose a native language." (Russian «Выберите родной язык.»), each as the field's description, the language hint staying in the select's description
 - **AND** focus is on the name field, no request is sent, the browser's own validation message is not shown, no banner is added and the submit button stays enabled
-- **AND** a name or email of spaces only counts as empty, a password of spaces only counts as filled, and editing a marked field removes its message, the repeat field included
+- **AND** after a join answered with status 429, whose banner is shown, a submit with an emptied field removes the banner and sends nothing
+- **AND** editing a marked field removes its message, the repeat field included
+- **AND** with a name of spaces only, a password and repeat of eight spaces each and the rest valid, only the name is marked: a name of spaces counts as empty, a password of spaces as filled
 - **AND** with only the repeat field empty and the rest valid, only that field is marked and focused, with no mismatch hint
 - **AND** with the password "abc" and an empty repeat field, the password field shows the length hint and the repeat field the required message
 

@@ -99,6 +99,20 @@ All decided by the main agent on the engineer's delegation (the recommended opti
 - D17. The heading of `web-profile` R6-S4 is renamed in the main spec and in the delta in one commit
   (only the heading line of the main spec), because its old text says the opposite of the new behaviour.
 
+### Decisions after critique round 1
+
+All decided by the main agent on the engineer's delegation.
+
+- D18. On join and Add student an empty submit clears the old form banner too, as login, set
+  password, Add teacher and Profile do: `useSubmit` returns a small `clearError`.
+  `AssignStudentDialog` keeps its behaviour.
+- D19. `web-client` R14 is modified in one sentence: a refused submit focuses the first field with a
+  hint or a required message (no open PR holds R14). To stay under the validator's limit, two other
+  phrases of the requirement are shortened with no change of meaning.
+- D20. `web-admin-teachers` R2 is modified: the option order in R2-S9; its description is shortened
+  to the validator's limit and every detail it drops is in a scenario of R2 (R2-S25 is new).
+  **Engineer must look.**
+
 ### Research angles
 
 Agreed under the delegation.
@@ -130,19 +144,23 @@ None.
 ### Modified Capabilities
 
 - `web-auth`: R1, R5, R7 (empty submit, malformed email, 429, option order on join).
+- `web-client`: R14 (a refused submit focuses the first field with a hint or a required message).
+- `web-admin-teachers`: R2 (option order in R2-S9; description shortened under 500 characters with
+  its detail in the scenarios, R2-S25 new, no behaviour change).
 - `web-profile`: R2 (option order; description shortened under 500 characters with its detail moved
   into the scenarios, no behaviour change), R6 (login and set password follow the convention).
 - `web-content-items` (R7, R8, R10), `web-item-dropdown` (R2), `web-item-matching` (R2),
   `web-item-numeric` (R2), `web-item-test` (R2), `web-student-content` (R4): quoted `en` text only.
 
-`web-admin-teachers` R2 is not modified: its text states no option order, R2-S9 lists the names as a
-set, and R2-S10 already holds the convention. The order in the Add teacher and Add student dialogs
-comes from the same component and is held by their unit tests.
+`web-admin-teachers` R2-S10 already holds the empty-field convention and does not change. The order
+in the Add student dialog comes from the same component and is held by its unit test:
+`web-teacher-students` R2-S2 lists the names as a set and its requirement is held by #868.
 
 ## Impact
 
 - `frontend/` only: `userRules.ts` (new), `ui/Form.tsx`, `ui/LanguageSelect.tsx`, `api/client.ts`,
-  `api/useReachability.ts`, `auth/AuthProvider.tsx`, `auth/guards.tsx`, the form pages and dialogs,
+  `api/useReachability.ts`, `auth/AuthProvider.tsx`, `auth/guards.tsx`, `pages/useSubmit.ts`, the form
+  pages and dialogs,
   `i18n/en.json`, tests.
 - No backend, API, database, dependency or design-token change.
 

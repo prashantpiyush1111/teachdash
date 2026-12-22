@@ -10,26 +10,33 @@ which nobody reads).
 ## 1. Empty fields and wording (items 1, 2, issue comment)
 
 - [ ] 1.1 Add `src/userRules.ts` and use it in `AdminTeachersPage`, `ProfileForm`, `PasswordForm` and
-  `AddStudentDialog` (all empty fields at once, no request, D5). Verify: a unit test in
+  `AddStudentDialog` (all empty fields at once, no request, D5). Add `clearError` to
+  `pages/useSubmit.ts` and call it in Add student before the check (D18). Verify: a unit test in
   `src/pages/StudentsPage.test.tsx` for the empty Add student submit (all three marked, focus on
-  name, no request); the existing Add teacher, Profile and password tests stay green.
+  name, no request; after a failed create whose banner is shown, an empty submit removes the
+  banner); the existing Add teacher, Profile and password tests stay green.
 - [ ] 1.2 `ui/Form.tsx` always sets `noValidate`; remove the prop and every call-site attribute.
   Verify: `npm run build` (type check) passes and `grep -rn noValidate src` shows only `ui/Form.tsx`,
   `ui/EditorPane.tsx` (its own `<form>`) and tests.
 - [ ] 1.3 Login empty check. Tests in `src/App.test.tsx` for web-auth/R1-S7 and R1-S8 (R1-S7 also
-  asserts `ru`). Verify: they pass, with web-client/R29-S7 in the same file.
+  asserts `ru`, and has the run with a password of spaces only, which sends one request). Verify: they
+  pass, with web-client/R29-S7 in the same file.
 - [ ] 1.4 Set password empty check before the password rules, with the repeat field's key, error and
   `clear`. Tests in `src/pages/SetPasswordPage.test.tsx` for web-auth/R5-S13 and R5-S14; rewrite
   `[web-profile/R6-S4]` in `src/pages/ProfilePage.test.tsx` to the new scenario (it asserted native
   validation). Verify: both files and `src/pages/PasswordHints.test.tsx` pass.
-- [ ] 1.5 Join empty check, the same way. Tests in `src/pages/JoinPage.test.tsx` for web-auth/R7-S18
-  and R7-S19. Verify: the file passes.
+- [ ] 1.5 Join empty check, the same way, with `clearError` before it (D18). Tests in
+  `src/pages/JoinPage.test.tsx` for web-auth/R7-S18 (with the banner gone after a 429, and the run
+  with a name of spaces and passwords of eight spaces) and R7-S19. web-client/R14 has no new scenario:
+  its focus sentence is proven by R5-S14, R7-S18 and the existing web-profile/R6-S5 test. Verify: the
+  file passes.
 - [ ] 1.6 Reword `fieldErrors.REQUIRED`, `INVALID_FORMAT`, `INVALID_TYPE` and `languages.required` in
   `src/i18n/en.json` (design "Copy"). Update the quoted text in `src/ui/useFieldErrors.test.tsx`,
   `src/items/gapFill/ControlledView.test.tsx`, `src/pages/StudentLessonPage.test.tsx`,
   `e2e/items.spec.ts` (both mocked messages) and `e2e/studentLesson.spec.ts`. Verify: the three
   Vitest files pass, the i18n tests pass, and
-  `grep -rnE 'Please (fill|check|choose a native)' src e2e` finds nothing.
+  `grep -rnE 'Please (fill|choose a native)|not valid\. Please' src e2e` finds nothing (the
+  other "Please" banners are out of scope).
 - [ ] 1.7 Targeted Playwright of `e2e/auth.spec.ts`, `e2e/join.spec.ts`, `e2e/joinFrame.spec.ts`,
   `e2e/items.spec.ts` and `e2e/studentLesson.spec.ts`. Verify: they pass.
 
@@ -44,6 +51,13 @@ which nobody reads).
   `src/pages/ProfilePage.test.tsx` (R2-S9, R2-S13); the Add teacher and Add student assertions check
   the sorted order. `e2e/joinFrame.spec.ts` picks an option by index and stays valid. Verify: the
   four files and `e2e/joinFrame.spec.ts` pass.
+- [ ] 2.3 The rest of the `web-admin-teachers` R2 delta, tests only, in
+  `src/pages/AdminTeachersPage.test.tsx`: a `ru` run in the R2-S9 test (with 2.2); a new
+  `[web-admin-teachers/R2-S25]` test; a second run in R2-S20 (short in code points, over 200 UTF-16
+  units, and no badge) and in R2-S22 (the repeated lookup answers without the created id); add the
+  no-error assertion to R2-S21 and the "no option but the browser's zones and UTC" one to R2-S2 where
+  missing. Already held: each reload repeating the lookup, "Try again" included, by the R2-S8 and
+  `[web-admin-teachers/R3-S5]` tests. No product change. Verify: the file passes.
 
 ## 3. `errorMessage` helper (item 6)
 

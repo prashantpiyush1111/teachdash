@@ -4,7 +4,7 @@
 
 ### Requirement: R2 Change name and time zone
 
-The profile form SHALL have required name and time zone fields, filled with the user's current values, and a "Save" button. A teacher's form SHALL also have a required native language select, filled with the stored language, with options ordered by the shown name. On success the form, header and current-user state SHALL show the values the backend returned, with a translated success message. If the save fails, a translated message SHALL say so and the header SHALL not change.
+The profile form SHALL have required name and time zone fields with the current values and a "Save" button. A teacher's form SHALL also have a required native language select, holding the stored language, which it always includes, with options ordered by shown name. On success the form, header and current-user state SHALL show the returned values and a translated success message. A failed save SHALL show a translated message and keep the header.
 
 #### Scenario: web-profile/R2-S1 Saved profile survives a reload
 - **GIVEN** a logged-in teacher "Anna" on `/profile`
