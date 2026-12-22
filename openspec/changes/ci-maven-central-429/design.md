@@ -158,11 +158,11 @@ Assumption: a failed try takes at most 100 s. A 429 fails in seconds (about 4 s 
 
 | Job | Estimated worst case | `timeout-minutes` |
 | --- | --- | --- |
-| `format` | set-up and restore 60 s + cold full resolve 150 s + waits 420 s + 3 failed tries 300 s + daemon stop and save 30 s = 960 s, 16 min | 10 to 20 (O2) |
+| `format` | set-up and restore 60 s + cold full resolve 180 s + waits 420 s + 3 failed tries 300 s + daemon stop and save 30 s = 990 s, about 16.5 min | 10 to 20 (O2) |
 | `backend` | longest green job 312 s (holds the successful try) + restore 30 s + waits 420 s + 3 failed tries 300 s = 1062 s, about 18 min | 20, unchanged |
 | `e2e` | longest green job 1154 s (holds the successful try) + restore 30 s + waits 420 s + 3 failed tries 300 s = 1904 s, about 32 min | 35, unchanged |
 
-The cold full resolve has not been measured: 150 s is the measured maxima of the three jobs' Gradle work, about 125 s, rounded up. With 4 s failed tries `format` is still about 11 min, over today's 10.
+The cold full resolve took 179 s in the offline proof of task 3.1 (a local container, not a CI runner). With 4 s failed tries `format` is still about 11 min, over today's 10.
 
 No `needs` change.
 
