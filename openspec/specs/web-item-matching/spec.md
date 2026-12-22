@@ -351,7 +351,7 @@ On the student page the `View` of `matching` SHALL be controlled by the answer f
 
 ### Requirement: R6 The result and the stored answer of a matching item
 
-After a send and after a reload the matching item SHALL show its stored pairs in the lists and its result under "Send": the item result once, then `AnswerResult`, one row per left item with its mark, the left text and "Your match: <text>" ("Not paired" for `null`), and "Right answer: <right>" for a wrong one. It renders nothing when `answer`, `marks` or `acceptedAnswers` do not line up with the left count. The rows belong to the stored answer.
+After a send and after a reload the matching item SHALL show its stored pairs in the lists and its result under "Send": the item result once, then `AnswerResult`, one row per left item with its mark, the left text and "Your match: <text>" ("Not paired" for `null`), and "Right answer: <right>" for a wrong one. It renders nothing when `answer`, `marks` or `acceptedAnswers` do not line up with the left count. The rows belong to the stored answer. A changed item shows none (web-student-content R5).
 
 #### Scenario: web-item-matching/R6-S1 A correct result has a row for every left item
 - **GIVEN** a matching item of the content of R5-S1, answered `["яблоко", "собака", "дом"]` with the result `correct`, `marks` `["correct", "correct", "correct"]` and `acceptedAnswers` `[["яблоко"], ["собака"], ["дом"]]`, `itemChanged` false, content language `en`, UI language `en`, in a second run `ru` (a component test of the `AnswerResult`, and the page over stubbed requests)
@@ -391,8 +391,8 @@ After a send and after a reload the matching item SHALL show its stored pairs in
 - **WHEN** the page is shown, and in the first run the student then presses "Send"
 - **THEN** the neutral status message with the `info` icon and `role="status"`, "The teacher changed this item after your answer." (Russian «Учитель изменил этот элемент после вашего ответа.»), stands inside the result block, above the item result line, the pair of "dog" is dropped ("dog" shows unpaired, no mark and no message until a Send) and the other two pairs stay with their badges "1" ("apple" and "яблоко") and "2" ("house" and "дом")
 - **AND** the Send of the first run sends no request: `check` finds "dog" unpaired (the stored "собака" is no longer a right text, so the mount report made it `null`), "dog" is marked "Pair this item." and has focus
-- **AND** the first run shows the rows (marks of three, answer of three, three left items) with "Your match: собака" as stored, the second run shows the item line and no rows (the marks hold three, the item four: R6-S4), and the third run shows the two pairs whose left index and right text still exist, with the badges "1" and "2", and no rows
-- **AND** a stored text that still exists keeps pointing at the right item now carrying it, the one text the View and the rows can show (design.md Risks), and the note is the only warning
+- **AND** all three runs show the item result line and no rows, also the first, where the units line up (marks of three, answer of three, three left items); the third run shows the two pairs whose left index and right text still exist, with the badges "1" and "2"
+- **AND** a stored text that still exists keeps pointing at the right item now carrying it, the one text the View can show (design.md Risks), and the note is the only warning
 
 #### Scenario: web-item-matching/R6-S7 The rows fit a phone screen in English and Russian
 - **GIVEN** a matching item of 25 pairs all wrong, a left and a right of 100 letters (one with no space) among them, in `en` and in `ru` (a browser test against the real backend)

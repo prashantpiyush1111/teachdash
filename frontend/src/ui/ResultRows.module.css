@@ -1,0 +1,80 @@
+/* The per-unit result of an answer (web-student-content R5): long words wrap and are never
+   clipped. */
+.line,
+.stacked {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.line {
+  gap: var(--space-adjacent);
+}
+
+.stacked {
+  gap: var(--space-group);
+}
+
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-inline);
+  font-size: var(--text-base);
+  line-height: var(--line-height);
+}
+
+/* As wide as the icon of the item result line, so the row text starts under its word. */
+.mark {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  width: var(--icon-size);
+  margin-top: calc(
+    (var(--text-base) * var(--line-height) - var(--icon-size-small)) / 2
+  );
+}
+
+.rightMark {
+  color: var(--color-success-text);
+}
+
+.wrongMark {
+  color: var(--color-danger-text);
+}
+
+.body {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.label {
+  margin: 0;
+  font-weight: var(--weight-strong);
+}
+
+.sent {
+  margin: 0;
+}
+
+.rightAnswer {
+  color: var(--color-text-muted);
+  text-wrap: pretty;
+}
+
+.rightAnswer p {
+  margin: 0;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: var(--size-visually-hidden);
+  height: var(--size-visually-hidden);
+  margin: calc(var(--size-visually-hidden) * -1);
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
