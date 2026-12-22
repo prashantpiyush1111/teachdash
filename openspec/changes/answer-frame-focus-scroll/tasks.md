@@ -6,9 +6,9 @@
 - [ ] 1.4 Add the Playwright test of the second run of R4-S10 to `frontend/e2e/studentLesson.spec.ts`, titled `[web-student-content/R4-S10] ...` with a phrase of its own for `--grep`: 360 CSS px, a gap fill with a long text, a stubbed 400; precondition that "Gap 2" is out of the window with focus on "Send"; then "Gap 2" is focused, in view and clear of the tab bar
 - [ ] 1.5 In the R5-S8 tests of `itemMatchingAnswer.spec.ts` and `itemDropdownAnswer.spec.ts`, wait with `expect.poll(() => notHidden(button)).toBe(true)` before reading the box of "Send"; confirm that `itemWordBoxAnswer.spec.ts` already does. Remove or weaken no assertion
 - [ ] 1.6 Run Vitest, lint, type check, `scripts/check-scenario-coverage.sh` and the touched Playwright specs on desktop-chromium
-- [ ] 1.7 On a stack built from the final code, run the Linux WebKit loop with no patched page (mode `base`, design.md decision 4): matching R5-S8 at least 192 runs; word-box R5-S8, dropdown R5-S8 and the new R4-S10 run at least 96 each. Name every failure
-- [ ] 1.8 Control: run the same matching loop with the fix taken away (mode `off`). It must fail in some runs, which shows that the loop detects the bug; if it does not, say so and do not count 1.7 as proof
-- [ ] 1.9 Put the run counts and failures of 1.7 and 1.8 in the PR Proofs block
+- [ ] 1.7 On a stack built from the final code, run the Linux WebKit loop with no patched page (mode `base`, design.md decision 4): matching R5-S8 at least 192 runs; word-box R5-S8, dropdown R5-S8 and the new R4-S10 run at least 96 each. Pass: no failure at any assertion about the focused marked unit (design.md decision 4). Capture the assertion line, expected and received values of every failure; explain or rerun and name any other failure, and count none as D7 without its captured line
+- [ ] 1.8 Control: run the same matching loop with the fix taken away (mode `off`). It must fail in some runs, which shows that the loop detects the bug; if it does not, say so and do not count 1.7 as proof. Also run the new R4-S10 loop once in mode `off` and record the result, whatever it is
+- [ ] 1.9 Put the run counts and failures of 1.7 and 1.8 and the `off` patch of design.md decision 4 in the PR Proofs block, saying that only matching R5-S8 is shown to detect the bug and the other runs show no regression only; list D6 in the PR block "Decisions to check"
 - [ ] 1.10 Run the full suite on desktop-chromium, phone-chrome and phone-safari (`test-runner` role) on the final code; name any failed test and the result of its rerun
 
 ## 2. Workflow follow-up

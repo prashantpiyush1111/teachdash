@@ -29,7 +29,7 @@ Options considered:
 
 ### 3. Tests
 
-- **Vitest** (`StudentLessonPage.test.tsx`), titled `[web-student-content/R4-S10]` (a 400, gap fill) and `[web-student-content/R4-S18]` (an entry's check): spy on the `offsetHeight` getter of `HTMLElement.prototype` and on `focus`, and assert that a read happened while `[aria-invalid="true"]` was in the DOM and before that unit's `focus()`. Written first and seen red. It proves the order only, never the scroll. Neither case uses an entry that has its own read.
+- **Vitest** (`StudentLessonPage.test.tsx`), titled `[web-student-content/R4-S10]` (a 400, gap fill) and `[web-student-content/R4-S18]` (an entry's check): spy on the `offsetHeight` getter of `HTMLElement.prototype` and on `focus`, and assert that a read happened while `[aria-invalid="true"]` was in the DOM and before that unit's `focus()`. Written first and seen red. It proves the order only, never the scroll: for R4-S18 the browser proof of the scroll is matching's R5-S8 ("Send" with nothing paired, a client check). Neither case uses an entry that has its own read.
 - **Playwright** (`studentLesson.spec.ts`), the second run of R4-S10: 360 CSS px, a gap fill with a long text, a stubbed 400. Precondition: with focus on "Send", "Gap 2" is out of the window, above it. Then "Gap 2" is focused and in view clear of the tab bar.
 - **D7 race** in the R5-S8 tests: matching and dropdown read the box of "Send" after `button.focus()` without waiting; both get `await expect.poll(() => notHidden(button)).toBe(true)` before the box is read, in place of the one-time `expect(await notHidden(button)).toBe(true)`. The word-box R5-S8 already has this poll, so it needs no edit. All other assertions stay.
 
@@ -46,7 +46,21 @@ docker run --rm --network host --ipc host \
   bash /probe/linux-loop.sh base 48 4 web-item-matching/R5-S8 itemMatchingAnswer.spec.ts
 ```
 
-`<repeat>` multiplies the number of tests that `<grep>` matches. Mode `base` leaves the page unpatched. Mode `off` patches the page so that reading `offsetHeight` does no layout, which takes away the effect of the fix without a source change; it is the control.
+`<repeat>` multiplies the number of tests that `<grep>` matches. Mode `base` leaves the page unpatched. Mode `off` patches the page so that reading `offsetHeight` does no layout, which takes away the effect of the fix without a source change; it is the control. The script is not in git, so this is the `off` patch, appended to the spec file:
+
+```ts
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get: () => 0 })
+  })
+})
+```
+
+The PR Proofs block repeats it with the results, and D6 is listed in the PR block "Decisions to check".
+
+**Pass criterion** on the final code: no failure at any assertion about the focused marked unit. Every failure's assertion line, expected and received values are captured (the script cuts the error output at 120 lines; keep all of it). Any other failure is explained or rerun, and named; none is counted as D7 without its captured line.
+
+**What it can show.** Only matching R5-S8 is shown to detect the bug, and only in some runs. The word-box, dropdown and new R4-S10 runs show no regression only: the R4-S10 e2e test also checks the behaviour, but was not seen red on Linux. In the code phase it is also looped once in mode `off`, and the result is recorded whatever it is.
 
 ### Evidence so far, and its limits
 
@@ -60,7 +74,7 @@ Playwright image v1.64.1-noble, phone-safari, 4 workers, stack on 8081; an init 
 | `main` as it is | 48/48 and 479/480 passed (the one failure is D7) |
 | word box and dropdown, with and without the read | 96/96 passed each: they do not reproduce it |
 
-Limits: the read was tested **at the focus call, through the init script, not at the top of the effect**; the loop is repeated on the real code. The one failure of the 191/192 run was a `toBeLessThanOrEqual` whose detail was not captured; the only such failure captured is D7, on `main`. Real iOS behaviour is not known.
+Limits: the read was tested **at the focus call, through the init script, not at the top of the effect**; the loop is repeated on the real code. The one failure of the 191/192 run was a `toBeLessThanOrEqual` whose detail was not captured; the only such failure captured is D7, on `main`. The 1 of 192 is unexplained. Real iOS behaviour is not known.
 
 ## UI design
 
@@ -75,10 +89,10 @@ Live-check items:
 
 ## Risks / Trade-offs
 
-- The fix depends on engine behaviour: a WebKit update could drop the scroll despite the read. -> The phone-safari R5-S8 tests and the new R4-S10 run would show it.
+- The fix depends on engine behaviour: a WebKit update could drop the scroll despite the read. -> Matching's phone-safari R5-S8 may show it, in some runs; no other test is shown to detect it.
 - The read at the top of the effect was not measured as such. -> The Linux loop on the final code, with a control run.
-- Without its own read, the word-box R5-S8 depends on the frame. -> It is in the loop.
-- #847 adds a copy of the workaround to `items/test/entry.tsx` and #850 to `items/reorder/entry.tsx`; neither edits `AnswerFrame.tsx`, and their marked units are focusable groups that the frame's read covers. -> A copy merged later is redundant code, not a failure; noted on #835.
+- Without its own read, the word-box R5-S8 depends on the frame. -> It is in the loop, which shows no regression only.
+- #847 adds a copy of the workaround to `items/test/entry.tsx` and #850 to `items/reorder/entry.tsx`; neither edits `AnswerFrame.tsx`, and their marked units are focusable groups that the frame's read is expected to cover (not tested). -> A copy merged later is redundant code, not a failure; the note on #835 is posted in the code phase (task 2.2).
 
 ## Migration Plan
 
