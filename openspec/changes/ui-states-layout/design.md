@@ -179,7 +179,7 @@ Common: no new token, no new i18n key. Density unchanged except the reserves nam
 - `/teacher/courses/c` with only the students request failing (teacher, `en`, 1280): the section's banner fills the column. Not a shot: same component.
 - `/teacher/courses/c/lessons/l` with the parts request failing (teacher, `en`, 1280 and 360): full column width. Not a shot: same component.
 - `/profile` and the "Add student" dialog with the languages request failing (teacher, `ru`, 360): the banner fills the form, the button has its own width. Not a shot: same component.
-- A table with over 50 rows below 64rem with VoiceOver (iOS Safari, or macOS Safari narrowed; teacher): moving by rows from the top reaches the name, cells and actions of the last row. Not a shot: screen reader only.
+- `/teacher/courses/c` with over 50 lessons, below 64rem, with VoiceOver (iOS Safari, or macOS Safari narrowed; teacher): moving by rows from the top reaches the name, cells and actions of the last row. Not a shot: screen reader only.
 - `/teacher/courses/c/lessons/l` (teacher, `en`, 1280 and 360): part items load error and reload failure after an add: full outline width. Not a shot: same component.
 - `/student/courses/c/lessons/l` (student, `ru`, 360): answers read failed and result re-read failed blocks. Not a shot: same component, hard state.
 - `/teacher/courses/c/lessons/l/preview` (teacher, `en`, 1280): page and part error. Not a shot: same component.

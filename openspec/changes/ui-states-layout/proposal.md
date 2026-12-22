@@ -52,7 +52,7 @@ None.
 
 ### Modified Capabilities
 
-- `web-client`: R31 (R31-S12, the retry banner's width), R42 (`reserveCount`, R42-S5; the header's padding and margin rules leave the description and stay in R42-S4).
+- `web-client`: R31 (R31-S12, the retry banner's width), R42 (`reserveCount`, R42-S5; the header's padding rule leaves the description and stays in R42-S4).
 - `web-admin-teachers`: R7 (R7-S5 and R7-S8, the kept count line).
 - `web-course-students`: R1 (R1-S10, the dialog's foot and steady height).
 - `web-content-structure`: R13 (R13-S2, R13-S5 and R13-S6, the buttons stay where they were).
