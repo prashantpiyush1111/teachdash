@@ -227,6 +227,11 @@ test.describe('Page header, wide', () => {
     // The count moved with it, to the title's left edge.
     expect(countBox.y).toBeGreaterThanOrEqual(titleBox.y + titleBox.height)
     expect(countBox.x).toBeCloseTo(titleBox.x, 0)
+    // The wrapped header still lines up with the table.
+    expect(titleBox.x).toBeCloseTo(
+      (await box(page.getByRole('cell').first())).x,
+      0,
+    )
   })
 })
 
