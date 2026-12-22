@@ -1097,6 +1097,80 @@ test('[web-student-content/R4-S10] A 400 at a gap is shown at that gap with focu
   await held.stop()
 })
 
+test('[web-student-content/R4-S10] A 400 scrolls to a first invalid gap left above the window', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  // given three gaps at 360 px with long texts after "Gap 2", and a 400 at two of them
+  const long = 'word '.repeat(100)
+  const { seed } = await stubbed(page, playwright, baseURL, [
+    {
+      title: 'Long',
+      open: true,
+      parts: [
+        {
+          title: 'Warm-up',
+          items: [
+            {
+              type: 'gap-fill',
+              title: 'Long text',
+              payload: {
+                segments: [
+                  textSegment('I have a '),
+                  gapSegment('kitty'),
+                  textSegment(' and a '),
+                  gapSegment('dog'),
+                  textSegment(long),
+                  gapSegment('mat'),
+                  textSegment(long),
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    },
+  ])
+  await page.setViewportSize({ width: 360, height: 800 })
+  await openLesson(page, seed)
+  await page.route(ANSWER_PUT, (route) =>
+    route.fulfill(
+      problem(400, 'VALIDATION_FAILED', {
+        errors: [
+          { field: 'answer[1]', code: 'TOO_LONG' },
+          { field: 'answer[2]', code: 'INVALID_FORMAT' },
+        ],
+      }),
+    ),
+  )
+
+  // with focus on "Send" and its scroll landed, "Gap 2" is above the window
+  await sendButton(page).focus()
+  await expect(sendButton(page)).toBeFocused()
+  await expect.poll(() => notHidden(sendButton(page))).toBe(true)
+  await expect
+    .poll(async () => {
+      const box = (await gap(page, 2).boundingBox())!
+      return box.y + box.height
+    })
+    .toBeLessThan(0)
+
+  // when
+  await page.keyboard.press('Enter')
+
+  // then "Gap 2" is focused, in view and clear of the tab bar
+  await expect(gap(page, 2)).toHaveAttribute('aria-invalid', 'true')
+  await expect(gap(page, 2)).toBeFocused()
+  await expect(gap(page, 2)).toBeInViewport({ ratio: 1 })
+  await expect.poll(() => notHidden(gap(page, 2))).toBe(true)
+  const bar = (await page
+    .getByRole('navigation', { name: en.rail.label })
+    .boundingBox())!
+  const box = (await gap(page, 2).boundingBox())!
+  expect(box.y + box.height).toBeLessThanOrEqual(bar.y)
+})
+
 test('[web-student-content/R4-S11] A 400 at the answer means the item changed, Reload reads the lesson again', async ({
   page,
   playwright,

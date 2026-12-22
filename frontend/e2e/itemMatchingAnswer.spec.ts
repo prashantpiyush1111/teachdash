@@ -1381,12 +1381,12 @@ for (const width of [360, 320]) {
       // and "Send" is full width and not hidden when focused
       const button = sendButton(page, lang)
       await button.focus()
+      await expect.poll(() => notHidden(button)).toBe(true)
       const sendBox = (await button.boundingBox())!
       expect(sendBox.width).toBeCloseTo(
         (await form(page).boundingBox())!.width,
         0,
       )
-      expect(await notHidden(button)).toBe(true)
       expect(sendBox.y + sendBox.height).toBeLessThanOrEqual(bar.y + 1)
     })
 
