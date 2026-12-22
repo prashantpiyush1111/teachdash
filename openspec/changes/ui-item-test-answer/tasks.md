@@ -4,7 +4,7 @@ This is a frontend-only change: no "Failing tests" section and no test review ta
 
 ## 0. Dependency
 
-- [ ] 0.1 Wait until PR #845 (#825) is merged into `main`, then merge `origin/main` into this branch with a plain merge (no rebase, no force-push). Check that `frontend/src/ui/ResultRows.tsx`, `frontend/src/ui/UnitMessages.tsx` and `frontend/src/items/resultUnits.ts` exist, and that `frontend/src/ui/AnswerFrame.tsx` draws `AnswerResult` only when `!shown.itemChanged` and `AnswerResultProps` has no `itemChanged`. If #845 is not merged, or either check fails, return BLOCKED.
+- [x] 0.1 Wait until PR #845 (#825) is merged into `main`, then merge `origin/main` into this branch with a plain merge (no rebase, no force-push). Check that `frontend/src/ui/ResultRows.tsx`, `frontend/src/ui/UnitMessages.tsx` and `frontend/src/items/resultUnits.ts` exist, and that `frontend/src/ui/AnswerFrame.tsx` draws `AnswerResult` only when `!shown.itemChanged` and `AnswerResultProps` has no `itemChanged`. If #845 is not merged, or either check fails, return BLOCKED.
 
 ## 1. The controlled View
 
