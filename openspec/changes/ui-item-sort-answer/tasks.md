@@ -12,10 +12,10 @@ A frontend-only change: no "Failing tests" section and no test review task. Each
 
 ## 2. The result and the form on the page
 
-- [ ] 2.1 `AnswerResult` (decision 11) with the `result.*` keys, registered on the entry. Vitest (`AnswerResult.test.tsx`) passes for R6-S1, R6-S2, R6-S5 (component parts; the R6-S5 lists sized per case as the scenario says) and R6-S9.
-- [ ] 2.2 Page tests over stubbed requests: vitest passes for R6-S3, R6-S4, R6-S6 and R6-S7 (component parts).
-- [ ] 2.3 Edit `entry.test.tsx` R1-S1, `registered.test.tsx` R1-S1 and `StudentPage.test.tsx` R4-S5 as design.md "Tests" says; vitest passes.
-- [ ] 2.4 Lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh` pass.
+- [x] 2.1 `AnswerResult` (decision 11) with the `result.*` keys, registered on the entry. Vitest (`AnswerResult.test.tsx`) passes for R6-S1, R6-S2, R6-S5 (component parts; the R6-S5 lists sized per case as the scenario says) and R6-S9.
+- [x] 2.2 Page tests over stubbed requests: vitest passes for R6-S3, R6-S4, R6-S6 and R6-S7 (component parts).
+- [x] 2.3 Edit `entry.test.tsx` R1-S1, `registered.test.tsx` R1-S1 and `StudentPage.test.tsx` R4-S5 as design.md "Tests" says; vitest passes.
+- [x] 2.4 Lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh` pass.
 
 ## 3. Real-backend Playwright
 

@@ -42,6 +42,26 @@ export function fit(
   })
 }
 
+// A sent or stored answer as the words it placed, column by column in its order: `null` when
+// it is not a list of at most `columns` lists of texts (a `null` column has no word). Nothing is
+// dropped or moved, so the positions line up with the marks of the result.
+export function placedWords(
+  answer: unknown,
+  columns: number,
+): { word: string; column: number }[] | null {
+  if (!Array.isArray(answer) || answer.length > columns) return null
+  const placed: { word: string; column: number }[] = []
+  for (const [column, list] of (answer as unknown[]).entries()) {
+    if (list === null) continue
+    if (!Array.isArray(list)) return null
+    for (const word of list as unknown[]) {
+      if (typeof word !== 'string') return null
+      placed.push({ word, column })
+    }
+  }
+  return placed
+}
+
 // The client check before a send (web-item-sort R5-S4): `REQUIRED` under the index of each
 // loose word in the content's words as shown. A backend error at `answer[i]` uses the same
 // map with a column index, and is told apart by its code, never `REQUIRED` (design.md 6).

@@ -133,7 +133,7 @@ test.each([
     here: 'Положить сюда',
   },
 ])(
-  '[web-item-sort/R4-S5] A student sees the live View and no Send button, UI language $ui',
+  '[web-item-sort/R4-S5] A student sees the answer form with the View and Send, UI language $ui',
   async ({ ui, target, bundle, content, bank, start, here }) => {
     // given a student's lesson page with a sort item, a theory and an unregistered item
     await setUiLanguage(ui)
@@ -183,17 +183,19 @@ test.each([
       groups.map((group) => within(group).getByRole('heading').textContent),
     ).toEqual(content.titles)
 
-    // and the placement is shown in its column, "Start again" is there, and no "Send" button
-    // exists
+    // and the placement is shown in its column, "Start again" is there, and the View is one
+    // form with one "Send" button
     expect(
       within(groups[0])
         .getAllByRole('listitem')
         .map((item) => item.textContent),
     ).toEqual([cat])
     expect(screen.getByRole('button', { name: start })).toBeTruthy()
+    const form = list.closest('form')!
+    expect(document.querySelectorAll('form')).toHaveLength(1)
     expect(
-      screen.queryByRole('button', { name: bundle.studentLesson.send }),
-    ).toBeNull()
+      within(form).getAllByRole('button', { name: bundle.studentLesson.send }),
+    ).toHaveLength(1)
 
     // and no request is sent for the placements
     expect(fetchMock.mock.calls).toHaveLength(requests)

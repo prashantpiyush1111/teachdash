@@ -10,14 +10,21 @@ import {
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../ui/Button'
 import { LiveStatus } from '../../ui/LiveStatus'
+import { ResultRow, ResultRows } from '../../ui/ResultRows'
 import { UnitMessages } from '../../ui/UnitMessages'
 import { catalogueRowOf } from '../catalogue'
 import { isBlank } from '../isBlank'
 import { shuffledRights } from '../matching/shuffle'
 import { PlainText } from '../PlainText'
 import { nextStatus } from '../reorder/status'
-import type { ItemTypeEntry, Lang, ViewProps } from '../registry'
-import { check, fit, usable } from './answer'
+import type {
+  AnswerResultProps,
+  ItemTypeEntry,
+  Lang,
+  ViewProps,
+} from '../registry'
+import { isAcceptedList, isMarkList, SLOT, withSlot } from '../resultUnits'
+import { check, fit, placedWords, usable } from './answer'
 import { SortEditor, type SortPayload } from './Editor'
 import styles from './entry.module.css'
 
@@ -605,6 +612,70 @@ function SortView({
   )
 }
 
+// The per-word result of a sort answer (web-item-sort R6): a row for each placed word, in the
+// answer's order, with its column and, for a wrong word, the right one. An unplaced word has no
+// row. Marks, right answers or an answer that do not line up, and an answer with no placed word,
+// render nothing, so the page shows the item result alone.
+function SortAnswerResult({
+  content,
+  answer,
+  marks,
+  acceptedAnswers,
+  lang,
+}: AnswerResultProps<SortContent, string[][]>) {
+  const { t, i18n } = useTranslation()
+  const titles = usable(content)?.titles ?? []
+  const placed = placedWords(answer, titles.length)
+  if (
+    placed === null ||
+    placed.length === 0 ||
+    !isMarkList(marks, placed.length) ||
+    !isAcceptedList(acceptedAnswers, placed.length)
+  ) {
+    return null
+  }
+  // An empty `lang` means "no content language" (the results page when the course read
+  // failed): no `lang` attribute.
+  const own = lang === '' ? undefined : lang
+  return (
+    <ResultRows label={t('items.sort.result.perWord')} layout="line">
+      {placed.map(({ word, column }, at) => {
+        const title = titles[column]
+        const accepted = acceptedAnswers[at][0]
+        return (
+          <ResultRow
+            key={at}
+            mark={marks[at]}
+            label={<PlainText text={word} lang={own} />}
+            sent={withSlot(
+              t('items.sort.result.yourColumn', { title: SLOT }),
+              isBlank(title) ? (
+                t('items.sort.view.untitled', {
+                  number: new Intl.NumberFormat(i18n.language).format(
+                    column + 1,
+                  ),
+                })
+              ) : (
+                <PlainText text={title} lang={own} />
+              ),
+            )}
+            rightAnswer={
+              marks[at] === 'correct' || accepted === undefined ? undefined : (
+                <p>
+                  {withSlot(
+                    t('items.sort.result.rightAnswer', { answer: SLOT }),
+                    <PlainText text={accepted} lang={own} />,
+                  )}
+                </p>
+              )
+            }
+          />
+        )
+      })}
+    </ResultRows>
+  )
+}
+
 const SORT = catalogueRowOf('sort')
 
 export const sortEntry: ItemTypeEntry<SortPayload, SortContent, string[][]> = {
@@ -624,4 +695,5 @@ export const sortEntry: ItemTypeEntry<SortPayload, SortContent, string[][]> = {
   project,
   View: SortView,
   check,
+  AnswerResult: SortAnswerResult,
 }
