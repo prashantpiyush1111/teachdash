@@ -1,25 +1,36 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-/** Reads a `KEY=value` env file; returns nothing when the file is absent. */
-export function parseEnvFile(path: string): Record<string, string> {
+/**
+ * Parses `KEY=value` env text the way compose reads a `.env`: an optional leading `export `,
+ * quoted values keep their content, an unquoted value drops a trailing ` # comment`.
+ */
+export function parseEnvText(text: string): Record<string, string> {
   const values: Record<string, string> = {}
-  if (!existsSync(path)) {
-    return values
-  }
-  for (const line of readFileSync(path, 'utf8').split(/\r?\n/)) {
-    const match = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/.exec(line)
+  for (const line of text.split(/\r?\n/)) {
+    const match =
+      /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/.exec(line)
     if (!match || line.trimStart().startsWith('#')) {
       continue
     }
-    values[match[1]] = match[2].replace(/^(["'])(.*)\1$/, '$2')
+    const raw = match[2]
+    const quoted = /^(["'])(.*)\1$/.exec(raw)
+    values[match[1]] = quoted ? quoted[2] : raw.replace(/\s+#.*$/, '')
   }
   return values
 }
 
-/** The repo-root `.env`; the tools run from `frontend/`. */
+/** Reads a `KEY=value` env file; returns nothing when the file is absent. */
+export function parseEnvFile(path: string): Record<string, string> {
+  return existsSync(path) ? parseEnvText(readFileSync(path, 'utf8')) : {}
+}
+
+/** The repo root, found from this file (in `frontend/`), not from the working folder. */
+export const repoRoot = resolve(import.meta.dirname, '..')
+
+/** The repo-root `.env`. */
 export function parseRootEnv(): Record<string, string> {
-  return parseEnvFile(resolve(process.cwd(), '..', '.env'))
+  return parseEnvFile(resolve(repoRoot, '.env'))
 }
 
 /**

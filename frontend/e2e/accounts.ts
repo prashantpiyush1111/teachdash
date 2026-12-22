@@ -10,20 +10,19 @@ import {
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ru from '../src/i18n/ru.json' with { type: 'json' }
 import { ACCEPT } from '../src/api/headers'
-import { parseEnvFile } from '../stack-env'
+import { parseEnvFile, repoRoot } from '../stack-env'
 
 const REQUIRED = ['ADMIN_EMAIL', 'ADMIN_PASSWORD', 'ADMIN_NAME'] as const
 
 /**
  * Admin credentials the way compose resolves them: the environment first, then a root
- * `.env`, then `infra/dev.env`. Playwright runs from `frontend/`.
+ * `.env`, then `infra/dev.env`.
  */
 export function adminCredentials() {
-  const root = resolve(process.cwd(), '..')
   const sources = [
     process.env,
-    parseEnvFile(resolve(root, '.env')),
-    parseEnvFile(resolve(root, 'infra/dev.env')),
+    parseEnvFile(resolve(repoRoot, '.env')),
+    parseEnvFile(resolve(repoRoot, 'infra/dev.env')),
   ]
   const value = (name: string) =>
     sources.map((source) => source[name]).find((v) => v) ?? ''
