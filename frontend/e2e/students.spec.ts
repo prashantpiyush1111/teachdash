@@ -571,6 +571,21 @@ test('[web-teacher-students/R5-S4] A confirmed removal drops the row and reports
   await createTeacherAndLoginInUi(page, playwright, baseURL, 'Tina')
   const deleted = await mockRemove(page)
   await page.goto('/teacher/students')
+  await expect(removeButton(page, 'Anna Smith')).toBeVisible()
+  // The status region waits empty for the message and takes no space.
+  const region = page.getByRole('main').getByRole('status')
+  await expect(region).toBeEmpty()
+  const table = page.getByRole('table')
+  const before = await stableBox(table)
+  // Held as a node: hiding its parent takes it out of the role query.
+  const regionNode = (await region.elementHandle())!
+  await regionNode.evaluate((node) => {
+    node.parentElement!.style.display = 'none'
+  })
+  expect(await table.boundingBox()).toEqual(before)
+  await regionNode.evaluate((node) => {
+    node.parentElement!.style.display = ''
+  })
   await pressWithKeyboard(removeButton(page, 'Anna Smith'))
 
   await page
@@ -583,6 +598,9 @@ test('[web-teacher-students/R5-S4] A confirmed removal drops the row and reports
   await expect(
     page.getByText(en.students.remove.done.replace('{{name}}', 'Anna Smith')),
   ).toBeVisible()
+  expect(await regionNode.textContent()).toBe(
+    en.students.remove.done.replace('{{name}}', 'Anna Smith'),
+  )
   await expect(removeButton(page, 'Boris Ivanov')).toBeFocused()
   expect(deleted).toEqual(['1'])
 })

@@ -391,11 +391,12 @@ export function StudentsPage() {
           <JoinLinkPanel id={joinPanelId} onBusyChange={setJoinBusy} />
         ) : null}
         {!linkRowShown ? linkBox : null}
-        {removal?.kind === 'removed' ? (
-          <StatusMessage tone="success">
-            {t('students.remove.done', { name: removal.name })}
-          </StatusMessage>
-        ) : removal?.kind === 'gone' ? (
+        <StatusMessage tone="success">
+          {removal?.kind === 'removed'
+            ? t('students.remove.done', { name: removal.name })
+            : undefined}
+        </StatusMessage>
+        {removal?.kind === 'gone' ? (
           <StatusMessage tone="danger">
             {t('students.remove.alreadyRemoved')}
           </StatusMessage>

@@ -17,7 +17,7 @@ import ru from '../i18n/ru.json'
 import buttonStyles from '../ui/Button.module.css'
 import badgeStyles from '../ui/StatusBadge.module.css'
 import { waitForFocus } from '../test-focus'
-import { statusTexts } from '../test-status'
+import { emptyStatuses, statusTexts } from '../test-status'
 
 const fetchMock = vi.fn()
 
@@ -1637,6 +1637,7 @@ test.each(['en', 'ru'] as const)(
     })
     open()
     await openRemove('Anna Smith', copy)
+    const regions = emptyStatuses()
 
     // when
     fireEvent.click(dialogButton(copy.confirm))
@@ -1648,7 +1649,8 @@ test.each(['en', 'ru'] as const)(
     expect(screen.queryByText('Anna Smith', { exact: true })).toBeNull()
     expect(pageHeader().getByText('1', { exact: true })).toBeTruthy()
     const message = screen.getByText(copy.done('Anna Smith'))
-    expect(message.closest('[role="status"]')).toBeTruthy()
+    // in a status region that was on the page before it
+    expect(regions).toContain(message.closest('[role="status"]'))
     expect(calls(LIST)).toHaveLength(2)
     reload.release(jsonPage([boris()]))
     await i18next.changeLanguage('en')
@@ -1849,7 +1851,7 @@ test.each(['en', 'ru'] as const)(
       screen.getByRole('alert').textContent?.replaceAll('\u00a0', ' '),
     ).toBe(copy.gone)
     expect(screen.queryByText(copy.done('Anna Smith'))).toBeNull()
-    expect(screen.queryByRole('status')).toBeNull()
+    expect(statusTexts()).toEqual([])
     await i18next.changeLanguage('en')
   },
 )
