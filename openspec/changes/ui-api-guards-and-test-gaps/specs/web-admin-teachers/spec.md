@@ -33,7 +33,7 @@
 - **GIVEN** the students request answers 200 with a body that is not a list
 - **WHEN** the admin opens the teacher page
 - **THEN** the page shows the load-error state of R7-S8, with no count, empty text or table
-- **AND** a list with a malformed student (no usable id, or a name, email or time zone that is not a string) is also a load error, for the whole answer
+- **AND** in a second run the body is a list with one valid and one malformed student (no usable id, or a name, email or time zone that is not a string), and the page shows the same load-error state, with no row, count or empty text
 - **AND** the students table has no status column or badge for any student, whatever `active` the backend sends
 
 #### Scenario: web-admin-teachers/R7-S5 The students are loading
