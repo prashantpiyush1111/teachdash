@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FieldError } from '../../ui/FieldError'
 import { RightIcon, WrongIcon } from '../../ui/icons'
@@ -350,6 +350,16 @@ function MatchingView({
   }
   if (seen !== record) setRecord(seen)
 
+  // The frame focuses the first marked item in the commit that applies `errors`, which also
+  // draws the messages and so leaves the layout dirty. WebKit then defers the scroll of that
+  // focus until a later layout and on Linux sometimes drops it, leaving the item out of view.
+  // Reading the layout here, in the child's effect that runs before the frame's, settles it
+  // first, so the focus scrolls at once (R5-S8).
+  const view = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    void view.current?.offsetHeight
+  }, [errors])
+
   const latest = useRef({ answer, onAnswer })
   useEffect(() => {
     latest.current = { answer, onAnswer }
@@ -461,7 +471,7 @@ function MatchingView({
   }
 
   return (
-    <div className={styles.view}>
+    <div ref={view} className={styles.view}>
       <p className={styles.hint}>{t('items.matching.view.hint')}</p>
       <div className={styles.lists}>
         <div className={styles.list}>
