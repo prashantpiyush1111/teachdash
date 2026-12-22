@@ -2000,6 +2000,9 @@ test("a user replaced in place on /profile gets forms with the new user's data",
   const password = () =>
     screen.getByLabelText<HTMLInputElement>(en.profile.currentPassword)
   await waitFor(() => expect(name()).toBe('Ada Admin'))
+  // the first load moves no focus
+  expect(document.activeElement).toBe(document.body)
+  password().focus()
   fireEvent.change(password(), { target: { value: 'secret-of-the-admin' } })
 
   // when a refused request finds that the session is another person's
@@ -2014,10 +2017,13 @@ test("a user replaced in place on /profile gets forms with the new user's data",
   me = new Response(body, { headers: { 'Content-Type': 'application/json' } })
   await act(() => apiRequest('admin/teachers').catch(() => undefined))
 
-  // then both forms start again
+  // then both forms start again and focus is on the h1
   await waitFor(() => expect(name()).toBe('Tom Teacher'))
   expect(
     screen.getByLabelText<HTMLSelectElement>(en.profile.timeZone).value,
   ).toBe('Europe/Berlin')
   expect(password().value).toBe('')
+  expect(document.activeElement).toBe(
+    screen.getByRole('heading', { level: 1, name: en.profile.title }),
+  )
 })

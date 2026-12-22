@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useOutletContext } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
@@ -20,6 +20,16 @@ export function ProfilePage() {
   const intro = useRef<HTMLDivElement>(null)
   // Which form is sending a request; the other form's button waits (R3-S11).
   const [sending, setSending] = useState<'profile' | 'password'>()
+  // A user replaced in place remounts the forms and may take the focused control with
+  // them, so the h1 gets focus.
+  const heading = useRef<HTMLHeadingElement>(null)
+  const userId = state.status === 'user' ? state.user.id : undefined
+  const shownUserId = useRef(userId)
+  useEffect(() => {
+    if (userId === undefined || shownUserId.current === userId) return
+    if (shownUserId.current !== undefined) heading.current?.focus()
+    shownUserId.current = userId
+  }, [userId])
   if (state.status !== 'user') {
     return null
   }
@@ -29,6 +39,7 @@ export function ProfilePage() {
       <TitleBar
         title={t('profile.title')}
         reading
+        titleRef={heading}
         back={
           wide
             ? undefined
