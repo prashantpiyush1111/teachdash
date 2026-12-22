@@ -11,8 +11,8 @@ Frontend-only change: no "Failing tests" section and no test review task. One sm
 
 ## 2. Full suite, shots and live check
 
-- [ ] 2.1 Run the full Playwright suite on `desktop-chromium`, `phone-chrome` and `phone-safari` (test-runner). Done when it passes, with the numbers of the run recorded.
-- [ ] 2.2 Take the three after crops of design.md "Shot list" (idle, busy, error) into `frontend/screenshots/ui-unassign-warning/` by `.agents/zshots.md`, and carry out live-check items 1 to 4. Done when all four PNGs of the shot list exist and each item's result is recorded.
+- [x] 2.1 Run the full Playwright suite on `desktop-chromium`, `phone-chrome` and `phone-safari` (test-runner). Done when it passes, with the numbers of the run recorded.
+- [x] 2.2 Take the three after crops of design.md "Shot list" (idle, busy, error) into `frontend/screenshots/ui-unassign-warning/` by `.agents/zshots.md`, and carry out live-check items 1 to 4. Done when all four PNGs of the shot list exist and each item's result is recorded.
 
 ## Workflow follow-up
 
