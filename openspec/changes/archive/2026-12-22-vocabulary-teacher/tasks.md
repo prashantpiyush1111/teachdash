@@ -23,5 +23,5 @@
 
 - Code review gate: the review runs, then the engineer approves the code in the PR.
 - Archive in the same PR after code approval, after confirming every scenario ID has a matching test.
-- [ ] Archive sync: edit the Purpose of `openspec/specs/vocabulary/spec.md` so the teacher of the student also lists, searches, edits and deletes (design D-7), correct the R1-S8 sentence "no endpoint on main changes a student's native language" (D13, design D-7), and run `openspec validate --strict`.
+- [x] Archive sync: edit the Purpose of `openspec/specs/vocabulary/spec.md` so the teacher of the student also lists, searches, edits and deletes (design D-7), correct the R1-S8 sentence "no endpoint on main changes a student's native language" (D13, design D-7), and run `openspec validate --strict`.
 - Mark the PR ready for the final code owner review.
