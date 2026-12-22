@@ -45,7 +45,7 @@ function Preview({
   courseId: string
   lessonId: string
 }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const wide = useOutletContext<boolean>()
   const navigate = useNavigate()
   const location = useLocation()
@@ -69,7 +69,6 @@ function Preview({
   }, [focus])
 
   const notFound = preview.page === 'notFound'
-  const uiLanguage = i18n.resolvedLanguage ?? i18n.language
   const fallback = t('parts.pageTitleFallback')
   const heading = notFound
     ? fallback
@@ -81,9 +80,8 @@ function Preview({
     t('tree.course')
   const lessonHref = `/teacher/courses/${encodeURIComponent(courseId)}/lessons/${encodeURIComponent(lessonId)}`
   const courseHref = `/teacher/courses/${encodeURIComponent(courseId)}`
-  // The course language, else the UI language; with no course the content has no `lang` of its
-  // own (D16).
-  const lang = preview.contentLanguage ?? uiLanguage
+  // The course language; with no course it is '' and the content has no `lang` of its own (D16).
+  const lang = preview.contentLanguage ?? ''
 
   function renderPart({ part, items }: PreviewPart) {
     return (
