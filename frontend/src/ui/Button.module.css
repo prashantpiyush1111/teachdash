@@ -24,8 +24,8 @@
   }
 }
 
-/* While busy, the idle and the busy label share one grid cell and the idle one is
-   hidden, so the button is as wide as the longer label and never narrower than idle. */
+/* The idle and the busy label share one grid cell and the other one is hidden, so the
+   button is as wide as the longer label, idle and busy. */
 .labels {
   display: grid;
   justify-items: center;
@@ -44,6 +44,26 @@
   padding-inline-start: calc(var(--space-group) - var(--button-icon-inset));
 }
 
+/* Put on a group of quiet buttons: the label or the glyph of its first button starts on the
+   content edge from 64rem; below, the 12px gutter leaves less room for the focus ring. */
+.startEdge {
+  margin-inline-start: calc(-1 * var(--space-inline));
+}
+
+@media (min-width: 64rem) {
+  .startEdge {
+    margin-inline-start: calc(-1 * (var(--space-group) + var(--border-width)));
+  }
+}
+
+/* The same for the lesson tree: the icon is centred under the lesson chevrons. */
+.startEdgeTree {
+  margin-inline-start: calc(
+    var(--row-action-size) / 2 - var(--space-group) - var(--icon-size) / 2 +
+      var(--button-icon-inset) - var(--border-width)
+  );
+}
+
 .rowAction {
   display: inline-grid;
   grid-auto-flow: column;
@@ -56,7 +76,14 @@
   justify-items: start;
 }
 
-/* Reserve the longer busy copy before a request so the table columns stay in place;
+/* The baseline keeps the label on the row's name; this moves it down to the icon's centre. */
+.withIcon.rowAction > .labels {
+  margin-block-start: calc(
+    (var(--icon-size) - var(--text-small) * var(--line-height-tight)) / 2
+  );
+}
+
+/* Reserve the longer busy copy before a request so the button keeps its width;
    the toggle reserves its other word the same way. */
 .busyReserve,
 .reserve {

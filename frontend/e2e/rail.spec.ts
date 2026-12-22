@@ -1806,3 +1806,54 @@ test('[web-client/R36-S30] The busy Log out item is dimmed, keeps its focus look
   hold.release()
   await hold.stop()
 })
+
+test('[web-client/R35-S7] The busy Log out item is filled only with keyboard focus and a pointer on it takes no fill away', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  test.skip(
+    !(await page.evaluate(() => matchMedia('(hover: hover)').matches)),
+    'Requires mouse hover',
+  )
+  await loginWide(page, playwright, baseURL)
+  const hold = await holdRequest(page, '**/api/auth/logout', 'POST')
+  const profile = page.getByRole('button', { name: en.header.profile })
+  await profile.click()
+  await page.getByRole('menuitem', { name: en.header.logout }).click()
+  await profile.click()
+
+  const items = page.getByRole('menu').locator('[role^="menuitem"]')
+  const busy = page.getByRole('menuitem', { name: en.header.loggingOut })
+  const first = items.first()
+  const sunken = await tokenOf(
+    page,
+    'background-color',
+    '--color-surface-sunken',
+  )
+  const none = 'rgba(0, 0, 0, 0)'
+  // the script focus of a pointer open fills nothing
+  await expect(first).toBeFocused()
+  await expect(first).toHaveCSS('background-color', none)
+
+  await page.keyboard.press('End')
+  await expect(busy).toBeFocused()
+  await expect(busy).toHaveCSS('background-color', sunken)
+
+  await page.keyboard.press('Home')
+  await expect(first).toBeFocused()
+  await expect(first).toHaveCSS('background-color', sunken)
+  await expect(busy).toHaveCSS('background-color', none)
+
+  // the pointer rests on the busy item: the focused item keeps its fill
+  await busy.hover()
+  await expect(first).toHaveCSS('background-color', sunken)
+  await expect(busy).toHaveCSS('background-color', none)
+
+  await page.keyboard.press('End')
+  await expect(busy).toBeFocused()
+  await expect(busy).toHaveCSS('background-color', sunken)
+  await expect(first).toHaveCSS('background-color', none)
+  hold.release()
+  await hold.stop()
+})

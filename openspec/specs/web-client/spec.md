@@ -896,8 +896,8 @@ pointer.
 ### Requirement: R29 Busy button
 
 A button whose request is in flight SHALL be natively disabled, have `aria-busy="true"`
-and show its own busy label, with no spinner and a width that never shrinks while busy
-(it may grow). This covers the form submits, the deactivate "Confirm" and the pressed
+and show its own busy label, with no spinner and the same width idle and busy (the longer
+label is reserved while idle). This covers the form submits, the deactivate "Confirm" and the pressed
 row button, and no other button (not "Try again"). The Log out menu item has its own
 busy state (R36-S30). A busy label ends with "…" and, in Russian, is a noun. Starting a
 request SHALL announce nothing.
@@ -905,14 +905,14 @@ request SHALL announce nothing.
 #### Scenario: web-client/R29-S1 A busy button is disabled, marked busy and named by its busy label
 - **GIVEN** a `Button` with an idle label and a busy label, rendered idle and then busy (a unit test)
 - **WHEN** it is read by role and name
-- **THEN** idle, it is found by the idle label, is enabled and has no `aria-busy="true"`, and only the idle label is in the DOM (its `textContent` is the idle label)
+- **THEN** idle, it is found by the idle label, is enabled and has no `aria-busy="true"`, and its `textContent` and accessible name are only the idle label; the busy label is reserved as hidden generated text (`aria-hidden`, `visibility: hidden`), so it is in neither
 - **AND** busy, it is found by the busy label, is `disabled` and has `aria-busy="true"`, the idle label is not part of its accessible name (it is `aria-hidden`), no `svg` was added, and pressing it calls no handler
 
 #### Scenario: web-client/R29-S2 The busy button never gets narrower
 - **GIVEN** `Button.module.css`, read as text, and in `en` and in `ru` the login page on the desktop project and, on the 360-pixel phone project, a button that is not full width (profile Save, "Create teacher" or a row button), each with its request held
 - **WHEN** the button is pressed
-- **THEN** the button's width while the request runs is at least its width before, equal where the busy label is not longer than the idle one, and its height is the same
-- **AND** the CSS puts the two labels in one grid cell only while busy, the idle one with `visibility: hidden`, and the button has no `style` attribute
+- **THEN** the button's width while the request runs equals its width before (within 0.5 CSS px), also where the busy label is longer than the idle one, and its height is the same
+- **AND** the CSS puts the two labels in one grid cell both idle and busy (idle, the busy label as generated text with `visibility: hidden`; busy, the idle label with `visibility: hidden`), and the button has no `style` attribute
 
 #### Scenario: web-client/R29-S3 Each form's submit button shows its own busy label
 - **GIVEN** the login page, the set-password page, the profile form, the profile password form and the "Add teacher" dialog, each with its request held
@@ -1083,9 +1083,11 @@ Admin dialogs SHALL be native modals named by their titles and set initial focus
 
 #### Scenario: web-client/R32-S3 A running request keeps the dialog open
 - **GIVEN** a held create or deactivate request after the corresponding dialog is submitted
-- **WHEN** the admin tries to use either dismissal button or presses Escape, including a browser that still closes the native modal
+- **WHEN** the admin tries to use either dismissal button, presses Escape three times in a row, also with focus on `<body>`, and the native modal is then closed by a script, as a browser may still do
 - **THEN** header Close and the footer dismissal action (Cancel in Add teacher or Keep active in the confirmation) are disabled, the action keeps its existing busy treatment, and the dialog stays open or recovers from the native close while the request is running
+- **AND** the Escape presses give no native `cancel` and no native `close` event on the dialog, which stays the open modal throughout them
 - **AND** the header Close tooltip stays hidden
+- **AND** after a failed request, in a dialog that stays open (Add teacher), one Escape closes it again as when idle (R32-S2)
 
 #### Scenario: web-client/R32-S4 The replacement action receives focus after deactivation
 - **GIVEN** a logged-in admin who opened a teacher's deactivate dialog
@@ -1165,7 +1167,7 @@ A tooltip SHALL be available on hover and keyboard-visible focus when the primar
 
 ### Requirement: R35 Shared menu keyboard and focus behavior
 
-A shared menu SHALL have a native opener and an accessible name from its noninteractive header. It SHALL manage focus through its actionable items and preserve the normal focus destination on Tab, outside click and selection. Escape SHALL close the menu and restore focus to its opener.
+A shared menu SHALL have a native opener and be named by its noninteractive header. It SHALL manage focus through its actionable items and preserve the normal focus destination on Tab, outside click and selection. Escape SHALL close the menu and restore focus to the opener. It SHALL fill at most one item that is not pressed: the focused one only for keyboard focus, a hovered one only where the primary input hovers. A pressed enabled item SHALL show the pressed fill; a busy item takes none.
 
 #### Scenario: web-client/R35-S1 The menu opens from the native trigger and focuses its first action
 - **GIVEN** a closed menu with a native opener, a noninteractive heading and multiple actions
@@ -1198,6 +1200,16 @@ A shared menu SHALL have a native opener and an accessible name from its noninte
 - **GIVEN** the open menu contains a same-view action targeting the opener and a view-changing action targeting the destination heading
 - **WHEN** a person selects each action by pointer or by its native keyboard activation keys, in separate runs using Enter and also Space where the action is a native button
 - **THEN** the selected action runs once, the menu closes and focus goes to the destination designated by the caller for that action
+
+#### Scenario: web-client/R35-S7 At most one menu item is filled
+- **GIVEN** the Profile menu in a browser whose primary input hovers
+- **WHEN** in one run it is opened by a pointer press and the pointer then rests on another enabled item, in a second run it is opened from the keyboard and moved with the arrow keys, with the pointer away, in a third run the pointer rests on one enabled item while the arrow keys move focus to another, and in a fourth run the logout request is held, the busy item (R36-S30) is given keyboard focus, and the pointer then rests on it while another item has keyboard focus
+- **THEN** in the pointer run the focused first item has no fill (also before the pointer reaches an item), and the hovered item is the only filled one
+- **AND** in the keyboard run the focused item has the `--color-surface-sunken` fill and its `:focus-visible` ring
+- **AND** in the third run the focused item keeps its ring and has no fill, and the item under the pointer is the only filled one
+- **AND** in the fourth run the busy item is filled only while it has keyboard focus, and the pointer resting on it takes no fill from the other focused item
+- **AND** while the pointer is held down on the keyboard-focused item, it has the `--color-neutral-background` fill
+- **AND** the CSS declares the hover fill only inside `@media (hover: hover)`
 
 ### Requirement: R36 Desktop rail and Profile menu
 
@@ -1729,7 +1741,7 @@ The not-found page SHALL offer a link to the start page. For a signed-in user it
 
 ### Requirement: R45 The password toggle keeps its width
 
-The Show/Hide toggle of `PasswordInput` SHALL be as wide in "Show" as in "Hide", in `en` and `ru`, so the input beside it keeps its width and position, with no horizontal scroll at 360 CSS pixels. The width SHALL come from a shared `Button` option that reserves the widest label, not from a `.toggle` rule (R30-S8). The toggle SHALL keep its accessible name, `aria-pressed` and disabled behaviour; a `Button` without the option SHALL render as before.
+The Show/Hide toggle of `PasswordInput` SHALL be as wide in "Show" as in "Hide", in `en` and `ru`, so the input beside it keeps its width and position, with no horizontal scroll at 360 CSS pixels. The width SHALL come from a shared `Button` option that reserves the widest label, not from a `.toggle` rule (R30-S8). The toggle SHALL keep its accessible name, `aria-pressed` and disabled behaviour; a `Button` without the option and without a `busyLabel` SHALL render as before.
 
 #### Scenario: web-client/R45-S1 The profile password fields do not shift
 - **GIVEN** a logged-in teacher on `/profile`, in `en` and in `ru`, at 1280 and at 360 CSS pixels
@@ -1749,7 +1761,7 @@ The Show/Hide toggle of `PasswordInput` SHALL be as wide in "Show" as in "Hide",
 - **THEN** its accessible name, `aria-pressed` and `disabled` follow R30-S8, and pressing it still switches the field type between `password` and `text`
 
 #### Scenario: web-client/R45-S4 Button reserves the width of its widest label
-- **GIVEN** a `Button` rendered with the reserve option and two labels of different length (a unit test in `Button.test.tsx`), and one rendered without the option
+- **GIVEN** a `Button` rendered with the reserve option and two labels of different length (a unit test in `Button.test.tsx`), and one rendered without the option and without a `busyLabel`
 - **WHEN** each is read
 - **THEN** the button with the option holds both labels in one cell, the shown one visible and the other hidden from the accessibility tree (`aria-hidden`, `visibility: hidden`), its accessible name is the `ariaLabel` or the shown label only, and the button without the option renders exactly its label as before (web-client R29 stays green)
 - **AND** with the option and `busy` with a `busyLabel`, the busy grid is the only one rendered; with `busy` and no `busyLabel` the reserve grid is still rendered and the button is disabled; with the option and `rowAction`, the `rowAction` branch wins (one test line each)

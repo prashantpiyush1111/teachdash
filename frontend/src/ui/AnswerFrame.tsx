@@ -299,7 +299,6 @@ export function AnswerFrame({
             busy={busy}
             disabled={held || reloading}
             busyLabel={t('studentLesson.sending')}
-            reserveLabel={t('studentLesson.sending')}
           >
             {t('studentLesson.send')}
           </Button>

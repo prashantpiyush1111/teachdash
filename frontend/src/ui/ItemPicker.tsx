@@ -13,6 +13,7 @@ import { CATALOGUE, CATALOGUE_GROUPS, catalogueRow } from '../items/catalogue'
 import { ItemTypesContext, type AnyItemTypeEntry } from '../items/registry'
 import { Button } from './Button'
 import { icons } from './icons'
+import buttonStyles from './Button.module.css'
 import styles from './ItemPicker.module.css'
 import { placePicker } from './pickerPlacement'
 import { StatusMessage } from './StatusMessage'
@@ -367,7 +368,7 @@ export function ItemPicker({
 
   return (
     <div
-      className={styles.picker}
+      className={`${styles.picker} ${buttonStyles.startEdge}`}
       onKeyDown={onKeyDown}
       onPointerDown={(event) => {
         pressingTrigger.current =

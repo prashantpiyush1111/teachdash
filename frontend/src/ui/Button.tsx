@@ -27,17 +27,13 @@ export function Button({
   variant?:
     'primary' | 'secondary' | 'quiet' | 'dangerText' | 'muted' | 'danger'
   disabled?: boolean
-  // A request is in flight: native disabled, aria-busy and the busy label. Idle, only
-  // the idle label is in the DOM; busy, both share one grid cell (the idle one hidden),
-  // so the button never gets narrower and grows only when the busy label is longer.
+  // A request is in flight: native disabled, aria-busy and the busy label. Idle and busy,
+  // both labels share one grid cell (the other one hidden), so the width does not change.
   busy?: boolean
   busyLabel?: string
-  // Not natively disabled, so focus stays on the button: dimmed and aria-disabled (no aria-busy);
-  // the caller ignores the presses.
-  ariaDisabled?: boolean
   // The label this button shows at other times (a toggle's other word). It shares one
   // grid cell with the shown label (hidden, as generated text), so the button keeps the width of the longer.
-  // For a button that is never busy with a busyLabel; rowAction and the busy label win.
+  // It replaces the reserve of busyLabel; rowAction and the busy state win.
   reserveLabel?: string
   icon?: IconName
   rowAction?: boolean
@@ -47,9 +43,18 @@ export function Button({
   ariaExpanded?: boolean
   ariaControls?: string
   ref?: Ref<HTMLButtonElement>
-}) {
+} & (
+  | {
+      variant: 'secondary' | 'muted'
+      // Not natively disabled, so focus stays on the button: dimmed and aria-disabled (no
+      // aria-busy); the caller ignores the presses.
+      ariaDisabled?: boolean
+    }
+  | { ariaDisabled?: never }
+)) {
   const Icon = icon ? icons[icon] : null
   const showBusyLabel = busy && busyLabel !== undefined
+  const reserved = reserveLabel ?? busyLabel
   const classes = [styles.button, styles[variant]]
   if (Icon) classes.push(styles.withIcon)
   if (rowAction) classes.push(styles.rowAction)
@@ -91,13 +96,13 @@ export function Button({
             />
           )}
         </span>
-      ) : reserveLabel !== undefined ? (
+      ) : reserved !== undefined ? (
         <span className={styles.labels}>
           <span className={dimmedLabel}>{children}</span>
           <span
             aria-hidden="true"
             className={styles.reserve}
-            data-label={reserveLabel}
+            data-label={reserved}
           />
         </span>
       ) : ariaDisabled ? (

@@ -6,6 +6,7 @@ import {
   goToProfile,
   loginInUi,
 } from './accounts'
+import { settle } from './layout'
 
 test('[web-auth/R7-S1] A visitor joins with a real link and lands in the student cabinet', async ({
   page,
@@ -127,4 +128,54 @@ test('[web-auth/R8-S7] The status shows once', async ({
   await page.reload()
   await expect(cabinet).toBeVisible()
   await expect(status).toHaveCount(0)
+})
+
+test('A long teacher name without spaces wraps inside the Join button at 360 CSS px', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  // given a signed-in student with no teacher
+  const name = 'Konstantinopolskaya'.repeat(5).slice(0, 80)
+  const teacher = await createTeacherWithJoinLink(playwright, baseURL, name)
+  const former = await createTeacherWithJoinLink(playwright, baseURL)
+  const student = await createStudent(playwright, baseURL, former, {
+    withTeacher: false,
+  })
+  await page.setViewportSize({ width: 360, height: 800 })
+  await loginInUi(page, student, /\/student$/)
+
+  // when
+  await page.goto(teacher.joinLinkPath)
+  const join = page.getByRole('button', {
+    name: en.join.joinButton.replace('{{teacher}}', name),
+  })
+  await expect(join).toBeVisible()
+  await settle(page)
+
+  // then the label takes several lines inside the button, with no horizontal scroll
+  const layout = await join.evaluate((node) => {
+    const box = node.getBoundingClientRect()
+    // text rectangles only: element boxes would count as extra lines
+    const lines: DOMRect[] = []
+    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT)
+    while (walker.nextNode()) {
+      const range = document.createRange()
+      range.selectNodeContents(walker.currentNode)
+      lines.push(...range.getClientRects())
+    }
+    return {
+      lines: new Set(lines.map((line) => Math.round(line.top))).size,
+      textInside: lines.every(
+        (line) => line.left >= box.left && line.right <= box.right,
+      ),
+      right: box.right,
+      scroll: document.documentElement.scrollWidth,
+      client: document.documentElement.clientWidth,
+    }
+  })
+  expect(layout.lines).toBeGreaterThan(1)
+  expect(layout.textInside).toBe(true)
+  expect(layout.right).toBeLessThanOrEqual(360)
+  expect(layout.scroll).toBeLessThanOrEqual(layout.client)
 })
