@@ -19,9 +19,9 @@ A frontend-only change: no "Failing tests" section and no test review task. Each
 
 ## 3. Checks and shots
 
-- [ ] 3.1 `test-runner`: the full Playwright suite on `desktop-chromium`, `phone-chrome` and `phone-safari` passes; record the result and commit here.
+- [x] 3.1 `test-runner`: the full Playwright suite on `desktop-chromium`, `phone-chrome` and `phone-safari` passes; record the result and commit here. Result: 58a177b6 (`main` a7ae1c46 merged), 2600 passed, 0 failed, 0 flaky, 658 skipped.
 - [x] 3.2 Capture the shots of design.md "Shot list" in `frontend/screenshots/ui-live-regions/` by `.agents/zshots.md`, and put the live-check items into the PR block, with the modal dialog risk (shot list: items 1 to 8). Verify the files exist and `zshots.spec.ts` is deleted.
-- [ ] 3.3 A fresh `reviewer` checks the diff of the changed existing tests against their scenarios; verify its report says none is weakened, and list the changes under "Engineer must look".
+- [x] 3.3 A fresh `reviewer` checks the diff of the changed existing tests against their scenarios; verify its report says none is weakened, and list the changes under "Engineer must look".
 
 ## Workflow follow-up
 
