@@ -131,12 +131,21 @@ test('[web-course-students/R1-S18] The page behind the busy assign dialog is ine
   await expect(
     dialog.getByRole('button', { name: en.ui.closeDialog }),
   ).toBeDisabled()
+  // the dialog reopens itself after a close, so `open` alone cannot show that Escape did nothing
+  await dialog.evaluate((element) => {
+    element.dataset.closes = '0'
+    element.addEventListener('close', () => {
+      element.dataset.closes = String(Number(element.dataset.closes) + 1)
+    })
+  })
   // one Escape only: Chrome closes on a second one, and the busy dialog then reopens itself
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveJSProperty('open', true)
+  await expect(dialog).toHaveAttribute('data-closes', '0')
   for (const button of behind) {
     await expectInert(button)
   }
+  await expect(dialog).toHaveAttribute('data-closes', '0')
 
   reread.release()
   await expect(dialog).toHaveCount(0)
