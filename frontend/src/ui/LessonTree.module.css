@@ -23,7 +23,9 @@
   line-height: var(--line-height-small);
 }
 
+/* The line keeps its height while the name is not known. */
 .name {
+  min-block-size: 1lh;
   margin: 0;
   font-size: var(--text-large);
   font-weight: var(--weight-strong);

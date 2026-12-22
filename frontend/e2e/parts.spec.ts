@@ -136,6 +136,38 @@ test('[web-content-structure/R9-S8] With 100 lessons the current one, the last, 
   await inTree()
 })
 
+test('[web-content-structure/R9-S3] The pending course name line keeps its height', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  await createTeacherAndLoginInUi(page, playwright, baseURL, 'Anna')
+  await mockLessonPage(page)
+  let release = () => {}
+  const released = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**/api/teacher/courses/c1', async (route) => {
+    await released
+    await route.fallback()
+  })
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/teacher/courses/c1/lessons/l1')
+  const name = page
+    .getByRole('navigation', { name: en.tree.label })
+    .getByText(en.tree.course, { exact: true })
+    .locator('xpath=following-sibling::p')
+
+  await expect(name).toHaveText('')
+  const pending = (await name.boundingBox())!.height
+
+  release()
+  await expect(name).toHaveText('English B1')
+  const arrived = (await name.boundingBox())!.height
+  expect(pending).toBeGreaterThan(0)
+  expect(pending).toBeCloseTo(arrived, 1)
+})
+
 test('[web-content-structure/R9-S10] "Hide" shows at 80rem and wider, the drawer button below it', async ({
   page,
   playwright,
