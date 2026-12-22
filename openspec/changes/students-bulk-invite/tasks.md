@@ -9,12 +9,12 @@
 
 ## 2. Test review
 
-- [ ] 2.1 Engineer approves tests in the PR. HARD STOP: no production code before approval
+- [x] 2.1 Engineer approves tests in the PR. HARD STOP: no production code before approval
 
 ## 3. Implementation (backend)
 
-- [ ] 3.1 Add the DTO records `BulkRegisterRequest`, `BulkStudentLine`, `BulkRegisterResponse` and `BulkLineResult` with `@NotNull @Size(min=1, max=50)` on `students` and the field rules of R1 and R13 on `timeZone` and `nativeLanguage` (design D2, D5); verify the R18-S2, R18-S3 and R18-S11 tests pass (a `null` element of `students` is not rejected by Jackson: the service or controller checks for it, see 3.2)
-- [ ] 3.2 Add `StudentBulkService` in `enrolment/domain` with a check for a `null` element of `students` before the loop (whole request 400 `VALIDATION_FAILED`, `INVALID_TYPE` at `students[i]`, nothing created), the per-line loop, `Validator` and the error mapping of design D1 to D3, and replace the stub with the endpoint; verify all R17 and R18 tests pass
+- [x] 3.1 Add the DTO records `BulkRegisterRequest`, `BulkStudentLine`, `BulkRegisterResponse` and `BulkLineResult` with `@NotNull @Size(min=1, max=50)` on `students` and the field rules of R1 and R13 on `timeZone` and `nativeLanguage` (design D2, D5); verify the R18-S2, R18-S3 and R18-S11 tests pass (a `null` element of `students` is not rejected by Jackson: the service or controller checks for it, see 3.2)
+- [x] 3.2 Add `StudentBulkService` in `enrolment/domain` with a check for a `null` element of `students` before the loop (whole request 400 `VALIDATION_FAILED`, `INVALID_TYPE` at `students[i]`, nothing created), the per-line loop, `Validator` and the error mapping of design D1 to D3, and replace the stub with the endpoint; verify all R17 and R18 tests pass
 - [ ] 3.3 Check that no address, link or student id appears in a log line or `toString` of the new records (constitution §5); verify R17-S15 passes
 - [ ] 3.4 Run `./gradlew cleanTest test` and `scripts/check-scenario-coverage.sh`; verify the full suite is green and the approved tests, including R16-S1 to R16-S10, are unchanged
 
