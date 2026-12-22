@@ -31,7 +31,7 @@ This is a frontend-only change: no "Failing tests" section and no test review ta
 
 - [x] 5.1 Capture the shot list of design.md "UI design" in `frontend/screenshots/ui-item-reorder-answer/` by `.agents/zshots.md`, including the before crop from `main`; shot 2 has a hint on the marked entry and shot 7 a correct result.
 - [x] 5.2 Write the live-check content for LC1 to LC12 of design.md for the PR block.
-- [ ] 5.3 Run the code review gate with `code-gate-reviewer` and `visual-reviewer` together; a fresh test-diff `reviewer` checks the diff of every existing test named in design.md "Tests" against its scenarios.
+- [x] 5.3 Run the code review gate with `code-gate-reviewer` and `visual-reviewer` together; a fresh test-diff `reviewer` checks the diff of every existing test named in design.md "Tests" against its scenarios.
 
 ## Workflow follow-up
 
