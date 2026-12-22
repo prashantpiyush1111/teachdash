@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ru from '../src/i18n/ru.json' with { type: 'json' }
 import { chooseLanguage, createTeacherAndLoginInUi, pageOf } from './accounts'
@@ -421,4 +421,267 @@ test('[web-teacher-students/R3-S2] Focus moved to another control during the req
     page.getByLabel(en.issuedLink.label.replace('{{name}}', 'Anna Smith')),
   ).toBeVisible()
   await expect(add).toBeFocused()
+})
+
+// A name of more than 100 characters with one unbroken word of 40.
+const longName = `Maria ${'W'.repeat(40)} ${'Alexandra '.repeat(6)}Smith`
+
+// The list holds what was not removed; DELETE answers 204 once `held` is over.
+async function mockRemove(
+  page: Page,
+  names = ['Anna Smith', 'Boris Ivanov', 'Carol White'],
+  held: Promise<void> = Promise.resolve(),
+) {
+  let list = names.map((name, index) => ({
+    id: String(index + 1),
+    name,
+    email: index === 0 ? longEmail : `student${index}@example.com`,
+    timeZone: index === 0 ? longZone : 'Europe/Berlin',
+    active: true,
+    nativeLanguage: 'en',
+  }))
+  const deleted: string[] = []
+  await page.route('**/api/teacher/students?*', (route) =>
+    route.request().method() === 'GET'
+      ? route.fulfill({ json: pageOf(list) })
+      : route.fallback(),
+  )
+  await page.route(/\/api\/teacher\/students\/\d+$/, async (route) => {
+    if (route.request().method() !== 'DELETE') return route.fallback()
+    const id = route.request().url().split('/').pop()!
+    deleted.push(id)
+    await held
+    list = list.filter((student) => student.id !== id)
+    return route.fulfill({ status: 204 })
+  })
+  return deleted
+}
+
+function removeButton(page: Page, name: string, copy: typeof en = en) {
+  return page.getByRole('button', {
+    name: copy.students.remove.actionFor.replace('{{name}}', name),
+  })
+}
+
+// Keyboard activation: WebKit does not focus a button on a mouse click.
+async function pressWithKeyboard(button: Locator) {
+  await button.focus()
+  await button.press('Enter')
+}
+
+async function expectInViewportWidth(target: Locator) {
+  const box = await stableBox(target)
+  expect(box.x).toBeGreaterThanOrEqual(0)
+  expect(box.x + box.width).toBeLessThanOrEqual(360)
+}
+
+test('[web-teacher-students/R5-S13] Removal fits a 360 px screen', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  await createTeacherAndLoginInUi(page, playwright, baseURL, 'Tina')
+  await mockRemove(page, [longName, 'Boris Ivanov'])
+  for (const code of ['en', 'ru'] as const) {
+    if (code === 'ru') await chooseLanguage(page, 'ru')
+    const copy = code === 'ru' ? ru : en
+    await page.setViewportSize({ width: 360, height: 800 })
+    await page.goto('/teacher/students')
+    const table = page.getByRole('table', { name: copy.students.table })
+    await expect(table).toBeVisible()
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0)
+
+    const link = table.getByRole('button', {
+      name: copy.students.resetLink.aria.replace('{{name}}', longName),
+    })
+    const remove = removeButton(page, longName, copy)
+    for (const [button, word] of [
+      [link, copy.students.resetLink.label],
+      [remove, copy.students.remove.action],
+    ] as const) {
+      await expectInViewportWidth(button)
+      await expect(button.locator('svg')).toBeVisible()
+      await expect(button).toContainText(word)
+    }
+
+    await remove.click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toBeVisible()
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0)
+    expect(
+      await dialog.evaluate((node) =>
+        [node, ...node.querySelectorAll('*')].every(
+          (element) =>
+            element.clientWidth === 0 ||
+            element.scrollWidth <= element.clientWidth ||
+            getComputedStyle(element).overflowX === 'visible',
+        ),
+      ),
+    ).toBe(true)
+    await expectInViewportWidth(dialog)
+    for (const target of [
+      dialog.getByRole('heading', {
+        name: copy.students.remove.title.replace('{{name}}', longName),
+      }),
+      dialog.getByRole('button', { name: copy.students.remove.keep }),
+      dialog.getByRole('button', { name: copy.students.remove.confirm }),
+    ]) {
+      await target.scrollIntoViewIfNeeded()
+      await expect(target).toBeInViewport({ ratio: 1 })
+      await expectInViewportWidth(target)
+    }
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+  }
+})
+
+test('[web-teacher-students/R5-S3] Every way of cancelling returns focus to the row button', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  await createTeacherAndLoginInUi(page, playwright, baseURL, 'Tina')
+  const deleted = await mockRemove(page)
+  await page.goto('/teacher/students')
+  const remove = removeButton(page, 'Anna Smith')
+  const dialog = page.getByRole('dialog')
+  const keep = dialog.getByRole('button', { name: en.students.remove.keep })
+
+  for (const cancel of [
+    () => keep.click(),
+    () => page.keyboard.press('Escape'),
+    () => dialog.getByRole('button', { name: en.ui.closeDialog }).click(),
+  ]) {
+    await pressWithKeyboard(remove)
+    await expect(keep).toBeFocused()
+
+    await cancel()
+
+    await expect(dialog).toHaveCount(0)
+    await expect(remove).toBeFocused()
+  }
+  expect(deleted).toEqual([])
+})
+
+test('[web-teacher-students/R5-S4] A confirmed removal drops the row and reports it', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  await createTeacherAndLoginInUi(page, playwright, baseURL, 'Tina')
+  const deleted = await mockRemove(page)
+  await page.goto('/teacher/students')
+  await pressWithKeyboard(removeButton(page, 'Anna Smith'))
+
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: en.students.remove.confirm })
+    .click()
+
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(removeButton(page, 'Anna Smith')).toHaveCount(0)
+  await expect(
+    page.getByText(en.students.remove.done.replace('{{name}}', 'Anna Smith')),
+  ).toBeVisible()
+  await expect(removeButton(page, 'Boris Ivanov')).toBeFocused()
+  expect(deleted).toEqual(['1'])
+})
+
+test('[web-teacher-students/R5-S5] Focus goes to the next row, the previous one, then Add student', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  await createTeacherAndLoginInUi(page, playwright, baseURL, 'Tina')
+  await mockRemove(page)
+  await page.goto('/teacher/students')
+
+  for (const [name, next] of [
+    ['Boris Ivanov', removeButton(page, 'Carol White')],
+    ['Carol White', removeButton(page, 'Anna Smith')],
+    ['Anna Smith', page.getByRole('button', { name: en.students.add })],
+  ] as const) {
+    await pressWithKeyboard(removeButton(page, name))
+    await pressWithKeyboard(
+      page
+        .getByRole('dialog')
+        .getByRole('button', { name: en.students.remove.confirm }),
+    )
+
+    await expect(removeButton(page, name)).toHaveCount(0)
+    await expect(next).toBeFocused()
+  }
+  await expect(page.getByText(en.students.empty)).toBeVisible()
+  await expect(page.getByRole('table')).toHaveCount(0)
+})
+
+test('[web-teacher-students/R5-S9] After a failed removal focus is back on the dialog button', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  await createTeacherAndLoginInUi(page, playwright, baseURL, 'Tina')
+  await mockRemove(page)
+  await page.route('**/api/teacher/students/1', (route) =>
+    route.fulfill({
+      status: 500,
+      contentType: 'application/problem+json',
+      body: JSON.stringify({ status: 500 }),
+    }),
+  )
+  await page.goto('/teacher/students')
+  const dialog = page.getByRole('dialog')
+  const confirm = dialog.getByRole('button', {
+    name: en.students.remove.confirm,
+  })
+
+  // By mouse and by keyboard: the disabled button loses focus differently in each browser.
+  for (const press of [
+    () => confirm.click(),
+    () => pressWithKeyboard(confirm),
+  ]) {
+    await pressWithKeyboard(removeButton(page, 'Anna Smith'))
+
+    await press()
+
+    await expect(dialog.getByRole('alert')).toHaveText(en.errors.generic)
+    await expect(confirm).toBeEnabled()
+    await expect(confirm).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+  }
+})
+
+test('[web-teacher-students/R5-S10] A second Escape keeps the dialog while the removal runs', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  await createTeacherAndLoginInUi(page, playwright, baseURL, 'Tina')
+  let release: () => void = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  const deleted = await mockRemove(page, undefined, held)
+  await page.goto('/teacher/students')
+  await pressWithKeyboard(removeButton(page, 'Anna Smith'))
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name: en.students.remove.confirm }).click()
+  const busy = dialog.getByRole('button', {
+    name: en.students.remove.confirming,
+  })
+  await expect(busy).toBeDisabled()
+
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+
+  await expect(dialog).toBeVisible()
+  await expect(busy).toHaveAttribute('aria-busy', 'true')
+  await expect(
+    dialog.getByRole('button', { name: en.students.remove.keep }),
+  ).toBeDisabled()
+  await expect(
+    dialog.getByRole('button', { name: en.ui.closeDialog }),
+  ).toBeDisabled()
+  expect(deleted).toEqual(['1'])
+  release()
+  await expect(dialog).toHaveCount(0)
 })

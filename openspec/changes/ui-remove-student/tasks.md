@@ -11,9 +11,9 @@ A frontend-only change: no "Failing tests" section; the only test review is of t
 
 ## 2. Real browser
 
-- [ ] 2.1 `frontend/e2e/students.spec.ts`: R5-S13 (360, `en` and `ru`, row and dialog), R5-S3 (focus after "Keep student" and Escape), R5-S4 and R5-S5 (focus and the message, mocked or real list), R5-S10 (second Escape while the `DELETE` is held).
-- [ ] 2.2 In `students.spec.ts`, change the existing `[web-teacher-students/R2-S1]` and `[web-teacher-students/R3-S2]` tests: Tab goes "Password reset link", "Remove", the link box's field, Copy; no assertion is dropped or loosened (if one would have to be, stop and report). A fresh `reviewer` checks the diff of these two tests against the scenarios.
-- [ ] 2.3 Lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh --strict` pass; `students.spec.ts` passes on `desktop-chromium`, and its new tests once on `phone-chrome` and `phone-safari`.
+- [x] 2.1 `frontend/e2e/students.spec.ts`: R5-S13 (360, `en` and `ru`, row and dialog), R5-S3 (focus after "Keep student" and Escape), R5-S4 and R5-S5 (focus and the message, mocked or real list), R5-S10 (second Escape while the `DELETE` is held).
+- [x] 2.2 In `students.spec.ts`, change the existing `[web-teacher-students/R2-S1]` and `[web-teacher-students/R3-S2]` tests: Tab goes "Password reset link", "Remove", the link box's field, Copy; no assertion is dropped or loosened (if one would have to be, stop and report). A fresh `reviewer` checks the diff of these two tests against the scenarios.
+- [x] 2.3 Lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh --strict` pass; `students.spec.ts` passes on `desktop-chromium`, and its new tests once on `phone-chrome` and `phone-safari`.
 
 ## 3. Shots and live check
 
