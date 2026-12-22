@@ -17,8 +17,8 @@ This is a frontend-only change: no "Failing tests" section and no test review ta
 
 ## 2. Full suite, shots, live check
 
-- [ ] 2.1 Run the full Playwright suite on all 3 projects with the `test-runner` role. Verify: its summary; a failure is rerun on its own and reported plainly.
-- [ ] 2.2 Take the final shots 1 to 4 into `screenshots/ui-datatable-pageheader-polish/` by `.agents/zshots.md`. Verify: the files exist; the 1024 crop shows a one-line action on the second line.
+- [x] 2.1 Run the full Playwright suite on all 3 projects with the `test-runner` role. Verify: its summary; a failure is rerun on its own and reported plainly.
+- [x] 2.2 Take the final shots 1 to 4 into `screenshots/ui-datatable-pageheader-polish/` by `.agents/zshots.md`. Verify: the files exist; the 1024 crop shows a one-line action on the second line.
 - [ ] 2.3 Write the live-check items of design.md "UI design" into the PR block and run them as the brief of the code phase says. Verify: the block in the PR.
 
 ## Workflow follow-up
