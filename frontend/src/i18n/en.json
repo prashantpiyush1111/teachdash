@@ -970,6 +970,11 @@
         "REQUIRED": "Place all the parts.",
         "invalid": "This order is not valid. Reload the lesson and place the parts in order again."
       },
+      "result": {
+        "perExercise": "Result per exercise",
+        "yourAnswer": "Your answer: {{answer}}",
+        "rightAnswer": "Right answer: {{answer}}"
+      },
       "view": {
         "hint": {
           "words": "Select the words in the correct order. Select a word in your answer to take it back.",

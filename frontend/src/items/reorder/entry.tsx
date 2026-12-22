@@ -1,21 +1,30 @@
 import {
+  Fragment,
   useEffect,
   useId,
   useLayoutEffect,
   useRef,
   useState,
   type MouseEvent,
+  type ReactNode,
   type Ref,
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../ui/Button'
 import { LiveStatus } from '../../ui/LiveStatus'
+import { ResultRow, ResultRows } from '../../ui/ResultRows'
 import { UnitMessages } from '../../ui/UnitMessages'
 import { catalogueRowOf } from '../catalogue'
 import { isBlank } from '../isBlank'
 import { shuffledRights } from '../matching/shuffle'
 import { PlainText } from '../PlainText'
-import type { ItemTypeEntry, Lang, ViewProps } from '../registry'
+import type {
+  AnswerResultProps,
+  ItemTypeEntry,
+  Lang,
+  ViewProps,
+} from '../registry'
+import { isAcceptedList, isMarkList, SLOT, withSlot } from '../resultUnits'
 import { ReorderEditor, type ReorderPayload } from './Editor'
 import { isMode, type Mode } from './limits'
 import { joinUnits } from './split'
@@ -577,10 +586,94 @@ function ReorderView({
   )
 }
 
-// The rows of a reorder result (web-item-reorder R6). It draws nothing yet; with it the frame
-// gives the item its form and "Send".
-function ReorderAnswerResult() {
-  return null
+// The units of one order as the rows show them: words joined by a space and letters with no
+// separator, as the View's line reads; each sentence in a span of its own line, with a real
+// space between, so the text never runs two sentences together. Phrasing content only: it
+// sits in a paragraph.
+function orderOf(
+  units: readonly string[],
+  mode: Mode,
+  lang: string | undefined,
+): ReactNode {
+  if (mode !== 'sentences') {
+    return (
+      <PlainText text={units.join(mode === 'letters' ? '' : ' ')} lang={lang} />
+    )
+  }
+  return units.map((unit, at) => (
+    <Fragment key={at}>
+      {at > 0 ? ' ' : null}
+      <span className={styles.sentence}>
+        <PlainText text={unit} lang={lang} />
+      </span>
+    </Fragment>
+  ))
+}
+
+const isOrder = (value: unknown): value is string[] =>
+  Array.isArray(value) &&
+  value.length > 0 &&
+  value.every((text) => typeof text === 'string')
+
+// The rows of a reorder result (web-item-reorder R6): one per entry, its mark, "Exercise n",
+// the sent order and, for a wrong entry, the right one. Nothing when the parts of the result
+// do not line up with the entries.
+function ReorderAnswerResult({
+  content,
+  answer,
+  marks,
+  acceptedAnswers,
+  lang,
+}: AnswerResultProps<ReorderContent, Answer>) {
+  const { t, i18n } = useTranslation()
+  const mode = modeOf(content)
+  const count = usableEntries(content).length
+  if (
+    !isMarkList(marks, count) ||
+    !isAcceptedList(acceptedAnswers, count) ||
+    !Array.isArray(answer) ||
+    answer.length !== count
+  ) {
+    return null
+  }
+  // An empty `lang` means "no content language" (the results page when the course read
+  // failed): no `lang` attribute.
+  const own = lang === '' ? undefined : lang
+  const format = new Intl.NumberFormat(i18n.language)
+  return (
+    <ResultRows label={t('items.reorder.result.perExercise')} layout="stacked">
+      {marks.map((mark, at) => {
+        const sent: unknown = answer[at]
+        return (
+          <ResultRow
+            key={at}
+            mark={mark}
+            label={t('items.reorder.view.exercise', {
+              number: format.format(at + 1),
+            })}
+            sent={
+              isOrder(sent)
+                ? withSlot(
+                    t('items.reorder.result.yourAnswer', { answer: SLOT }),
+                    orderOf(sent, mode, own),
+                  )
+                : undefined
+            }
+            rightAnswer={
+              mark === 'correct' ? undefined : (
+                <p>
+                  {withSlot(
+                    t('items.reorder.result.rightAnswer', { answer: SLOT }),
+                    orderOf(acceptedAnswers[at], mode, own),
+                  )}
+                </p>
+              )
+            }
+          />
+        )
+      })}
+    </ResultRows>
+  )
 }
 
 const REORDER = catalogueRowOf('reorder')

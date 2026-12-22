@@ -202,3 +202,9 @@
 .start {
   align-self: flex-start;
 }
+
+/* A sentence of an order in the result rows: each on a line of its own (web-item-reorder
+   R6-S3). */
+.sentence {
+  display: block;
+}

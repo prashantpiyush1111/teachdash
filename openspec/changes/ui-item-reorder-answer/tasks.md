@@ -17,9 +17,9 @@ This is a frontend-only change: no "Failing tests" section and no test review ta
 
 ## 3. The result rows
 
-- [ ] 3.1 `entry.tsx` and `entry.module.css`: `AnswerResult` draws the rows over `ResultRows` and `ResultRow` with its variants (design.md decisions 9 and 10), the keys `items.reorder.result.*` in `en` and `ru`. Cover web-item-reorder/R6-S1, R6-S2, R6-S3 (component part) and R6-S5.
-- [ ] 3.2 Component tests over the page for the stored answer, a new send, `itemChanged` and the teacher's results page. Cover web-item-reorder/R6-S4, R6-S6, R6-S7 and R6-S8.
-- [ ] 3.3 Run lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh`.
+- [x] 3.1 `entry.tsx` and `entry.module.css`: `AnswerResult` draws the rows over `ResultRows` and `ResultRow` with its variants (design.md decisions 9 and 10), the keys `items.reorder.result.*` in `en` and `ru`. Cover web-item-reorder/R6-S1, R6-S2, R6-S3 (component part) and R6-S5.
+- [x] 3.2 Component tests over the page for the stored answer, a new send, `itemChanged` and the teacher's results page. Cover web-item-reorder/R6-S4, R6-S6, R6-S7 and R6-S8.
+- [x] 3.3 Run lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh`.
 
 ## 4. Real-backend Playwright
 
