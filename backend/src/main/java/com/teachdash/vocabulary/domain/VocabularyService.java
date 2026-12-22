@@ -4,6 +4,7 @@ import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -25,6 +26,7 @@ import com.teachdash.common.validation.NotBlankIfPresent;
 import com.teachdash.vocabulary.persistence.VocabularyRepository;
 import com.teachdash.vocabulary.persistence.VocabularyRepository.CourseSource;
 import com.teachdash.vocabulary.persistence.VocabularyRepository.StoredTexts;
+import com.teachdash.vocabulary.persistence.VocabularyRepository.StudentLock;
 
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
@@ -101,8 +103,39 @@ public class VocabularyService {
 		if (request.itemId() != null && !entries.itemInLesson(request.itemId(), request.lessonId())) {
 			throw ApiException.notFound();
 		}
+		return insertChecked(studentId, course, courseId, request, student.getNativeLanguage(), "STUDENT", null);
+	}
+
+	/**
+	 * The teacher adds an entry for an own student in an own assigned course. Lock order: the teacher's
+	 * row, then the student's; the student link, the {@code active} flag and the assignment are checked
+	 * again under the locks, so a racing removal or unassignment leaves no entry.
+	 */
+	@Transactional
+	public VocabularyEntry createByTeacher(UUID teacherId, UUID studentId, NewEntry request) {
+		UUID courseId = request.courseId();
+		CourseSource course = entries.findOwnAssignedCourse(teacherId, studentId, courseId)
+				.orElseThrow(ApiException::notFound);
+		if (!entries.lockTeacherShared(teacherId)) {
+			throw ApiException.notFound();
+		}
+		StudentLock student = entries.lockStudent(studentId).orElseThrow(ApiException::notFound);
+		if (!student.active() || !entries.teacherHasStudent(teacherId, studentId)
+				|| !access.lockAssignment(studentId, courseId)) {
+			throw ApiException.notFound();
+		}
+		return insertChecked(studentId, course, courseId, request, student.nativeLanguage(), "TEACHER", teacherId);
+	}
+
+	private VocabularyEntry insertChecked(
+			UUID studentId,
+			CourseSource course,
+			UUID courseId,
+			NewEntry request,
+			String translationLanguage,
+			String addedBy,
+			UUID viewTeacherId) {
 		String sourceLanguage = course.targetLanguage();
-		String translationLanguage = student.getNativeLanguage();
 		if (sourceLanguage == null || sourceLanguage.equals(translationLanguage)) {
 			throw new ApiException(HttpStatus.CONFLICT, "TRANSLATION_NOT_APPLICABLE");
 		}
@@ -113,7 +146,7 @@ public class VocabularyService {
 		try {
 			entries.insert(id, studentId, course.teacherId(), courseId, request.lessonId(), request.itemId(),
 					request.text(), request.translation(), blankToNull(request.context()), sourceLanguage,
-					translationLanguage, now());
+					translationLanguage, addedBy, now());
 		}
 		catch (DuplicateKeyException e) {
 			throw duplicate();
@@ -124,7 +157,7 @@ public class VocabularyService {
 			}
 			throw ApiException.notFound();
 		}
-		return entries.findView(id, studentId).orElseThrow(ApiException::notFound);
+		return entries.findView(id, studentId, viewTeacherId).orElseThrow(ApiException::notFound);
 	}
 
 	/** A parent row deleted between the checks and the insert; the cause is dropped so no entry text leaks. */
@@ -140,7 +173,17 @@ public class VocabularyService {
 	/** The entry is found first (404), then the change is validated (400), as the spec orders them. */
 	@Transactional
 	public VocabularyEntry edit(UUID studentId, UUID id, EntryChange change) {
-		StoredTexts stored = entries.findForUpdate(id, studentId).orElseThrow(ApiException::notFound);
+		return edit(studentId, null, id, change);
+	}
+
+	/** As {@link #edit(UUID, UUID, EntryChange)} for an entry of the teacher; any other entry is 404. */
+	@Transactional
+	public VocabularyEntry editByTeacher(UUID teacherId, UUID studentId, UUID id, EntryChange change) {
+		return edit(studentId, teacherId, id, change);
+	}
+
+	private VocabularyEntry edit(UUID studentId, UUID teacherId, UUID id, EntryChange change) {
+		StoredTexts stored = entries.findForUpdate(id, studentId, teacherId).orElseThrow(ApiException::notFound);
 		validate(change);
 		String text = change.text() == null ? stored.text() : change.text();
 		String translation = change.translation() == null ? stored.translation() : change.translation();
@@ -154,12 +197,19 @@ public class VocabularyService {
 				throw duplicate();
 			}
 		}
-		return entries.findView(id, studentId).orElseThrow(ApiException::notFound);
+		return entries.findView(id, studentId, teacherId).orElseThrow(ApiException::notFound);
 	}
 
 	@Transactional
 	public void delete(UUID studentId, UUID id) {
-		if (entries.delete(id, studentId) == 0) {
+		if (entries.delete(id, studentId, null) == 0) {
+			throw ApiException.notFound();
+		}
+	}
+
+	@Transactional
+	public void deleteByTeacher(UUID teacherId, UUID studentId, UUID id) {
+		if (entries.delete(id, studentId, teacherId) == 0) {
 			throw ApiException.notFound();
 		}
 	}
@@ -172,10 +222,40 @@ public class VocabularyService {
 			UUID lessonId,
 			int page,
 			int size) {
+		return list(studentId, null, q, courseId, lessonId, page, size);
+	}
+
+	/** The entries of the student that carry the teacher's {@code teacher_id}. */
+	@Transactional(readOnly = true)
+	public PagedResponse<VocabularyEntry> listForTeacher(
+			UUID teacherId,
+			UUID studentId,
+			String q,
+			UUID courseId,
+			UUID lessonId,
+			int page,
+			int size) {
+		return list(studentId, teacherId, q, courseId, lessonId, page, size);
+	}
+
+	private PagedResponse<VocabularyEntry> list(
+			UUID studentId,
+			UUID teacherId,
+			String q,
+			UUID courseId,
+			UUID lessonId,
+			int page,
+			int size) {
 		String pattern = LikePattern.forSearch(q);
 		return new PagedResponse<>(
-				entries.findPage(studentId, pattern, courseId, lessonId, size, (long) page * size),
-				entries.countFiltered(studentId, pattern, courseId, lessonId));
+				entries.findPage(studentId, teacherId, pattern, courseId, lessonId, size, (long) page * size),
+				entries.countFiltered(studentId, teacherId, pattern, courseId, lessonId));
+	}
+
+	/** The teacher's courses assigned to the student where the pair (course target, native language) is usable. */
+	@Transactional(readOnly = true)
+	public List<TeacherCourse> coursesForTeacher(UUID teacherId, UUID studentId, String nativeLanguage) {
+		return entries.findCoursesForEntries(teacherId, studentId, nativeLanguage);
 	}
 
 	private void validate(EntryChange change) {

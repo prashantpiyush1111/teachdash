@@ -10,6 +10,7 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
+import com.teachdash.vocabulary.domain.TeacherCourse;
 import com.teachdash.vocabulary.domain.VocabularyEntry;
 
 @Repository
@@ -18,6 +19,11 @@ public class VocabularyRepository {
 	public record CourseSource(
 			UUID teacherId,
 			String targetLanguage) {
+	}
+
+	public record StudentLock(
+			boolean active,
+			String nativeLanguage) {
 	}
 
 	public record StoredTexts(
@@ -43,6 +49,7 @@ public class VocabularyRepository {
 
 	private static final String FILTER = """
 			where e.student_id = :studentId
+			    and (:teacherId::uuid is null or e.teacher_id = :teacherId::uuid)
 			    and (:courseId::uuid is null or e.course_id = :courseId::uuid)
 			    and (:lessonId::uuid is null or e.lesson_id = :lessonId::uuid)
 			    and (:pattern::text is null
@@ -96,6 +103,59 @@ public class VocabularyRepository {
 				.isPresent();
 	}
 
+	/** The teacher's own course, assigned to the student. */
+	public Optional<CourseSource> findOwnAssignedCourse(UUID teacherId, UUID studentId, UUID courseId) {
+		return jdbc.sql("""
+				select c.teacher_id, c.target_language
+				from courses c
+				join course_assignments ca on ca.course_id = c.id and ca.student_id = :studentId
+				where c.id = :courseId and c.teacher_id = :teacherId
+				""")
+				.param("teacherId", teacherId)
+				.param("studentId", studentId)
+				.param("courseId", courseId)
+				.query((rs, rowNum) -> new CourseSource(
+						rs.getObject("teacher_id", UUID.class),
+						rs.getString("target_language")))
+				.optional();
+	}
+
+	/** Locks the student's row; empty when there is no such user. Unlike the caller's own lock, an inactive user is returned. */
+	public Optional<StudentLock> lockStudent(UUID studentId) {
+		return jdbc.sql("select active, native_language from users where id = :studentId for update")
+				.param("studentId", studentId)
+				.query((rs, rowNum) -> new StudentLock(rs.getBoolean("active"), rs.getString("native_language")))
+				.optional();
+	}
+
+	public boolean teacherHasStudent(UUID teacherId, UUID studentId) {
+		return jdbc.sql("select 1 from teacher_students where teacher_id = :teacherId and student_id = :studentId")
+				.param("teacherId", teacherId)
+				.param("studentId", studentId)
+				.query(Integer.class)
+				.optional()
+				.isPresent();
+	}
+
+	public List<TeacherCourse> findCoursesForEntries(UUID teacherId, UUID studentId, String nativeLanguage) {
+		return jdbc.sql("""
+				select c.id, c.title, c.target_language
+				from courses c
+				join course_assignments ca on ca.course_id = c.id and ca.student_id = :studentId
+				where c.teacher_id = :teacherId
+				    and c.target_language is not null and c.target_language <> :nativeLanguage
+				order by c.title collate "und-x-icu", c.id
+				""")
+				.param("teacherId", teacherId)
+				.param("studentId", studentId)
+				.param("nativeLanguage", nativeLanguage)
+				.query((rs, rowNum) -> new TeacherCourse(
+						rs.getObject("id", UUID.class),
+						rs.getString("title"),
+						rs.getString("target_language")))
+				.list();
+	}
+
 	public boolean itemInLesson(UUID itemId, UUID lessonId) {
 		return jdbc.sql("""
 				select 1
@@ -130,12 +190,13 @@ public class VocabularyRepository {
 			String context,
 			String sourceLanguage,
 			String translationLanguage,
+			String addedBy,
 			Instant now) {
 		jdbc.sql("""
 				insert into vocabulary_entries (id, student_id, teacher_id, course_id, lesson_id, item_id, text,
 				    translation, context, source_language, translation_language, added_by, created_at, updated_at)
 				values (:id, :studentId, :teacherId, :courseId, :lessonId, :itemId, :text, :translation, :context,
-				    :sourceLanguage, :translationLanguage, 'STUDENT', :now, :now)
+				    :sourceLanguage, :translationLanguage, :addedBy, :now, :now)
 				""")
 				.param("id", id)
 				.param("studentId", studentId)
@@ -148,28 +209,35 @@ public class VocabularyRepository {
 				.param("context", context)
 				.param("sourceLanguage", sourceLanguage)
 				.param("translationLanguage", translationLanguage)
+				.param("addedBy", addedBy)
 				.param("now", Timestamp.from(now))
 				.update();
 	}
 
-	public Optional<VocabularyEntry> findView(UUID id, UUID studentId) {
-		return jdbc.sql(SELECT_VIEW + " where e.id = :id and e.student_id = :studentId")
+	/** {@code teacherId} null: the student's own view of every entry; set: only the entries of that teacher. */
+	public Optional<VocabularyEntry> findView(UUID id, UUID studentId, UUID teacherId) {
+		return jdbc.sql(SELECT_VIEW
+				+ " where e.id = :id and e.student_id = :studentId"
+				+ " and (:teacherId::uuid is null or e.teacher_id = :teacherId::uuid)")
 				.param("id", id)
 				.param("studentId", studentId)
+				.param("teacherId", teacherId)
 				.query(VIEW)
 				.optional();
 	}
 
 	/** The stored texts of the student's entry; the row stays locked until the commit. */
-	public Optional<StoredTexts> findForUpdate(UUID id, UUID studentId) {
+	public Optional<StoredTexts> findForUpdate(UUID id, UUID studentId, UUID teacherId) {
 		return jdbc.sql("""
 				select text, translation, context
 				from vocabulary_entries
 				where id = :id and student_id = :studentId
+				    and (:teacherId::uuid is null or teacher_id = :teacherId::uuid)
 				for update
 				""")
 				.param("id", id)
 				.param("studentId", studentId)
+				.param("teacherId", teacherId)
 				.query((rs, rowNum) -> new StoredTexts(
 						rs.getString("text"),
 						rs.getString("translation"),
@@ -191,15 +259,21 @@ public class VocabularyRepository {
 				.update();
 	}
 
-	public int delete(UUID id, UUID studentId) {
-		return jdbc.sql("delete from vocabulary_entries where id = :id and student_id = :studentId")
+	public int delete(UUID id, UUID studentId, UUID teacherId) {
+		return jdbc.sql("""
+				delete from vocabulary_entries
+				where id = :id and student_id = :studentId
+				    and (:teacherId::uuid is null or teacher_id = :teacherId::uuid)
+				""")
 				.param("id", id)
 				.param("studentId", studentId)
+				.param("teacherId", teacherId)
 				.update();
 	}
 
 	public List<VocabularyEntry> findPage(
 			UUID studentId,
+			UUID teacherId,
 			String pattern,
 			UUID courseId,
 			UUID lessonId,
@@ -212,6 +286,7 @@ public class VocabularyRepository {
 				limit :size offset :offset
 				""")
 				.param("studentId", studentId)
+				.param("teacherId", teacherId)
 				.param("pattern", pattern)
 				.param("courseId", courseId)
 				.param("lessonId", lessonId)
@@ -221,9 +296,10 @@ public class VocabularyRepository {
 				.list();
 	}
 
-	public long countFiltered(UUID studentId, String pattern, UUID courseId, UUID lessonId) {
+	public long countFiltered(UUID studentId, UUID teacherId, String pattern, UUID courseId, UUID lessonId) {
 		return jdbc.sql("select count(*) from vocabulary_entries e " + FILTER)
 				.param("studentId", studentId)
+				.param("teacherId", teacherId)
 				.param("pattern", pattern)
 				.param("courseId", courseId)
 				.param("lessonId", lessonId)
