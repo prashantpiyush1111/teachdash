@@ -222,11 +222,10 @@ The "How students see it" box and the lesson preview page SHALL show the `View` 
 - **THEN** the item shows its text with the selects "Gap 1" and "Gap 2" in the reading column, each holding "Choose" at the start and then the picked option, and no heading when the item has no title
 - **AND** no request is sent for the picks, nothing is announced, there is no form and no button of the item, and the DOM holds no `correct` of any gap
 
-#### Scenario: web-item-dropdown/R4-S6 Until #531 a student sees the live selects and no Send button
+#### Scenario: web-item-dropdown/R4-S6 A student sees the answer form with the selects and Send
 - **GIVEN** the application's registry and a student's lesson page holding a dropdown item (its `content` the student's shape `{"segments": [... {"type": "gap", "options": [...]}]}`, with no `correct`), a theory item and an item of an unregistered type, in a component test over a stubbed lesson, in `en` and in `ru`
 - **WHEN** the page is shown and the student picks an option in a select
 - **THEN** the dropdown item is one form holding its text, the selects "Gap n" and one "Send" button (web-student-content R4-S1), since its entry has an `AnswerResult`, the pick stays in the select, and no request is sent for the pick alone
-- **AND** the title of this scenario is kept as on main so that its ID matches; since #531 the student sees the answer form with Send
 - **AND** the preview boxes and the lesson preview page keep their local `View` with no Send (R4-S5); the unregistered item keeps its muted line and the theory item is shown as usual
 
 ### Requirement: R5 The student sends a dropdown answer
