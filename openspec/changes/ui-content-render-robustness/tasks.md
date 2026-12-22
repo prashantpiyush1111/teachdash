@@ -11,7 +11,7 @@
 
 ## 2. Empty links (frontend, issue item 2)
 
-- [ ] 2.1 Add the empty-link rule of design decision 2 to `dropUnsafeLinksAndImages`, and one test `[web-content-items/R4-S18]` in `Content.test.tsx` with both runs of the scenario, among them the `` [` `](...) ``, `[![ ](i.png)](...)`, line-break-only and `[![$x$](i.png)](...)` labels in the first and `[a&#8203;](...)` in the second (plus `&shy;` and `&#x3164;` labels as more invisible characters); verify it fails before the rule and passes after, and that R4-S6, R4-S8, R4-S16 and R4-S17 still pass.
+- [x] 2.1 Add the empty-link rule of design decision 2 to `dropUnsafeLinksAndImages`, and one test `[web-content-items/R4-S18]` in `Content.test.tsx` with both runs of the scenario, among them the `` [` `](...) ``, `[![ ](i.png)](...)`, line-break-only and `[![$x$](i.png)](...)` labels in the first and `[a&#8203;](...)` in the second (plus `&shy;` and `&#x3164;` labels as more invisible characters); verify it fails before the rule and passes after, and that R4-S6, R4-S8, R4-S16 and R4-S17 still pass.
 
 ## 3. Archived `ui-content-render` documents (issue items 3 and 4)
 
@@ -20,8 +20,8 @@
 
 ## 4. Test tidying (frontend, issue item 5)
 
-- [ ] 4.1 Drop `toContain('here')` from R4-S17 in `Content.test.tsx`; verify the test passes.
-- [ ] 4.2 In `frontend/e2e/contentRender.spec.ts` R6-S4 replace the duplicate `scrollWidth` check with the far-cell assertions of design decision 4; verify R6-S4 passes on desktop-chromium in `en` and `ru` (`--grep "R6-S4"`).
+- [x] 4.1 Drop `toContain('here')` from R4-S17 in `Content.test.tsx`; verify the test passes.
+- [x] 4.2 In `frontend/e2e/contentRender.spec.ts` R6-S4 replace the duplicate `scrollWidth` check with the far-cell assertions of design decision 4; verify R6-S4 passes on desktop-chromium in `en` and `ru` (`--grep "R6-S4"`).
 - [ ] 4.3 A fresh `reviewer` checks the test diff of 1.2, 4.1 and 4.2 against the scenarios (nothing checked less); verify its report has no open finding.
 
 ## 5. Archived `ui-formula-block` wording

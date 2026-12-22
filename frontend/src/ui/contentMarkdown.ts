@@ -330,11 +330,21 @@ function altText(children: Token[]): string {
   return out
 }
 
+/** A character a reader sees: neither white space nor default-ignorable. */
+const VISIBLE = /[^\s\p{Default_Ignorable_Code_Point}]/u
+
+/** Whether this token of a rendered link label gives the link a name. */
+const namesLink = (token: Token) =>
+  token.type === 'math_inline' || VISIBLE.test(token.content)
+
+/** Images become their alt text; a link with an unsafe address, inside a kept link or with
+ * no name (no drawn formula and no visible text in its label) is dropped, its label stays. */
 function dropUnsafeLinksAndImages(state: StateCore) {
   for (const block of state.tokens) {
     if (block.type !== 'inline' || !block.children) continue
     const kept: Token[] = []
-    const keep: boolean[] = []
+    // for each open link, its `link_open` token when it is kept
+    const keep: (Token | null)[] = []
     for (const child of block.children) {
       if (child.type === 'image') {
         const alt = altText(child.children ?? [])
@@ -347,11 +357,17 @@ function dropUnsafeLinksAndImages(state: StateCore) {
         // A link inside a kept link is dropped (its label stays): the author's outer link
         // wins, and no `a` ends up inside an `a` (R4-S17).
         const open =
-          isWebLink(String(child.attrGet('href') ?? '')) && !keep.includes(true)
-        keep.push(open)
+          isWebLink(String(child.attrGet('href') ?? '')) &&
+          !keep.some((token) => token !== null)
+        keep.push(open ? child : null)
         if (open) kept.push(child)
       } else if (child.type === 'link_close') {
-        if (keep.pop()) kept.push(child)
+        const open = keep.pop()
+        if (!open) continue
+        // The label as rendered: images are already their alt text.
+        const at = kept.lastIndexOf(open)
+        if (kept.slice(at + 1).some(namesLink)) kept.push(child)
+        else kept.splice(at, 1)
       } else {
         kept.push(child)
       }
