@@ -7,6 +7,7 @@ import static com.teachdash.enrolment.api.StudentBulk.assertFailed;
 import static com.teachdash.enrolment.api.StudentBulk.lines;
 import static com.teachdash.enrolment.api.StudentBulk.request;
 import static com.teachdash.enrolment.api.StudentBulk.usersWithEmail;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
@@ -81,6 +82,8 @@ class StudentBulkFailureTest extends SmtpModeTest {
 		assertCounts(response, 2, 1);
 		// and line 1 fails with INTERNAL_ERROR
 		assertFailed(response, 1, "INTERNAL_ERROR");
+		// and its entry has only index, email, status and code, with no text of the failure
+		response.then().body("results[1].keySet()", containsInAnyOrder("index", "email", "status", "code"));
 		// and no account or assignment exists for line 1
 		assertEquals(0, usersWithEmail(jdbc, second));
 		assertEquals(2 + 1, jdbc.sql("select count(*) from teacher_students where teacher_id = :teacher")
