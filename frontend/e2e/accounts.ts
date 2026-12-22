@@ -10,7 +10,7 @@ import {
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ru from '../src/i18n/ru.json' with { type: 'json' }
 import { ACCEPT } from '../src/api/headers'
-import { parseEnvFile, repoRoot } from '../stack-env'
+import { parseEnvFile, repoRoot } from '../stack-env.ts'
 
 const REQUIRED = ['ADMIN_EMAIL', 'ADMIN_PASSWORD', 'ADMIN_NAME'] as const
 

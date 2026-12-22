@@ -1,6 +1,6 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
-import { readPort } from './stack-env'
+import { readPort } from './stack-env.ts'
 
 export default defineConfig({
   plugins: [react()],

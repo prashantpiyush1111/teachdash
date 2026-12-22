@@ -1,5 +1,5 @@
 import { defineConfig, devices } from '@playwright/test'
-import { readPort } from './stack-env'
+import { readPort } from './stack-env.ts'
 
 export default defineConfig({
   testDir: 'e2e',

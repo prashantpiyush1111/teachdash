@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 
 /**
  * Parses `KEY=value` env text the way compose reads a `.env`: an optional leading `export `,
- * quoted values keep their content, an unquoted value drops a trailing ` # comment`.
+ * a quoted value ends at its closing quote (anything after it, such as a comment, is ignored), an unquoted value drops a trailing ` # comment`.
  */
 export function parseEnvText(text: string): Record<string, string> {
   const values: Record<string, string> = {}
@@ -14,7 +14,7 @@ export function parseEnvText(text: string): Record<string, string> {
       continue
     }
     const raw = match[2]
-    const quoted = /^(["'])(.*)\1$/.exec(raw)
+    const quoted = /^(["'])(.*?)\1(?:\s.*)?$/.exec(raw)
     values[match[1]] = quoted ? quoted[2] : raw.replace(/\s+#.*$/, '')
   }
   return values
@@ -35,10 +35,10 @@ export function parseRootEnv(): Record<string, string> {
 
 /**
  * A host port the way compose resolves it: the shell, then the root `.env`, then the
- * default. An empty value counts as unset. Only the named key is validated.
+ * default. A shell variable that is set, even empty, wins over the root `.env`; an empty value counts as unset. Only the named key is validated.
  */
 export function readPort(name: string, fallback: number): number {
-  const raw = process.env[name] || parseRootEnv()[name]
+  const raw = name in process.env ? process.env[name] : parseRootEnv()[name]
   if (!raw) {
     return fallback
   }
