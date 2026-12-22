@@ -26,9 +26,9 @@ This is a frontend-only change: no "Failing tests" section and no test review ta
 
 ## 4. Full suite, shots, live check, review
 
-- [ ] 4.1 Run the full 3-project suite with the `test-runner` role.
-- [ ] 4.2 Take the final set of the shot list (1 to 11) into `frontend/screenshots/ui-answer-result-rows/` by `.agents/zshots.md`.
-- [ ] 4.3 Write the live-check items of design.md "UI design" for the PR block and run them as the brief of the code phase says.
+- [x] 4.1 Run the full 3-project suite with the `test-runner` role.
+- [x] 4.2 Take the final set of the shot list (1 to 11) into `frontend/screenshots/ui-answer-result-rows/` by `.agents/zshots.md`.
+- [x] 4.3 Write the live-check items of design.md "UI design" for the PR block and run them as the brief of the code phase says.
 - [ ] 4.4 Run the code review gate with `code-gate-reviewer` and `visual-reviewer` together; fix all their findings in this PR.
 
 ## Workflow follow-up
