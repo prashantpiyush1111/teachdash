@@ -81,7 +81,7 @@ async function rowColumnStarts(row: Locator) {
 }
 
 // Presses the idle button and compares its size with the same button while busy.
-async function expectNotNarrower(
+async function expectSameWidth(
   page: Page,
   idleName: string,
   busyName: string,
@@ -97,16 +97,12 @@ async function expectNotNarrower(
   await expect(busy).toHaveAttribute('aria-busy', 'true')
   const during = await sizeOf(busy)
   const busyWidth = await labelWidth(busy, busyName)
-  // never narrower; it grows only where the busy label is longer than the idle one
-  expect(during.width, `${where}: width`).toBeGreaterThanOrEqual(
-    before.width - 0.01,
-  )
-  if (busyWidth <= idleWidth) {
-    expect(during.width, `${where}: width with a shorter label`).toBeCloseTo(
-      before.width,
-      1,
-    )
-  }
+  // the same width idle and busy, also where the busy label is longer than the idle one
+  expect(during.width, `${where}: width`).toBeCloseTo(before.width, 1)
+  expect(
+    Math.max(idleWidth, busyWidth),
+    `${where}: both labels fit inside the button`,
+  ).toBeLessThan(during.width)
   expect(during.height, `${where}: height`).toBeCloseTo(before.height, 1)
   expect(
     before.width,
@@ -126,7 +122,7 @@ test('[web-client/R29-S2] The login button never gets narrower while the request
     await switchLanguage(page, code)
     await fillLoginForm(page, 'nobody@example.com', 'wrong-pass-1', t.login)
     const hold = await holdRequest(page, '**/api/auth/login', 'POST')
-    await expectNotNarrower(
+    await expectSameWidth(
       page,
       t.login.submit,
       t.login.submitting,
@@ -154,7 +150,7 @@ test('[web-client/R29-S2] The profile Save and Change password buttons never get
       page.getByRole('heading', { name: t.profile.title }),
     ).toBeVisible()
     const save = await holdRequest(page, '**/api/me', 'PATCH')
-    await expectNotNarrower(
+    await expectSameWidth(
       page,
       t.profile.save,
       t.profile.saving,
@@ -176,7 +172,7 @@ test('[web-client/R29-S2] The profile Save and Change password buttons never get
       .getByLabel(t.profile.repeatPassword, { exact: true })
       .fill('teacher-pass-2')
     const change = await holdRequest(page, '**/api/me/password', 'POST')
-    await expectNotNarrower(
+    await expectSameWidth(
       page,
       t.profile.changePassword,
       t.profile.changingPassword,
@@ -237,7 +233,7 @@ test('[web-client/R29-S2] Create teacher and a row button never get narrower whi
       '**/api/admin/users/*/reset-link',
       'POST',
     )
-    await expectNotNarrower(
+    await expectSameWidth(
       page,
       t.adminTeachers.actions.resetLink,
       t.adminTeachers.busy.resetLink,
@@ -272,7 +268,7 @@ test('[web-client/R29-S2] Create teacher and a row button never get narrower whi
       .getByLabel(t.adminTeachers.create.nativeLanguage)
       .selectOption('de')
     const create = await holdRequest(page, '**/api/admin/teachers', 'POST')
-    await expectNotNarrower(
+    await expectSameWidth(
       page,
       t.adminTeachers.create.submit,
       t.adminTeachers.create.submitting,
@@ -291,4 +287,120 @@ test('[web-client/R29-S2] Create teacher and a row button never get narrower whi
       .getByRole('button', { name: t.adminTeachers.create.cancel })
       .click()
   }
+})
+
+// The vertical centres of a row action's icon and of the lines of its visible label.
+async function centresOf(button: Locator, label: string) {
+  await settle(button.page())
+  return button.evaluate((element, name) => {
+    const icon = element.querySelector('svg')!.getBoundingClientRect()
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
+    for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+      if (text.textContent !== name) continue
+      const range = document.createRange()
+      range.selectNodeContents(text)
+      const lines = Array.from(range.getClientRects())
+      const top = Math.min(...lines.map((line) => line.top))
+      const bottom = Math.max(...lines.map((line) => line.bottom))
+      return {
+        icon: icon.top + icon.height / 2,
+        label: (top + bottom) / 2,
+        lines: new Set(lines.map((line) => Math.round(line.top))).size,
+      }
+    }
+    throw new Error(`Button label not found: "${name}"`)
+  }, label)
+}
+
+async function expectCentred(
+  button: Locator,
+  label: string,
+  where: string,
+  within = 1,
+) {
+  const centres = await centresOf(button, label)
+  expect(
+    Math.abs(centres.icon - centres.label),
+    `${where}: icon centre against label centre`,
+  ).toBeLessThanOrEqual(within)
+  return centres
+}
+
+test('A row action icon is centred on its label, idle and busy, and on a wrapped label (en and ru)', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  const unique = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+  const name = `Icon Row ${unique}`
+  await createTeacherAndLoginInUi(page, playwright, baseURL, name)
+  await page.context().clearCookies()
+  await loginAsAdminInUi(page)
+  await page.goto(`/admin?q=${encodeURIComponent(unique)}`)
+  const row = page.locator('tbody').getByRole('row').filter({ hasText: name })
+
+  for (const [code, t] of LANGUAGES) {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await switchLanguage(page, code)
+    const teacherBaseline = () =>
+      baselineOf(row.getByText(name, { exact: true }))
+    for (const label of [
+      t.adminTeachers.actions.resetLink,
+      t.adminTeachers.actions.deactivate,
+    ]) {
+      const button = row.getByRole('button', { name: label, exact: true })
+      await expect(button).toBeVisible()
+      await expectCentred(button, label, `${label} (${code})`)
+      const baseline = await baselineOf(row.getByText(label, { exact: true }))
+      expect(
+        Math.abs(baseline - (await teacherBaseline())),
+      ).toBeLessThanOrEqual(1)
+    }
+
+    const link = await holdRequest(
+      page,
+      '**/api/admin/users/*/reset-link',
+      'POST',
+    )
+    await row
+      .getByRole('button', {
+        name: t.adminTeachers.actions.resetLink,
+        exact: true,
+      })
+      .click()
+    const busy = row.getByRole('button', {
+      name: t.adminTeachers.busy.resetLink,
+      exact: true,
+    })
+    await expect(busy).toBeDisabled()
+    await expectCentred(
+      busy,
+      t.adminTeachers.busy.resetLink,
+      `busy reset link (${code})`,
+    )
+    const busyBaseline = await baselineOf(
+      row.getByText(t.adminTeachers.busy.resetLink, { exact: true }),
+    )
+    expect(
+      Math.abs(busyBaseline - (await teacherBaseline())),
+    ).toBeLessThanOrEqual(1)
+    link.release()
+    await link.stop()
+  }
+
+  // No Russian row label wraps by itself at 360 with these fonts, so the button is narrowed
+  // through the CSSOM (no style attribute in the markup, so the style CSP allows it).
+  await page.setViewportSize({ width: 360, height: 800 })
+  const label = ru.adminTeachers.actions.resetLink
+  const button = row.getByRole('button', { name: label, exact: true })
+  await button.evaluate((element) => {
+    element.style.width = '180px'
+  })
+  const centres = await expectCentred(
+    button,
+    label,
+    'wrapped label (ru, 360)',
+    2,
+  )
+  expect(centres.lines, 'the label wraps').toBeGreaterThan(1)
 })

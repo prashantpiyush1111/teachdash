@@ -29,8 +29,9 @@ export function ErrorWithRetry({
       <StatusMessage tone="danger">{message}</StatusMessage>
       <Button
         ref={retryRef}
-        variant={retryVariant}
-        ariaDisabled={busy}
+        {...(retryVariant === 'secondary'
+          ? { variant: 'secondary' as const, ariaDisabled: busy }
+          : { variant: 'primary' as const })}
         onClick={() => {
           if (!busy) onRetry()
         }}

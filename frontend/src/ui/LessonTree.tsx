@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { Button } from './Button'
 import { ChevRightIcon } from './icons'
 import { isPlainClick, useLeaveGuard } from './LeaveGuard'
+import buttonStyles from './Button.module.css'
 import styles from './LessonTree.module.css'
 import { scrollCurrentIntoView } from './scrollToCurrent'
 import { StatusMessage } from './StatusMessage'
@@ -94,7 +95,7 @@ export function LessonTree({
   return (
     <div ref={root} className={styles.content}>
       {onHide ? (
-        <div className={styles.hide}>
+        <div className={`${styles.hide} ${buttonStyles.startEdgeTree}`}>
           <Button
             ref={hideRef}
             variant="quiet"
@@ -231,7 +232,7 @@ export function LessonTree({
         </ul>
       ) : null}
       {lessonsStatus === 'ok' && lessons && onAddLesson ? (
-        <div className={styles.add}>
+        <div className={`${styles.add} ${buttonStyles.startEdgeTree}`}>
           <Button
             ref={addLessonRef}
             variant="quiet"
