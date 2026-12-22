@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Runs a command and retries it only when its output shows a download error, such as a 429
+# from Maven Central (issue #829). Usage: ci-retry-download <command...>
+# CI_RETRY_WAITS holds the seconds to wait before each further try (default "60 120 240").
+set -uo pipefail
+
+if [ "$#" -eq 0 ]; then
+  echo "usage: ci-retry-download <command...>" >&2
+  exit 2
+fi
+
+# Gradle dependency downloads, then the Gradle wrapper's download of the distribution.
+patterns='Received status code (429|5[0-9][0-9])|Could not (GET|HEAD) |Read timed out|Connection reset'
+patterns+='|Server returned HTTP response code: (429|5[0-9][0-9]) for URL|Downloading from .* failed: timeout|HEAD request to .* failed'
+
+read -r -a waits <<<"${CI_RETRY_WAITS:-60 120 240}"
+tries=$((${#waits[@]} + 1))
+
+output=$(mktemp)
+trap 'rm -f "$output"' EXIT
+
+try=1
+while true; do
+  "$@" 2>&1 | tee "$output"
+  status=${PIPESTATUS[0]}
+  if [ "$status" -eq 0 ] || ! grep -Eq "$patterns" "$output"; then
+    exit "$status"
+  fi
+  if [ "$try" -ge "$tries" ]; then
+    echo "ci-retry-download: download error, giving up after $try tries"
+    exit "$status"
+  fi
+  wait_seconds=${waits[$((try - 1))]}
+  echo "ci-retry-download: download error on try $try of $tries, next try in $wait_seconds s"
+  sleep "$wait_seconds"
+  try=$((try + 1))
+done
