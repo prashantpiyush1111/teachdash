@@ -88,7 +88,7 @@ which nobody reads; never ports 8080 or 8081).
 - [x] 6.2 After the last slice the `test-runner` role runs the full Playwright suite on all 3
   projects (desktop-chromium, phone-chrome, phone-safari); it passes, except for one flaky test that fails as often on
   `main` (`partsPhone.spec.ts` web-content-structure/R12-S9, about 1 run in 10, noted on #817).
-- [ ] 6.3 After the last slice take the final shots of the design's shot list (1280x800, en).
+- [x] 6.3 After the last slice take the final shots of the design's shot list (1280x800, en).
 
 ## Workflow follow-up
 
