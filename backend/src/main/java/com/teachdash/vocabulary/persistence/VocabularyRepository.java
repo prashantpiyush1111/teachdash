@@ -103,6 +103,15 @@ public class VocabularyRepository {
 				.isPresent();
 	}
 
+	/** As {@link #lockTeacherShared}, for the teacher's own write: a deactivated teacher is not found. */
+	public boolean lockActiveTeacherShared(UUID teacherId) {
+		return jdbc.sql("select 1 from users where id = :teacherId and active for share")
+				.param("teacherId", teacherId)
+				.query(Integer.class)
+				.optional()
+				.isPresent();
+	}
+
 	/** The teacher's own course, assigned to the student. */
 	public Optional<CourseSource> findOwnAssignedCourse(UUID teacherId, UUID studentId, UUID courseId) {
 		return jdbc.sql("""

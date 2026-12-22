@@ -122,7 +122,7 @@ class TeacherVocabularyController {
 			Principal principal) {
 		UUID teacherId = teacherId(principal);
 		students.studentOfTeacher(teacherId, studentId);
-		TeacherCreateVocabularyRequest request = parseBody(body, TeacherCreateVocabularyRequest.class);
+		TeacherCreateVocabularyRequest request = convert(parseTree(body), TeacherCreateVocabularyRequest.class);
 		Set<ConstraintViolation<TeacherCreateVocabularyRequest>> violations = validator.validate(request);
 		if (!violations.isEmpty()) {
 			throw ApiException.validation(violations);
@@ -147,12 +147,11 @@ class TeacherVocabularyController {
 			Principal principal) {
 		UUID teacherId = teacherId(principal);
 		students.studentOfTeacher(teacherId, studentId);
-		UpdateVocabularyRequest request = parseBody(body, UpdateVocabularyRequest.class);
-		VocabularyEntry entry = vocabulary.editByTeacher(
-				teacherId,
-				studentId,
-				id,
-				new EntryChange(request.text(), request.translation(), request.context()));
+		JsonNode tree = parseTree(body);
+		VocabularyEntry entry = vocabulary.editByTeacher(teacherId, studentId, id, () -> {
+			UpdateVocabularyRequest request = convert(tree, UpdateVocabularyRequest.class);
+			return new EntryChange(request.text(), request.translation(), request.context());
+		});
 		return ResponseEntity.ok()
 				.cacheControl(CacheControl.noStore())
 				.body(VocabularyEntryResponse.from(entry));
@@ -193,7 +192,7 @@ class TeacherVocabularyController {
 		}
 	}
 
-	private <T> T parseBody(byte[] body, Class<T> type) {
+	private JsonNode parseTree(byte[] body) {
 		if (body == null || body.length == 0) {
 			throw ApiException.required("body");
 		}
@@ -207,6 +206,10 @@ class TeacherVocabularyController {
 		if (tree == null || tree.isNull() || tree.isMissingNode()) {
 			throw ApiException.required("body");
 		}
+		return tree;
+	}
+
+	private <T> T convert(JsonNode tree, Class<T> type) {
 		try {
 			return mapper.treeToValue(tree, type);
 		}
@@ -214,7 +217,14 @@ class TeacherVocabularyController {
 			if (e.getPath().isEmpty()) {
 				throw ApiException.malformed();
 			}
-			throw ApiException.fromJackson(e, "");
+			ApiException mapped;
+			try {
+				mapped = ApiException.fromJackson(e, "");
+			}
+			catch (JacksonException unmapped) {
+				throw ApiException.malformed();
+			}
+			throw mapped;
 		}
 	}
 }

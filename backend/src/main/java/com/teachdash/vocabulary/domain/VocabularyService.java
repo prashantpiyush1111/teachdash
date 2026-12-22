@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -116,8 +117,8 @@ public class VocabularyService {
 		UUID courseId = request.courseId();
 		CourseSource course = entries.findOwnAssignedCourse(teacherId, studentId, courseId)
 				.orElseThrow(ApiException::notFound);
-		if (!entries.lockTeacherShared(teacherId)) {
-			throw ApiException.notFound();
+		if (!entries.lockActiveTeacherShared(teacherId)) {
+			throw new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED");
 		}
 		StudentLock student = entries.lockStudent(studentId).orElseThrow(ApiException::notFound);
 		if (!student.active() || !entries.teacherHasStudent(teacherId, studentId)
@@ -176,17 +177,18 @@ public class VocabularyService {
 	/** The entry is found first (404), then the change is validated (400), as the spec orders them. */
 	@Transactional
 	public VocabularyEntry edit(UUID studentId, UUID id, EntryChange change) {
-		return edit(studentId, null, id, change);
+		return edit(studentId, null, id, () -> change);
 	}
 
 	/** As {@link #edit(UUID, UUID, EntryChange)} for an entry of the teacher; any other entry is 404. */
 	@Transactional
-	public VocabularyEntry editByTeacher(UUID teacherId, UUID studentId, UUID id, EntryChange change) {
+	public VocabularyEntry editByTeacher(UUID teacherId, UUID studentId, UUID id, Supplier<EntryChange> change) {
 		return edit(studentId, teacherId, id, change);
 	}
 
-	private VocabularyEntry edit(UUID studentId, UUID teacherId, UUID id, EntryChange change) {
+	private VocabularyEntry edit(UUID studentId, UUID teacherId, UUID id, Supplier<EntryChange> changeSource) {
 		StoredTexts stored = entries.findForUpdate(id, studentId, teacherId).orElseThrow(ApiException::notFound);
+		EntryChange change = changeSource.get();
 		validate(change);
 		String text = change.text() == null ? stored.text() : change.text();
 		String translation = change.translation() == null ? stored.translation() : change.translation();
