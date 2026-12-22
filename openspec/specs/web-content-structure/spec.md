@@ -1,7 +1,7 @@
 # web-content-structure Specification
 
 ## Purpose
-The teacher's Courses page in the web client: listing the teacher's courses, creating a course and renaming it, in English and Russian, on desktop and phones, and by keyboard.
+The teacher's content structure screens in the web client: the Courses page, the course page with its lessons, and the lesson page with its parts and lesson tree. Creating and renaming courses; creating, renaming, moving and deleting lessons and parts; the affected-student count in delete dialogs; in English and Russian, on desktop and phones, and by keyboard.
 
 ## Requirements
 
@@ -198,7 +198,7 @@ With the UI language `ru` the Courses page and its dialogs SHALL show Russian te
 
 ### Requirement: R5 Open a course and list its lessons
 
-The page `/teacher/courses/{courseId}` SHALL list the course's lessons from `GET /api/teacher/courses/{courseId}/lessons` in a named table (Title, Actions) in position order under the `h1` with the course title. "Add lesson" SHALL show only once the list has loaded; a 404 on either request SHALL give the not-found state. It SHALL show loading, empty and load-failed states and fit a phone. The rail item "Courses" SHALL stay current; below 64rem a back button SHALL lead to `/teacher`.
+`/teacher/courses/{courseId}` SHALL list the lessons from `GET /api/teacher/courses/{courseId}/lessons` by position in a named table (Title, Actions) under the course title `h1`. "Add lesson" SHALL show only once the list loads; a 404 on either request SHALL give not-found. It SHALL show loading, empty and load-failed states and fit a phone. Rail "Courses" SHALL stay current; below 64rem a back button SHALL lead to `/teacher`. Link state titles SHALL count only for their writer.
 
 #### Scenario: web-content-structure/R5-S1 A course title opens the course page
 - **GIVEN** a logged-in teacher on `/teacher` with the course "English B1" (id `c1`), at 64rem and wider
@@ -257,6 +257,13 @@ The page `/teacher/courses/{courseId}` SHALL list the course's lessons from `GET
 - **THEN** the page has no horizontal scroll, the long title wraps and is never truncated, and each row's four word buttons are on their own line below the number and the title, wrapping to a second line when they do not fit
 - **AND** "Add lesson" sits under the title bar and the last row is not hidden by the fixed tab bar
 - **AND** the position number sits beside the first line of the title and a wrapped title continues under the title, not under the number
+
+#### Scenario: web-content-structure/R5-S10 A title written for another account is not shown
+- **GIVEN** teacher B is logged in in a tab whose history entry `/teacher/courses/c1` holds the link state written when teacher A activated the title link "English B1", in a second run link state with that title and no user id, and the course request and the lesson request are held
+- **WHEN** teacher B goes Back to that entry
+- **THEN** while held, in both runs, the `h1` reads "Course" and "English B1" is nowhere on the page
+- **AND** once both requests answer 404 `NOT_FOUND` the page shows the not-found state of R5-S6
+- **AND** for teacher A, going Back to the entry A wrote, or reloading it, shows "English B1" in the `h1` while the requests are held
 
 ### Requirement: R6 Create and rename lessons
 
@@ -460,7 +467,7 @@ With the UI language `ru` the course page, its dialogs and its messages SHALL sh
 
 ### Requirement: R9 The lesson page and the lesson tree
 
-The page `/teacher/courses/{courseId}/lessons/{lessonId}` SHALL list the lesson's parts in position order under the `h1` beside the tree. A missing lesson or a 404 SHALL give the not-found state. It SHALL show loading, empty and load-failed states and "Add part" once loaded. The tree SHALL be in place from 80rem, a drawer from 64rem and absent below it, with a back button to the course. The rail item "Courses" SHALL stay current. A part head SHALL show its count and actions by the reveal rule.
+`/teacher/courses/{courseId}/lessons/{lessonId}` SHALL list parts by position under the `h1` beside the tree. A missing lesson or 404 SHALL give not-found. It SHALL show loading, empty, load-failed states and "Add part" once loaded. The tree SHALL be in place from 80rem, a drawer from 64rem, absent below, with a back button to the course. Rail "Courses" SHALL stay current. Part heads SHALL show count and actions by the reveal rule. Link state titles and parts SHALL count only for their writer.
 
 #### Scenario: web-content-structure/R9-S1 A lesson title opens the lesson page
 - **GIVEN** a logged-in teacher on `/teacher/courses/c1` with the lesson "Greetings" (id `l1`), at 64rem and wider
@@ -479,6 +486,7 @@ The page `/teacher/courses/{courseId}/lessons/{lessonId}` SHALL list the lesson'
 - **GIVEN** the course request, the lessons request and the parts request are held
 - **WHEN** the teacher opens the lesson page from the title link "Greetings", and in a second run opens `/teacher/courses/c1/lessons/l1` by typing the address
 - **THEN** while held, the `h1` reads "Greetings" in the first run and "Lesson" in the second, and "Loading…" is the only text in the outline, which shows no "Add part" button
+- **AND** until the first load (course, lessons and parts) has answered, if the link gave no course title, the tree shows its label "Course" over an empty name line that keeps its height, and with a link title it shows that title
 - **AND** once the lesson list answers, the `h1` reads the lesson title in both runs
 
 #### Scenario: web-content-structure/R9-S4 A lesson without parts
@@ -713,6 +721,15 @@ The page `/teacher/courses/{courseId}/lessons/{lessonId}` SHALL list the lesson'
 - **WHEN** the teacher moves the pointer to the second part's "Rename" and clicks it, and in further runs clicks its "Delete" and its "Down"
 - **THEN** in every run the pressed button stays under the pointer while the mouse button is down, so it does not move away before the click lands, and the click activates it: "Rename" opens the rename dialog, "Delete" opens the delete dialog and "Down" moves the part
 - **AND** once the click has landed the second part is the part of the last action and the head of the first part is hidden again, as in R9-S27
+
+#### Scenario: web-content-structure/R9-S42 Titles written for another account are not shown
+- **GIVEN** teacher B is logged in in a tab whose history entry `/teacher/courses/c1/lessons/l1` holds the link state with the titles "Greetings" and "English B1" written while teacher A was logged in, in a second run link state with those titles and no user id, and the course, lessons and parts requests are held
+- **WHEN** teacher B goes Back to that entry, with the tree shown
+- **THEN** while held, in both runs, the `h1` reads "Lesson", the tree shows its label "Course" over an empty name line, and neither "Greetings" nor "English B1" is on the page
+- **AND** once the requests answer 404 `NOT_FOUND` the page shows the not-found state of R9-S6
+- **AND** for teacher A, going Back to the entry A wrote, or reloading it, shows "Greetings" in the `h1` and "English B1" in the tree while held, also after the page has rewritten that entry (R9-S12, a lesson rename)
+- **AND** an entry teacher A's page wrote when A opened another lesson from the tree, and one written by an item push below 64rem, still give teacher A the lesson title in the `h1` and "English B1" as the course name (in the tree, below 64rem on the title bar's parent line) while held
+- **AND** in a third run the entry is for teacher B's own lesson, holds a part to pick and another course title, and has no user id: once loaded no part is picked from it, and after teacher B renames the lesson the link state the page writes holds teacher B's id and the new title, and neither that course title nor that part
 
 ### Requirement: R10 Create a part
 
@@ -1291,7 +1308,7 @@ Once the lessons have loaded, the tree SHALL show a quiet "Add lesson" button be
 - **THEN** the request body holds only `title` "Hello and goodbye", the dialog closes, the `h1` and the tree's lesson link read "Hello and goodbye", and the address is unchanged
 - **AND** the status "Lesson renamed to “Hello and goodbye”." is shown above the parts with `role="status"` in place of the earlier part status
 - **AND** focus is on "Rename", now named "Rename: Hello and goodbye"
-- **AND** the page replaces its history entry with the same path and search, whose router state `title` is now "Hello and goodbye" (the entry's other state kept), with no view change and no focus move, so a reload, or Back and then Forward to this entry, with the lessons request held shows "Hello and goodbye" in the `h1`, not "Greetings"
+- **AND** the page replaces its history entry with the same path and search, whose router state `title` is now "Hello and goodbye" (the entry's other state kept, except titles and a part written for another account or with no user id), with no view change and no focus move, so a reload, or Back and then Forward to this entry, with the lessons request held shows "Hello and goodbye" in the `h1`, not "Greetings"
 - **AND** at 360 CSS px the title bar's `h1` reads the new title, and with the UI language `ru` and the new title «Привет и пока» the status reads «Урок переименован: «Привет и пока».»
 
 #### Scenario: web-content-structure/R20-S17 Cancel and Escape close the rename dialog without a change
