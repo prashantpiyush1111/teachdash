@@ -1,5 +1,6 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Button } from '../../ui/Button'
 import { ChoiceInput } from '../../ui/Choice'
 import { catalogueRowOf } from '../catalogue'
 import { isBlank } from '../isBlank'
@@ -82,20 +83,94 @@ function questionsOf(content: unknown) {
   })
 }
 
-// The View of a test item (web-item-test R3): a fieldset per question with the question as its
-// legend, a hint and a list of full-width label rows holding a native radio, or a checkbox when
-// the question takes several answers. The state is local, the picks of a question in the order
-// they were made by option index (a radio shows the last one), and nothing is sent: it has no
-// controlled mode until the answer issue (#533), so it ignores `answer`, `onAnswer`,
-// `disabled` and `errors`. A pick whose question or option is gone is dropped during the render,
-// and does not come back. The native controls announce themselves, so it has no live region.
-function TestView({ content, lang }: ViewProps<TestContent, unknown>) {
+// The answer of a test item: the option indexes picked in each question, in ascending order,
+// `[]` for none (web-item-test R5).
+export type TestAnswer = number[][]
+
+// A usable pick: an integer that is the index of an option of the question.
+const chosen = (value: unknown, count: number): value is number =>
+  typeof value === 'number' &&
+  Number.isInteger(value) &&
+  value >= 0 &&
+  value < count
+
+// The answer fitted to the questions: per question the valid, distinct picks in ascending
+// order (a single-choice question keeps only its last valid pick), `[]` for a missing or
+// unusable entry, extra entries dropped.
+function fitted(
+  answer: unknown,
+  questions: { multiple: boolean; options: string[] }[],
+): number[][] {
+  const given = Array.isArray(answer) ? answer : []
+  return questions.map((question, at) => {
+    const list: unknown[] = Array.isArray(given[at]) ? given[at] : []
+    const valid = list.filter((value): value is number =>
+      chosen(value, question.options.length),
+    )
+    if (!question.multiple)
+      return valid.length > 0 ? [valid[valid.length - 1]] : []
+    return [...new Set(valid)].sort((a, b) => a - b)
+  })
+}
+
+function fitsAlready(
+  answer: unknown,
+  questions: { multiple: boolean; options: string[] }[],
+): boolean {
+  if (!Array.isArray(answer) || answer.length !== questions.length) return false
+  const fit = fitted(answer, questions)
+  return fit.every(
+    (list, at) =>
+      Array.isArray(answer[at]) &&
+      answer[at].length === list.length &&
+      list.every((value, order) => answer[at][order] === value),
+  )
+}
+
+// The View of a test item (web-item-test R3, R5): a fieldset per question with the question as
+// its legend, a hint and a list of full-width label rows holding a native radio, or a checkbox
+// when the question takes several answers. Without `onAnswer` (the previews) the state is local,
+// the picks of a question in the order they were made by option index (a radio shows the last
+// one), and nothing is sent. With `onAnswer` it is controlled by the answer frame (R5-S1): the
+// picks are `answer` fitted to the questions and the View keeps none of its own, a press reports
+// the whole fitted array with the picks of a question in ascending order, and the fitted array
+// is reported when the View mounts and when the question count changes, only when `answer` does
+// not already fit. `disabled` disables every fieldset, and a single-choice question has a
+// "Clear choice" button, since a radio cannot be unchecked. A pick whose question or option is
+// gone is dropped during the render. The native controls announce themselves, so it has no live
+// region.
+function TestView({
+  content,
+  lang,
+  answer,
+  onAnswer,
+  disabled,
+}: ViewProps<TestContent, TestAnswer>) {
   const { t, i18n } = useTranslation()
   const base = useId()
   const questions = questionsOf(content)
   const [picks, setPicks] = useState<
     Readonly<Record<number, readonly number[]>>
   >({})
+  const firstRadios = useRef<Record<number, HTMLInputElement | null>>({})
+  const latest = useRef({ answer, onAnswer })
+  useEffect(() => {
+    latest.current = { answer, onAnswer }
+  })
+  // The last pick and the `answer` it was made over: a pick made before the report effect has
+  // run is not in the `answer` that effect sees yet, so the effect fits the pick and never
+  // reports the old answer over it.
+  const lastPick = useRef<{ over: unknown; value: number[][] } | null>(null)
+  const controlled = onAnswer !== undefined
+  useEffect(() => {
+    const { answer: rendered, onAnswer: report } = latest.current
+    const pick = lastPick.current
+    const current = pick && pick.over === rendered ? pick.value : rendered
+    if (report && !fitsAlready(current, questions)) {
+      report(fitted(current, questions))
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [questions.length, controlled])
 
   // State derived from props is settled during the render, as React advises.
   const live: Record<number, readonly number[]> = {}
@@ -121,7 +196,28 @@ function TestView({ content, lang }: ViewProps<TestContent, unknown>) {
     )
   }
 
+  const shown = controlled ? fitted(answer, questions) : null
+
+  const report = (question: number, next: number[]) => {
+    const reported = fitted(answer, questions)
+    reported[question] = next
+    lastPick.current = { over: answer, value: reported }
+    onAnswer?.(reported)
+  }
+
   const choose = (question: number, option: number, many: boolean) => {
+    if (shown) {
+      const own = shown[question]
+      report(
+        question,
+        !many
+          ? [option]
+          : own.includes(option)
+            ? own.filter((other) => other !== option)
+            : [...own, option].sort((a, b) => a - b),
+      )
+      return
+    }
     const own = live[question] ?? []
     const next = !many
       ? [option]
@@ -134,13 +230,14 @@ function TestView({ content, lang }: ViewProps<TestContent, unknown>) {
   return (
     <div className={styles.view}>
       {questions.map((question, q) => {
-        const own = live[q] ?? []
+        const own = shown ? shown[q] : (live[q] ?? [])
         const hintId = `${base}-hint-${q}`
         return (
           <fieldset
             key={q}
             className={styles.question}
             aria-describedby={hintId}
+            disabled={controlled ? disabled : undefined}
           >
             <legend className={styles.legend}>
               <PlainText text={question.text} lang={lang || undefined} />
@@ -163,6 +260,13 @@ function TestView({ content, lang }: ViewProps<TestContent, unknown>) {
                     <ChoiceInput
                       type={question.multiple ? 'checkbox' : 'radio'}
                       name={question.multiple ? undefined : `${base}-${q}`}
+                      inputRef={
+                        o === 0
+                          ? (node) => {
+                              firstRadios.current[q] = node
+                            }
+                          : undefined
+                      }
                       checked={
                         question.multiple
                           ? own.includes(o)
@@ -175,6 +279,20 @@ function TestView({ content, lang }: ViewProps<TestContent, unknown>) {
                 </li>
               ))}
             </ul>
+            {controlled && !question.multiple ? (
+              <div className={styles.clear}>
+                <Button
+                  variant="muted"
+                  disabled={own.length === 0}
+                  onClick={() => {
+                    report(q, [])
+                    firstRadios.current[q]?.focus()
+                  }}
+                >
+                  {t('items.test.view.clear')}
+                </Button>
+              </div>
+            ) : null}
           </fieldset>
         )
       })}
@@ -184,7 +302,7 @@ function TestView({ content, lang }: ViewProps<TestContent, unknown>) {
 
 const TEST = catalogueRowOf('test')
 
-export const testEntry: ItemTypeEntry<TestPayload, TestContent, unknown> = {
+export const testEntry: ItemTypeEntry<TestPayload, TestContent, TestAnswer> = {
   code: TEST.code,
   names: TEST.names,
   icon: TEST.icon,

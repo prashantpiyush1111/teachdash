@@ -503,27 +503,55 @@ test('[web-item-test/R3-S8] Picks are local, kept by index, dropped when the opt
   rerender(<View content={edited} lang="en" />)
   expect(checkedTexts(sets()[1])).toEqual(['red'])
 
-  // and with the controlled props given the View works on its own state
-  const onAnswer = vi.fn()
+  // and with the controlled props given but no `onAnswer` the View still works on its own state
   rerender(
     <View
       content={edited}
       lang="en"
-      answer={{ questions: [] }}
-      onAnswer={onAnswer}
+      answer={[[1], [], []]}
       disabled
       errors={{ 0: ['REQUIRED'] }}
     />,
   )
   fireEvent.click(screen.getByLabelText('hi'))
   expect(checkedTexts(sets()[2])).toEqual(['hi'])
-  expect(onAnswer).not.toHaveBeenCalled()
+  expect(checkedTexts(sets()[0])).toEqual(['runs'])
   expect(
     sets()
       .flatMap(inputsOf)
       .some((i) => i.disabled),
   ).toBe(false)
+  expect(sets().some((set) => set.disabled)).toBe(false)
   expect(document.querySelector('[aria-invalid]')).toBeNull()
+  expect(screen.queryByRole('button')).toBeNull()
+
+  // and with `onAnswer` given the View is controlled: the picks shown are `answer`, a press
+  // calls `onAnswer`, and `disabled` disables the rows
+  const onAnswer = vi.fn()
+  rerender(
+    <View
+      content={edited}
+      lang="en"
+      answer={[[1], [], []]}
+      onAnswer={onAnswer}
+      disabled
+    />,
+  )
+  expect(checkedTexts(sets()[0])).toEqual(['table'])
+  expect(checkedTexts(sets()[2])).toEqual([])
+  expect(sets().every((set) => set.disabled)).toBe(true)
+  rerender(
+    <View
+      content={edited}
+      lang="en"
+      answer={[[1], [], []]}
+      onAnswer={onAnswer}
+    />,
+  )
+  fireEvent.click(screen.getByLabelText('hi'))
+  expect(onAnswer).toHaveBeenCalledTimes(1)
+  expect(onAnswer).toHaveBeenCalledWith([[1], [], [0]])
+  expect(checkedTexts(sets()[2])).toEqual([])
 })
 
 test('[web-item-test/R3-S8] A pick for a question that is gone is dropped and a content with no question shows the muted line', () => {
