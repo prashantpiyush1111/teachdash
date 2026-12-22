@@ -73,11 +73,12 @@ TEACHDASH_WEB_PORT=18081
 APP_BASE_URL=http://localhost:18081
 ```
 
-`APP_BASE_URL` is set next to the web port and does not follow it by itself. The compose file
-could derive it from the web port, but a compose `environment:` entry would beat the value in
-`infra/dev.env` and break the Vite override above (`APP_BASE_URL=http://localhost:5173` in a root
-`.env`). A clone that sets the web port and forgets `APP_BASE_URL` gets mail links that point at the
-other stack's port.
+`APP_BASE_URL` is set next to the web port and does not follow it by itself (the issue asked for it
+to follow the chosen web port; this departs from that). `infra/dev.env` is the include `env_file`,
+used only as a source for `${...}` interpolation, and it sets `APP_BASE_URL`, so a compose default
+such as `${APP_BASE_URL:-http://localhost:${TEACHDASH_WEB_PORT:-8081}}` would never apply. That is
+why a clone that changes the web port sets `APP_BASE_URL` next to it. A clone that sets the web port
+and forgets `APP_BASE_URL` gets mail links that point at the other stack's port.
 
 A variable set in the shell beats the same variable in the root `.env`. Playwright reads
 `TEACHDASH_WEB_PORT` and Vite reads `TEACHDASH_BACKEND_PORT` from the same places (shell, then the
