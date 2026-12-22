@@ -631,3 +631,32 @@ test('[web-client/R31-S9] An empty status region is taken out of the layout, not
     }
   }
 })
+
+test('[web-client/R35-S7] The menu declares its hover fill only inside the hover media query', () => {
+  // given Menu.module.css
+  const css = squash(ui('Menu').replace(/\/\*[\s\S]*?\*\//g, ''))
+
+  // when the hover media block is taken out
+  const media = /@media \(hover: hover\) \{((?:[^{}]*\{[^{}]*\})*)\s*\}/.exec(
+    css,
+  )
+
+  // then the block holds the hover fill
+  expect(media).not.toBeNull()
+  expect(media![1]).toContain(
+    '.action:hover { background: var(--color-surface-sunken); }',
+  )
+  // and no hover rule outside it paints a fill
+  const outside = css.replace(media![0], '')
+  for (const [, selector, body] of outside.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (selector.includes(':hover')) {
+      expect(body.trim(), selector).toBe('background: transparent;')
+    }
+  }
+})
+
+test('A text link underline sits at the underline offset token', () => {
+  expect(rule(ui('TextLink'), '.link')).toContain(
+    'text-underline-offset: var(--underline-offset);',
+  )
+})

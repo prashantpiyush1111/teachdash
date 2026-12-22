@@ -606,20 +606,22 @@ async function openLesson(page: Page, width: number) {
   await ready(page)
 }
 
-test('[web-content-structure/R20-S1] "Add lesson" sits below the lessons, left-aligned, at the tree\'s group gap', async ({
+test('[web-content-structure/R20-S1] "Add lesson" sits below the lessons in the tree', async ({
   page,
   playwright,
+  browser,
   baseURL,
 }) => {
   // given the lessons "Greetings" (current, expanded), "At the market" and "Past simple"
   await createTeacherAndLoginInUi(page, playwright, baseURL, 'Anna')
-  await mockLesson(page, {
+  const course = {
     lessons: [
       { id: 'l1', title: 'Greetings', position: 1 },
       { id: 'l2', title: 'At the market', position: 2 },
       { id: 'l3', title: 'Past simple', position: 3 },
     ],
-  })
+  }
+  await mockLesson(page, course)
 
   // when the lesson page has loaded at 1280
   await openLesson(page, 1280)
@@ -638,7 +640,6 @@ test('[web-content-structure/R20-S1] "Add lesson" sits below the lessons, left-a
     const lessons = content.querySelector('ul')!
     const last = lessons.lastElementChild!.getBoundingClientRect()
     const box = button.getBoundingClientRect()
-    const hide = content.querySelector('button')!.getBoundingClientRect()
     const probe = document.createElement('div')
     probe.style.inlineSize = 'var(--space-group)'
     document.body.append(probe)
@@ -647,9 +648,6 @@ test('[web-content-structure/R20-S1] "Add lesson" sits below the lessons, left-a
     return {
       gap,
       below: box.top - last.bottom,
-      left: box.left,
-      contentLeft: content.getBoundingClientRect().left,
-      hideLeft: hide.left,
       width: box.width,
       contentWidth: content.getBoundingClientRect().width,
       background: getComputedStyle(button).backgroundColor,
@@ -657,9 +655,7 @@ test('[web-content-structure/R20-S1] "Add lesson" sits below the lessons, left-a
   })
   // it does not touch the last lesson row: the tree's --space-group gap separates them
   expect(place.below).toBeCloseTo(place.gap, 0)
-  // and it is left-aligned like "Hide", at its own width, with no fill
-  expect(place.left).toBeCloseTo(place.contentLeft, 0)
-  expect(place.left).toBeCloseTo(place.hideLeft, 0)
+  // and it is at its own width, with no fill
   expect(place.width).toBeLessThan(place.contentWidth)
   expect(place.background).toBe('rgba(0, 0, 0, 0)')
   expect(await lessonRowsIn(tree)).toEqual([
@@ -667,6 +663,59 @@ test('[web-content-structure/R20-S1] "Add lesson" sits below the lessons, left-a
     'At the market',
     'Past simple',
   ])
+
+  // and, with a fine pointer and on touch, "Hide" and "Add lesson" have no fill and their
+  // icons are on the centre line of the lesson chevrons
+  for (const touch of [false, true]) {
+    const where = touch ? 'touch' : 'fine pointer'
+    const context = await browser.newContext({
+      baseURL,
+      storageState: await page.context().storageState(),
+      viewport: { width: 1280, height: 800 },
+      hasTouch: touch,
+      isMobile: false,
+    })
+    const other = await context.newPage()
+    await mockLesson(other, course)
+    await openLesson(other, 1280)
+    expect(
+      await other.evaluate(() => matchMedia('(pointer: fine)').matches),
+      where,
+    ).toBe(!touch)
+    const pane = inPlace(other)
+    const chevron = await centreX(
+      pane.getByRole('button', { name: /^Show parts: / }).first(),
+    )
+    const contentLeft = await addLessonIn(pane).evaluate(
+      (button) =>
+        button.parentElement!.parentElement!.getBoundingClientRect().left,
+    )
+    for (const button of [
+      pane.getByRole('button', { name: en.tree.hide }),
+      addLessonIn(pane),
+    ]) {
+      await expect(button).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+      expect(
+        Math.abs((await centreX(button.locator('svg'))) - chevron),
+        `${where}: icon centre`,
+      ).toBeLessThanOrEqual(1)
+      expect(
+        Math.abs((await boxOf(button)).x - contentLeft - (touch ? 2 : -4)),
+        `${where}: box offset`,
+      ).toBeLessThanOrEqual(1)
+    }
+    // and with a fine pointer the label is under the lesson names
+    if (!touch) {
+      const name = await textLeft(
+        pane.getByRole('link', { name: 'At the market' }),
+      )
+      expect(
+        Math.abs((await textLeft(addLessonIn(pane))) - name),
+        'label under the lesson names',
+      ).toBeLessThanOrEqual(3)
+    }
+    await context.close()
+  }
 })
 
 test('[web-content-structure/R20-S9] "Add lesson" in the drawer stacks the dialog over the drawer, with the drawer\'s own status', async ({
@@ -953,6 +1002,67 @@ function gate() {
   return { wait, open: () => open() }
 }
 
+// The left edge of the first drawn text inside an element.
+async function textLeft(locator: Locator) {
+  return locator.evaluate((element) => {
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
+    let text = walker.nextNode()
+    while (text && !text.textContent!.trim()) text = walker.nextNode()
+    const range = document.createRange()
+    range.selectNodeContents(text!)
+    return range.getBoundingClientRect().left
+  })
+}
+
+async function centreX(locator: Locator) {
+  const box = await boxOf(locator)
+  return box.x + box.width / 2
+}
+
+// The first head action on the second line of each part's head.
+const firstPartActions = (page: Page) =>
+  page.locator('li[data-part-id] > [data-head-actions] > :first-child')
+
+const addItemOf = (page: Page) =>
+  page.getByRole('button', { name: en.items.add }).first()
+const addPartOf = (page: Page) =>
+  page.getByRole('button', { name: en.parts.add })
+const assignOf = (page: Page) =>
+  page.getByRole('button', { name: en.courseStudents.assign })
+
+// The course screen of the same course, with no student assigned yet.
+async function openCourse(page: Page, width: number) {
+  await page.route('**/api/teacher/courses/c1/students', (route) =>
+    route.fulfill({ json: [] }),
+  )
+  await page.setViewportSize({ width, height: 800 })
+  await page.goto('/teacher/courses/c1')
+  await expect(assignOf(page)).toBeVisible()
+}
+
+// Focused by keyboard, the element's ring (offset and width) is inside the viewport.
+async function ringInViewport(page: Page, button: Locator, where: string) {
+  await page.keyboard.press('Shift')
+  await button.focus()
+  const ring = await button.evaluate((element) => {
+    const style = getComputedStyle(element)
+    const box = element.getBoundingClientRect()
+    const reach =
+      parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth)
+    return {
+      visible: element.matches(':focus-visible'),
+      outline: style.outlineStyle,
+      left: box.left - reach,
+      right: box.right + reach,
+      viewport: document.documentElement.clientWidth,
+    }
+  })
+  expect(ring.visible, `${where}: :focus-visible`).toBe(true)
+  expect(ring.outline, `${where}: outline`).toBe('solid')
+  expect(ring.left, `${where}: ring left`).toBeGreaterThanOrEqual(0)
+  expect(ring.right, `${where}: ring right`).toBeLessThanOrEqual(ring.viewport)
+}
+
 async function noHorizontalScroll(page: Page, where: string) {
   await settle(page)
   const { scroll, client } = await page.evaluate(() => ({
@@ -962,13 +1072,14 @@ async function noHorizontalScroll(page: Page, where: string) {
   expect(scroll, `${where}: scrollWidth`).toBeLessThanOrEqual(client)
 }
 
-test('[web-content-structure/R20-S12] "Rename" sits on its own row under the h1, left-aligned, at --space-inline', async ({
+test('[web-content-structure/R20-S12] "Rename" sits under the lesson title from 64rem', async ({
   page,
   playwright,
   baseURL,
 }) => {
   await createTeacherAndLoginInUi(page, playwright, baseURL, 'Anna')
-  await mockLesson(page)
+  // empty parts, so each part head shows its actions at once
+  await mockLesson(page, { items: () => [] })
   for (const width of [1280, 1024]) {
     // given the lesson "Greetings" loaded, at 80rem and wider, and then at 1024 CSS px
     // when the page is shown
@@ -989,8 +1100,32 @@ test('[web-content-structure/R20-S12] "Rename" sits on its own row under the h1,
       await tokenPx(page, '--space-inline'),
       0,
     )
-    // left-aligned with the h1, a control high, with no fill
-    expect(box.x).toBeCloseTo(h1.x, 0)
+    // the drawn pencil on the h1's left edge: its box starts the icon inset left of it
+    const inset = await tokenPx(page, '--button-icon-inset')
+    const iconOnEdge = async (button: Locator, edge: number, name: string) =>
+      expect(
+        Math.abs((await boxOf(button.locator('svg'))).x - (edge - inset)),
+        `${width}: ${name}`,
+      ).toBeLessThanOrEqual(1)
+    await iconOnEdge(rename, h1.x, 'Rename')
+    // and the outline's other quiet groups start on the same edge
+    await iconOnEdge(addItemOf(page), h1.x, 'Add item')
+    await iconOnEdge(addPartOf(page), h1.x, 'Add part')
+    if (width === 1024) {
+      await iconOnEdge(showLessonsOf(page), h1.x, 'Show lessons')
+    }
+    await expect(firstPartActions(page)).toHaveCount(threeParts.length)
+    for (const [index, part] of threeParts.entries()) {
+      const name = await textLeft(
+        page.getByRole('heading', { level: 2, name: part.title }),
+      )
+      const label = await textLeft(firstPartActions(page).nth(index))
+      expect(
+        Math.abs(label - name),
+        `${width}: actions of ${part.title}`,
+      ).toBeLessThanOrEqual(1)
+    }
+    // a control high, with no fill
     expect(box.height).toBeCloseTo(await tokenPx(page, '--control-height'), 0)
     const row = await rename.evaluate((button) => {
       const style = getComputedStyle(button.parentElement!)
@@ -1020,9 +1155,22 @@ test('[web-content-structure/R20-S12] "Rename" sits on its own row under the h1,
       expect(course.y + course.height).toBeLessThanOrEqual(h1.y + 0.5)
     }
   }
+
+  // and, on the course screen, the icon of "Assign student" is on the "Students" edge
+  await openCourse(page, 1280)
+  const heading = await textLeft(
+    page.getByRole('heading', { name: en.courseStudents.title }),
+  )
+  expect(
+    Math.abs(
+      (await boxOf(assignOf(page).locator('svg'))).x -
+        (heading - (await tokenPx(page, '--button-icon-inset'))),
+    ),
+    'Assign student',
+  ).toBeLessThanOrEqual(1)
 })
 
-test('[web-content-structure/R20-S13] At 360 CSS px "Rename" is the first row under the title bar, in the outline view only', async ({
+test('[web-content-structure/R20-S13] On phones "Rename" sits under the title bar in the outline view only', async ({
   page,
   playwright,
   baseURL,
@@ -1034,7 +1182,7 @@ test('[web-content-structure/R20-S13] At 360 CSS px "Rename" is the first row un
   // when the outline view is shown
   await openLesson(page, 360)
 
-  // then "Rename" with its label is the first row under the title bar, inside the gutters
+  // then "Rename" with its label is the first row under the title bar
   const rename = renameOf(page)
   await expect(rename).toBeVisible()
   await expect(rename).toHaveText(en.lessons.rename.action)
@@ -1052,11 +1200,14 @@ test('[web-content-structure/R20-S13] At 360 CSS px "Rename" is the first row un
   })
   const block = await tokenPx(page, '--space-block')
   expect(place.belowBar).toBeCloseTo(block, 0)
-  expect(place.inset).toBeCloseTo(await tokenPx(page, '--space-group'), 0)
+  // --space-inline left of the edge of the outline's --space-group gutter
+  const start =
+    (await tokenPx(page, '--space-group')) -
+    (await tokenPx(page, '--space-inline'))
+  expect(Math.abs(place.inset - start), 'Rename').toBeLessThanOrEqual(1)
   // and the parts come after it, a block gap below
   expect(place.listGap).toBeCloseTo(block, 0)
   await noHorizontalScroll(page, 'outline view')
-
   // when, in a second run, the editor view is shown
   await page.goto(`${lessonUrl}?item=p2b`)
   await expect(
@@ -1065,6 +1216,39 @@ test('[web-content-structure/R20-S13] At 360 CSS px "Rename" is the first row un
 
   // then there is no "Rename" for the lesson
   await expect(renameOf(page)).toHaveCount(0)
+
+  // and in a run with empty parts, whose heads show their actions at once, so do the first
+  // head action of each part, "Add item" and "Add part"
+  await mockLesson(page, { items: () => [] })
+  await openLesson(page, 360)
+  const main = await boxOf(page.getByRole('main'))
+  await expect(firstPartActions(page)).toHaveCount(threeParts.length)
+  const groups = [
+    ...(await firstPartActions(page).all()),
+    addItemOf(page),
+    addPartOf(page),
+  ]
+  for (const [index, button] of groups.entries()) {
+    expect(
+      Math.abs((await boxOf(button)).x - main.x - start),
+      `group ${index}`,
+    ).toBeLessThanOrEqual(1)
+  }
+  // and each, focused by keyboard, has its whole focus ring inside the viewport
+  for (const [index, button] of [rename, ...groups].entries()) {
+    await ringInViewport(page, button, `ring ${index}`)
+  }
+  await noHorizontalScroll(page, 'outline view, focused')
+
+  // and "Assign student" on the course screen starts on the same line, its ring whole
+  await openCourse(page, 360)
+  const courseMain = await boxOf(page.getByRole('main'))
+  expect(
+    Math.abs((await boxOf(assignOf(page))).x - courseMain.x - start),
+    'Assign student',
+  ).toBeLessThanOrEqual(1)
+  await ringInViewport(page, assignOf(page), 'Assign student')
+  await noHorizontalScroll(page, 'course screen')
 })
 
 test('[web-content-structure/R20-S14] The "Rename" row is kept while loading and on a load error, so nothing under the h1 moves, and absent on not-found', async ({

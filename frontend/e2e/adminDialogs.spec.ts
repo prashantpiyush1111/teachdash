@@ -168,10 +168,34 @@ test('[web-client/R32-S3] A running create or deactivate request prevents or rec
       )
     }
     await expect(closeTooltip(dialog)).toBeHidden()
-    await page.keyboard.press('Escape')
-    await expect(dialog.and(page.locator('dialog:modal'))).toBeVisible()
 
     const input = dialog.getByLabel(en.adminTeachers.create.email)
+    await dialog.evaluate((element) => {
+      for (const type of ['cancel', 'close']) {
+        element.addEventListener(type, () => {
+          element.dataset.events = `${element.dataset.events ?? ''} ${type}`
+        })
+      }
+    })
+    if (create) await input.focus()
+    for (let press = 0; press < 3; press += 1) {
+      await page.keyboard.press('Escape')
+    }
+    await page.evaluate(() => (document.activeElement as HTMLElement).blur())
+    expect(
+      await page.evaluate(() => document.activeElement === document.body),
+    ).toBe(true)
+    for (let press = 0; press < 3; press += 1) {
+      await page.keyboard.press('Escape')
+    }
+    await expect(dialog.and(page.locator('dialog:modal'))).toBeVisible()
+    // the events are queued tasks: let two frames pass before reading them
+    await page.evaluate(async () => {
+      await new Promise(requestAnimationFrame)
+      await new Promise(requestAnimationFrame)
+    })
+    await expect(dialog).not.toHaveAttribute('data-events')
+
     if (create) await input.focus()
     await dialog.evaluate((element) => (element as HTMLDialogElement).close())
     await expect(dialog.and(page.locator('dialog:modal'))).toBeVisible()
@@ -181,7 +205,9 @@ test('[web-client/R32-S3] A running create or deactivate request prevents or rec
     await hold.stop()
     if (create) {
       await expect(button(dialog, cancel)).toBeEnabled()
-      await button(dialog, cancel).click()
+      await expect(dialog.getByRole('alert')).toBeVisible()
+      // one Escape closes the idle dialog again
+      await page.keyboard.press('Escape')
     }
     await expect(dialog).toBeHidden()
   }

@@ -488,6 +488,13 @@ test('[web-content-items/R2-S7] At 360 the picker is an inline panel right after
       return barBox.y - (panelBox.y + panelBox.height)
     })
     .toBeGreaterThanOrEqual(0)
+
+  // at 320 CSS px the panel is no wider than the part and stays inside its right gutter
+  await page.setViewportSize({ width: 320, height: 740 })
+  await expect(pickerList(page)).toBeVisible()
+  const narrow = (await panel.boundingBox())!
+  expect(narrow.width).toBeLessThanOrEqual(296 + 0.5)
+  expect(narrow.x + narrow.width).toBeLessThanOrEqual(300 + 0.5)
 })
 
 test('[web-content-items/R2-S10] On a phone a tap on a row of a later part, on a part button and on blank space closes the inline panel without a shift under the finger', async ({

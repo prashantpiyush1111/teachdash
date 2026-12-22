@@ -401,6 +401,24 @@ test('[web-admin-teachers/R7-S4] A response that is not a list is a load error',
   expect(table.textContent).not.toMatch(/deactivated|active|status/i)
 })
 
+test('[web-admin-teachers/R7-S4] A list with a malformed item is a load error', async () => {
+  // given
+  backend(() =>
+    Response.json([student(), student({ id: 's2', email: undefined })]),
+  )
+
+  // when
+  open()
+
+  // then
+  const alert = await screen.findByRole('alert')
+  expect(alert.textContent).toBe(en.students.loadFailed)
+  expect(tryAgain()).toBeTruthy()
+  expect(screen.queryByRole('table')).toBeNull()
+  expect(screen.queryByText(en.adminTeacher.empty)).toBeNull()
+  expect(header().textContent).not.toMatch(/student/)
+})
+
 test('[web-admin-teachers/R7-S5] The students are loading', async () => {
   // given
   const held = pending()

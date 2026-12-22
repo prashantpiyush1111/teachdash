@@ -77,9 +77,22 @@
   font-weight: var(--weight-strong);
 }
 
-.action:hover,
-.action:focus {
+/* One item is filled: the keyboard-focused one, or the hovered one. A script focus after a
+   pointer open is not :focus-visible. */
+.action:focus-visible {
   background: var(--color-surface-sunken);
+}
+
+@media (hover: hover) {
+  .action:hover {
+    background: var(--color-surface-sunken);
+  }
+
+  /* The pointer rests on another enabled item: the focused one keeps its ring only. */
+  .menu:has(.action:not([aria-disabled='true']):hover)
+    .action:focus-visible:not(:hover):not(:active) {
+    background: transparent;
+  }
 }
 
 .action:active {
@@ -91,7 +104,7 @@
 }
 
 /* A busy item (Log out in flight): its icon and label are dimmed, not the item, so the focus
-   ring keeps its contrast; it keeps the focus fill but takes no hover or press fill. */
+   ring keeps its contrast; it keeps the keyboard focus fill but takes no hover or press fill. */
 .action[aria-disabled='true'] {
   cursor: not-allowed;
 }
@@ -105,6 +118,6 @@
   background: transparent;
 }
 
-.action[aria-disabled='true']:focus {
+.action[aria-disabled='true']:focus-visible {
   background: var(--color-surface-sunken);
 }
