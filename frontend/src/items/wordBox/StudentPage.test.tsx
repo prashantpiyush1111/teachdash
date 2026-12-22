@@ -152,7 +152,7 @@ test.each([
     filled: (n: number, w: string) => `Пропуск ${n}: ${w}`,
   },
 ])(
-  '[web-item-word-box/R4-S5] A student sees the live View and no Send button, UI language $ui',
+  '[web-item-word-box/R4-S5] A student sees the answer form with the View and Send, UI language $ui',
   async ({ ui, target, bundle, content, box, start, empty, filled }) => {
     // given a student's lesson page with a word-box item, a theory and an unregistered item
     await setUiLanguage(ui)
@@ -200,13 +200,23 @@ test.each([
       dog,
     ])
 
-    // and the filled gap is shown in the text, "Start again" is there, and no "Send" button exists
+    // and the filled gap is shown in the text, and one form holds the instruction, the box,
+    // the gaps, "Start again" and one "Send" button
     expect(gapOf(filled(1, cat)).textContent).toBe(filled(1, cat))
-    expect(gapOf(empty(2))).toBeTruthy()
-    expect(screen.getByRole('button', { name: start })).toBeTruthy()
+    const forms = document.querySelectorAll('form')
+    expect(forms).toHaveLength(1)
+    const form = within(forms[0])
+    expect(form.getByText(bundle.items.wordBox.view.hint)).toBeTruthy()
+    expect(form.getByRole('list', { name: box })).toBeTruthy()
+    expect(forms[0].contains(gapOf(filled(1, cat)))).toBe(true)
+    expect(forms[0].contains(gapOf(empty(2)))).toBe(true)
+    expect(form.getByRole('button', { name: start })).toBeTruthy()
     expect(
-      screen.queryByRole('button', { name: bundle.studentLesson.send }),
-    ).toBeNull()
+      screen.getAllByRole('button', { name: bundle.studentLesson.send }),
+    ).toHaveLength(1)
+    expect(
+      form.getByRole('button', { name: bundle.studentLesson.send }),
+    ).toBeTruthy()
 
     // and no request is sent for the placements
     expect(fetchMock.mock.calls).toHaveLength(requests)
