@@ -1,0 +1,62 @@
+import { isBlank } from '../isBlank'
+import type { SortContent } from './entry'
+
+const objectOf = (value: unknown): Record<string, unknown> | null =>
+  typeof value === 'object' && value !== null
+    ? (value as Record<string, unknown>)
+    : null
+
+// What the View shows of a received content: the titles (a title that is not a text reads "")
+// and the words that are non-blank texts, in the received order. Fewer than 2 titles or no word
+// is no usable content.
+export function usable(content: unknown): SortContent | null {
+  const fields = objectOf(content)
+  const titles = Array.isArray(fields?.titles)
+    ? fields.titles.map((title) => (typeof title === 'string' ? title : ''))
+    : []
+  const words = Array.isArray(fields?.words)
+    ? fields.words.filter(
+        (word): word is string => typeof word === 'string' && !isBlank(word),
+      )
+    : []
+  return titles.length < 2 || words.length === 0 ? null : { titles, words }
+}
+
+// An answer as the content can hold it: one list per column (padded with `[]`, extra lists
+// dropped, a non-list reads `[]`) of words of the content, each at its first place only, column
+// by column. A word is found by its text: the words of a sort item are distinct.
+export function fit(
+  answer: unknown,
+  columns: number,
+  words: readonly string[],
+): string[][] {
+  const given: unknown[] = Array.isArray(answer) ? answer : []
+  const free = new Set(words)
+  return Array.from({ length: columns }, (_, column) => {
+    const list = given[column]
+    if (!Array.isArray(list)) return []
+    // `delete` is true once for each known word, so a repeat and an unknown word drop.
+    return list.filter(
+      (word): word is string => typeof word === 'string' && free.delete(word),
+    )
+  })
+}
+
+// The client check before a send (web-item-sort R5-S4): `REQUIRED` under the index of each
+// loose word in the content's words as shown. A backend error at `answer[i]` uses the same
+// map with a column index, and is told apart by its code, never `REQUIRED` (design.md 6).
+export function check(
+  value: unknown,
+  content: unknown,
+): Record<number, string[]> {
+  const shown = usable(content)
+  if (shown === null) return {}
+  const placed = new Set(
+    fit(value, shown.titles.length, shown.words).flatMap((list) => list),
+  )
+  return Object.fromEntries(
+    shown.words.flatMap((word, slot) =>
+      placed.has(word) ? [] : [[slot, ['REQUIRED']]],
+    ),
+  )
+}

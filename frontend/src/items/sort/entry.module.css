@@ -83,8 +83,16 @@
   }
 }
 
+/* The grid cell of a column: its box and, under it, the message of a marked one. */
+.cell {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
 /* A column: the box is the named group and bounds the empty column. */
 .column {
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: var(--space-group);
@@ -94,6 +102,16 @@
   background: var(--color-surface);
   border: var(--border-width) solid var(--color-divider);
   border-radius: var(--radius);
+}
+
+/* A column the backend names: the strong danger edge, the padding reduced by the added border
+   width, so the box keeps its size. */
+.column[aria-invalid='true'] {
+  padding: calc(
+    var(--space-group) - var(--border-width-strong) + var(--border-width)
+  );
+  border-width: var(--border-width-strong);
+  border-color: var(--color-danger-text);
 }
 
 /* The title and its count are one thing. */
@@ -164,7 +182,9 @@
 }
 
 @media (hover: hover) {
-  .word:not([aria-pressed='true']):hover {
+  .word:not([aria-pressed='true']):not([aria-invalid='true']):not(
+      :disabled
+    ):hover {
     border-color: var(--color-text-muted);
   }
 }
@@ -179,6 +199,22 @@
   background: var(--color-accent-subtle);
   border-width: var(--border-width-strong);
   border-color: var(--color-accent);
+}
+
+/* A marked (loose) word: the strong danger edge, the padding reduced as the picked word's, so
+   the text does not move. It follows the picked rule: a picked and marked word keeps the accent
+   fill and takes the danger edge. */
+.word[aria-invalid='true'] {
+  padding: calc(
+    var(--space-group) - var(--border-width-strong) + var(--border-width)
+  );
+  border-width: var(--border-width-strong);
+  border-color: var(--color-danger-text);
+}
+
+.word:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: not-allowed;
 }
 
 @media (prefers-reduced-motion: reduce) {

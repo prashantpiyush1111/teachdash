@@ -1135,12 +1135,10 @@ test('[web-item-sort/R3-S14] Known limit: with equal neighbouring titles the lat
   expect(bankTexts()).toContain(EN.words[2])
 })
 
-test('[web-item-sort/R3-S14] The controlled props are ignored: the View works on its own state', () => {
-  // given the View with answer, onAnswer, disabled and errors given
-  const onAnswer = vi.fn()
+test('[web-item-sort/R3-S14] Without `onAnswer` the other controlled props are ignored: the View works on its own state', () => {
+  // given the View with answer, disabled and errors given and no onAnswer
   show(four(EN), 'en', {
     answer: { whatever: 1 },
-    onAnswer,
     disabled: true,
     errors: { 0: ['REQUIRED'] },
   })
@@ -1149,10 +1147,9 @@ test('[web-item-sort/R3-S14] The controlled props are ignored: the View works on
   press(bankButton('cat'))
   put(EN, 0)
 
-  // then the press changed the placements, onAnswer was not called, nothing is disabled by the
-  // prop and nothing is marked invalid
+  // then the press changed the placements, nothing is disabled by the prop and nothing is
+  // marked invalid
   expect(placedTexts(0)).toEqual(['cat'])
-  expect(onAnswer).not.toHaveBeenCalled()
   expect((bankButton('pear') as HTMLButtonElement).disabled).toBe(false)
   expect(document.querySelector('[aria-invalid]')).toBeNull()
 })

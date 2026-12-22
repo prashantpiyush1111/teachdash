@@ -1469,11 +1469,12 @@ function readSort(view: Locator, startName: string) {
         }),
       }
     }
-    const grid = root.querySelector('[role="group"]')!.parentElement!
+    // the columns grid is the View's third child; each column is a group inside its cell
+    const grid = root.children[2]
     const gridStyle = getComputedStyle(grid)
     const bankBox = root.children[1]
     const bankList = bankBox.querySelector('ul')
-    const columns = [...grid.children].map((box) => {
+    const columns = [...grid.querySelectorAll('[role="group"]')].map((box) => {
       const style = getComputedStyle(box)
       const heading = box.querySelector('h4')!
       const body = box.lastElementChild!
