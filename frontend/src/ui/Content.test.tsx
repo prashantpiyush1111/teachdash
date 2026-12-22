@@ -430,13 +430,15 @@ test('[web-content-items/R4-S18] A link with no name is dropped', () => {
   cleanup()
 
   const second = show(
-    '[![a cat](i.png)](https://b.com) [$x$](https://c.com) [a&#8203;](https://e.com)',
+    '[![a cat](i.png)](https://b.com) [$x$](https://c.com) [a&#8203;](https://e.com) [`x`](https://f.com) [&amp;](https://g.com)',
   )
   const links = Array.from(second.querySelectorAll('a'))
   expect(links.map((a) => a.getAttribute('href'))).toEqual([
     'https://b.com',
     'https://c.com',
     'https://e.com',
+    'https://f.com',
+    'https://g.com',
   ])
   for (const a of links) expect(a.textContent).toContain('(opens in a new tab)')
   expect(links[0].firstChild?.textContent).toBe('a cat')
