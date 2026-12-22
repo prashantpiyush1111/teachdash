@@ -14,7 +14,7 @@ export function parseEnvText(text: string): Record<string, string> {
       continue
     }
     const raw = match[2]
-    const quoted = /^(["'])(.*?)\1(?:\s.*)?$/.exec(raw)
+    const quoted = /^(["'])(.*?)\1.*$/.exec(raw)
     values[match[1]] = quoted ? quoted[2] : raw.replace(/\s+#.*$/, '')
   }
   return values

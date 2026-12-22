@@ -73,7 +73,7 @@ TEACHDASH_WEB_PORT=18081
 APP_BASE_URL=http://localhost:18081
 ```
 
-`APP_BASE_URL` is set next to the web port and does not follow it by itself (the issue asked for it
+`APP_BASE_URL` is set next to the web port and does not follow it by itself (issue #831 asked for it
 to follow the chosen web port; this departs from that). `infra/dev.env` is the include `env_file`,
 used only as a source for `${...}` interpolation, and it sets `APP_BASE_URL`, so a compose default
 such as `${APP_BASE_URL:-http://localhost:${TEACHDASH_WEB_PORT:-8081}}` would never apply. That is
