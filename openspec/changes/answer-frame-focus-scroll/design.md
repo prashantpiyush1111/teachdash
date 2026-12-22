@@ -4,6 +4,8 @@
 
 **Root cause** (#835): the focus runs in the commit that draws the unit messages, so the layout is dirty when `focus()` is called. WebKit then defers the scroll of that focus to a later layout and on Linux sometimes drops it. Matching and word box each read `offsetHeight` in a child layout effect, which runs before the frame's effect.
 
+A second cause, found in the code phase (D8): Linux WebKit scrolls a focused text input only as far as its caret line, not its box (the quirk `keepFieldClear` in `ui/EditorPane.tsx` handles).
+
 ## Goals / Non-Goals
 
 **Goals:** the focused first invalid input is scrolled into view for every answer type, with one mechanism in the frame.
@@ -12,15 +14,19 @@
 
 ## Decisions
 
-### 1. One layout read at the top of the restore effect
+### 1. A layout read before the focus and `scrollIntoView` after it
 
-Right after `if (restore === 0) return`, add `void form.current?.offsetHeight` with a short comment that says why the read is there (WebKit drops the scroll of a focus made on a dirty layout). It covers both `focus()` calls of that effect: the first invalid unit, and the return to the control or "Send".
+Both, in the restore effect:
+
+- Right after `if (restore === 0) return`, `void form.current?.offsetHeight` with a short comment that says why the read is there (WebKit drops the scroll of a focus made on a dirty layout). It covers both `focus()` calls of that effect: the first invalid unit, and the return to the control or "Send".
+- Right after `invalid.focus()`, `invalid.scrollIntoView({ block: 'nearest' })`, for the marked unit only (D8). Where the browser already shows the whole unit, nothing moves.
 
 Options considered:
 
-- **A layout read before the focus (chosen).** One line; keeps the browser's own focus scroll (no jump when the control is in view, `scroll-padding-bottom` honoured); jsdom can assert the order.
-- `scrollIntoView({ block: 'nearest' })` after the focus. Rejected: when WebKit drops the focus scroll it lands the unit flush at an edge (the units have no `scroll-margin`), so the focus ring can be clipped and the message left out of view, a different landing place from other browsers.
-- Both. Rejected: the risk of the second with more code, and no observed case that the read misses. Kept only as a fallback if the Linux loop still fails with the read.
+- **Both (chosen, D8).** The read keeps the browser's own focus scroll (`scroll-padding-bottom` honoured); the call brings in the part of a text field that Linux WebKit leaves out. Where it has to scroll, the unit can land flush at an edge (no `scroll-margin`) with its focus ring cut; a flush field is better than a clipped one.
+- A layout read only (first choice, D1). Rejected in the code phase: the new R4-S10 run failed 96 of 96, the field 10.8 px above the window.
+- `scrollIntoView` only, without the read. Rejected: when WebKit drops the focus scroll, the unit always lands flush at an edge, a different landing place from other browsers.
+- Loosening the new R4-S10 test to "not entirely hidden". Rejected (D8): it would accept a clipped field.
 
 ### 2. Remove both workarounds
 
@@ -29,7 +35,7 @@ Options considered:
 
 ### 3. Tests
 
-- **Vitest** (`StudentLessonPage.test.tsx`), titled `[web-student-content/R4-S10]` (a 400, gap fill) and `[web-student-content/R4-S18]` (an entry's check): spy on the `offsetHeight` getter of `HTMLElement.prototype` and on `focus`, and assert that a read happened while `[aria-invalid="true"]` was in the DOM and before that unit's `focus()`. Written first and seen red. It proves the order only, never the scroll: for R4-S18 the browser proof of the scroll is matching's R5-S8 ("Send" with nothing paired, a client check). Neither case uses an entry that has its own read.
+- **Vitest** (`StudentLessonPage.test.tsx`), titled `[web-student-content/R4-S10]` (a 400, gap fill) and `[web-student-content/R4-S18]` (an entry's check): spy on the `offsetHeight` getter of `HTMLElement.prototype` and on `focus`, and assert that a read happened while `[aria-invalid="true"]` was in the DOM and before that unit's `focus()`. Written first and seen red. A further assertion, also seen red first: `scrollIntoView` (stubbed, jsdom has none) is called on the marked unit with `{ block: 'nearest' }` after its `focus()` (D8). Both prove the order only, never the scroll: for R4-S18 the browser proof of the scroll is matching's R5-S8 ("Send" with nothing paired, a client check). Neither case uses an entry that has its own read.
 - **Playwright** (`studentLesson.spec.ts`), the second run of R4-S10: 360 CSS px, a gap fill with a long text, a stubbed 400. Precondition: with focus on "Send", "Gap 2" is out of the window, above it. Then "Gap 2" is focused and in view clear of the tab bar.
 - **D7 race** in the R5-S8 tests: matching and dropdown read the box of "Send" after `button.focus()` without waiting; both get `await expect.poll(() => notHidden(button)).toBe(true)` before the box is read, in place of the one-time `expect(await notHidden(button)).toBe(true)`. The word-box R5-S8 already has this poll, so it needs no edit. All other assertions stay.
 
@@ -46,12 +52,13 @@ docker run --rm --network host --ipc host \
   bash /probe/linux-loop.sh base 48 4 web-item-matching/R5-S8 itemMatchingAnswer.spec.ts
 ```
 
-`<repeat>` multiplies the number of tests that `<grep>` matches. Mode `base` leaves the page unpatched. Mode `off` patches the page so that reading `offsetHeight` does no layout, which takes away the effect of the fix without a source change; it is the control. The script is not in git, so this is the `off` patch, appended to the spec file:
+`<repeat>` multiplies the number of tests that `<grep>` matches. Mode `base` leaves the page unpatched. Mode `off` patches the page so that reading `offsetHeight` does no layout and `scrollIntoView` does nothing, which takes away the effect of the fix without a source change; it is the control. The script is not in git, so this is the `off` patch, appended to the spec file:
 
 ```ts
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get: () => 0 })
+    Element.prototype.scrollIntoView = () => {}
   })
 })
 ```
@@ -60,7 +67,7 @@ The PR Proofs block repeats it with the results, and D6 is listed in the PR bloc
 
 **Pass criterion** on the final code: no failure at any assertion about the focused marked unit. Every failure's assertion line, expected and received values are captured (the script cuts the error output at 120 lines; keep all of it). Any other failure is explained or rerun, and named; none is counted as D7 without its captured line.
 
-**What it can show.** Only matching R5-S8 is shown to detect the bug, and only in some runs. The word-box, dropdown and new R4-S10 runs show no regression only: the R4-S10 e2e test also checks the behaviour, but was not seen red on Linux. In the code phase it is also looped once in mode `off`, and the result is recorded whatever it is.
+**What it can show.** Only matching R5-S8 is shown to detect the dropped scroll, and only in some runs. The new R4-S10 run detects the clipped field on Linux deterministically (96 of 96 failed with the read only), so it guards the `scrollIntoView` call; it is not shown to detect a missing read. The word-box and dropdown runs show no regression only. The R4-S10 run is also looped once in mode `off`, and the result is recorded.
 
 ### Evidence so far, and its limits
 
@@ -73,26 +80,30 @@ Playwright image v1.64.1-noble, phone-safari, 4 workers, stack on 8081; an init 
 | neutralised, `scrollIntoView` nearest after the focus | 192/192 passed |
 | `main` as it is | 48/48 and 479/480 passed (the one failure is D7) |
 | word box and dropdown, with and without the read | 96/96 passed each: they do not reproduce it |
+| code phase, real code with the read only | matching 480/480, word box 96/96, dropdown 96/96 passed |
+| code phase, the same, new R4-S10 run | 96 of 96 failed at `toBeInViewport({ ratio: 1 })` of "Gap 2", received ratio 0.754 (`studentLesson.spec.ts:1165`) |
+| code phase, new R4-S10 run, `off` as it was then (read neutralised) | 96 of 96 failed |
+| code phase, probe: the read plus `scrollIntoView` nearest (init script) | 48/48 passed |
 
-Limits: the read was tested **at the focus call, through the init script, not at the top of the effect**; the loop is repeated on the real code. The one failure of the 191/192 run was a `toBeLessThanOrEqual` whose detail was not captured; the only such failure captured is D7, on `main`. The 1 of 192 is unexplained. Real iOS behaviour is not known.
+Limits: the experiment tested the read at the focus call, through the init script; at the top of the effect it is measured on the real code (480/480). The `scrollIntoView` call is so far tested through the init script only; the loop is repeated on the final code. The one failure of the 191/192 run was a `toBeLessThanOrEqual` whose detail was not captured; the only such failure captured is D7, on `main`. The 1 of 192 is unexplained. Real iOS behaviour is not known.
 
 ## UI design
 
-UI design: none, no markup, style, copy or component changes; only when the existing focus scroll takes effect.
+UI design: none, no markup, style, copy or component changes; only when the existing focus scroll takes effect, and that the focused first invalid input is brought wholly into view (D8).
 
 No screenshots: no rendered change.
 
 Live-check items:
 
 - `/student/courses/<c>/lessons/<l>`, student, a real iPhone (Safari), en: a matching item with many pairs, "Send" with nothing paired: the page scrolls so the first item is in view above the tab bar. Reason: CI is Linux WebKit, not iOS.
-- Same route: dropdown and word box with a long text, "Send" empty from below the first gap: the first gap is in view and its ring complete; with the gap already in view the page does not jump. Reason: not shot, engine behaviour.
+- Same route: dropdown and word box with a long text, "Send" empty from below the first gap: the first gap is in view and its ring complete (where the engine first showed only the caret line, the gap is flush at the edge and its ring may be cut); with the gap already in view the page does not jump. Reason: not shot, engine behaviour.
 
 ## Risks / Trade-offs
 
-- The fix depends on engine behaviour: a WebKit update could drop the scroll despite the read. -> Matching's phone-safari R5-S8 may show it, in some runs; no other test is shown to detect it.
-- The read at the top of the effect was not measured as such. -> The Linux loop on the final code, with a control run.
+- The fix depends on engine behaviour: a WebKit update could drop the scroll despite the read. -> The `scrollIntoView` call scrolls the marked unit anyway; no test is shown to detect a failing read behind it.
+- The final shape, read and call together, is not yet measured on the real code. -> The Linux loop on the final code, with a control run.
 - Without its own read, the word-box R5-S8 depends on the frame. -> It is in the loop, which shows no regression only.
-- #847 adds a copy of the workaround to `items/test/entry.tsx` and #850 to `items/reorder/entry.tsx`; neither edits `AnswerFrame.tsx`, and their marked units are focusable groups that the frame's read is expected to cover (not tested). -> A copy merged later is redundant code, not a failure; the note on #835 is posted in the code phase (task 2.2).
+- #847 adds a copy of the workaround to `items/test/entry.tsx` and #850 to `items/reorder/entry.tsx`; neither edits `AnswerFrame.tsx`, and their marked units are focusable groups that the frame's read and call are expected to cover (not tested). -> A copy merged later is redundant code, not a failure; the note on #835 is posted in the code phase (task 2.2).
 
 ## Migration Plan
 
