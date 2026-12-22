@@ -34,7 +34,7 @@ is a run decision named in the slice report. The local stack of this clone is co
 
 ## 4. Shots, live check, review
 
-- [ ] 4.1 Capture the final shots of the shot list of design.md "UI design" in `frontend/screenshots/ui-i18n-names-and-spacing/` by `.agents/zshots.md`, with the before shots from `main`; the states the backend cannot produce or hold (shots 8-11) use `page.route` answers.
+- [x] 4.1 Capture the final shots of the shot list of design.md "UI design" in `frontend/screenshots/ui-i18n-names-and-spacing/` by `.agents/zshots.md`, with the before shots from `main`; the states the backend cannot produce or hold (shots 8-11) use `page.route` answers.
 - [ ] 4.2 Put the live-check items of design.md into the PR block.
 - [ ] 4.3 Code review gate with `code-gate-reviewer` and `visual-reviewer`; a fresh test-diff `reviewer` checks the edits to existing tests and the transform; the `test-runner` role runs the full suite on all 3 projects (`desktop-chromium`, `phone-chrome`, `phone-safari`).
 
