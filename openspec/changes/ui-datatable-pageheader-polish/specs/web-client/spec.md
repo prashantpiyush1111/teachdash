@@ -2,7 +2,7 @@
 
 ### Requirement: R42 Page header
 
-The page header SHALL show title and muted count left, action right, capped to the list width. The title SHALL be the page's `h1` with `tabindex="-1"`, the count a separate element. Below 64rem the `h1` SHALL be on its own line, then the count and action (wrapping under the count), with `--space-group` inline padding. From 64rem it is one row if all fit, else count and action SHALL move together below the title, the action not narrowed. Bottom padding SHALL be the block token, with no margins.
+The page header SHALL show title and muted count left, action right, capped to list width. The title SHALL be the page's `h1` (`tabindex="-1"`), the count separate. Below 64rem the `h1` has its own line, then count and action (wrapping under), with `--space-group` inline padding. From 64rem: one row if all fit, else count and action together below the title, action not narrowed. Bottom padding SHALL be the block space token, no outer margin; only in the header the title has no margin.
 
 #### Scenario: web-client/R42-S1 The header renders the h1, the count beside it and the action
 - **GIVEN** a page header with a title, a count text and an action button, in a unit test

@@ -29,12 +29,17 @@ Paths are under `frontend/`.
    // The count and the title text come from the consumer (no copy here). The h1 is the focus
    // target of `AppFrame` after a view change, hence `tabIndex={-1}`.
    ```
+   `src/ui/PageHeader.tsx`, on the `reserveAction` prop:
+   ```
+   // Keeps the action's height while it is not there yet (below 64rem it is a row of its own),
+   // so below 64rem its arrival moves nothing below the header.
+   ```
    `e2e/dataTable.spec.ts`, R39-S3, the comment above `zoneLines` (and drop the duplicate comment inside the callback):
    ```
    // The long time zone wraps inside its track: its own text has at least two line boxes,
    // whatever height the grid row gives the cell.
    ```
-6. **Regular names (item 6).** `DataTable` gets `regularNames?: boolean` (as `equalNarrowTracks`), which adds `styles.regularNames` to the table's classes; after `.name` the CSS adds `.regularNames .name { font-weight: var(--weight-regular); }`. `src/pages/CoursePage.tsx` adds the one line `regularNames` to the students `DataTable` (PR #854 edits other lines of the file). Alternative: a per-row prop (rejected: the weight is a property of the table).
+6. **Regular names (item 6).** `DataTable` gets `regularNames?: boolean` (as `equalNarrowTracks`), which adds `styles.regularNames` to the table's classes; after `.name` the CSS adds `.regularNames .name { font-weight: var(--weight-regular); }`. `src/pages/CoursePage.tsx` adds the one line `regularNames` to the students `DataTable` (PR #854 edits other lines of the file). A control test in `e2e/dataTable.spec.ts` checks that a fixture table without `regularNames` keeps 600. Alternative: a per-row prop (rejected: the weight is a property of the table).
 7. **Number slot (item 7).** `.position` `min-inline-size: var(--space-section)` becomes `var(--control-height)`, at every width. Lesson titles start 8 px further right (12 px on touch).
 8. **R41-S1 test.** `src/ui/DataTable.test.tsx`: the follow row becomes `<><span>Issued link</span><button>Copy</button></>` and the test also asserts the text inside the follow row.
 9. **`design-code.md`.** "Page header": from `64rem`, a count and action that do not fit beside the title move together to the line below it; the action is not narrowed. "Data table": the names of the course page's assigned students are in regular weight, as the lesson titles are.
@@ -92,11 +97,13 @@ Reused: `PageHeader`, `DataTable` (new prop `regularNames`). Tokens reused: `--w
 ### Live-check items
 
 - `/teacher/courses/{id}`, teacher, ru, 1024, a course title that nearly fills the row: the action is on line 2, not squeezed (font-dependent width, not a shot).
-- Same, throttled network: the page moves at most once when "Добавить урок" arrives (`reserveAction`).
+- `/teacher/courses/{id}`, teacher, ru, 1280, a course title that nearly fills the row: the action is on line 2 with a gap under the title (proposal decision 4).
+- `/admin/teachers/{id}`, admin, ru, 1024, a long teacher name that nearly fills the row (a header with a count and no action): the count moves to line 2.
+- Same as the first item, throttled network: the page moves at most once when "Добавить урок" arrives (`reserveAction`).
 - `/teacher/courses/{id}`, teacher, ru, 360 and 1024: numbered titles and regular student names wrap cleanly.
 - `/teacher/courses/{id}/students/{studentId}`, teacher, ru, 360: a long lesson title with the "Закрыт" badge, no horizontal scroll.
 - `/teacher/students`, teacher, ru, 1024: the two header buttons are unchanged.
-- `/teacher/courses/{id}` on a touch screen at 64rem or wider with a wrapped header: title and button do not touch (needs a coarse pointer).
+- `/teacher/courses/{id}`, teacher, on a touch screen at 64rem or wider with a wrapped header: title and button do not touch (needs a coarse pointer).
 
 ### Design rules in play
 
