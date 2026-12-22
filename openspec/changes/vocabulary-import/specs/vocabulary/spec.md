@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: R10 A student imports entries from pasted lines
-A student SHALL import with `POST /api/student/vocabulary/import` `{courseId, text}`: one entry per line, split at the first TAB, else at the first spaced hyphen, en or em dash, parts trimmed. Course and pair as in R1. `text`: up to 60000 characters, 1-300 non-blank lines. Valid lines are added together, others reported by line number, duplicates skipped; over the per-student cap nothing is added. 200 `{added, skipped, rejected}`, `Cache-Control: no-store`.
+A student SHALL import with `POST /api/student/vocabulary/import` `{courseId, text}`: one entry per line, split at the first TAB, else at the first spaced hyphen, en or em dash, parts trimmed (word 1-200, translation 1-500). Course and pair as in R1. `text`: up to 60000 characters, 1-300 non-blank lines. Valid lines are added together, others reported by line number, duplicates skipped; over the per-student cap nothing is added. 200 `{added, skipped, rejected}`, `Cache-Control: no-store`.
 
 #### Scenario: vocabulary/R10-S1 An import answers with the exact shape and stores the entries of the student
 - **GIVEN** a student with native language `ru` and an assigned course of teacher A with target language `en`, and a second student with native language `en` and an assigned course with target language `ru`
@@ -107,9 +107,10 @@ A teacher SHALL import for an own student with `POST /api/teacher/students/{stud
 - **AND** the second is 200 with one entry added and line 2 skipped as `DUPLICATE`, and the student has 3 entries
 
 #### Scenario: vocabulary/R11-S5 Only a teacher with an active session imports, and a role or session error comes first
-- **GIVEN** a logged-in admin, a student with an active session, a deactivated teacher with an old session, a client with no session, and a student id the caller does not own
+- **GIVEN** a logged-in admin, a student with an active session, a deactivated teacher with an old session, a client with no session, a logged-in teacher A, and a student id of teacher B's student
 - **WHEN** each posts to the teacher's import endpoint a valid body, an invalid body and no body, for that id and for the id "abc"
-- **THEN** the admin and the student get 403 `FORBIDDEN`, the deactivated teacher and the client get 401 `UNAUTHENTICATED`, never 400 or 404, and no entry is stored
+- **THEN** the admin and the student get 403 `FORBIDDEN`, the deactivated teacher and the client get 401 `UNAUTHENTICATED`, never 400 or 404
+- **AND** teacher A gets 404 `NOT_FOUND` for all six, never 400, and no entry is stored
 
 #### Scenario: vocabulary/R11-S6 A removal or an unassignment racing an import leaves no entry
 - **GIVEN** a student of teacher A with native language `en` and one assigned course of A with target language `ru`, run twice with a fresh fixture each time
