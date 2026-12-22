@@ -54,3 +54,11 @@ export async function expectInert(button: Locator) {
   })
   expect(atCentre).toBe('the dialog')
 }
+
+// The message that describes the field. A password hint's text is also in the form's hidden
+// announcement region, so a locator by text would find both.
+export async function fieldMessage(field: Locator) {
+  await expect(field).toHaveAttribute('aria-describedby', /\S/)
+  const id = await field.getAttribute('aria-describedby')
+  return field.page().locator(`[id="${id}"]`)
+}

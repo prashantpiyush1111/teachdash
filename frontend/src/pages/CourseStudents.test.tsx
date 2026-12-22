@@ -13,6 +13,7 @@ import { App } from '../App'
 import en from '../i18n/en.json'
 import { setWide } from '../test-viewport'
 import { waitForFocus } from '../test-focus'
+import { emptyStatuses, statusTexts } from '../test-status'
 
 const fetchMock = vi.fn()
 
@@ -278,7 +279,7 @@ test('[web-course-students/R1-S3] No student is assigned', async () => {
     assignButton().compareDocumentPosition(empty) &
       Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy()
-  expect(screen.queryByRole('status')).toBeNull()
+  expect(statusTexts()).toEqual([])
 })
 
 test('[web-course-students/R1-S4] A failed load of the students can be retried', async () => {
@@ -432,7 +433,7 @@ test('[web-course-students/R1-S5] A 404 on the students request is the not-found
   expect(calls('GET', LESSONS)).toHaveLength(lessonGets)
   expect(screen.getByText(en.lessons.courseNotFound)).toBeTruthy()
   expect(screen.queryByRole('table')).toBeNull()
-  expect(screen.queryByRole('status')).toBeNull()
+  expect(statusTexts()).toEqual([])
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Course')
 })
 
@@ -490,10 +491,12 @@ test('[web-course-students/R1-S15] An unassigned student is removed and focus mo
     'Anna SmithAssigned December 1, 2026',
     'ZedAssigned December 5, 2026',
   ])
-  const status = screen.getByRole('status')
-  expect(status.textContent).toBe(
+  const status = screen
+    .getByText('Boris Ivanov is unassigned from this course.')
+    .closest('[role="status"]')!
+  expect(statusTexts()).toEqual([
     'Boris Ivanov is unassigned from this course.',
-  )
+  ])
   expect(
     status.compareDocumentPosition(
       screen.getByRole('table', { name: c.tableLabel }),
@@ -529,7 +532,10 @@ test('[web-course-students/R1-S15] An unassigned student is removed and focus mo
   confirmUnassign()
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   const empty = screen.getByText(c.empty)
-  const only = screen.getByRole('status')
+  const only = screen
+    .getByText('Anna Smith is unassigned from this course.')
+    .closest('[role="status"]')!
+  expect(statusTexts()).toHaveLength(1)
   expect(
     assignButton().compareDocumentPosition(only) &
       Node.DOCUMENT_POSITION_FOLLOWING,
@@ -577,7 +583,7 @@ test('[web-course-students/R1-S16] The unassign dialog is locked while the reque
   )
   expect(screen.queryByRole('dialog')).toBeTruthy()
   expect(studentRows()).toHaveLength(3)
-  expect(screen.queryByRole('status')).toBeNull()
+  expect(statusTexts()).toEqual([])
   await waitFor(() =>
     expect(document.activeElement).toBe(
       within(dialog).getByRole('button', { name: c.unassign.confirm }),
@@ -657,9 +663,9 @@ test('[web-course-students/R1-S18] Row actions are ignored while a request runs'
   expect(screen.queryByRole('dialog')).toBeNull()
   reload.release(json(lessonList))
   await waitFor(() =>
-    expect(screen.getByRole('status').textContent).toContain(
-      'moved to position',
-    ),
+    expect(statusTexts()).toEqual([
+      expect.stringContaining('moved to position'),
+    ]),
   )
   fireEvent.click(unassignButton('Anna Smith'))
   expect(await screen.findByRole('dialog')).toBeTruthy()
@@ -685,20 +691,18 @@ test('[web-course-students/R1-S19] The status of the section is replaced by the 
   await openUnassign('Anna Smith')
   confirmUnassign()
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-  expect(screen.getByRole('status').textContent).toBe(
-    'Anna Smith is unassigned from this course.',
-  )
+  expect(statusTexts()).toEqual(['Anna Smith is unassigned from this course.'])
 
   // A press that opens a dialog clears the status.
   fireEvent.click(unassignButton('Boris Ivanov'))
   await screen.findByRole('dialog')
-  expect(screen.queryByRole('status')).toBeNull()
+  expect(statusTexts()).toEqual([])
   confirmUnassign()
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-  expect(screen.getAllByRole('status')).toHaveLength(1)
-  expect(screen.getByRole('status').textContent).toBe(
+  expect(statusTexts()).toHaveLength(1)
+  expect(statusTexts()).toEqual([
     'Boris Ivanov is unassigned from this course.',
-  )
+  ])
 
   // A lesson action clears it and shows the lessons status only.
   fireEvent.click(lessonButton('Down', 'Greetings'))
@@ -707,11 +711,11 @@ test('[web-course-students/R1-S19] The status of the section is replaced by the 
     screen.queryByText('Boris Ivanov is unassigned from this course.'),
   ).toBeNull()
   await waitFor(() =>
-    expect(screen.getByRole('status').textContent).toContain(
-      'moved to position',
-    ),
+    expect(statusTexts()).toEqual([
+      expect.stringContaining('moved to position'),
+    ]),
   )
-  expect(screen.getAllByRole('status')).toHaveLength(1)
+  expect(statusTexts()).toHaveLength(1)
   // The lesson reload did not request the students again.
   expect(calls('GET', STUDENTS)).toHaveLength(1)
   expect(rowNames()).toEqual(['ZedAssigned December 5, 2026'])
@@ -719,7 +723,7 @@ test('[web-course-students/R1-S19] The status of the section is replaced by the 
   // "Assign student" clears the status too.
   fireEvent.click(assignButton())
   await screen.findByRole('dialog')
-  expect(screen.queryByRole('status')).toBeNull()
+  expect(statusTexts()).toEqual([])
 })
 
 test('[web-course-students/R1-S20] The session ends during a request', async () => {
@@ -899,8 +903,10 @@ test('[web-course-students/R1-S7] A student is assigned', async () => {
     'Anna SmithAssigned December 1, 2026',
     'Boris IvanovAssigned December 3, 2026',
   ])
-  const status = screen.getByRole('status')
-  expect(status.textContent).toBe('Boris Ivanov is assigned to this course.')
+  const status = screen
+    .getByText('Boris Ivanov is assigned to this course.')
+    .closest('[role="status"]')!
+  expect(statusTexts()).toEqual(['Boris Ivanov is assigned to this course.'])
   expect(
     status.compareDocumentPosition(
       screen.getByRole('table', { name: c.tableLabel }),
@@ -925,7 +931,7 @@ test('[web-course-students/R1-S7] A student is assigned', async () => {
   press(ad.submit)
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect((await screen.findByRole('alert')).textContent).toBe(c.loadFailed)
-  expect(screen.queryByRole('status')).toBeNull()
+  expect(statusTexts()).toEqual([])
   await waitFor(() =>
     expect(document.activeElement).toBe(
       screen.getByRole('button', { name: en.ui.tryAgain }),
@@ -1018,7 +1024,7 @@ test('[web-course-students/R1-S9] The assign dialog is locked while the request 
   fireEvent.click(within(dialog).getByRole('button', { name: ad.cancel }))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect(studentRows()).toHaveLength(1)
-  expect(screen.queryByRole('status')).toBeNull()
+  expect(statusTexts()).toEqual([])
 })
 
 test('[web-course-students/R1-S10] The student list of the dialog cannot be loaded or is empty', async () => {
@@ -1067,7 +1073,10 @@ test('[web-course-students/R1-S10] The student list of the dialog cannot be load
   open()
   await studentsLoaded()
   const none = await openAssign()
-  const banner = await within(none.dialog).findByRole('status')
+  const banner = (await within(none.dialog).findByText(ad.none)).closest(
+    '[role="status"]',
+  )!
+  expect(statusTexts(within(none.dialog))).toEqual([ad.none])
   expect(banner.textContent).toBe(ad.none)
   const link = within(none.dialog).getByRole('link', { name: ad.toStudents })
   expect(link.getAttribute('href')).toBe('/teacher/students')
@@ -1103,7 +1112,10 @@ test('[web-course-students/R1-S10] The student list of the dialog cannot be load
   fireEvent.click(
     await within(all.dialog).findByRole('button', { name: en.ui.tryAgain }),
   )
-  const note = await within(all.dialog).findByRole('status')
+  const note = (await within(all.dialog).findByText(ad.allAssigned)).closest(
+    '[role="status"]',
+  )!
+  expect(statusTexts(within(all.dialog))).toEqual([ad.allAssigned])
   expect(note.textContent).toBe(ad.allAssigned)
   expect(within(all.dialog).queryByRole('link')).toBeNull()
   await waitFor(() =>
@@ -1326,18 +1338,16 @@ test('[web-course-students/R1-S19] The assigned status is replaced by the next a
   choose('s2')
   press(ad.submit)
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-  expect(screen.getByRole('status').textContent).toBe(
-    'Boris Ivanov is assigned to this course.',
-  )
+  expect(statusTexts()).toEqual(['Boris Ivanov is assigned to this course.'])
 
   // A lesson reload does not request the students again, and the lessons status replaces it.
   fireEvent.click(lessonButton('Down', 'Greetings'))
   await waitFor(() =>
-    expect(screen.getByRole('status').textContent).toContain(
-      'moved to position',
-    ),
+    expect(statusTexts()).toEqual([
+      expect.stringContaining('moved to position'),
+    ]),
   )
-  expect(screen.getAllByRole('status')).toHaveLength(1)
+  expect(statusTexts()).toHaveLength(1)
   expect(calls('GET', STUDENTS)).toHaveLength(2)
   expect(rowNames()).toHaveLength(2)
   cleanup()
@@ -1356,10 +1366,10 @@ test('[web-course-students/R1-S19] The assigned status is replaced by the next a
   choose('s2')
   press(ad.submit)
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-  expect(screen.getByRole('status')).toBeTruthy()
+  expect(statusTexts()).toHaveLength(1)
   fireEvent.click(assignButton())
   await screen.findByRole('dialog')
-  expect(screen.queryByRole('status')).toBeNull()
+  expect(statusTexts()).toEqual([])
 })
 
 test('[web-course-students/R1-S20] The session ends during an assign request', async () => {
@@ -1422,3 +1432,49 @@ test('[web-course-students/R3-S2] The student name is a link and nothing else ab
   ).toBeTruthy()
   expect(calls('GET', STUDENTS)).toHaveLength(1)
 })
+
+test('[web-client/R31-S7] The students list status is in the page before its message', async () => {
+  // given the list with an empty status region
+  backend({
+    [`DELETE ${STUDENTS}/s2`]: () => new Response(null, { status: 204 }),
+  })
+  open()
+  await studentsLoaded()
+  const before = emptyStatuses()
+  expect(before).not.toHaveLength(0)
+
+  // when a student is unassigned
+  await openUnassign('Boris Ivanov')
+  confirmUnassign()
+
+  // then an element that was there holds the message
+  const message = await screen.findByText(
+    'Boris Ivanov is unassigned from this course.',
+  )
+  expect(before).toContain(message.closest('[role="status"]'))
+})
+
+test.each([
+  ['none', ad.none, []],
+  ['all assigned', ad.allAssigned, [everyone[0]]],
+])(
+  '[web-client/R31-S7] The assign dialog has its status region while it loads (%s)',
+  async (_run, text, students) => {
+    // given the list request held
+    const list = held()
+    assignBackend({ [`GET ${LIST}`]: () => list.response })
+    open()
+    await studentsLoaded()
+    const { dialog } = await openAssign()
+    expect(within(dialog).getByText(en.ui.loading)).toBeTruthy()
+    const before = emptyStatuses(within(dialog))
+    expect(before).toHaveLength(1)
+
+    // when the list offers no student
+    list.release(page(students))
+
+    // then that element holds the note
+    const message = await within(dialog).findByText(text)
+    expect(message.closest('[role="status"]')).toBe(before[0])
+  },
+)

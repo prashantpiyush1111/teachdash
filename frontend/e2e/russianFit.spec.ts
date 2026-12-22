@@ -9,7 +9,7 @@ import {
   tabKey,
 } from './accounts'
 import { holdRequest } from './hold'
-import { settle, stableBox } from './layout'
+import { fieldMessage, settle, stableBox } from './layout'
 import {
   expectNoSideScroll,
   expectTabbedInputsClearOfTabBar,
@@ -76,8 +76,11 @@ test('[web-client/R15-S6] Russian pages fit a phone screen: login, set-password,
   await expect(
     page.getByRole('heading', { name: ru.setPassword.title }),
   ).toBeVisible()
-  await page.getByLabel(ru.setPassword.password, { exact: true }).fill('short')
-  await expect(page.getByText(ru.password.tooShort)).toBeVisible()
+  const password = page.getByLabel(ru.setPassword.password, { exact: true })
+  await password.fill('short')
+  const hint = await fieldMessage(password)
+  await expect(hint).toHaveText(ru.password.tooShort)
+  await expect(hint).toBeVisible()
   await expectFits(page, 'set-password with a hint')
 
   await page.goto('/set-password')
@@ -90,7 +93,7 @@ test('[web-client/R15-S6] Russian pages fit a phone screen: login, set-password,
   ).toBeVisible()
   await expectFits(page, 'not found')
 
-  // the server cannot be reached: the session check answers, the reachability check fails
+  // the server cannot be reached: the session check answers, the check on `online` fails
   let calls = 0
   await page.route('**/api/me', (route) =>
     ++calls === 1
@@ -98,6 +101,8 @@ test('[web-client/R15-S6] Russian pages fit a phone screen: login, set-password,
       : route.abort(),
   )
   await page.goto('/login')
+  await expect(page.getByLabel(ru.login.email)).toBeVisible()
+  await page.evaluate(() => window.dispatchEvent(new Event('online')))
   await expect(page.getByRole('alert')).toHaveText(ru.login.unreachable)
   await expectFits(page, 'login, unreachable banner')
   await page.unroute('**/api/me')

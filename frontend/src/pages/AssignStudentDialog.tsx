@@ -213,22 +213,19 @@ export function AssignStudentDialog({
             }}
           />
         ) : null}
+        <StatusMessage tone="neutral">
+          {phase === 'none'
+            ? t('courseStudents.assignDialog.none')
+            : phase === 'all'
+              ? t('courseStudents.assignDialog.allAssigned')
+              : undefined}
+        </StatusMessage>
         {phase === 'none' ? (
-          <>
-            <StatusMessage tone="neutral">
-              {t('courseStudents.assignDialog.none')}
-            </StatusMessage>
-            <Text>
-              <TextLink to="/teacher/students">
-                {t('courseStudents.assignDialog.toStudents')}
-              </TextLink>
-            </Text>
-          </>
-        ) : null}
-        {phase === 'all' ? (
-          <StatusMessage tone="neutral">
-            {t('courseStudents.assignDialog.allAssigned')}
-          </StatusMessage>
+          <Text>
+            <TextLink to="/teacher/students">
+              {t('courseStudents.assignDialog.toStudents')}
+            </TextLink>
+          </Text>
         ) : null}
         {phase === 'ready' ? (
           <Select

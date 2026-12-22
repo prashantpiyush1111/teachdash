@@ -47,7 +47,7 @@ test.each([
     ],
   },
 ])(
-  '[web-item-sort/R1-S1] The sort entry, its names, its draft and no answer parts, UI language $ui',
+  '[web-item-sort/R1-S1] The sort entry, its names, its draft and its answer parts, UI language $ui',
   async ({ ui, names }) => {
     // given the UI language
     await i18next.changeLanguage(ui)
@@ -91,8 +91,9 @@ test.each([
     expect(first.columns[0].words).not.toBe(second.columns[0].words)
     expect(first.columns[1].words).not.toBe(first.columns[0].words)
 
-    // and it has no AnswerResult and no answerBody
-    expect(entry.AnswerResult).toBeUndefined()
+    // and it has an AnswerResult and a check, and no answerBody
+    expect(entry.AnswerResult).toBeTypeOf('function')
+    expect(entry.check).toBeTypeOf('function')
     expect(entry.answerBody).toBeUndefined()
   },
 )
@@ -1135,24 +1136,21 @@ test('[web-item-sort/R3-S14] Known limit: with equal neighbouring titles the lat
   expect(bankTexts()).toContain(EN.words[2])
 })
 
-test('[web-item-sort/R3-S14] The controlled props are ignored: the View works on its own state', () => {
-  // given the View with answer, onAnswer, disabled and errors given
-  const onAnswer = vi.fn()
+test('[web-item-sort/R3-S14] Without `onAnswer` the other controlled props are ignored: the View works on its own state', () => {
+  // given the View with answer, disabled and errors given and no onAnswer
   show(four(EN), 'en', {
     answer: { whatever: 1 },
-    onAnswer,
     disabled: true,
-    errors: { 0: ['REQUIRED'] },
+    errors: { 0: ['REQUIRED'], 1: ['INVALID_FORMAT'] },
   })
 
   // when a word is pressed and put
   press(bankButton('cat'))
   put(EN, 0)
 
-  // then the press changed the placements, onAnswer was not called, nothing is disabled by the
-  // prop and nothing is marked invalid
+  // then the press changed the placements, nothing is disabled by the prop and nothing is
+  // marked invalid
   expect(placedTexts(0)).toEqual(['cat'])
-  expect(onAnswer).not.toHaveBeenCalled()
   expect((bankButton('pear') as HTMLButtonElement).disabled).toBe(false)
   expect(document.querySelector('[aria-invalid]')).toBeNull()
 })

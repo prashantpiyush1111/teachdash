@@ -29,6 +29,7 @@ import {
 } from '../items/registry'
 import { theoryEntry } from '../items/theory/entry'
 import { waitForFocus } from '../test-focus'
+import { statusTexts } from '../test-status'
 
 // jsdom has no layout: the profile menu's placement would find its opener off screen and close
 // it at once (as in frame.test.tsx); R17-S5 opens that menu.
@@ -911,7 +912,7 @@ test('[web-content-structure/R9-S12] A part that is gone leaves focus on the h1 
   // then focus is on the h1, no message is shown and the state is cleared
   await waitFor(() => expect(document.activeElement).toBe(h1()))
   expect(within(main()).queryByRole('alert')).toBeNull()
-  expect(within(main()).queryByRole('status')).toBeNull()
+  expect(statusTexts(within(main()))).toEqual([])
   await waitFor(() =>
     expect(
       (seen.location?.state as { partId?: string }).partId,
@@ -3999,6 +4000,31 @@ function openProfileMenu() {
   const button = screen.getByRole('button', { name: en.header.profile })
   if (button.getAttribute('aria-expanded') !== 'true') fireEvent.click(button)
 }
+
+test('[web-client/R36-S30] A press on the busy Log out item asks no "Discard changes?" question', async () => {
+  // given an edited draft, a confirmed Log out and its request held
+  draftBackend()
+  openDraftPage()
+  await pickDraft('Vocabulary')
+  fillDraft()
+  routeMethod('POST', () => new Promise<Response>(() => {}))
+  openProfileMenu()
+  fireEvent.click(screen.getByRole('menuitem', { name: en.header.logout }))
+  await screen.findByRole('dialog')
+  answerAsk(en.items.discard.confirm)
+  await noQuestion()
+  await waitFor(() => expect(writes()).toContain('POST auth/logout'))
+  const sent = requests()
+
+  // when the busy item is pressed, with the draft still unsaved
+  openProfileMenu()
+  fireEvent.click(screen.getByRole('menuitem', { name: en.header.loggingOut }))
+
+  // then nothing is asked or sent
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(requests()).toBe(sent)
+  expect(titleField().value).toBe('Intro')
+})
 
 // Five exits, each a full page mount with two dialogs: 0.8 to 1 s alone, 1.5 to 2.5 s under 10
 // CPU burners (10 cores; once 5.06 s) and over 5 s under 30, so the 5 s default fails on a

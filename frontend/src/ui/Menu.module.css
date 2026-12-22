@@ -89,3 +89,22 @@
 .action:focus-visible {
   outline-offset: calc(-1 * var(--border-width-strong));
 }
+
+/* A busy item (Log out in flight): its icon and label are dimmed, not the item, so the focus
+   ring keeps its contrast; it keeps the focus fill but takes no hover or press fill. */
+.action[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+
+.action[aria-disabled='true'] > * {
+  opacity: var(--opacity-disabled);
+}
+
+.action[aria-disabled='true']:hover,
+.action[aria-disabled='true']:active {
+  background: transparent;
+}
+
+.action[aria-disabled='true']:focus {
+  background: var(--color-surface-sunken);
+}

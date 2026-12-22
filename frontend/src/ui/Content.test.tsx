@@ -400,8 +400,54 @@ test('[web-content-items/R4-S17] A link inside a kept link is shown as its label
   expect(links[0].getAttribute('href')).toBe('https://a.com')
   expect(links[0].querySelector('a')).toBeNull()
   expect(links[0].textContent).toContain('see https://b.com here')
-  expect(links[0].textContent).toContain('here')
   expect(links[0].textContent).toContain('(opens in a new tab)')
+})
+
+test('[web-content-items/R4-S18] A link with no name is dropped', () => {
+  // each nameless link with what its label leaves in place
+  const nameless: [string, string][] = [
+    ['[](https://a.com)', ''],
+    ['[![](i.png)](https://a.com)', ''],
+    ['[ ](https://a.com)', ' '],
+    ['[&nbsp;](https://a.com)', '\u00a0'],
+    ['[&#8203;](https://a.com)', '\u200b'],
+    ['[*![](i.png)*](https://a.com)', ''],
+    ['[` `](https://a.com)', ' '],
+    ['[![ ](i.png)](https://a.com)', ' '],
+    ['[\n](https://a.com)', '\n'],
+    ['[![$x$](i.png)](https://d.com)', ''],
+    ['[&shy;](https://a.com)', '\u00ad'],
+    ['[&#x3164;](https://a.com)', '\u3164'],
+  ]
+  const first = show(
+    ['Before', ...nameless.map(([link]) => link), 'after'].join(' '),
+  )
+  expect(first.querySelectorAll('p')).toHaveLength(1)
+  // no link, hint, image or tab stop: only what the labels held is left
+  expect(Array.from(first.querySelectorAll('p *'), (e) => e.outerHTML)).toEqual(
+    ['<em></em>', '<code> </code>'],
+  )
+  expect(first.textContent).toBe(
+    ['Before', ...nameless.map(([, left]) => left), 'after'].join(' '),
+  )
+  expect(first.innerHTML).not.toMatch(/a\.com|d\.com|opens in a new tab/)
+  cleanup()
+
+  const second = show(
+    '[![a cat](i.png)](https://b.com) [$x$](https://c.com) [a&#8203;](https://e.com) [`x`](https://f.com) [&amp;](https://g.com)',
+  )
+  const links = Array.from(second.querySelectorAll('a'))
+  expect(links.map((a) => a.getAttribute('href'))).toEqual([
+    'https://b.com',
+    'https://c.com',
+    'https://e.com',
+    'https://f.com',
+    'https://g.com',
+  ])
+  for (const a of links) expect(a.textContent).toContain('(opens in a new tab)')
+  expect(links[0].firstChild?.textContent).toBe('a cat')
+  expect(links[1].querySelector('.katex')).not.toBeNull()
+  expect(links[2].firstChild?.textContent).toBe('a\u200b')
 })
 
 test('[web-content-items/R4-S15] Text over the size cap is shown as plain text', () => {

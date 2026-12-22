@@ -14,7 +14,7 @@ The client SHALL register the item type `sort` ("Sorting into columns", short na
 - **WHEN** the entry of the code `sort` is read and its functions are called with the content language `"en"` and again with `"ru"`
 - **THEN** it is the tenth entry of the registry (index 9), after Theory, gap fill, the list choice, Matching, Multiple choice, Number answer, Written answer, True or false and Ordering (web-item-reorder R1, the ninth, which stays so), and the picker lists it in the group "Order and match" after Ordering, because the picker takes its order from the catalogue; its names are the keys `items.types.sort.short`, `.full` and `.description` of the catalogue ("Sort", "Sorting into columns", "The student sorts words into columns."; «Группы», «Сортировка по столбцам», «Ученик раскладывает слова по столбцам.»), and its icon is `tSort`
 - **AND** `initialPayload("en")` and `initialPayload("ru")` return `null`, and `draftPayload("en")` and `draftPayload("ru")` return `{"columns": [{"title": "", "words": []}, {"title": "", "words": []}]}`, a new object on each call (a new `columns` array, new column objects and new `words` arrays), whatever the content language is
-- **AND** the entry has no `AnswerResult` and no `answerBody`: the student's answer and its result are the issue #538
+- **AND** the entry has an `AnswerResult` and a `check` (R5, R6) and no `answerBody`, so the answer is sent as `{answer: value}`
 
 #### Scenario: web-item-sort/R1-S2 `project` gives the student's shape, shuffles all words together and never shows the stored grouping
 - **GIVEN** the `sort` entry (a unit test) and the payload `{"columns": [{"title": "Animals", "words": ["cat", "dog"]}, {"title": "Fruit", "words": ["apple", "pear"]}]}`, the same words in another arrangement (`apple`, `dog` under Animals and `cat`, `pear` under Fruit), a payload with one word only (`["cat"]` under Animals and no word under Fruit), a payload in which a word is repeated (`["cat", "dog", "cat"]` and `["pear"]`), a column whose words hold `null`, `5` and a blank string beside `"cat"`, a title that is `5` and a `null` column, a Russian payload `{"columns": [{"title": "Животные", "words": ["ёж", "еж", "Ёж", "кот"]}, {"title": "Фрукты", "words": ["яблоко", "ель"]}]}`, and the payloads `null`, `{"columns": "x"}` and `{}`
@@ -241,7 +241,7 @@ The `Editor` SHALL offer 2 to 10 columns, each with a title and a text area of w
 
 ### Requirement: R3 The interactive view: pick a word, then put it in a column
 
-The `View` SHALL show the words as native buttons in one bank, the columns as named groups with a count and a "Put here" button, and "Start again". A press on a bank word picks it, "Put here" places it, a press on a placed word takes it back, over its own state. Focus goes to a named control after every action and one polite status says it. Columns stack on a phone and go two across from a container width of 28rem.
+The `View` SHALL show the words as native buttons in one bank, the columns as named groups with a count and a "Put here" button, and "Start again". A press on a bank word picks it, "Put here" places it, a press on a placed word takes it back, over its own state without `onAnswer` and controlled with it (R5). Focus goes to a named control after every action and one polite status says it. Columns stack on a phone and go two across from a container width of 28rem.
 
 #### Scenario: web-item-sort/R3-S1 The view shows the bank, the columns with their count and "Put here", and "Start again", in this DOM order
 - **GIVEN** a sort content `{"titles": ["Animals", "Fruit"], "words": ["pear", "cat", "apple", "dog"]}` (the words in the order the student receives them; a component test of the `View`), UI language `en`, content language `en`; in a second run the UI language `ru` with the titles «Животные» and «Фрукты» and the words «груша», «кот», «яблоко», «пёс»; in a third run the titles `<b>x</b>` and `**a**` with the words `$$a$$` and `[l](u)`; and in a fourth run the content of two columns with the words `["go", "go", "went"]`
@@ -339,11 +339,11 @@ The `View` SHALL show the words as native buttons in one bank, the columns as na
 - **AND** Enter on "pear" picks it, the next Tab moves to the next bank word and not to a column, Enter on "Put here: Animals" places the picked word and focus moves as R3-S3 says, Space on the placed word takes it back as a click does, and Space and Enter act as the native button's keys on every control
 - **AND** Escape does nothing of the page's (no dialog, no request, no submit, since the preview is outside the editor form), and the page has no key handler of its own on the buttons
 
-#### Scenario: web-item-sort/R3-S14 The state is local, kept by slot while the received words are unchanged, and the controlled props are ignored
-- **GIVEN** the `View` of R3-S1 with "cat" placed in "Animals" and "apple" picked, then rendered again with a title changed, then with a third column added, then with the second column removed, then with the text of one word changed, then with the same words in another order, then with `answer`, `onAnswer`, `disabled` and `errors` props given (a component test)
+#### Scenario: web-item-sort/R3-S14 The state is kept by slot while the received words are unchanged, and without `onAnswer` the other controlled props are ignored
+- **GIVEN** the `View` of R3-S1 with "cat" placed in "Animals" and "apple" picked, then rendered again with a title changed, then with a third column added, then with the second column removed, then with the text of one word changed, then with the same words in another order, then with `answer`, `disabled` and `errors` props given and no `onAnswer` (a component test)
 - **WHEN** the content changes as said, and a word is pressed in the last run
 - **THEN** after the title change the placement and the pick stay; after the third column is added they stay; after the second column is removed the placements into it are dropped (the words return to the bank) and the others stay; after the change of a word's text or order (the list of received words changed, so a slot no longer names the same word) every placement and the pick are dropped, and re-rendering with an equal content changes nothing
-- **AND** with the controlled props given the `View` still works on its own state: a press changes the placements, `onAnswer` is not called, `disabled` does not disable the buttons and `errors` marks nothing, until the answer issue (#538) adds the controlled mode
+- **AND** with `answer`, `disabled` and `errors` given and no `onAnswer` the `View` works on its own state: a press changes the placements, `disabled` does not disable the buttons and `errors` marks nothing; with `onAnswer` it is controlled by the answer frame (R5)
 - **AND** in a further run with "cat" picked (the status reads “cat” selected. Select a column to put it in.) and then the text of one other word changed, the pick and the placements are dropped and the status keeps its text; picking "cat" again writes the equal text with one no-break space (U+00A0) after it, so a screen reader says it again
 - **AND** a focus move that follows a pointer press (a tap) is made with `preventScroll`, so the page does not jump when the focus target is below the fold of a phone (proven by a component test over the `focus` call; the key presses move focus as the browser does)
 
@@ -361,7 +361,7 @@ The `View` SHALL show the words as native buttons in one bank, the columns as na
 
 ### Requirement: R4 The picker, the preview and the pages
 
-The picker SHALL list "Sorting into columns" after "Ordering" in the group "Order and match". The "How students see it" box, the lesson preview page and the student lesson page SHALL show the `View` over its own state: nothing is sent, and the picks are lost on Discard and on another item. The student page has no "Send" button until #538.
+The picker SHALL list "Sorting into columns" after "Ordering" in the group "Order and match". The "How students see it" box and the lesson preview page SHALL show the `View` over its own state: nothing is sent, and the picks are lost on Discard and on another item. On the student page the `View` sits in the answer frame, with "Send" (R5, R6).
 
 #### Scenario: web-item-sort/R4-S1 The picker lists "Sorting into columns" after "Ordering" in the group "Order and match"
 - **GIVEN** the lesson page with the application's registry, at 80rem and wider (a viewport of 1280 x 800 set by the test, so no assertion depends on the panel's inner scroll) and at 360 CSS px, UI language `en`, and in a second run `ru` (a browser test and a component test over the registry); for information the picker panel with ten entries measured 699.1 CSS px high in `en` and 735.5 in `ru` at 320 CSS px wide, so in `ru` at 1280 x 720 (704 usable) it scrolls inside by the rule of web-content-items R2-S4
@@ -388,9 +388,146 @@ The picker SHALL list "Sorting into columns" after "Ordering" in the group "Orde
 - **THEN** the item shows its title when it has one, the instruction line, the bank and the columns with their count, "Put here" and "Start again" in the reading column, the words in the order `project` gives them, and the page mounts the `View` for this type where it showed "This item cannot be shown yet." before
 - **AND** no request is sent for the presses, nothing but the hidden status of R3-S8 is announced, there is no form and no button of the item besides the word buttons, "Put here" and "Start again", and the DOM holds no `data-*` attribute that tells which column a word belongs to
 
-#### Scenario: web-item-sort/R4-S5 Until #538 a student sees the live View and no Send button
-- **GIVEN** the application's registry and a student's lesson page holding a sort item (its `content` the student's shape `{"titles": [...], "words": [...]}` as the backend gives it, the words already sorted and shuffled), a theory item and an item of an unregistered type, in a component test over a stubbed lesson in `en` and in `ru`, and a browser test at 360 CSS px (the phone projects set the viewport to 360) and at 1280 CSS px (the item column measured in this change: 336 CSS px at 360 and 640 at 1280)
+#### Scenario: web-item-sort/R4-S5 A student sees the answer form with the View and Send
+- **GIVEN** the application's registry and a student's lesson page holding a sort item (its `content` the student's shape `{"titles": [...], "words": [...]}` as the backend gives it, the words already sorted and shuffled), a theory item and an item of an unregistered type, in a component test over a stubbed lesson in `en` and in `ru` with no stored answer, and a browser test at 360 CSS px (the phone projects set the viewport to 360) and at 1280 CSS px (the item column measured by the sort change: 336 CSS px at 360 and 640 at 1280)
 - **WHEN** the page is shown and the student picks, places and takes back words
-- **THEN** each sort item shows its words in exactly the order received (the `View` never shuffles or sorts them), the columns in the order of the titles, with their count and "Put here", and "Start again", and no "Send" button, since its entry has no `AnswerResult` (web-student-content R3-S3); the placements are shown in the columns, and no request is sent for them
+- **THEN** the sort item is one form holding the instruction line, its words in exactly the order received (the `View` never shuffles or sorts them), the columns in the order of the titles with their count and "Put here", "Start again" and one "Send" button (web-student-content R4-S1), since its entry has an `AnswerResult`; the placements are shown in the columns, and no request is sent for them
 - **AND** at 360 CSS px the columns are stacked and at 1280 CSS px two across (R3-S10), the wrap follows the rule of R3-S11 read from the DOM in the run, with no horizontal scroll, and no scenario asserts a wrap count
-- **AND** this is the state the issue accepts until #538 adds the answer frame, the controlled mode and `AnswerResult`: the line "This item cannot be shown yet." is no longer shown for this type, the unregistered item keeps its muted line and the theory item is shown as usual
+- **AND** the preview boxes and the lesson preview page keep their local `View` with no Send (R4-S2 to R4-S4); the line "This item cannot be shown yet." is not shown for this type, the unregistered item keeps its muted line and the theory item is shown as usual
+
+### Requirement: R5 The student sends a sort answer
+
+On the student page the `View` of `sort` SHALL be controlled by the answer frame (`answer`, `onAnswer`, `disabled`, `errors`) over `string[][]`: per stored column, its placed words. "Send" sends `{answer: value}` once every word is in a column; else every loose word is marked under one shared message and the first takes focus, with no request. A 400 at `answer[i]` names column `i` and shows at that column.
+
+#### Scenario: web-item-sort/R5-S1 The controlled View shows the words of the answer and reports each change
+- **GIVEN** the `View` of R3-S1 (the first content; a component test) with `answer` `[["cat"], []]`, `onAnswer`, `disabled` false and `errors` `{}`, UI language `en`, in a second run `ru`
+- **WHEN** it is shown, the student picks "dog" and presses "Put here: Fruit", presses "cat" in "Animals", presses "Start again", picks "pear", and then `disabled` becomes true
+- **THEN** "cat" stands in "Animals" and "pear", "apple", "dog" in the bank, from `answer` alone: with `answer` static the placing calls `onAnswer` with `[["cat"], ["dog"]]`, the take-back with `[[], []]` and "Start again" with `[[], []]` (one list per column, the words as text, in the order of the placing), the `View` keeps showing `answer` until the parent changes it, and a pick alone calls nothing
+- **AND** once `disabled` is true every button is natively disabled and the pick of "pear" stays shown
+- **AND** with the parent passing each report back, the placements, the focus target and the status of every action are those of R3-S2 to R3-S6, R3-S8, R3-S9 and R3-S16
+- **AND** `answer` missing shows every word in the bank, and the `View` reports `[[], []]` when it mounts, so a first Send never posts `{answer: undefined}`; an `answer` that already fits causes no report; a press made before that report is not overwritten by it, and a report writes no status and moves no focus
+- **AND** without `onAnswer` it keeps its own state as R3 says, whatever the other props
+
+#### Scenario: web-item-sort/R5-S2 An answer that does not fit the content is fitted by word text and reported
+- **GIVEN** the `View` of R3-S1 (the first content; a component test) with `onAnswer`, over these values of `answer`: `[["cat", "bird", "cat"], ["cat", "dog"]]`; `[["cat"]]`; `[["cat"], ["dog"], ["pear"]]`; `[null, ["apple"]]`; `[["pear", 5], "x"]`; and in a further run an `answer` `[["cat"], ["dog"]]` that fits with "apple" picked, after which the word "cat" of the content becomes "cats"; and in another run three columns holding `[["cat"], ["dog"], ["pear"]]`, after which the second column is removed with the words unchanged
+- **WHEN** the `View` is shown, and re-rendered in the two further runs
+- **THEN** the first value shows "cat" in "Animals" and "dog" in "Fruit" and reports `[["cat"], ["dog"]]` (an unknown word is dropped, a repeated one is kept at its first place); the second reports `[["cat"], []]` and the third `[["cat"], ["dog"]]` with "pear" in the bank (lists are padded or trimmed to the column count); the fourth reports `[[], ["apple"]]` (a `null` list is an empty column) and the fifth `[["pear"], []]`
+- **AND** in the run with the changed word the pick is dropped, "dog" stays in "Fruit", "cats" is in the bank and `[[], ["dog"]]` is reported, so a word that no longer exists is never sent
+- **AND** in the run with the removed column `[["cat"], ["pear"]]` is reported and "dog" returns to the bank (the removed column is found by its title, the limit of R3-S14)
+
+#### Scenario: web-item-sort/R5-S3 Send sends one list of words per column, and only "Send" sends
+- **GIVEN** a lesson with a sort item of the columns "Animals" (`cat`, `dog`) and "Fruit" (`apple`, `pear`), and a student who has placed `cat` and `dog` in "Animals" and `apple` and `pear` in "Fruit" in that order, and in a second run all four words in "Animals" (a component test over stubbed requests, and Playwright against the real backend)
+- **WHEN** the student presses "Send"
+- **THEN** exactly one `PUT /api/student/courses/<courseId>/lessons/<lessonId>/items/<itemId>/answer` is sent with the body `{"answer": [["cat", "dog"], ["apple", "pear"]]}` (the entry has no `answerBody`; one list per column in stored order, the words in the order of the placing), and in the second run the second list is `[]`
+- **AND** the page sends nothing else for another item, the 200 is followed by one `GET .../answers`, and with the real backend the answer is stored and read back as the same arrays
+- **AND** the word buttons, "Put here" and "Start again" are `type="button"` with no key handler: Enter and Space on them act as a press and never send the form, and only the "Send" button does
+- **AND** Tab visits the bank words, then per column its enabled "Put here" and its placed words, then "Start again" when enabled, then "Send"; no message, row, live region or unmarked column is a tab stop
+
+#### Scenario: web-item-sort/R5-S4 Loose words stop the send, every one is marked under one message, and the first takes focus
+- **GIVEN** a sort item of R3-S1's first content with nothing placed, a log of every request, UI language `en`, in a second run `ru`, and in a third run "cat" placed (a component test; the border in a browser test); and the `check` of the entry in a unit test over `undefined`, `[null, ["cat"]]`, a value with every word placed, and a corrupt content
+- **WHEN** the student presses "Send" from the keyboard
+- **THEN** no request is sent; every word of the bank has the strong danger border (`--border-width-strong`, `--color-danger-text`, the padding reduced so its size does not change, kept under hover), `aria-invalid="true"` and `aria-describedby` naming the one message, its name unchanged; no column is marked
+- **AND** under the bank stands one message "Put this word in a column." (Russian «Положите это слово в столбец.»), once however many words are marked, with the alert icon and no `role="alert"`; focus is on "pear", the first loose word; "Send" keeps its label and is enabled, no banner is shown and the result live region is not written
+- **AND** in the third run "pear", "apple" and "dog" are marked and "cat" is not
+- **AND** `check` returns `REQUIRED` under the index of each loose word in the content's word order as shown (all four for `undefined`, the other three for the second value), nothing when every word is placed, and nothing, without throwing, for the corrupt content
+
+#### Scenario: web-item-sort/R5-S5 A word's mark clears when it is placed, and no mark returns before the next Send
+- **GIVEN** the refused send of R5-S4 with the four words marked (a component test)
+- **WHEN** the student picks "pear", places it in "Animals", presses "Start again", places the four words, takes "dog" back, and presses "Send"
+- **THEN** the pick clears no mark, and the picked marked word keeps the accent fill under the danger border (in a browser test: its background is that of a picked unmarked word and its border the strong danger border); placing "pear" removes its mark only and the message stays for the other three; "Start again" returns "pear" to the bank unmarked while the other three stay marked
+- **AND** when the last marked word is placed the message is gone, and "dog" taken back is not marked again
+- **AND** the next "Send" marks "dog" only, shows the message and focuses "dog", also when the same codes repeat, with no request and no banner
+
+#### Scenario: web-item-sort/R5-S6 While busy or held the View is disabled and focus comes back
+- **GIVEN** a sort item with every word placed, the `PUT` held, and in a second run the `PUT` answered and the re-read `GET .../answers` held, in a third run the stored answers failing to load (web-student-content R4-S14), (a component test; the look in a browser test)
+- **WHEN** the student presses "Send", and in the first runs a second submit of the form is dispatched in code while the first is in flight
+- **THEN** every bank word, placed word, "Put here" and "Start again" is natively disabled with `--opacity-disabled` and `cursor: not-allowed` and no change of border under a hover, the placements stay shown, "Send" reads "Sending…" (Russian «Отправка…») with its width kept (web-student-content R4-S5), and one `PUT` only is sent
+- **AND** after the re-read the controls are enabled again as R3 says, with the same placements, and focus is on "Send" when it had it at the send
+- **AND** the third run shows every word, "Put here", "Start again" and "Send" natively disabled and a press sends nothing
+
+#### Scenario: web-item-sort/R5-S7 A 400 at a column is shown at that column, not at a word
+- **GIVEN** a sort item with every word placed and a `PUT` answering 400 `VALIDATION_FAILED` with `errors` `[{"field": "answer[0]", "code": "INVALID_FORMAT"}, {"field": "answer[1]", "code": "INVALID_TYPE"}]` (a component test), in a second run `[{"field": "answer[1]", "code": "NO_SUCH_CODE"}]` and in a third `[{"field": "answer[1]", "code": "TOO_LONG"}]`
+- **WHEN** the student sends, and in the first run then picks nothing, takes a word out of "Animals" and presses "Start again"
+- **THEN** each column named by the errors has `tabindex="-1"`, `aria-invalid="true"`, `aria-describedby` naming its message and the strong danger border (its size unchanged), with the message below its box: "These words are not valid here. Reload the lesson and place the words again." (Russian «Эти слова здесь недопустимы. Загрузите урок заново и снова разложите слова.»), with the alert icon and no `role="alert"`; focus is on the first marked column, no banner is shown, and no word is marked, although index 0 is also a word's index
+- **AND** in a browser test at 360 CSS px with a stubbed 400 as in the first run, the border of each named column's box is `--border-width-strong` `--color-danger-text` and the box keeps the width and height it had before the send
+- **AND** the second run shows the same text on "Fruit", never the raw key, and the third shows the text of `fieldErrors.TOO_LONG`
+- **AND** a column's mark and message clear when its list of words changes and only then: the take-back clears "Animals" and keeps "Fruit", and "Start again" clears "Fruit"
+
+#### Scenario: web-item-sort/R5-S8 The other failures are the frame's banners, and nothing is marked
+- **GIVEN** a sort item with every word placed and a `PUT` answering 400 with `errors` `[{"field": "answer", "code": "TOO_SHORT"}]`, and further runs answering 404 (the lesson still there), 409 `HOMEWORK_LOCKED`, 413 `FILE_TOO_LARGE`, 500 and a network failure (a component test)
+- **WHEN** the student sends
+- **THEN** the first run shows the banner "This item changed. Reload the lesson and answer again." with "Reload" (web-student-content R4-S11), and each further run the outcome of web-student-content R4-S12 and R4-S13
+- **AND** the words stay in their columns, no word and no column is marked, and the banner clears when the next send starts
+
+#### Scenario: web-item-sort/R5-S9 Focus after a pointer press never scrolls in the answer form
+- **GIVEN** the controlled `View` under a parent that passes each report back (a component test over the `focus` call)
+- **WHEN** the student presses "Put here", a placed word and "Start again" with a pointer, and then each from the keyboard
+- **THEN** every focus move that follows a pointer press is made with `preventScroll`, and none that follows a key press is
+
+#### Scenario: web-item-sort/R5-S10 The marks, the messages and Send fit a phone in English and Russian
+- **GIVEN** a sort item of 10 columns and 50 words with a 100-letter word and a 100-letter title, nothing placed, at 360 CSS px and in a second run at 320 CSS px, UI language `en` and in further runs `ru` (a browser test against the real backend); and in a further run every word placed with a stubbed 400 at `answer[9]`
+- **WHEN** the student presses "Send" with the page scrolled to it
+- **THEN** every word, the message and the columns wrap, none is clipped, and the page has no horizontal scroll
+- **AND** focus is on the first loose word, and in the further run on the marked column, scrolled into view and not hidden by the tab bar (WCAG 2.4.11), and "Send" is full width
+
+### Requirement: R6 The result and the stored answer of a sort item
+
+After a send and after a reload the sort item SHALL show its stored words in their columns, found by text, and its result under "Send": the item result once, then `AnswerResult`, one row per placed word in the answer's order with its mark, the word and its column's title, and the right column's title for a wrong word. An unplaced word has no row. No rows when the lists do not line up or nothing was placed. A changed item shows none (web-student-content R5).
+
+#### Scenario: web-item-sort/R6-S1 A correct result has a row for every placed word
+- **GIVEN** a sort item of R3-S1's first content answered `[["cat", "dog"], ["apple", "pear"]]` with `marks` of four `correct` and `acceptedAnswers` `[["Animals"], ["Animals"], ["Fruit"], ["Fruit"]]`, `itemChanged` false, content language `en`, UI language `en`, in a second run `ru` (a component test of the `AnswerResult`, and the page over stubbed requests)
+- **WHEN** the result is shown
+- **THEN** under the item result "Correct" (Russian «Верно») an ordered list named "Result per word" («Результат по словам») has one row per placed word, column by column in the answer's order: the `right` icon (`aria-hidden`), the visually hidden word "Correct", the word "cat" and "Your column: Animals" («Ваш столбец: Animals») on one line, the word and the title each in a span with the content language as `lang`
+- **AND** in a browser test at 1280 CSS px the icon, the word "cat" and "Your column: Animals" of its row stand on one line
+- **AND** a correct row has no "Right answer" line, the item result word is the only visible word of the result, and no row is a tab stop
+
+#### Scenario: web-item-sort/R6-S2 A wrong word is marked and the right column is named
+- **GIVEN** the same item answered `[["cat", "apple"], ["dog", "pear"]]` with the result `wrong`, `marks` `["correct", "wrong", "wrong", "correct"]` and `acceptedAnswers` `[["Animals"], ["Fruit"], ["Animals"], ["Fruit"]]`, and in a second run a content whose first title is blank, whose second title is `<b>y</b> $$z$$` and which has the word `<b>x</b>` in place of "cat", answered `[["<b>x</b>", "apple"], ["dog", "pear"]]` with `marks` `["correct", "wrong", "correct", "correct"]` and the right column of "apple" the second
+- **WHEN** the result is shown, in `en` and in `ru`
+- **THEN** in the first run, under "Not correct" («Неверно») the rows of "apple" and "dog" have the `wrong` icon, the hidden word and the lines "Right answer: Fruit" and "Right answer: Animals" («Правильный ответ: …»), and the rows of "cat" and "pear" have the `right` icon and no such line
+- **AND** in the second run the blank title reads "Column 1" («Столбец 1») in "Your column: …"; the word `<b>x</b>` and the title `<b>y</b> $$z$$`, in "Your column: …" of "dog" and "pear" and in "Right answer: …" of "apple", stand as those characters with no `b` element and no formula; words and titles are plain text, never clamped (in a browser: R6-S8)
+- **AND** the strings are the keys `items.sort.result.perWord`, `items.sort.result.yourColumn` and `items.sort.result.rightAnswer`
+
+#### Scenario: web-item-sort/R6-S3 A partly placed stored answer has rows for the placed words only
+- **GIVEN** the item of R6-S1 whose stored answer is `[null, ["apple"]]` with the result `wrong`, `marks` `["correct"]` and `acceptedAnswers` `[["Fruit"]]` (the backend accepts it, though "Send" does not send it), and in a second run `[[], []]` with `marks` `[]` and `acceptedAnswers` `[]` (a component test)
+- **WHEN** the page is shown
+- **THEN** the first run shows "apple" in "Fruit", the other words in the bank, "Not correct" and one row, for "apple"; no row and no mark exists for an unplaced word
+- **AND** the second run shows every word in the bank and "Not correct" with no list of rows
+
+#### Scenario: web-item-sort/R6-S4 After a result the View stays editable and a new send replaces the rows
+- **GIVEN** the item of R6-S2 (its first run) shown with its result (a component test)
+- **WHEN** the student takes "apple" and "dog" back, places each in its other column, and presses "Send"
+- **THEN** before the send the rows, the marks and the item result do not change and the live region of the result is not written; "Send" has the same label and is enabled
+- **AND** the `PUT` carries `[["cat", "dog"], ["pear", "apple"]]`, the old result block stays with `aria-busy="true"` while it is held, and when the re-read returns, the result and the rows are replaced together and the result word is announced again
+
+#### Scenario: web-item-sort/R6-S5 Rows that do not line up are not drawn
+- **GIVEN** the `AnswerResult` of `sort` over the content of R3-S1 and the answer `[["cat"], ["apple"]]`, `marks` of two `correct` and `acceptedAnswers` of two lists, each case changing only what it names (a unit test, one case per row): `marks` null; `marks` of one element; `marks` `["correct", 5]`; `acceptedAnswers` of three lists; `acceptedAnswers` `[["Animals"], "Fruit"]`; `answer` null; `answer` `"cat"` with `marks` and `acceptedAnswers` of three; `answer` `[["cat"], 5]` with two of each; `answer` `[["cat", 5], ["apple"]]` with three of each; `answer` `[["cat"], ["apple"], ["pear"]]`, three columns over two titles, with three of each; `answer`, `marks` and `acceptedAnswers` all null
+- **WHEN** it is rendered for each case
+- **THEN** it renders nothing and never throws, so the page shows the item result line alone
+- **AND** with lists that line up it renders the rows, a `null` column counting no word
+
+#### Scenario: web-item-sort/R6-S6 A reload shows the stored words in their columns and the result
+- **GIVEN** a lesson with a sort item of R3-S1's content whose `GET .../answers` entry holds `answer` `[["dog"], ["cat", "apple"]]` with the result `wrong`, a second sort item with no entry, and `[]` in a second run (a component test); and in a browser test against the real backend the same lesson where the student has placed "dog" in "Animals" and "cat", "apple", "pear" in "Fruit" and pressed "Send"
+- **WHEN** the page is shown
+- **THEN** the first item shows "dog" in "Animals" and "cat" then "apple" in "Fruit", found by their text, "pear" in the bank, "Start again" enabled and its result block with the rows; nothing is announced and focus does not move
+- **AND** the second item and the second run show every word in the bank and no result, and with the stored answers failing to load the View and "Send" are held as web-student-content R4-S14 says
+- **AND** in the browser test, after a reload, the first item shows "dog" in "Animals", "cat", "apple", "pear" in "Fruit" in that order, "All words are placed.", "Start again" enabled and its result block with four rows, and the second item no result
+
+#### Scenario: web-item-sort/R6-S7 A changed item shows the note, the words that still exist and no rows
+- **GIVEN** a sort item answered `[["cat", "apple"], ["dog"]]` with `itemChanged` true, while the teacher has since removed "apple" and added "fig" (a component test), and in a second run an item answered over three columns `[["cat"], ["dog"], ["pear"]]` that now has two; and in a browser test against the real backend an item of R3-S1's content answered by "Send" as `[["cat", "apple"], ["dog", "pear"]]`, after which the teacher removes "apple" and adds "fig" through the API
+- **WHEN** the page is shown, and in the first run the student places the loose words and sends
+- **THEN** the neutral note "The teacher changed this item after your answer." (Russian «Учитель изменил этот элемент после вашего ответа.») stands above the item result line, with no rows; "cat" is in "Animals", "dog" in "Fruit", "apple" is shown nowhere and "fig" is in the bank with the other loose words
+- **AND** the second run keeps "cat" and "dog" in the first two columns (matched by index) and has "pear" in the bank
+- **AND** after the new send of the current item the rows are shown again
+- **AND** the browser test shows the note and no rows, "cat" in "Animals", "dog" and "pear" in "Fruit", "fig" in the bank and "apple" nowhere
+
+#### Scenario: web-item-sort/R6-S8 The rows fit a phone screen in English and Russian
+- **GIVEN** a sort item of 10 columns and 50 words with a 100-letter word and a 100-letter title, every word sent in a wrong column, in `en` and in `ru` (a browser test against the real backend)
+- **WHEN** the result is shown at 360 and 320 CSS px
+- **THEN** the words, the lines "Your column: …" and "Right answer: …" wrap and are not clipped, the item result wraps whole, and the page has no horizontal scroll
+
+#### Scenario: web-item-sort/R6-S9 The teacher's results page shows the same rows
+- **GIVEN** a teacher's results page (web-course-students R6) over a sort item answered `[["apple"], ["cat"]]` with `marks` `["wrong", "wrong"]` and `acceptedAnswers` `[["Fruit"], ["Animals"]]`, a course whose content language cannot be read (`lang` is `''`) and in a second run `en`, UI language `en` (a component test)
+- **WHEN** the page is shown
+- **THEN** the item shows the result line "Not correct" and two rows, "apple" and "cat", with their "Your column: …" and "Right answer: …" lines, and no `View`
+- **AND** with `lang` `''` no span carries a `lang` attribute, and in the second run the spans carry `en`

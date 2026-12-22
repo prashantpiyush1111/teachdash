@@ -19,6 +19,7 @@ import '../i18n'
 import { App } from '../App'
 import en from '../i18n/en.json'
 import { setWide } from '../test-viewport'
+import { emptyStatuses, statusTexts } from '../test-status'
 
 const fetchMock = vi.fn()
 
@@ -423,9 +424,7 @@ test('[web-content-structure/R6-S2] A lesson is created and appears last', async
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect(bodyOf(calls('POST', LESSONS)[0])).toEqual({ title: 'Past simple' })
   expect(rowTitles()).toEqual(['1Greetings', '2At the market', '3Past simple'])
-  expect(screen.getByRole('status').textContent).toBe(
-    'Lesson “Past simple” added.',
-  )
+  expect(statusTexts()).toEqual(['Lesson “Past simple” added.'])
   await waitFor(() => expect(document.activeElement).toBe(add))
 })
 
@@ -443,9 +442,7 @@ test('[web-content-structure/R6-S3] The first lesson replaces the empty state', 
   await tableLoaded()
   expect(screen.queryByText(en.lessons.empty)).toBeNull()
   expect(rowTitles()).toEqual(['1Greetings'])
-  expect(screen.getByRole('status').textContent).toBe(
-    'Lesson “Greetings” added.',
-  )
+  expect(statusTexts()).toEqual(['Lesson “Greetings” added.'])
 })
 
 test('[web-content-structure/R6-S4] Title errors are shown by the backend codes under Title', async () => {
@@ -619,9 +616,7 @@ test('[web-content-structure/R6-S11] A renamed lesson changes in place', async (
     title: 'At the shop',
   })
   expect(rowTitles()).toEqual(['1Greetings', '2At the shop'])
-  expect(screen.getByRole('status').textContent).toBe(
-    'Lesson renamed to “At the shop”.',
-  )
+  expect(statusTexts()).toEqual(['Lesson renamed to “At the shop”.'])
   await waitFor(() => expect(document.activeElement).toBe(opener))
 })
 
@@ -751,20 +746,17 @@ test('[web-content-structure/R6-S14] The status is replaced by the next action',
   await openCreate()
   type('Past simple')
   submitCreate()
-  expect((await screen.findByRole('status')).textContent).toBe(
-    'Lesson “Past simple” added.',
-  )
+  await screen.findByText('Lesson “Past simple” added.')
+  expect(statusTexts()).toEqual(['Lesson “Past simple” added.'])
 
   await openRename('Greetings')
-  expect(screen.queryByRole('status')).toBeNull()
+  expect(statusTexts()).toEqual([])
   type('Hello')
   submitRename()
   await waitFor(() =>
-    expect(screen.getByRole('status').textContent).toBe(
-      'Lesson renamed to “Hello”.',
-    ),
+    expect(statusTexts()).toEqual(['Lesson renamed to “Hello”.']),
   )
-  expect(screen.getAllByRole('status')).toHaveLength(1)
+  expect(statusTexts()).toHaveLength(1)
 })
 
 test('[web-content-structure/R6-S15] "Add lesson" is offered only once the list has loaded', async () => {
@@ -860,9 +852,7 @@ test('[web-content-structure/R7-S2] A lesson moves down by one position', async 
     position: 3,
   })
   expect(calls('GET', LESSONS)).toHaveLength(2)
-  expect(screen.getByRole('status').textContent).toBe(
-    '“At the market” moved to position 3 of 3.',
-  )
+  expect(statusTexts()).toEqual(['“At the market” moved to position 3 of 3.'])
   // "Down" is now disabled, so focus is on "Up".
   await waitFor(() =>
     expect(document.activeElement).toBe(rowButtonFor('Up', 'At the market')),
@@ -889,9 +879,7 @@ test('[web-content-structure/R7-S3] A lesson moves up and focus follows the enab
     position: 1,
   })
   expect(rowButtonFor('Up', 'At the market').disabled).toBe(true)
-  expect(screen.getByRole('status').textContent).toBe(
-    '“At the market” moved to position 1 of 2.',
-  )
+  expect(statusTexts()).toEqual(['“At the market” moved to position 1 of 2.'])
   await waitFor(() =>
     expect(document.activeElement).toBe(rowButtonFor('Down', 'At the market')),
   )
@@ -941,11 +929,9 @@ test('[web-content-structure/R7-S4] Repeated presses while a move runs are ignor
     ),
   )
   await waitFor(() =>
-    expect(screen.getByRole('status').textContent).toBe(
-      '“Greetings” moved to position 2 of 3.',
-    ),
+    expect(statusTexts()).toEqual(['“Greetings” moved to position 2 of 3.']),
   )
-  expect(screen.getAllByRole('status')).toHaveLength(1)
+  expect(statusTexts()).toHaveLength(1)
   await waitFor(() =>
     expect(document.activeElement).toBe(rowButtonFor('Down', 'Greetings')),
   )
@@ -1089,9 +1075,7 @@ test('[web-content-structure/R7-S8] A deleted lesson is removed and focus moves 
 
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect(rowTitles()).toEqual(['1Greetings', '2Past simple'])
-  expect(screen.getByRole('status').textContent).toBe(
-    'Lesson “At the market” deleted.',
-  )
+  expect(statusTexts()).toEqual(['Lesson “At the market” deleted.'])
   expect(calls('DELETE', `${LESSONS}/l2`)).toHaveLength(1)
   await waitFor(() =>
     expect(document.activeElement).toBe(rowButtonFor('Rename', 'Past simple')),
@@ -1175,7 +1159,7 @@ test('[web-content-structure/R7-S9] The delete dialog is locked while the reques
   expect(
     screen
       .queryAllByRole('status')
-      .filter((status) => !dialog.contains(status)),
+      .filter((status) => !dialog.contains(status) && status.textContent),
   ).toEqual([])
 })
 
@@ -1248,7 +1232,7 @@ test('[web-content-structure/R7-S11] A failed reload keeps the rows and focus', 
   await screen.findByText(en.lessons.loadFailed)
   expect(rowTitles()).toEqual(['1Greetings', '2Past simple'])
   expect(screen.queryByText(en.ui.loading)).toBeNull()
-  expect(screen.queryByRole('status')).toBeNull()
+  expect(statusTexts()).toEqual([])
   await waitFor(() =>
     expect(document.activeElement).toBe(rowButtonFor('Rename', 'Past simple')),
   )
@@ -1388,16 +1372,14 @@ test('[web-content-structure/R8-S1] The page and dialogs read in Russian', async
       within(renameDialog).getByRole('button', { name: 'Переименовать' }),
     )
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(screen.getByRole('status').textContent).toBe(
-      'Урок переименован: «Знакомство».',
-    )
+    expect(statusTexts()).toEqual(['Урок переименован: «Знакомство».'])
 
     // move
     fireEvent.click(screen.getByRole('button', { name: 'Вниз: Знакомство' }))
     await waitFor(() =>
-      expect(screen.getByRole('status').textContent).toBe(
+      expect(statusTexts()).toEqual([
         'Урок «Знакомство» перемещён на позицию 2 из 2.',
-      ),
+      ]),
     )
 
     // delete
@@ -1420,9 +1402,7 @@ test('[web-content-structure/R8-S1] The page and dialogs read in Russian', async
       within(deleteDialog).getByRole('button', { name: 'Удалить урок' }),
     )
     await waitFor(() =>
-      expect(screen.getByRole('status').textContent).toBe(
-        'Урок «На рынке» удалён.',
-      ),
+      expect(statusTexts()).toEqual(['Урок «На рынке» удалён.']),
     )
     expect(document.body.textContent).not.toMatch(/Lesson|Delete|Rename/)
   } finally {
@@ -1452,9 +1432,7 @@ test('[web-content-structure/R8-S1] The Russian status, gone, empty and not-foun
     })
     fireEvent.click(screen.getByRole('button', { name: 'Создать урок' }))
     await waitFor(() =>
-      expect(screen.getByRole('status').textContent).toBe(
-        'Урок «Прошедшее время» добавлен.',
-      ),
+      expect(statusTexts()).toEqual(['Урок «Прошедшее время» добавлен.']),
     )
     cleanup()
     fetchMock.mockReset()
@@ -1746,9 +1724,7 @@ test('[web-content-structure/R13-S6] A failed count says so and does not block t
     fireEvent.click(confirmOf(dialog))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(deleteCalls()).toHaveLength(1)
-    expect(screen.getByRole('status').textContent).toBe(
-      'Lesson “At the market” deleted.',
-    )
+    expect(statusTexts()).toEqual(['Lesson “At the market” deleted.'])
     await waitFor(() =>
       expect(document.activeElement).toBe(
         rowButtonFor('Rename', 'Past simple'),
@@ -1843,9 +1819,7 @@ test('[web-content-structure/R14-S1] Delete pressed while the count loads, and t
 
     expect(deleteCalls(), run).toHaveLength(1)
     expect(rowTitles()).toEqual(['1Greetings', '2Past simple'])
-    expect(screen.getByRole('status').textContent).toBe(
-      'Lesson “At the market” deleted.',
-    )
+    expect(statusTexts()).toEqual(['Lesson “At the market” deleted.'])
     expect(screen.queryByText(en.lessons.errors.gone)).toBeNull()
     expect(screen.queryByText(lessonLine(3))).toBeNull()
     await waitFor(() =>
@@ -2043,7 +2017,7 @@ test('[web-content-structure/R14-S5] A count that answers after the dialog close
 
       expect(screen.queryByRole('dialog')).toBeNull()
       expect(screen.queryByRole('alert')).toBeNull()
-      expect(screen.queryByRole('status')).toBeNull()
+      expect(statusTexts()).toEqual([])
       expect(deleteCalls()).toHaveLength(0)
       expect(calls('GET', LESSONS)).toHaveLength(1)
       expect(rowTitles()).toEqual([
@@ -2215,6 +2189,29 @@ test('[web-content-structure/R15-S5] The session ends during the count read', as
   expect(deleteCalls()).toHaveLength(0)
 })
 
+test('[web-auth/R2-S10] A refused lesson move by the same role shows one alert and reloads the list', async () => {
+  // given a move answered 403 FORBIDDEN, and the current user still a teacher
+  backend({
+    [`GET ${LESSONS}`]: () => json(three),
+    [`PATCH ${LESSONS}/l2/position`]: () => problem(403, 'FORBIDDEN'),
+  })
+  open()
+  await tableLoaded()
+  const pressed = rowButtonFor('Down', 'At the market')
+  pressed.focus()
+
+  // when
+  fireEvent.click(pressed)
+
+  // then one alert with the move's error, after one check and one reload
+  await waitFor(() => expect(calls('GET', LESSONS)).toHaveLength(2))
+  expect((await screen.findByRole('alert')).textContent).toBe(en.errors.generic)
+  expect(calls('GET', 'me')).toHaveLength(2)
+  await waitFor(() => expect(document.activeElement).toBe(pressed))
+  expect(screen.getAllByRole('alert')).toHaveLength(1)
+  expect(pressed.disabled).toBe(false)
+})
+
 let location: Location | undefined
 function LocationProbe() {
   const current = useLocation()
@@ -2274,4 +2271,30 @@ test('[web-content-structure/R5-S10] A title written for another account is not 
   open({ pathname: '/teacher/courses/c1', state: written })
   await screen.findByText(en.ui.loading)
   expect(heading().textContent).toBe('English B1')
+})
+
+test('[web-client/R31-S7] The lesson list status is in the page before its message', async () => {
+  // given the list with an empty status region
+  backend({
+    [`GET ${LESSONS}`]: lists(three, [
+      greetings,
+      lesson('l3', 'Past simple', 2),
+      lesson('l2', 'At the market', 3),
+    ]),
+    [`PATCH ${LESSONS}/l2/position`]: () =>
+      json(lesson('l2', 'At the market', 3)),
+  })
+  open()
+  await tableLoaded()
+  const before = emptyStatuses()
+  expect(before).not.toHaveLength(0)
+
+  // when a lesson is moved
+  press('Down', 'At the market')
+
+  // then an element that was there holds the message
+  const message = await screen.findByText(
+    '“At the market” moved to position 3 of 3.',
+  )
+  expect(before).toContain(message.closest('[role="status"]'))
 })

@@ -24,6 +24,10 @@ async function mockStudents(page: Page) {
   )
 }
 
+// Status regions wait empty; the ones with text.
+const statusMessages = (page: Page) =>
+  page.getByRole('status').filter({ hasText: /\S/ })
+
 async function horizontalOverflow(page: Page) {
   await settle(page)
   return page.evaluate(
@@ -123,9 +127,7 @@ test('[web-teacher-students/R4-S8] The keyboard walks the panel and Escape retur
   await page.getByRole('button', { name: en.students.joinLink.create }).click()
   const field = page.getByLabel(en.students.joinLink.label)
   await expect(field).toBeFocused()
-  await expect(page.getByRole('status')).toHaveText(
-    en.students.joinLink.created,
-  )
+  await expect(statusMessages(page)).toHaveText(en.students.joinLink.created)
 
   // Tab order: Join link, Add student, then the panel (field, Copy, Replace, Turn off)
   // macOS WebKit needs Option+Tab to visit all controls (same as students.spec.ts R2-S1).
@@ -180,7 +182,7 @@ test('[web-teacher-students/R4-S9] After turning off, focus is on Create link', 
   await expect(
     page.getByRole('button', { name: en.students.joinLink.create }),
   ).toBeFocused()
-  await expect(page.getByRole('status')).toHaveText(en.students.joinLink.off)
+  await expect(statusMessages(page)).toHaveText(en.students.joinLink.off)
   await expect(
     page.getByRole('button', { name: en.students.joinLink.open }),
   ).toBeEnabled()

@@ -14,6 +14,7 @@ import '../i18n'
 import { App } from '../App'
 import en from '../i18n/en.json'
 import { waitForFocus } from '../test-focus'
+import { emptyStatuses, statusTexts } from '../test-status'
 
 // The part outline and its dialogs: create, rename, move and delete against an in-memory
 // list that the routes change, so the reloads that follow each action answer what it did.
@@ -900,7 +901,9 @@ test('[web-content-structure/R11-S10] Repeated presses while a move runs are ign
   await waitFor(() =>
     expect(titles()).toEqual(['Vocabulary', 'Quiz', 'Dialogues']),
   )
-  expect(within(main()).getAllByRole('status')).toHaveLength(1)
+  expect(statusTexts(within(main()))).toEqual([
+    '“Dialogues” moved to position 3 of 3.',
+  ])
   await focusIs(() => button('Up: Dialogues'))
   fireEvent.click(add())
   expect(await screen.findByRole('dialog')).toBeTruthy()
@@ -1193,7 +1196,7 @@ test('[web-content-structure/R12-S6] The delete dialog is locked while the reque
   expect(
     within(main())
       .queryAllByRole('status')
-      .filter((status) => !dialog.contains(status)),
+      .filter((status) => !dialog.contains(status) && status.textContent),
   ).toEqual([])
 })
 
@@ -1253,7 +1256,7 @@ test('[web-content-structure/R12-S8] A failed reload after a delete keeps the ro
   // the rows stay and the alert replaces the status
   const alert = await within(main()).findByRole('alert')
   expect(alert.textContent).toBe(en.parts.loadFailed)
-  expect(within(main()).queryByRole('status')).toBeNull()
+  expect(statusTexts(within(main()))).toEqual([])
   expect(titles()).toEqual(['Vocabulary', 'Quiz'])
   expect(screen.queryByText(en.ui.loading)).toBeNull()
   await waitForFocus(() => head('Quiz'))
@@ -2336,7 +2339,7 @@ test('[web-content-structure/R14-S5] A count that answers after the dialog close
 
       expect(screen.queryByRole('dialog')).toBeNull()
       expect(within(main()).queryByRole('alert')).toBeNull()
-      expect(within(main()).queryByRole('status')).toBeNull()
+      expect(statusTexts(within(main()))).toEqual([])
       expect(deleteCalls()).toHaveLength(0)
       expect(calls('GET', PARTS)).toHaveLength(1)
       expect(titles()).toEqual(['Vocabulary', 'Dialogues', 'Quiz'])
@@ -2489,4 +2492,41 @@ test('[web-content-structure/R15-S5] The session ends during the count read', as
   observer.disconnect()
   expect(failedShown).not.toContain(true)
   expect(deleteCalls()).toHaveLength(0)
+})
+
+test('[web-client/R31-S7] The part status is in the page before its message', async () => {
+  // given the outline with an empty status region
+  setStored(vocabulary(), dialogues())
+  backend({ [DELETE('p2')]: removing('p2') })
+  open()
+  await outline()
+  const before = emptyStatuses(within(main()))
+  expect(before).not.toHaveLength(0)
+
+  // when a part is deleted
+  await openDelete('Dialogues')
+  submit(en.parts.delete.confirm)
+
+  // then an element that was there holds the message
+  const message = await within(main()).findByText('Part “Dialogues” deleted.')
+  expect(before).toContain(message.closest('[role="status"]'))
+})
+
+test('[web-auth/R2-S10] A refused part move by the same role shows one alert and reloads the list', async () => {
+  // given a move answered 403 FORBIDDEN, and the current user still a teacher
+  setStored(vocabulary(), dialogues(), quiz())
+  backend({ [MOVE('p2')]: () => problem(403, 'FORBIDDEN') })
+  open()
+  await outline()
+
+  // when
+  fireEvent.click(button('Down: Dialogues'))
+
+  // then
+  await waitFor(() => expect(calls('GET', PARTS)).toHaveLength(2))
+  await focusIs(() => button('Down: Dialogues'))
+  expect(calls('GET', 'me')).toHaveLength(2)
+  expect(within(main()).getAllByRole('alert')).toHaveLength(1)
+  expect(within(main()).getByRole('alert').textContent).toBe(en.errors.generic)
+  expect(button('Down: Dialogues').disabled).toBe(false)
 })

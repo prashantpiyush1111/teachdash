@@ -94,6 +94,10 @@
   display: none;
 }
 
+.content:not(:has(> :not([role='status']:empty))) {
+  margin-block-end: 0;
+}
+
 .content > p {
   margin-block-end: 0;
 }

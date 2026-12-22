@@ -160,9 +160,9 @@ export function ProfileForm({
           }}
         />
       ) : null}
-      {message ? (
-        <StatusMessage tone={message.tone}>{message.text}</StatusMessage>
-      ) : null}
+      <StatusMessage tone={message?.tone ?? 'success'}>
+        {message?.text}
+      </StatusMessage>
       <ButtonRow>
         <Button
           type="submit"

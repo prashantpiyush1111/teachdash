@@ -546,7 +546,10 @@ const addLessonIn = (container: Locator) =>
   container.getByRole('button', { name: en.lessons.add })
 const showLessonsOf = (page: Page) =>
   page.getByRole('button', { name: en.tree.show })
-const pageStatusOf = (page: Page) => page.getByRole('main').getByRole('status')
+// Status regions wait empty; these are the ones with text.
+const statusMessages = (scope: Page | Locator) =>
+  scope.getByRole('status').filter({ hasText: /\S/ })
+const pageStatusOf = (page: Page) => statusMessages(page.getByRole('main'))
 
 // The lesson rows of a tree, by their chevrons' names.
 function lessonRowsIn(container: Locator) {
@@ -586,7 +589,7 @@ async function pageAnnounced(page: Page, end: 'create' | 'cancel') {
   await expect(drawerOf(page)).toHaveCount(0)
   if (end === 'create') {
     await expect(pageStatusOf(page)).toHaveText('Lesson “Past simple” added.')
-    await expect(page.getByRole('status')).toHaveCount(1)
+    await expect(statusMessages(page)).toHaveCount(1)
   }
 }
 
@@ -1156,7 +1159,10 @@ test('[web-content-structure/R20-S14] The "Rename" row is kept while loading and
   await expect(page.getByRole('button', { name: /^Rename/ })).toHaveCount(0)
   const notFoundH1 = await boxOf(headingOf(page))
   const messageBox = await boxOf(
-    page.getByRole('main').locator('[role="alert"], [role="status"]').first(),
+    page
+      .getByRole('main')
+      .locator('[role="alert"], [role="status"]:not(:empty)')
+      .first(),
   )
   expect(messageBox.y - (notFoundH1.y + notFoundH1.height)).toBeCloseTo(
     block,
@@ -1191,7 +1197,7 @@ test('[web-content-structure/R20-S16] After a rename a reload, and Back then For
   await expect(
     inPlace(page).getByRole('link', { name: 'Hello and goodbye' }),
   ).toBeVisible()
-  await expect(page.getByRole('main').getByRole('status')).toHaveText(
+  await expect(pageStatusOf(page)).toHaveText(
     'Lesson renamed to “Hello and goodbye”.',
   )
   await expect(renameOf(page, 'Hello and goodbye')).toBeFocused()

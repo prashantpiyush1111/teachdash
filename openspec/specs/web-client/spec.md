@@ -195,25 +195,25 @@ SHALL also be real 404s.
 ### Requirement: R12 Backend reachability warning
 
 The login page SHALL warn when the backend cannot be reached and SHALL show no warning
-when it can. A successful JSON response or a complete problem response means reachable.
-A network failure, a dropped or hung response or any other response means unreachable.
-The page SHALL check once on load and again when the tab becomes visible or the browser
-comes back online, and SHALL NOT poll on a timer. The checks SHALL NOT send the session
-cookie, so they never extend a session.
+when it can. A JSON success or a complete problem response means reachable; a network
+failure, a dropped or hung response or any other response means unreachable. On load it
+SHALL send no check of its own (web-auth R2 is that check). It SHALL check again when
+the tab becomes visible or the browser comes back online, and SHALL NOT poll. The checks
+SHALL NOT send the session cookie, so they extend no session.
 
 #### Scenario: web-client/R12-S1 Reachable backend shows no warning
 - **GIVEN** the local stack is running and the user is not logged in
-- **WHEN** a user opens `/login`
+- **WHEN** a user opens `/login`, then the tab becomes visible again and the status request answers
 - **THEN** the page shows no "unreachable" warning
 
 #### Scenario: web-client/R12-S2 Backend cannot be reached
 - **GIVEN** the status request fails with a network error, or returns a 502 that is not a problem response, or returns a 200 with HTML, or returns a 200 with JSON whose body drops or hangs
-- **WHEN** the login page is rendered
+- **WHEN** the login page is shown and then the tab becomes visible again, or the browser comes back online
 - **THEN** the page shows the translated "unreachable" warning
 
 #### Scenario: web-client/R12-S3 Status check does not send the session cookie
 - **GIVEN** the local stack is running and the browser holds a `SESSION` cookie
-- **WHEN** the login page sends a status request
+- **WHEN** the tab becomes visible again and the login page sends a status request
 - **THEN** the request has no `Cookie` header with that session
 
 #### Scenario: web-client/R12-S4 Page checks again when the tab is shown, and not on a timer
@@ -221,6 +221,12 @@ cookie, so they never extend a session.
 - **WHEN** a long time passes, and then the tab becomes visible and the backend now answers
 - **THEN** no status request is sent before the tab is visible
 - **AND** the warning disappears without a reload
+
+#### Scenario: web-client/R12-S5 Opening the login page asks for the current user once
+- **GIVEN** an anonymous user and a backend that answers, and in a second run a backend that cannot be reached
+- **WHEN** `/login` is opened
+- **THEN** in the first run exactly one current-user request is sent in total and no "unreachable" warning is shown
+- **AND** in the second run the startup error with "Try again" is shown (web-auth R2-S7), not the login form with a warning
 
 ### Requirement: R13 Select arrow
 
@@ -272,13 +278,7 @@ the arrow SHALL reach the field, as a click on its text does.
 - **AND** a select without the prop renders no icon and gets none of those rules, and the arrow and select rules of web-client R28-S2 are unchanged
 
 ### Requirement: R14 New-password hints while typing
-
-Every form that asks for a new password twice (the profile password form and the
-set-password page) SHALL show a translated hint under the field while the user types:
-"at least 8 characters" or "password is too long" under the new password, "passwords do
-not match" under the repeat. A hint SHALL go away once its rule is met; an empty field
-SHALL show no hint. The button SHALL stay enabled; a submit with a broken rule sends
-nothing and focuses the first field with a hint.
+Forms asking for a new password twice (profile, set-password, join) SHALL show a translated hint while the user types: length under the new password, mismatch under the repeat. A hint SHALL go away once its rule is met; an empty field SHALL show none. The button SHALL stay enabled; a submit with a broken rule sends nothing and focuses the first field with a hint. A standing hint SHALL be announced once, 1 second after the last edit, unless the language changed or a submit moved focus to a hint.
 
 #### Scenario: web-client/R14-S1 Short new password
 - **GIVEN** the profile password form, and in a second run the set-password page, with empty fields
@@ -343,6 +343,38 @@ nothing and focuses the first field with a hint.
 - **WHEN** the user presses the button
 - **THEN** in both runs no request is sent and the focus is on the new password field, the first field that shows a hint, so assistive technology reads its hint
 - **AND** after the user fixes the new password to "teacher-pass-2" and presses the button again, the focus is on the repeat field, the only field that still shows a hint
+
+#### Scenario: web-client/R14-S13 A hint is announced once after a pause
+- **GIVEN** the profile password form, and in separate runs the set-password page and the join form, each with an empty hint region (a visually hidden status region in the form)
+- **WHEN** the user types "abc" in the new password field, less than 1 second between keys
+- **THEN** in every run the hint region stays empty until 1 second after the last key
+- **AND** it then holds exactly the translated "at least 8 characters" hint, its text changes no further while nothing is edited, and the hint stays under the field as before
+
+#### Scenario: web-client/R14-S14 A gone or unchanged hint is not announced
+- **GIVEN** the set-password page whose hint region holds "at least 8 characters" for the new password "abc"
+- **WHEN** the user types "d" and waits 2 seconds
+- **THEN** the text of the hint region has not changed
+- **AND** after the user types on to "abcdefgh" the region is empty and stays empty
+- **AND** after the user then deletes one letter and waits 1 second, the region holds "at least 8 characters" again
+
+#### Scenario: web-client/R14-S15 Two hints at once
+- **GIVEN** the profile password form, and in a second run the set-password page
+- **WHEN** the user types "abc" in the new password field and "abd" in the repeat field, less than 1 second between keys, and waits 1 second
+- **THEN** in both runs the hint region holds the "at least 8 characters" text, one space and the "passwords do not match" text
+- **AND** when instead the "at least 8 characters" hint was announced before the repeat was typed, the region then holds only "passwords do not match"
+
+#### Scenario: web-client/R14-S16 A submit does not announce a hint a second time
+- **GIVEN** the set-password page and, in separate runs, the profile password form with a current password and the join form with its other fields filled, each with "abc" as the new password and "abd" as the repeat, typed less than 1 second ago
+- **WHEN** the user presses the submit button, so that focus moves to the new password field
+- **THEN** in every run the hint region is still empty 2 seconds later
+- **AND** in a run with "teacher-pass-2" as the new password, "teacher-pass-3" as the repeat and Enter pressed in the repeat field at once, focus does not move and the region holds "passwords do not match" 1 second after the last edit
+- **AND** a submit after that announcement leaves the text of the region unchanged
+- **AND** in the first runs the repeat's hint counts as heard by that submit too, because the next submit reads it: after the new password is fixed to "teacher-pass-2", the region still holds no text 1 second later
+
+#### Scenario: web-client/R14-S17 Only a new hint is put in the region
+- **GIVEN** separate runs: a UI language switch after a hint was announced, and then a switch back; a UI language switch less than 1 second after a hint appeared; a successful password change; leaving the page less than 1 second after a hint appeared, then coming back; a submit of empty fields; and a backend error under the new password field
+- **WHEN** 2 seconds pass after that event
+- **THEN** in every run the hint region holds no text
 
 ### Requirement: R17 Backend errors under their fields
 
@@ -863,7 +895,12 @@ pointer.
 
 ### Requirement: R29 Busy button
 
-A button whose request is in flight SHALL be natively disabled, have `aria-busy="true"` and show its own busy label, with no spinner and a width that never shrinks while busy (it may grow). This covers the form submits, the deactivate "Confirm" and the pressed row button, and nothing else (not Log out, not "Try again"). A busy label ends with "…" and, in Russian, is a noun. Starting a request SHALL announce nothing.
+A button whose request is in flight SHALL be natively disabled, have `aria-busy="true"`
+and show its own busy label, with no spinner and a width that never shrinks while busy
+(it may grow). This covers the form submits, the deactivate "Confirm" and the pressed
+row button, and no other button (not "Try again"). The Log out menu item has its own
+busy state (R36-S30). A busy label ends with "…" and, in Russian, is a noun. Starting a
+request SHALL announce nothing.
 
 #### Scenario: web-client/R29-S1 A busy button is disabled, marked busy and named by its busy label
 - **GIVEN** a `Button` with an idle label and a busy label, rendered idle and then busy (a unit test)
@@ -959,8 +996,7 @@ Every interactive element SHALL show one global `:focus-visible` ring and never 
 - **AND** it is natively `disabled` when the field is, and the CSS has no `.toggle` rule
 
 ### Requirement: R31 Shared page and form feedback
-
-The web client SHALL show each page or form banner with localized text and a decorative tone icon. Error banners SHALL use `role="alert"`; neutral and success banners SHALL use `role="status"`. An offered retry SHALL be a separate action. Field-level descriptions SHALL retain the behavior in R17 and R30. Guarded startup SHALL show plain localized loading text in the page body while the session is being checked.
+Each page or form banner SHALL show localized text and a decorative tone icon. Error banners SHALL use `role="alert"`; neutral and success ones `role="status"`. An offered retry SHALL be a separate action. Field descriptions SHALL follow R17 and R30. Guarded startup SHALL show plain localized loading text in the page body while the session is being checked. After an action, neutral and success messages SHALL use a status region already there, except R31-S10, S11. A repeated Copy is announced.
 
 #### Scenario: web-client/R31-S1 Banner semantics follow the tone
 - **GIVEN** a banner with a success, neutral or error tone
@@ -978,7 +1014,7 @@ The web client SHALL show each page or form banner with localized text and a dec
 - **GIVEN** separate runs with a request failure requiring a form-level message in login, set-password, Add teacher, the profile details form or the profile password form
 - **WHEN** that form is submitted and the request fails
 - **THEN** the affected form shows its existing localized error as an alert and the other form on Profile does not receive that alert
-- **AND** when a request yields only accepted field errors, the affected form shows no form-level alert or status for that submission, and the focus and descriptions follow web-client R17 and R30
+- **AND** when a request yields only accepted field errors, the affected form shows no form-level alert or status message for that submission, and the focus and descriptions follow web-client R17 and R30
 
 #### Scenario: web-client/R31-S4 Retry is outside the alert
 - **GIVEN** separate runs where guarded startup, the admin list, or native-language choices in Add teacher or Profile fail to load
@@ -995,6 +1031,40 @@ The web client SHALL show each page or form banner with localized text and a dec
 - **GIVEN** a logged-in user on Profile
 - **WHEN** the details form is saved or the password form succeeds, one run per form
 - **THEN** that form shows its existing localized success message as a status
+
+#### Scenario: web-client/R31-S7 The status region is there before its message
+- **GIVEN** separate runs on the profile details form, the profile password form, Courses, a Course's lesson list and its students list, Lesson parts, a student's Lesson access page, the assign student dialog while it loads, the issued-link box, and the join-link panel with a link
+- **WHEN** the user's action ends with a success or neutral message: a save, a change, a create, rename, move or delete, an assign or unassign, an open or close, a dialog list that offers no student, a Copy, or a replaced join link
+- **THEN** in every run a status element with no content is in the page or dialog before the action's first message
+- **AND** that same element then holds the message; a progress status ("opening", "closing") is written over any earlier text and replaced by its result in that element
+- **AND** on Courses, after a rename, pressing "Rename" again leaves that element empty while the dialog is open, and a rename with the same title puts the same text into it again
+
+#### Scenario: web-client/R31-S8 A repeated Copy is announced again
+- **GIVEN** an issued-link box showing its copy status, in separate runs "Copied" and the copy-by-hand text
+- **WHEN** the user presses "Copy" again
+- **THEN** in both runs the copy status region is empty at once and holds the same text again about 100 ms later
+- **AND** on the first press the text shows without that wait, and in the copy-by-hand run the link field is focused and selected without it
+- **AND** when within the 100 ms the box is closed, the link changes or the owner starts a request, no copy status appears; another press within it gives one text only, about 100 ms after that last press
+
+#### Scenario: web-client/R31-S9 An empty region takes no space
+- **GIVEN** Courses with a course, a Course with lessons and students, Lesson parts, a student's Lesson access page, Profile and an issued-link box, each with its empty status region and no status message
+- **WHEN** the screen is shown
+- **THEN** every one of these screens has at least one status element with no content, and removing its empty status regions from the page would move or resize no visible element
+- **AND** those regions are hidden neither with `display: none` nor with `visibility: hidden`
+
+#### Scenario: web-client/R31-S10 One of alert and status message at a time
+- **GIVEN** the profile details form, and in a second run the profile password form, showing the error alert of a failed request
+- **WHEN** the next submit succeeds, its response held for a moment
+- **THEN** while it is held the form has no alert and has an empty status element, and that element then holds the success message
+- **AND** when a later submit fails, the form shows the alert and no status message
+- **AND** on Lesson access, a press after an error replaces the alert with the "opening" or "closing" status at once, and the success that follows is in that same element
+
+#### Scenario: web-client/R31-S11 A join-link message arrives with its box
+- **GIVEN** the join-link panel without a link, and in a second run with a link
+- **WHEN** the teacher creates a link, or turns it off
+- **THEN** in both runs the translated "created" or "off" message is a status inside the box that appears
+- **AND** focus is on the link field or on "Create link"
+- **AND** like this one, a message that arrives with its page, dialog body or block, or that replaces an alert, needs no status region there before it
 
 ### Requirement: R32 Admin modal dialog dismissal and focus
 
@@ -1131,11 +1201,12 @@ A shared menu SHALL have a native opener and an accessible name from its noninte
 
 ### Requirement: R36 Desktop rail and Profile menu
 
-A signed-in page SHALL show a sticky rail at 64rem and wider, or a fixed bottom tab bar and an in-flow title bar below 64rem. Both navigation layouts SHALL offer the role's links (one for the admin, Courses and Students for the teacher, and Home and Teachers for the student) and the same Profile menu. A role link is current on its own routes only, so at most one role link is current at a time; the student's Home link is current on `/student` and on every `/student/courses/*` route, and the student's Teachers link on `/student/teachers`. The main app column SHALL remain the `main` size container. A user-initiated view change SHALL focus the destination h1. A change of the query string alone, made by a page's own controls (a pager press, a search, "Clear search") or by Back or Forward between such states of the same path, SHALL NOT move focus; a link to that same path, such as the rail link, is a view change and focuses the h1.
-
-Log out SHALL focus the Profile button while pending, then the login h1 on success or session end. A failure SHALL show an alert under the current h1.
-
-For signed-in page scenarios that refer to the former app header, read the account name from the open Profile menu head (web-auth R5-S10, web-profile R2 and web-client R17-S7). Read the Russian name and role on separate lines in that head (web-client R15-S4). The localized Back control in web-profile R1-S4 supplies the Back copy for web-client R15-S3. Signed-in logout feedback follows R36-S11 (web-client R31-S2).
+A signed-in page SHALL show a sticky rail at 64rem and wider, else a fixed bottom tab
+bar and an in-flow title bar, both with the role's links and one Profile menu, around a
+`main` size container. A view change the user makes SHALL focus the destination h1. Log
+out SHALL focus the Profile button while pending, then the login h1 once the session
+ends; while pending it SHALL NOT be sent again. A failure SHALL show an alert under the
+h1 of the open signed-in page, except as web-auth R6 says.
 
 #### Scenario: web-client/R36-S1 The rail shows the wordmark, the role's item and the Profile button
 - **GIVEN** a logged-in admin, teacher and student, one at a time, at 64rem and wider
@@ -1207,7 +1278,7 @@ For signed-in page scenarios that refer to the former app header, read the accou
 - **WHEN** the student activates the role link "Home", then presses the browser's Back button, then Forward
 - **THEN** after each step the new page's h1 is focused (`/student`, then `/profile`, then `/student`)
 - **AND** a first load of any logged-in page does not move focus to the h1
-- **AND** a change of the query string alone made by a page's own control, and Back or Forward between such states, does not move focus (web-admin-teachers R6)
+- **AND** a change of the query string alone made by a page's own control (a pager press, a search, "Clear search"), and Back or Forward between such states, does not move focus (web-admin-teachers R6)
 - **AND** the h1 has `tabindex="-1"` and is not in the tab order
 - **AND** the focused h1 hugs its text, so its focus ring wraps the heading only, not the content column
 
@@ -1224,7 +1295,7 @@ For signed-in page scenarios that refer to the former app header, read the accou
 - **WHEN** the teacher chooses "Log out" in the Profile menu
 - **THEN** the menu is closed, the page stays, and a danger banner with `role="alert"` and the translated text "Could not log out. Please try again." (Russian from `header.logoutError`) is shown inside the page's `<main>`, under the h1
 - **AND** focus is on the Profile button
-- **AND** the banner is the same on the cabinet, Teachers and Profile pages, on the student's `/student/teachers` and on the admin's `/admin/teachers/<id>`, and a second attempt hides it first and, if it succeeds, shows the login page
+- **AND** the banner is the same on the cabinet, Teachers and Profile pages, on the student's `/student/teachers`, on the admin's `/admin/teachers/<id>`, and on the teacher's lesson preview and student results pages, and a second attempt hides it first and, if it succeeds, shows the login page
 
 #### Scenario: web-client/R36-S12 Rail labels wrap and the rail stays in view
 - **GIVEN** a logged-in student with the UI language `ru`, and a logged-in teacher with the UI language `ru`, each on a tall page, at 1024 CSS px, 1280 and 1920 wide
@@ -1271,6 +1342,8 @@ For signed-in page scenarios that refer to the former app header, read the accou
 - **GIVEN** the UI language is `ru` and a logged-in teacher named "Анна"
 - **WHEN** the Profile menu is opened below 64rem and in a separate run at 64rem and wider
 - **THEN** its head shows «Анна» and «учитель» in lowercase on separate lines
+- **AND** a signed-in page scenario that refers to the former app header reads the account name from this menu head (web-auth R5-S10, web-profile R2, web-client R17-S7) and the Russian name and role from these lines (R15-S4)
+- **AND** the localized Back control of web-profile R1-S4 supplies the Back copy for R15-S3, and signed-in logout feedback follows R36-S11 (R31-S2)
 
 #### Scenario: web-client/R36-S18 Focus never falls to the body when the layout switches
 - **GIVEN** a logged-in teacher with focus on a role link, a Profile button or an item in the open Profile menu in either layout, or on the narrow Back control on `/profile`
@@ -1345,6 +1418,31 @@ For signed-in page scenarios that refer to the former app header, read the accou
 - **AND** on `/profile` the Profile button is current and the two role links are not
 - **AND** the current link has its 3px accent bar at the top on phones and along the start edge on the rail, and in Russian at 1024 px the labels «Главная» and «Учителя» are complete, with no clipping and no horizontal page scroll
 - **AND** activating the Teachers link from `/student` focuses the new page's h1 (the view-change rule above)
+
+#### Scenario: web-client/R36-S30 A Log out in progress is shown busy and is not sent twice
+- **GIVEN** a signed-in user with the logout request held, in separate runs below 64rem and at 64rem and wider, in `en` and in `ru`
+- **WHEN** the user chooses "Log out", opens the Profile menu again and presses the item again, also after the viewport crossed 64rem
+- **THEN** the item reads "Logging out…" (Russian «Выход…»), is dimmed, has `aria-disabled="true"` and `aria-busy="true"`, is not natively disabled and can still be focused with the arrow keys
+- **AND** the press sends no second logout request, keeps the menu open and asks no "Discard changes?" question; two presses in quick succession also send one request
+- **AND** Escape, Tab or a press outside close the menu without cancelling the request, and the other menu items work
+- **AND** when the request then fails with the menu open, the item reads "Log out" again, the menu and focus stay, and the failure banner is shown
+- **AND** when the user goes to `/join` or `/set-password` during the request and comes back without a reload, the item is still busy; if the request failed while that page was open, the item reads "Log out" and no failure banner is shown
+
+#### Scenario: web-client/R36-S31 A failure after the view changed is shown where the user is
+- **GIVEN** a teacher's logout request is held, in separate runs below 64rem and at 64rem and wider
+- **WHEN** the teacher moves to another signed-in page (including lesson preview and student results), or the viewport crosses 64rem, and then the request fails
+- **THEN** the failure banner is shown under the h1 of the page now open, and focus is not moved
+
+#### Scenario: web-client/R36-S32 A change that keeps the path keeps the failure banner
+- **GIVEN** the failed Log out banner is shown, and in a second run the logout request is held and fails afterwards
+- **WHEN** the page replaces its own history entry (selecting an item or renaming a lesson), changes only its query string (a pager press), or Back or Forward moves between such states
+- **THEN** the banner is shown, under the same h1
+
+#### Scenario: web-client/R36-S33 The banner uses the language active when the request failed
+- **GIVEN** the logout request is held and the UI language is `en`
+- **WHEN** the user chooses "Русский" in the Profile menu and then the request fails
+- **THEN** the banner shows the Russian text of `header.logoutError`
+- **AND** a language chosen after the banner is shown does not change its text (R20-S7)
 
 ### Requirement: R37 Data table semantics
 
