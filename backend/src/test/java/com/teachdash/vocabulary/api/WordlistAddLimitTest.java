@@ -60,6 +60,30 @@ class WordlistAddLimitTest extends WordlistAddApiTest {
 	}
 
 	@Test
+	@DisplayName("[item-wordlist/R3-S6] A word repeated in one add counts once under the cap and the repeat is skipped")
+	void aRepeatedWordCountsOnceUnderTheCap() {
+		// given the cap 5, a student holding 4 entries and a wordlist item with the word "w"
+		UUID teacher = createTeacher("a@example.com", TEACHER_PASSWORD);
+		UUID course = createCourse(teacher, "English B1", "en", "en");
+		UUID student = assignedStudent(teacher, course, "Anna", "anna@example.com", "uk");
+		var lesson = wordlistLesson(teacher, course, student, "Fruit", 1, "ru", rowsOf("t-", "w", "other"));
+		for (String text : List.of("e1", "e2", "e3", "e4")) {
+			insertEntry(student, teacher, text, "t-" + text, "en", "ru");
+		}
+		TestClient client = loggedInAs("anna@example.com");
+
+		// when the student posts {"words": ["w", "w"]}
+		Response response = postWords(client, lesson, "{\"words\": [\"w\", \"w\"]}");
+
+		// then the response is 200 with "w" added once and the repeat skipped as DUPLICATE
+		assertAdded(response);
+		assertEquals(List.of("w"), addedTexts(response));
+		assertSkipped(response, "w");
+		// and the student has 5 entries
+		assertEquals(5, countEntries(student));
+	}
+
+	@Test
 	@DisplayName("[item-wordlist/R3-S7] Two parallel adds near the cap never exceed it")
 	void twoParallelAddsNearTheCapNeverExceedIt() throws Exception {
 		// given a student with native language "uk", the cap 5 and 3 existing entries, and two wordlist items open
@@ -128,6 +152,50 @@ class WordlistAddLimitTest extends WordlistAddApiTest {
 			}
 			// and the log carries lines of the add with the item id (ids and counts only)
 			assertTrue(text.contains(lesson.itemId().toString()), "no log line names the item");
+		}
+	}
+
+	@Test
+	@DisplayName("[item-wordlist/R3-S11] A corrupt stored payload is a 500 that shows no stored value in the response or the logs")
+	void aCorruptStoredPayloadIsNotShown() {
+		// given a student with the item open and the stored payload of the item corrupted directly, once with a null language and once with a null word
+		UUID teacher = createTeacher("a@example.com", TEACHER_PASSWORD);
+		UUID course = createCourse(teacher, "English B1", "en", "en");
+		UUID student = assignedStudent(teacher, course, "Anna", "anna@example.com", "uk");
+		var lesson = wordlistLesson(teacher, course, student, "Fruit", 1, "ru", rowsOf("Zq-Tr-", "Zq-Corrupt-8841"));
+		List<String> corrupt = List.of(
+				"{\"translationLanguage\":null,\"words\":[{\"word\":\"Zq-Corrupt-8841\",\"translation\":\"Zq-Tr-8842\"}]}",
+				"{\"translationLanguage\":\"ru\",\"words\":[{\"word\":null,\"translation\":\"Zq-Tr-8843\"},"
+						+ "{\"word\":\"Zq-Corrupt-8844\",\"translation\":\"Zq-Tr-8845\"}]}");
+		TestClient client = loggedInAs("anna@example.com");
+
+		try (LogCapture logs = new LogCapture()) {
+			for (String payload : corrupt) {
+				jdbc.sql("update items set payload = cast(:payload as jsonb) where id = :id")
+						.param("payload", payload)
+						.param("id", lesson.itemId())
+						.update();
+
+				// when the student posts {"all": true}
+				Response response = postWords(client, lesson, "{\"all\": true}");
+
+				// then the response is 500 and its body holds none of the stored values
+				response.then().statusCode(500);
+				for (String stored : List.of("Zq-Corrupt-8841", "Zq-Tr-8842", "Zq-Tr-8843", "Zq-Corrupt-8844",
+						"Zq-Tr-8845")) {
+					response.then().body(not(containsString(stored)));
+				}
+				// and nothing is added
+				assertEquals(0, countEntries(student));
+			}
+			// and the captured log output names the corrupt payload, with no database constraint error, and holds none of the stored values
+			String text = logs.text();
+			assertTrue(text.contains("Corrupt wordlist payload"), "the guard did not stop the add");
+			assertFalse(text.contains("violates not-null constraint"), "the add reached the insert");
+			for (String stored : List.of("Zq-Corrupt-8841", "Zq-Tr-8842", "Zq-Tr-8843", "Zq-Corrupt-8844",
+					"Zq-Tr-8845")) {
+				assertFalse(text.contains(stored), "log has " + stored);
+			}
 		}
 	}
 }
