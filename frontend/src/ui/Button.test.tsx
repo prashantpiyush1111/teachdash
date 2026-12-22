@@ -155,7 +155,7 @@ test('[web-client/R29-S1] the same button element goes idle to busy and back, an
   expect(screen.getByRole('button', { name: 'Plain' }).children).toHaveLength(0)
 })
 
-test('[web-client/R29-S2] the CSS puts both labels in one grid cell, rendered only while busy, and hides the idle one', () => {
+test('[web-client/R29-S2] the CSS puts both labels in one grid cell, idle and busy, and hides the inactive one', () => {
   const css = readFileSync(`${import.meta.dirname}/Button.module.css`, 'utf8')
   expect(css).toMatch(/\.labels\s*\{[^}]*display:\s*grid/)
   expect(css).toMatch(/\.label,\s*\.inactive\s*\{[^}]*grid-area:\s*1\s*\/\s*1/)
