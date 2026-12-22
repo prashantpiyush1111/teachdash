@@ -825,6 +825,10 @@
         "confirm": "Удалить вопрос"
       },
       "questionCounter": "Вопросов: {{count}} из {{max}}",
+      "unitErrors": {
+        "number": "Введите число.",
+        "tooLong": "Введите число не длиннее 32 символов."
+      },
       "errors": {
         "text": {
           "REQUIRED": "Введите вопрос.",

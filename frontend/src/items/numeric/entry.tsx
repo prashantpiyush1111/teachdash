@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { InlineAnswerInput } from '../../ui/InlineAnswerInput'
+import { UnitMessages } from '../../ui/UnitMessages'
 import { catalogueRowOf } from '../catalogue'
 import { isBlank } from '../isBlank'
 import { PlainText } from '../PlainText'
@@ -143,17 +144,29 @@ function check(
 // frame (R5-S1, R5-S2): the texts are read from `answer` by the stored index (a non-string is
 // shown empty), it keeps no text of its own, a change reports the whole array of the stored
 // length with the text as typed, and the fitted array is reported when it mounts and when the
-// question count changes, only when `answer` does not already fit (the dropdown's guard). The
-// native input announces itself, so it has no live region.
+// question count changes, only when `answer` does not already fit (the dropdown's guard).
+// `errors` marks the fields by stored index and draws their messages under the row; a field
+// edited since `errors` last changed is not marked (R5-S8, R5-S9). The native input announces
+// itself, so it has no live region.
 function NumericView({
   content,
   lang,
   answer,
   onAnswer,
   disabled,
+  errors,
 }: ViewProps<NumericContent, (string | null)[]>) {
   const { t, i18n } = useTranslation()
   const base = useId()
+  // The fields (by stored index) edited since `errors` last changed. Reset in the render that
+  // receives a new `errors` value (its identity, not its content), not in an effect: the
+  // frame's focus effect reads the marked fields in the commit that applies the errors.
+  const [seenErrors, setSeenErrors] = useState(errors)
+  const [edited, setEdited] = useState<number[]>([])
+  if (errors !== seenErrors) {
+    setSeenErrors(errors)
+    setEdited([])
+  }
   const questions = questionsOf(content)
   const count = countOf(content)
   const [typed, setTyped] = useState<readonly string[]>([])
@@ -199,6 +212,9 @@ function NumericView({
     if (onAnswer) {
       const reported = fitted(answer, count, questions)
       reported[at] = value
+      setEdited((current) =>
+        current.includes(at) ? current : [...current, at],
+      )
       lastChange.current = { over: answer, value: reported }
       onAnswer(reported)
       return
@@ -215,37 +231,90 @@ function NumericView({
         const inputId = `${base}-input-${q}`
         const textId = `${base}-text-${q}`
         const unitId = `${base}-unit-${q}`
+        const messages = controlled
+          ? messagesOf(
+              errors,
+              question.at,
+              edited,
+              `${base}-message-${q}`,
+              t,
+              (key) => i18n.exists(key),
+            )
+          : []
         return (
           <div key={q} className={styles.question}>
             <label id={textId} htmlFor={inputId} className={styles.text}>
               <PlainText text={question.text} lang={lang || undefined} />
             </label>
-            <div className={styles.row}>
-              <InlineAnswerInput
-                id={inputId}
-                labelledBy={question.unit ? `${textId} ${unitId}` : textId}
-                inputMode="text"
-                tabularNumbers
-                value={shown ? (shown[question.at] ?? '') : (live[q] ?? '')}
-                onChange={(value) => type(q, question.at, value)}
-                lang={lang || undefined}
-                disabled={controlled ? disabled : undefined}
-              />
-              {question.unit && (
-                <span
-                  id={unitId}
-                  className={styles.unit}
+            <div>
+              <div className={styles.row}>
+                <InlineAnswerInput
+                  id={inputId}
+                  labelledBy={question.unit ? `${textId} ${unitId}` : textId}
+                  inputMode="text"
+                  tabularNumbers
+                  value={shown ? (shown[question.at] ?? '') : (live[q] ?? '')}
+                  onChange={(value) => type(q, question.at, value)}
                   lang={lang || undefined}
-                >
-                  {question.unit}
-                </span>
-              )}
+                  disabled={controlled ? disabled : undefined}
+                  invalid={messages.length > 0}
+                  describedBy={
+                    messages.length > 0
+                      ? messages.map((message) => message.id).join(' ')
+                      : undefined
+                  }
+                />
+                {question.unit && (
+                  <span
+                    id={unitId}
+                    className={styles.unit}
+                    lang={lang || undefined}
+                  >
+                    {question.unit}
+                  </span>
+                )}
+              </div>
+              <UnitMessages messages={messages} inset />
             </div>
           </div>
         )
       })}
     </div>
   )
+}
+
+const NUMBER_KEY = 'items.numeric.unitErrors.number'
+
+// The messages of a field: one text for each distinct code, read from `errors` by the stored
+// index unless the field was edited since `errors` last changed. A code with no text of its
+// own reads "Enter a number." so that a field with a code is always marked (design.md
+// decision 6).
+function messagesOf(
+  errors: Readonly<Record<number, readonly string[]>> | undefined,
+  at: number,
+  edited: readonly number[],
+  idBase: string,
+  t: (key: string) => string,
+  exists: (key: string) => boolean,
+) {
+  if (!errors || edited.includes(at)) return []
+  const codes = Array.isArray(errors[at]) ? errors[at] : []
+  const texts = codes.map((code) => {
+    if (code === 'TOO_LONG') return t('items.numeric.unitErrors.tooLong')
+    if (
+      code !== 'INVALID_FORMAT' &&
+      code !== 'INVALID_TYPE' &&
+      code !== 'REQUIRED' &&
+      exists(`fieldErrors.${code}`)
+    ) {
+      return t(`fieldErrors.${code}`)
+    }
+    return t(NUMBER_KEY)
+  })
+  return Array.from(new Set(texts)).map((text, order) => ({
+    id: `${idBase}-${order}`,
+    text,
+  }))
 }
 
 const NUMERIC = catalogueRowOf('numeric')

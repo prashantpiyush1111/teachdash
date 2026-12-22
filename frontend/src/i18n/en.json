@@ -813,6 +813,10 @@
         "confirm": "Remove question"
       },
       "questionCounter": "Questions: {{count}} of {{max}}",
+      "unitErrors": {
+        "number": "Enter a number.",
+        "tooLong": "Enter a number of at most 32 characters."
+      },
       "errors": {
         "text": {
           "REQUIRED": "Enter the question.",

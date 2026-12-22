@@ -92,7 +92,9 @@ test.each([
     ])
     expect(entry.draftPayload?.('en')).not.toBe(entry.draftPayload?.('en'))
 
-    // and it has no answer frame: no `AnswerResult` and no `answerBody`
+    // and it has a `check` and no `answerBody`; the `AnswerResult` function is asserted when the
+    // entry gets it (slice 3, which flips the old "no `AnswerResult`" assertion)
+    expect(entry.check).toBeTypeOf('function')
     expect(entry.AnswerResult).toBeUndefined()
     expect(entry.answerBody).toBeUndefined()
   },
@@ -255,6 +257,39 @@ test('[web-item-numeric/R3-S3] Typed text is kept as typed by question index and
   // and no button or result mark is shown
   expect(screen.queryByRole('button')).toBeNull()
   expect(document.querySelector('[role="alert"],[role="status"]')).toBeNull()
+
+  // and in the last run, with `onAnswer` given, the View is controlled (R5): a keystroke calls
+  // `onAnswer` with the new array, the texts shown are `answer`, `disabled` disables the inputs
+  // and `errors` marks the fields
+  const onAnswer = vi.fn()
+  cleanup()
+  const controlled = render(
+    <View
+      content={R1}
+      lang="en"
+      answer={['7', '8']}
+      onAnswer={onAnswer}
+      errors={{ 0: ['REQUIRED'] }}
+    />,
+  )
+  expect(inputs().map((input) => input.value)).toEqual(['7', '8'])
+  expect(inputs().map((input) => input.getAttribute('aria-invalid'))).toEqual([
+    'true',
+    null,
+  ])
+  onAnswer.mockClear()
+  fireEvent.change(inputs()[1], { target: { value: '9' } })
+  expect(onAnswer).toHaveBeenCalledWith(['7', '9'])
+  controlled.rerender(
+    <View
+      content={R1}
+      lang="en"
+      answer={['7', '8']}
+      onAnswer={onAnswer}
+      disabled
+    />,
+  )
+  expect(inputs().map((input) => input.disabled)).toEqual([true, true])
 })
 
 const questionsOf = (value: unknown) => value as NumericContent
