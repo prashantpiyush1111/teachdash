@@ -48,7 +48,7 @@ test('[web-client/R17-S5] Taken email against the real backend', async ({
     .filter({ has: page.getByLabel(en.adminTeachers.create.email) })
   await expect(form).toBeVisible()
   await expect(
-    form.getByRole('status').or(form.getByRole('alert')),
+    form.locator('[role="status"]:not(:empty), [role="alert"]'),
   ).toHaveCount(0)
   await expect(dialog).toBeVisible()
 })
@@ -79,7 +79,7 @@ test('[web-client/R17-S6] Wrong current password against the real backend', asyn
   const form = page.locator('form').filter({ has: current })
   await expect(form).toBeVisible()
   await expect(
-    form.getByRole('status').or(form.getByRole('alert')),
+    form.locator('[role="status"]:not(:empty), [role="alert"]'),
   ).toHaveCount(0)
   await expect(next).toHaveValue('teacher-pass-2')
   await expect(repeat).toHaveValue('teacher-pass-2')
@@ -107,7 +107,7 @@ test('[web-client/R17-S7] Too-long name against the real backend', async ({
   const form = page.locator('form').filter({ has: name })
   await expect(form).toBeVisible()
   await expect(
-    form.getByRole('status').or(form.getByRole('alert')),
+    form.locator('[role="status"]:not(:empty), [role="alert"]'),
   ).toHaveCount(0)
   await expect(name).toHaveValue(longName)
   await expectUserName(page, /^Anna/)

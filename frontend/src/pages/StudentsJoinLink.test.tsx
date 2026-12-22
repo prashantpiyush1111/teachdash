@@ -257,9 +257,8 @@ test('[web-teacher-students/R4-S3] Creating the first link', async () => {
   const field = await screen.findByDisplayValue(L1.link)
   await waitFor(() => expect(document.activeElement).toBe(field))
   expect(screen.getByLabelText(en.students.joinLink.label)).toBe(field)
-  expect((await screen.findByRole('status')).textContent).toBe(
-    en.students.joinLink.created,
-  )
+  await screen.findByText(en.students.joinLink.created)
+  expect(statusTexts()).toEqual([en.students.joinLink.created])
   expect(calls(POST_LINK)).toHaveLength(1)
 })
 
@@ -395,9 +394,8 @@ test('[web-teacher-students/R4-S7] Replacing the link needs no confirmation', as
   // then
   const field = await screen.findByDisplayValue(L2.link)
   expect(field).toBeTruthy()
-  expect((await screen.findByRole('status')).textContent).toBe(
-    en.students.joinLink.replaced,
-  )
+  await screen.findByText(en.students.joinLink.replaced)
+  expect(statusTexts()).toEqual([en.students.joinLink.replaced])
   const again = screen.getByRole('button', {
     name: en.students.joinLink.replace,
   })

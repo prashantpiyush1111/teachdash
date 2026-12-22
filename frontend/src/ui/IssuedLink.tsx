@@ -57,6 +57,9 @@ export function IssuedLink({
   const id = useId()
   const input = useRef<HTMLInputElement>(null)
   const box = useRef<HTMLElement>(null)
+  // A newer press or a cancel drops an older press's result.
+  const presses = useRef(0)
+  const repeatWaiting = useRef(false)
   const [ownCopy, setOwnCopy] = useState<CopyStatus>('idle')
   const copy = givenCopy ?? ownCopy
   const setCopy = (next: CopyStatus) => {
@@ -91,15 +94,33 @@ export function IssuedLink({
     }
   }, [focusMemoryRef, link])
 
+  useEffect(
+    () => () => {
+      presses.current++
+      repeatWaiting.current = false
+    },
+    [link, disabled],
+  )
+
   async function onCopy() {
+    const press = ++presses.current
+    const repeat = copy !== 'idle' || repeatWaiting.current
+    repeatWaiting.current = repeat
+    // The same text again is announced only after the region was empty for a moment.
+    if (repeat) setCopy('idle')
+    let result: CopyStatus = 'copied'
     try {
+      // Called before any wait, while the click's user activation lasts.
       await navigator.clipboard.writeText(link)
-      setCopy('copied')
     } catch {
-      setCopy('manual')
+      result = 'manual'
       input.current?.focus()
       input.current?.select()
     }
+    if (repeat) await new Promise((resolve) => setTimeout(resolve, 100))
+    if (press !== presses.current) return
+    repeatWaiting.current = false
+    setCopy(result)
   }
 
   return (
@@ -127,14 +148,13 @@ export function IssuedLink({
           </Button>
         ) : null}
       </ButtonRow>
-      {copy === 'copied' ? (
-        <StatusMessage tone="success">{t('issuedLink.copied')}</StatusMessage>
-      ) : null}
-      {copy === 'manual' ? (
-        <StatusMessage tone="neutral">
-          {t('issuedLink.copyByHand')}
-        </StatusMessage>
-      ) : null}
+      <StatusMessage tone={copy === 'manual' ? 'neutral' : 'success'}>
+        {copy === 'idle'
+          ? null
+          : t(
+              copy === 'copied' ? 'issuedLink.copied' : 'issuedLink.copyByHand',
+            )}
+      </StatusMessage>
       {children}
     </section>
   )

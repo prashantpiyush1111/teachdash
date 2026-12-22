@@ -16,6 +16,7 @@ import ru from '../i18n/ru.json'
 import buttonStyles from '../ui/Button.module.css'
 import badgeStyles from '../ui/StatusBadge.module.css'
 import { waitForFocus } from '../test-focus'
+import { statusTexts } from '../test-status'
 
 const fetchMock = vi.fn()
 
@@ -417,9 +418,8 @@ test('[web-teacher-students/R1-S9] Session ends during an action', async () => {
   fireEvent.click(boris)
 
   // then
-  expect((await screen.findByRole('status')).textContent).toBe(
-    en.login.sessionEnded,
-  )
+  await screen.findByText(en.login.sessionEnded)
+  expect(statusTexts()).toEqual([en.login.sessionEnded])
   fireEvent.change(screen.getByLabelText(en.login.email), {
     target: { value: 'tina@example.com' },
   })
@@ -567,9 +567,8 @@ test('[web-teacher-students/R3-S4] Copy puts the link on the clipboard', async (
   fireEvent.click(screen.getByRole('button', { name: en.issuedLink.copy }))
 
   // then
-  expect((await screen.findByRole('status')).textContent).toBe(
-    en.issuedLink.copied,
-  )
+  await screen.findByText(en.issuedLink.copied)
+  expect(statusTexts()).toEqual([en.issuedLink.copied])
   expect(writeText).toHaveBeenCalledWith('https://x.test/set#token=anna')
 })
 
