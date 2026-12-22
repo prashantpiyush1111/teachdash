@@ -166,6 +166,7 @@ test.each([
     const form = first.closest('form')!
     expect(form).toBeTruthy()
     expect(form.contains(sends[0])).toBe(true)
+    expect(document.querySelectorAll('form')).toHaveLength(1)
     expect(
       screen
         .getAllByRole('textbox')

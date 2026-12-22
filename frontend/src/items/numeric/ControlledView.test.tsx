@@ -140,6 +140,26 @@ test('[web-item-numeric/R5-S1] The View keeps no text of its own while onAnswer 
   expect(values()).toEqual(['1', '2', '3'])
 })
 
+test('[web-item-numeric/R5-S1] A keystroke before the report effect is kept when the parent has not handed it back', () => {
+  const onAnswer = vi.fn()
+  const stored = ['1', '2']
+  const view = (content: NumericContent) => (
+    <View content={content} lang="en" answer={stored} onAnswer={onAnswer} />
+  )
+  const two: NumericContent = { questions: three.questions.slice(0, 2) }
+  const four: NumericContent = {
+    questions: [...three.questions, { text: 'And a fourth?' }],
+  }
+  const { rerender } = render(view(two))
+  expect(onAnswer).not.toHaveBeenCalled()
+  fireEvent.change(inputs()[0], { target: { value: 'x' } })
+  expect(onAnswer).toHaveBeenLastCalledWith(['x', '2'])
+  // the parent still passes the old answer; the effect of the count change fits the keystroke
+  rerender(view(four))
+  expect(onAnswer).toHaveBeenCalledTimes(2)
+  expect(onAnswer).toHaveBeenLastCalledWith(['x', '2', null, null])
+})
+
 test('[web-item-numeric/R5-S2] Typing reports the whole array as typed', () => {
   const report = vi.fn()
   render(<Harness content={three} start={[null, null, null]} report={report} />)

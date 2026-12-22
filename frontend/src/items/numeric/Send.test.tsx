@@ -205,6 +205,34 @@ test.each([
   },
 )
 
+test('[web-item-numeric/R5-S6] A marked field changed to another invalid text stays marked and focused after Send', async () => {
+  // given 58 and 5 in questions 1 and 2, abc in question 3, and "Send" pressed once
+  backend()
+  open()
+  await ready()
+  type(0, '58')
+  type(1, '5')
+  type(2, 'abc')
+  fireEvent.click(send())
+  await waitFor(() =>
+    expect(fields()[2].getAttribute('aria-invalid')).toBe('true'),
+  )
+  await waitForFocus(fields()[2])
+
+  // when the marked field is changed to another text that is not a number and "Send" is pressed
+  type(2, 'abd')
+  fireEvent.click(send())
+
+  // then the field is marked again with its message and has focus, with no banner and no request
+  await waitFor(() =>
+    expect(screen.getAllByText('Enter a number.')).toHaveLength(1),
+  )
+  expect(fields()[2].getAttribute('aria-invalid')).toBe('true')
+  await waitForFocus(fields()[2])
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(puts()).toHaveLength(0)
+})
+
 test.each([
   { ui: 'en', number: 'Enter a number.' },
   { ui: 'ru', number: 'Введите число.' },

@@ -627,6 +627,15 @@ test('[web-item-numeric/R5-S11] Enter in a field sends natively; with a blank fi
   await fillChecked(field(page, 1), '60')
   await fillChecked(field(page, 2), '-0,5')
 
+  // Escape does nothing of the page's: the text stays, nothing is sent, no banner, focus stays
+  await field(page, 1).focus()
+  await page.keyboard.press('Escape')
+  await expect(field(page, 1)).toHaveValue('60')
+  await expect(field(page, 1)).toBeFocused()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await settle(page)
+  expect(bodies).toEqual([])
+
   // when Enter is pressed in a field with question 3 blank
   await field(page, 1).focus()
   await page.keyboard.press('Enter')
@@ -999,7 +1008,11 @@ for (const width of [360, 320]) {
       const marked: number[] = []
       for (let number = 1; number <= 25; number += 1) {
         if (number % 3 === 1) {
-          await fillChecked(field(page, number), 'abc')
+          // question 4 holds 33 digits, so the TOO_LONG message renders and wraps as well
+          await fillChecked(
+            field(page, number),
+            number === 4 ? '1'.repeat(33) : 'abc',
+          )
           marked.push(number)
         } else if (number % 3 === 2) {
           await fillChecked(field(page, number), '5')
@@ -1027,6 +1040,13 @@ for (const width of [360, 320]) {
           const unit = row.querySelector('[id*="-unit-"]')
           const unitBox = unit?.getBoundingClientRect()
           const box = input.getBoundingClientRect()
+          // `--answer-width` (10ch) in the input's own font, kept within its row
+          const probe = document.createElement('span')
+          const style = getComputedStyle(input)
+          probe.style.cssText = `position:absolute;visibility:hidden;font-family:${style.fontFamily};font-size:${style.fontSize};font-weight:${style.fontWeight};font-variant-numeric:${style.fontVariantNumeric};width:10ch`
+          row.appendChild(probe)
+          const tokenWidth = probe.getBoundingClientRect().width
+          probe.remove()
           const block = row.nextElementSibling as HTMLElement | null
           const line = block?.querySelector('p') ?? null
           return {
@@ -1035,6 +1055,9 @@ for (const width of [360, 320]) {
             left: box.left,
             right: box.right,
             width: box.width,
+            tokenWidth,
+            rowWidth: rowBox.width,
+            text: block?.querySelector('p')?.textContent ?? null,
             height: box.height,
             unitRight: unitBox ? unitBox.right : null,
             unitLeft: unitBox ? unitBox.left : null,
@@ -1058,7 +1081,7 @@ for (const width of [360, 320]) {
           control - 0.5,
         )
         expect(read.width, `input ${number} width`).toBeCloseTo(
-          reads[0].width,
+          Math.min(read.tokenWidth, read.rowWidth),
           0,
         )
         if (read.unitRight !== null) {
@@ -1078,8 +1101,8 @@ for (const width of [360, 320]) {
           expect(read.gap).toBeNull()
         }
       }
-      // the longest message, "Введите число не длиннее 32 символов.", wraps as well
-      expect(t.items.numeric.unitErrors.tooLong.length).toBeGreaterThan(30)
+      // the longest message (33 digits in question 4) was read by the loop above
+      expect(reads[3].text).toBe(t.items.numeric.unitErrors.tooLong)
       await expectNoSideScroll(page, `${width} ${lang}`)
 
       // and focus is on the first marked field, clear of the tab bar

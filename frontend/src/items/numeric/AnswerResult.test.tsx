@@ -139,7 +139,7 @@ test.each([
   '[web-item-numeric/R6-S3] An unanswered question reads "No answer", UI language $ui',
   async ({ ui, none, bad, right }) => {
     await i18next.changeLanguage(ui)
-    for (const second of [null, '', 7]) {
+    for (const second of [null, '', '   ', 7]) {
       show({
         answer: ['59,5', second, '4'],
         marks: ['correct', 'wrong', 'correct'],

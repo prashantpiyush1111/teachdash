@@ -361,7 +361,7 @@ function NumericAnswerResult({
             mark={mark}
             label={<PlainText text={question.text} lang={own} />}
             sent={
-              typeof sent === 'string' && sent !== ''
+              typeof sent === 'string' && !isBlank(sent)
                 ? withSlot(
                     t('items.numeric.result.yourAnswer', { answer: SLOT }),
                     withUnit(sent, question.unit),
