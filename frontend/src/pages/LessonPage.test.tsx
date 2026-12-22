@@ -336,10 +336,17 @@ test('[web-content-structure/R9-S3] The title is shown at once and on a deep lin
     )
     expect(within(main()).getByText(en.ui.loading)).toBeTruthy()
     expect(within(main()).queryByRole('button')).toBeNull()
+    // and the tree holds its "Course" label over the link title, else over an empty name line
+    const name = () =>
+      within(tree()).getByText(en.tree.course).nextElementSibling?.textContent
+    expect(name()).toBe(state ? 'English B1' : '')
 
     // and once the lesson list answers the h1 reads the lesson title
     course_.release()
     lessons.release()
+    // the name line waits for the whole first load, the parts too
+    await act(async () => undefined)
+    expect(name()).toBe(state ? 'English B1' : '')
     parts.release()
     await waitFor(() => expect(h1().textContent).toBe('Greetings'))
     view.unmount()
@@ -705,22 +712,27 @@ test('[web-content-structure/R9-S10] "Hide" collapses the tree and "Show lessons
 })
 
 test('[web-content-structure/R9-S10] "Show lessons" with the lessons failed or loading focuses "Hide"', async () => {
-  // given the lessons request fails, so the tree has no current link
-  backend({
-    'teacher/courses/c1/lessons': () => problem(500, 'INTERNAL_ERROR'),
-  })
-  open(lessonPath, linkState)
-  await screen.findByRole('heading', { level: 1 })
-  await within(main()).findByRole('alert')
+  for (const run of ['failed', 'held']) {
+    // given the lessons request fails or is held, so the tree has no current link
+    const lessons = held(() => json(lessonList))
+    backend({
+      'teacher/courses/c1/lessons':
+        run === 'failed' ? () => problem(500, 'INTERNAL_ERROR') : lessons.route,
+    })
+    const view = open(lessonPath, linkState)
+    await screen.findByRole('heading', { level: 1 })
+    if (run === 'failed') await within(main()).findByRole('alert')
 
-  // when the teacher hides the tree and shows it again
-  fireEvent.click(treeButton(en.tree.hide))
-  fireEvent.click(await screen.findByRole('button', { name: en.tree.show }))
+    // when the teacher hides the tree and shows it again
+    fireEvent.click(treeButton(en.tree.hide))
+    fireEvent.click(await screen.findByRole('button', { name: en.tree.show }))
 
-  // then focus is on "Hide", not <body>
-  await waitFor(() =>
-    expect(document.activeElement).toBe(treeButton(en.tree.hide)),
-  )
+    // then focus is on "Hide", not <body>
+    await waitFor(() =>
+      expect(document.activeElement, run).toBe(treeButton(en.tree.hide)),
+    )
+    view.unmount()
+  }
 })
 
 test('[web-content-structure/R9-S11] Between 64rem and 80rem the tree is a drawer', async () => {

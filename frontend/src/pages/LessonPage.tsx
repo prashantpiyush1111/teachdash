@@ -261,6 +261,8 @@ function LessonView({
   // part action is ignored), and from a delete answer until its reload has answered
   // ("reload": only Up and Down are ignored).
   const lock = useRef<'move' | 'reload'>(undefined)
+  // The answer of the newest list request (it never rejects): a lock waits for it.
+  const latestReload = useRef<Promise<unknown>>(Promise.resolve())
   // Set once the person has acted (Try again), so a not-found that follows is a view change.
   const acted = useRef(false)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -386,7 +388,13 @@ function LessonView({
 
   // Requests the list again; the rows stay on screen meanwhile. A newer request or an
   // unmount drops this answer ('stale').
-  async function reloadParts(): Promise<Part[] | 'failed' | 'gone' | 'stale'> {
+  function reloadParts() {
+    const request = requestParts()
+    latestReload.current = request
+    return request
+  }
+
+  async function requestParts(): Promise<Part[] | 'failed' | 'gone' | 'stale'> {
     const seq = ++partsSeq.current
     let list: Part[] | undefined
     let failure: unknown
@@ -409,6 +417,17 @@ function LessonView({
     }
     setListError(true)
     return 'failed'
+  }
+
+  // Releases the lock of this kind once the newest list request has answered, which may be
+  // one started after the caller's own. A lock another action set meanwhile stays.
+  async function releaseLock(kind: 'move' | 'reload') {
+    let seen
+    do {
+      seen = latestReload.current
+      await seen
+    } while (seen !== latestReload.current)
+    if (lock.current === kind) lock.current = undefined
   }
 
   // "Try again" of a part whose items failed. The button is gone once they are back: focus
@@ -527,9 +546,8 @@ function LessonView({
     dropSelectionOf(goneId, true)
     dropGone(goneId)
     close()
-    void reloadParts().then(() => {
-      lock.current = undefined
-    })
+    void reloadParts()
+    void releaseLock('reload')
   }
 
   // The part that holds the selected item is leaving: `?item` goes, replacing the entry. The
@@ -571,9 +589,8 @@ function LessonView({
     setParts(without(parts, deleted.id))
     setStatus({ kind: 'deleted', title: deleted.title })
     setDeleting(undefined)
-    void reloadParts().then(() => {
-      lock.current = undefined
-    })
+    void reloadParts()
+    void releaseLock('reload')
   }
 
   // The target is the part's index in the shown list plus or minus one, never its stored
@@ -606,9 +623,8 @@ function LessonView({
       setStatus({ kind: 'error' })
     }
     const result = await reloadParts()
-    if (!mounted.current) return
-    lock.current = undefined
-    if (result === 'gone') return
+    void releaseLock('move')
+    if (!mounted.current || result === 'gone') return
     if (moved && Array.isArray(result)) {
       setStatus({
         kind: 'moved',
@@ -645,6 +661,11 @@ function LessonView({
     loadedCourseTitle ??
     (course === undefined ? linkState.courseTitle : undefined) ??
     t('tree.course')
+  // Until the first load has answered, the tree does not repeat "Course" under its label.
+  const treeCourseName =
+    course === undefined && linkState.courseTitle === undefined
+      ? undefined
+      : courseName
   const currentParts: TreeParts = partsFailed
     ? { status: 'error' }
     : parts
@@ -2379,7 +2400,7 @@ function LessonView({
   function renderTree(inDrawer: boolean) {
     return (
       <LessonTree
-        courseName={courseName}
+        courseName={treeCourseName}
         lessons={lessons}
         lessonsStatus={lessons ? 'ok' : lessonsFailed ? 'error' : 'loading'}
         currentId={lessonId}

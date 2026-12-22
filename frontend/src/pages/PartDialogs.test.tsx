@@ -1261,6 +1261,235 @@ test('[web-content-structure/R12-S8] A failed reload after a delete keeps the ro
   expect(titles()).toEqual(['Vocabulary', 'Quiz'])
 })
 
+// A list route that answers the first request and holds each later one for the test.
+function heldReloads(count: number) {
+  const reloads = Array.from({ length: count }, held)
+  let lists = 0
+  const route: Route = () =>
+    lists++ === 0
+      ? json(stored)
+      : (reloads[lists - 2].response as unknown as Response)
+  return { reloads, route }
+}
+
+const moves = () =>
+  fetchMock.mock.calls.filter((call: unknown[]) =>
+    String(call[0]).endsWith('/position'),
+  )
+
+async function deletePart(title: string) {
+  await openDelete(title)
+  submit(en.parts.delete.confirm)
+  await noDialog()
+}
+
+async function renamePart(title: string, value: string) {
+  await openRename(title)
+  type(value)
+  submit(en.parts.rename.submit)
+  await noDialog()
+}
+
+test('[web-content-structure/R11-S14] Up stays ignored until the newest of two delete reloads answers', async () => {
+  setStored(vocabulary(), dialogues(), quiz(), review())
+  const { reloads, route } = heldReloads(2)
+  backend({
+    [DELETE('p1')]: removing('p1'),
+    [DELETE('p2')]: removing('p2'),
+    [MOVE('p4')]: moving('p4'),
+    [`GET ${PARTS}`]: route,
+  })
+  open()
+  await outline()
+  await deletePart('Vocabulary')
+  await deletePart('Dialogues')
+
+  // when the older reload answers first
+  await reloads[0].release(json(stored))
+
+  // then Up is still ignored
+  fireEvent.click(button('Up: Review'))
+  expect(moves()).toHaveLength(0)
+
+  // and after the newer one it sends
+  await reloads[1].release(json(stored))
+  fireEvent.click(button('Up: Review'))
+  expect(moves()).toHaveLength(1)
+})
+
+test('[web-content-structure/R11-S14] An older delete reload answering late does not end a move that started after the newer one', async () => {
+  setStored(vocabulary(), dialogues(), quiz(), review())
+  const { reloads, route } = heldReloads(3)
+  const position = held()
+  backend({
+    [DELETE('p1')]: removing('p1'),
+    [DELETE('p2')]: removing('p2'),
+    [MOVE('p4')]: () => position.response as unknown as Response,
+    [`GET ${PARTS}`]: route,
+  })
+  open()
+  await outline()
+  await deletePart('Vocabulary')
+  await deletePart('Dialogues')
+
+  // when the newer reload answers, a move starts, and then the older answers
+  await reloads[1].release(json(stored))
+  fireEvent.click(button('Up: Review'))
+  expect(moves()).toHaveLength(1)
+  await reloads[0].release(json(stored))
+
+  // then the move still holds the lock
+  fireEvent.click(button('Up: Review'))
+  fireEvent.click(button('Down: Quiz'))
+  expect(moves()).toHaveLength(1)
+})
+
+test('[web-content-structure/R11-S14] A rename or a create while the delete reload is held leaves no lock behind', async () => {
+  for (const change of ['rename', 'create']) {
+    // given a delete whose reload is held
+    setStored(vocabulary(), dialogues(), quiz())
+    const { reloads, route } = heldReloads(1)
+    backend({
+      [DELETE('p2')]: removing('p2'),
+      [MOVE('p3')]: moving('p3'),
+      [PATCH('p1')]: () => json(item('p1', 'Words', 1)),
+      [`POST ${PARTS}`]: () => json(item('p9', 'Homework', 3), 201),
+      [`GET ${PARTS}`]: route,
+    })
+    const view = open()
+    await outline()
+    await deletePart('Dialogues')
+
+    // when a part is renamed or created, which requests no list, and the reload answers
+    if (change === 'rename') {
+      await renamePart('Vocabulary', 'Words')
+    } else {
+      await openCreate()
+      type('Homework')
+      submit(en.parts.create.submit)
+      await noDialog()
+    }
+    await reloads[0].release(json(stored))
+
+    // then Up sends
+    fireEvent.click(button('Up: Quiz'))
+    expect(moves(), change).toHaveLength(1)
+    view.unmount()
+    cleanup()
+    fetchMock.mockClear()
+  }
+})
+
+test('[web-content-structure/R11-S14] The newest delete reload answering releases the lock when it failed and shows not-found on 404', async () => {
+  for (const status of [500, 404]) {
+    setStored(vocabulary(), dialogues(), quiz(), review())
+    const { reloads, route } = heldReloads(2)
+    backend({
+      [DELETE('p1')]: removing('p1'),
+      [DELETE('p2')]: removing('p2'),
+      [MOVE('p4')]: moving('p4'),
+      [`GET ${PARTS}`]: route,
+    })
+    const view = open()
+    await outline()
+    await deletePart('Vocabulary')
+    await deletePart('Dialogues')
+    await reloads[0].release(json(stored))
+
+    await reloads[1].release(
+      problem(status, status === 404 ? 'NOT_FOUND' : 'INTERNAL_ERROR'),
+    )
+
+    if (status === 404) {
+      expect(await screen.findByText(en.parts.lessonNotFound)).toBeTruthy()
+    } else {
+      fireEvent.click(button('Up: Review'))
+      expect(moves()).toHaveLength(1)
+    }
+    view.unmount()
+    cleanup()
+    fetchMock.mockClear()
+  }
+})
+
+// The first of two gone parts: a delete or a rename answered 404. Up of the last part is
+// ignored until the second one's reload has answered too.
+async function goneTwice(change: 'delete' | 'rename') {
+  setStored(vocabulary(), dialogues(), quiz(), review())
+  const { reloads, route } = heldReloads(2)
+  const gone =
+    (id: string): Route =>
+    () => {
+      stored = numbered(stored.filter((part) => part.id !== id))
+      return problem(404, 'NOT_FOUND')
+    }
+  backend({
+    [DELETE('p1')]: gone('p1'),
+    [DELETE('p2')]: gone('p2'),
+    [PATCH('p1')]: gone('p1'),
+    [PATCH('p2')]: gone('p2'),
+    [MOVE('p4')]: moving('p4'),
+    [`GET ${PARTS}`]: route,
+  })
+  open()
+  await outline()
+  for (const title of ['Vocabulary', 'Dialogues']) {
+    if (change === 'delete') await deletePart(title)
+    else await renamePart(title, 'Words')
+  }
+
+  await reloads[0].release(json(stored))
+  fireEvent.click(button('Up: Review'))
+  expect(moves()).toHaveLength(0)
+
+  await reloads[1].release(json(stored))
+  fireEvent.click(button('Up: Review'))
+  expect(moves()).toHaveLength(1)
+}
+
+test('[web-content-structure/R12-S7] Up stays ignored until the newest reload after two deletes answered 404', async () => {
+  await goneTwice('delete')
+})
+
+test('[web-content-structure/R11-S5] Up stays ignored until the newest reload after two renames answered 404', async () => {
+  await goneTwice('rename')
+})
+
+test('[web-content-structure/R11-S10] Up stays ignored while "Try again" supersedes the list reload of a move', async () => {
+  // given a failed reload, so the list alert offers "Try again"
+  setStored(vocabulary(), dialogues(), quiz())
+  const moved = held()
+  const tried = held()
+  let lists = 0
+  backend({
+    [MOVE('p2')]: moving('p2'),
+    [`GET ${PARTS}`]: () => {
+      lists++
+      if (lists === 1) return json(stored)
+      if (lists === 2) return problem(500, 'INTERNAL_ERROR')
+      return (lists === 3 ? moved : tried).response as unknown as Response
+    },
+  })
+  open()
+  await outline()
+  fireEvent.click(button('Down: Dialogues'))
+  await within(main()).findByRole('alert')
+
+  // when Up is pressed, its list reload is held, and "Try again" is pressed
+  fireEvent.click(button('Up: Quiz'))
+  await waitFor(() => expect(lists).toBe(3))
+  fireEvent.click(within(main()).getByRole('button', { name: en.ui.tryAgain }))
+  expect(lists).toBe(4)
+  await moved.release(json(stored))
+
+  // then Up is still ignored, and after the newer reload it sends
+  fireEvent.click(button('Up: Quiz'))
+  expect(moves()).toHaveLength(2)
+  await tried.release(json(stored))
+  fireEvent.click(button('Up: Quiz'))
+  expect(moves()).toHaveLength(3)
+})
+
 function theory(id: string, position: number) {
   return {
     id,
