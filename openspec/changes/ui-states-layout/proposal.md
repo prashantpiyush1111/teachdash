@@ -21,6 +21,7 @@ Unattended run (orchestrator mode). Issue #567. "issue" marks a decision written
 15. **`visual-criteria.md` §6 reads against item 5.** The file is not edited; `design-code.md` ranks above it; engineer point. (decided by the main agent on the engineer's delegation; reason: decision 9)
 16. **Where does `content-visibility: auto` apply?** `DataTable` data rows below 64rem only, with `contain-intrinsic-size: auto calc(2 * var(--control-height))`; not on follow rows. From 64rem it breaks the subgrid columns (measured in Chromium and WebKit; Firefox not measured), so `design-code.md#Components/Data table` records the exception to `checklist.md`. (decided by the main agent on the engineer's delegation; reason: this narrows the issue item "apply to rows"; undo: remove two declarations)
 17. **A scenario for item 6?** None, since nothing visible changes; a Playwright test without a scenario ID in `dataTable.spec.ts` proves it. (decided by the main agent on the engineer's delegation)
+18. **What stays still in the assign dialog?** Its height and the top of the title and of the foot's buttons between loading, ready and load error. "Cancel" may shift sideways at 1280, because "Try again" and "Assign" have different widths: no width reserve. (decided by the main agent on the engineer's delegation; reason: `Button` reserves one label only, and the shift can only bring a tap onto "Try again", which is harmless)
 
 ## Research
 
@@ -36,7 +37,7 @@ Loading, error and delete states move content or buttons while a person is aimin
 ## What Changes
 
 - Banners with "Try again" fill their column or container; the button keeps its own width.
-- The assign student dialog keeps its height and foot position between loading, ready and load error; the load error's "Try again" is in the foot.
+- The assign student dialog keeps its height and the top of its title and foot buttons between loading, ready and load error; the load error's "Try again" is in the foot.
 - `PageHeader` gets `reserveCount`, used on the admin teacher page and `/teacher/students`.
 - The lesson, part and item delete dialogs keep their buttons still from "Counting students…" to the count, zero or the failure.
 - Below 64rem `DataTable` data rows use `content-visibility: auto` (no scenario).

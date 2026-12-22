@@ -13,19 +13,19 @@ See proposal.md for the motivation and the decisions. Paths are under `frontend/
 
 1. **Retry banner width.** `src/ui/ErrorWithRetry.module.css`: drop `align-items: flex-start` from `.box`, add `align-self: stretch` to `.box`, and `.box > button { align-self: flex-start }`. `align-self` is needed where the parent has `align-items: flex-start`: `ui/Panel.module.css` (`pages/JoinLinkPanel.tsx`; without it the banner stays 291 px in a 640 px panel) and `ui/ItemRows.module.css` `.body` (the item reload notice of `pages/LessonPage.tsx`). Every page column is already capped, so no banner becomes too wide. Alternative: a `width` prop per site (rejected: one rule covers all).
 2. **Assign dialog.** `src/pages/AssignStudentDialog.tsx`:
-   - For phases `loading`, `ready` and `error` the body renders one slot that keeps the field's height: a new `src/ui/FieldSpace.tsx` with its CSS module (pages import no CSS), a flex column with `min-block-size: calc(1lh + var(--space-adjacent) + var(--control-height) + var(--space-block))`, the last term being the field's own bottom margin. It holds "Loading…", the `Select`, or the danger `StatusMessage`. `none` and `all` render no slot.
+   - For phases `loading`, `ready` and `error` the body renders one slot that keeps the field's height: a new `src/ui/FieldSpace.tsx` with its CSS module (pages import no CSS), a flex column with `min-block-size: calc(1lh + var(--space-adjacent) + var(--control-height))` and `margin: 0 0 var(--space-block)`. It zeroes its child's margin, with a selector that beats the child's own class (the field's and the text's bottom margins do not collapse through a flex box, which would double the gap to 40 px); the slot's own margin collapses with the foot's top margin, so the gap to the foot stays 20 px, as today. It holds "Loading…", the `Select`, or the danger `StatusMessage`. `none` and `all` render no slot.
    - The `error` phase no longer uses `ErrorWithRetry`. "Try again" is a secondary `Button` in `DialogActions` after "Cancel", where "Assign" stands, with `ariaDisabled={retrying}`, `ref={retryRef}` and presses ignored while retrying.
    - "Assign" and "Try again" have **distinct React keys**: otherwise React may reuse the retry's DOM button as "Assign" after a success, and focus would stay on it instead of moving to the select (R1-S10).
    - The existing focus effects stay; `retryRef` now points at the foot button.
    - Alternatives: keep "Try again" under the banner and reserve the error's height (rejected: 40-63 px of blank in every state, and the stacked foot still moves at 360); keep a disabled "Assign" in the error foot (rejected: contradicts R1-S10).
 3. **`reserveCount`.** `src/ui/PageHeader.tsx` gets `reserveCount?: boolean`. When it is set and there is no `count`, the `.rest` wrapper renders an `aria-hidden` placeholder span with the count's styles, whose text is CSS generated content (`'00'`) with `visibility: hidden`, so there is no DOM text. From 64rem the placeholder is `display: none`. A sample with a width, not an empty line, is needed because on `/teacher/students` the count shares a row with the action: the action must wrap while loading as it will with the count. `AdminTeacherPage.tsx` passes `reserveCount={!notFound}`; `StudentsPage.tsx` passes `reserveCount` and nothing else changes there. Alternative: a full-width blank line (rejected: in `en` at 360 the count sits beside the action, so the header would shrink on arrival).
-4. **Delete count line.** `src/ui/Text.tsx` gets a `reserve?: string` for the `live` form: a grid wrapper with `data-reserve`, whose `::after` shows `content: attr(data-reserve)` with `visibility: hidden`, in the same grid cell as the status region (the `Panel` `reserve` pattern). The pseudo-element has the paragraph's type, `text-wrap: pretty` and `padding-block-end: var(--space-block)` (the paragraph's margin). `src/pages/DeleteImpactLine.tsx` passes `t(pluralKey, { count: 88 })`: 88 takes the `_many` form in `ru`, the longest of its plural forms, so the reserve holds in `ru`; in `en` it takes `_other`. The copy is outside the status region, so the region keeps no child at n = 0 and nothing extra is announced. It lives in the shared part, so #651 inherits it. Alternatives: `min-block-size: 2lh` (rejected: three lines at 320 px or zoom); one line (rejected: the buttons still move for a count of 1 or more).
-5. **`content-visibility`.** In `src/ui/DataTable.module.css`, inside `@media (max-width: 63.999rem)`: `.row { content-visibility: auto; contain-intrinsic-size: auto calc(2 * var(--control-height)); }`. `.row` is a data row only; the header row and follow rows have their own classes. A CSS comment says that the rule stays inside the media query (rows are subgrids from 64rem) and that nothing in a row may rely on overflowing it (menu, tooltip, picker). Alternatives: all widths with fixed tracks (large, changes R38 and R40); a wrapper per block of rows (breaks the same way); not at all (rejected: it gives a gain below 64rem).
+4. **Delete count line.** `src/ui/Text.tsx` gets a `reserve?: string` for the `live` form: a grid wrapper with `data-reserve`, whose `::after` shows `content: attr(data-reserve)` with `visibility: hidden`, in the same grid cell as the status region (the `Panel` `reserve` pattern). The pseudo-element has the paragraph's type and `text-wrap: pretty`, with no padding. The margin moves to the wrapper (`margin: 0 0 var(--space-block)`) and the paragraph inside it has `margin: 0` (as `Panel`'s `.reserve > p`): a paragraph margin does not collapse through the grid and would make the gap to the buttons 40 px; the wrapper's margin collapses with the foot's, so it stays 20 px, as today. `src/pages/DeleteImpactLine.tsx` passes `t(pluralKey, { count: 88 })`: 88 takes the `_many` form in `ru`, the longest of its plural forms, so the reserve holds in `ru`; in `en` it takes `_other`. The copy is outside the status region, so the region keeps no child at n = 0 and nothing extra is announced. It lives in the shared part, so #651 inherits it. Alternatives: `min-block-size: 2lh` (rejected: three lines at 320 px or zoom); one line (rejected: the buttons still move for a count of 1 or more).
+5. **`content-visibility`.** In `src/ui/DataTable.module.css`, inside `@media (max-width: 63.999rem)`: `.row { content-visibility: auto; contain-intrinsic-size: auto calc(2 * var(--control-height)); }`. `.row` is a data row only; the header row and follow rows have their own classes. A CSS comment says that the rule stays inside the media query (rows are subgrids from 64rem) and that nothing in a row may rely on overflowing it (menu, tooltip, picker). The accessibility of skipped rows is not measured (see "Risks"). Alternatives: all widths with fixed tracks (large, changes R38 and R40); a wrapper per block of rows (breaks the same way); not at all (rejected: it gives a gain below 64rem).
 6. **`design-code.md` wording**, exact text:
    - "States", in the Loading bullet, replace "Page loading is the text "Loading…" in the page body, with the layout space kept: no spinner or skeleton until lists are real." with: "Page loading is the text "Loading…" in the page body, with no spinner or skeleton until lists are real. A list of unknown height reserves no space: the content grows downward. Space is reserved for what has a known height (a page header's action and count, a dialog's field, a delete dialog's count line)."
    - "Components / Banner", add: "A banner fills its column or container, also when it has a retry; the retry button sits below it at its own width."
    - "Components / Page header", add: "A page whose count or action arrives after loading keeps its line below `64rem`, so its arrival moves nothing."
-   - "Components / Dialog", add: "A dialog that loads its field keeps its height between loading, ready and load error: its body keeps the field's height and a load error's "Try again" takes the primary's place in the foot. A delete dialog keeps the count line's height in every state, so its buttons never move."
+   - "Components / Dialog", add: "A dialog whose body is one loaded field keeps its height between loading, ready and load error: its body keeps the field's height and a load error's "Try again" takes the primary's place in the foot. A delete dialog keeps the count line's height in every state, so its buttons never move."
    - "Components / Data table", new bullet: "Long lists: below `64rem` data rows (not follow rows) use `content-visibility: auto` with a remembered size (first guess two `--control-height`). From `64rem` rows render in full, an exception to `checklist.md` (lists above 50 items): the rows are subgrids of the table, and containment would stop that and break the columns. Nothing in a row may rely on overflowing it (menu, tooltip, picker)."
 
 ## Tests
@@ -36,7 +36,11 @@ Existing tests that change:
 
 Existing tests that must stay green unchanged: R13-S5 (`childNodes` length 0) in the lesson, part and item dialog tests and `useDeleteImpact.test.tsx`; `PageHeader.test.tsx` R42-S1; `AdminTeacherPage.test.tsx` R7-S5 and R7-S8 (the placeholder adds no text); `dataTable.spec.ts` R42-S2 to S4; `courseStudentsFit.spec.ts` R2-S2.
 
-New: Playwright geometry assertions (jsdom cannot measure) for R31-S12, R42-S5, R7-S5/S8, R1-S10, R13-S2/S5/S6, and the untagged `content-visibility` test (at 360 a 100-row table has `content-visibility: auto` on data rows, `focus()` on a far row's button leaves it in view, no horizontal scroll; at 1280 the rows are `visible` and subgrid columns align).
+New: Playwright geometry assertions (jsdom cannot measure) for R31-S12, R42-S5, R7-S5/S8, R1-S10, R13-S2/S5/S6, and the untagged `content-visibility` test (at 360 a 100-row table has `content-visibility: auto` on data rows, all 100 data rows are found by role and the last row's name and button by their accessible names before any scroll, `focus()` on a far row's button leaves it in view, no horizontal scroll; at 1280 the rows are `visible` and subgrid columns align).
+
+Gaps kept as today, each 20 px (`--space-block`): in the assign dialog from the bottom of the field's space to the first foot button in loading, ready and load error, and from the select itself to that button when ready; in the delete dialogs from the bottom of the reserved line area to the first button in every state.
+
+The assign dialog's test runs in `en` and `ru` and compares the dialog's height and the top of the title and of each foot button, not their left edges. R1-S10's failed retry is a Vitest case in `src/pages/CourseStudents.test.tsx`.
 
 ## Banner re-check list
 
@@ -53,13 +57,19 @@ New: Playwright geometry assertions (jsdom cannot measure) for R31-S12, R42-S5, 
 | Admin teacher not-found | assert: same width as the admin teacher load error |
 | Join-link panel, load error | assert, shot 4 |
 | `/teacher`, success banner over a failed reload | assert |
-| `/teacher/students`, two banners over each other | assert (row action error), shot 1 (link box), live |
+| `/teacher/students`, two banners over each other | assert (row action error), shot 1 (link box above the load error), live |
 | Student lesson page: load error | assert |
 | Student lesson page: answers read failed, re-read failed | live |
 | Teacher lesson preview: page load error | assert |
 | Teacher lesson preview: part items error | live |
 | Teacher results page, load error | assert |
 | Lesson page: part items error, item reload notice | live |
+| Lesson page: parts load error | live |
+| `/set-password/<token>` and `/join/<token>`: startup error | live |
+| `/join/<token>`: join check failure | live |
+| `/student/teachers`, load error | live |
+| Course page: students section load error | live |
+| Forms: languages load error | live |
 
 ## Engineer points
 
@@ -78,6 +88,8 @@ Neither file is edited in this change.
 - [`content-visibility` moved out of the media query later] -> the 1280 Playwright check.
 - [A future menu or tooltip in a row is clipped; a future `scrollIntoView` on a row can stop short in WebKit] -> CSS comment; use `focus()`. Old Safari (before the fix of WebKit bug 283846) can miss skipped rows in find in page.
 - [The scrollbar thumb shifts a little on the first scroll] -> accepted.
+- [A screen reader may not reach the cells of skipped rows until they are near the viewport (inferred, not measured; a by-role test reads the DOM, not the platform tree)] -> VoiceOver live item; undo: remove the two declarations.
+- [At 1280 "Cancel" shifts sideways when the assign dialog's load fails, since "Try again" and "Assign" differ in width] -> accepted (decision 18 of the proposal).
 - [PR #868 edits `StudentsPage.tsx` and #863 edits `design-code.md`] -> whichever merges second merges `main` in.
 
 ## Migration Plan
@@ -124,7 +136,7 @@ No new or changed i18n key or text.
 - Assign dialog: Tab order on the load error is Close, Cancel, Try again; first focus stays on "Cancel"; a failed first load with focus lost puts it on "Try again"; a successful retry puts it on the select.
 - Delete dialogs: one polite status region from the first frame, as before; the hidden copy is generated content with `visibility: hidden`, not in the accessibility tree; n = 0 announces nothing.
 - Header: the placeholder is `aria-hidden` and has no DOM text.
-- Data rows keep their roles and names; cells of rows far out of view reach the accessibility tree when near the viewport.
+- Data rows keep their roles and names. Whether a screen reader reaches the cells of rows far out of view is inferred, not measured (see "Risks").
 
 ### Components and tokens
 
@@ -140,13 +152,13 @@ Common: no new token, no new i18n key. Density unchanged except the reserves nam
 
 **Assign dialog: loading, ready, load error**
 - Hierarchy: title, then body (field / "Loading…" / banner), then foot; "Assign" is the only primary.
-- Layout: body keeps `1lh + --space-adjacent + --control-height` plus its `--space-block` margin. Loading: muted "Loading…" at the top. Error: danger banner at full width.
-- Foot: loading "Cancel", "Assign" (disabled); ready "Cancel", "Assign"; load error "Cancel", secondary "Try again" (busy: `aria-disabled`, keeps focus). Stacked at 360, safe choice first.
+- Layout: body keeps `1lh + --space-adjacent + --control-height`, then `--space-block` (20 px, as today) to the foot. Loading: muted "Loading…" at the top. Error: danger banner at full width.
+- Foot: loading "Cancel", "Assign" (disabled); ready "Cancel", "Assign"; load error "Cancel", secondary "Try again" (busy: `aria-disabled`, keeps focus). Stacked at 360, safe choice first. The buttons' top stays; at 1280 "Cancel" may shift sideways.
 - Other states (none, all, submit error, gone): as today.
 
 **Delete dialogs (lesson, part, item): counting, count, 0, failed**
 - Hierarchy: title, body, muted count line, buttons; danger fill on the confirm only.
-- Layout: the line area is always as tall as the count sentence; 0 shows it blank; buttons stacked at 360, Keep above Delete, never moving.
+- Layout: the line area is always as tall as the count sentence, then `--space-block` (20 px, as today) to the buttons; 0 shows it blank; buttons stacked at 360, Keep above Delete, never moving.
 
 **Admin teacher page and `/teacher/students` header: loading, load error, loaded**
 - Hierarchy: title, muted count, action.
@@ -160,11 +172,18 @@ Common: no new token, no new i18n key. Density unchanged except the reserves nam
 
 ### Live-check items
 
-- `/teacher/students` (teacher, `ru`, 360): link box success banner over a failed list reload: equal widths, button own width. Not a shot: phone width.
+- `/teacher/students` (teacher, `ru`, 360): add a student with the list reload failing, then press "Copy": the link box, with its success banner inside, stands over the load error; box and error banner have equal widths, the success banner fills the box, "Try again" has its own width. Not a shot: phone width.
+- `/set-password/<token>` and `/join/<token>` with the startup request failing (signed out, `ru`, 360 and 1280): the banner fills the form column, the button has its own width. Not a shot: same component.
+- `/join/<token>` with the join check failing (signed out, `en`, 360): the same. Not a shot: same component.
+- `/student/teachers` load error (student, `ru`, 360): the same. Not a shot: same component.
+- `/teacher/courses/c` with only the students request failing (teacher, `en`, 1280): the section's banner fills the column. Not a shot: same component.
+- `/teacher/courses/c/lessons/l` with the parts request failing (teacher, `en`, 1280 and 360): full column width. Not a shot: same component.
+- `/profile` and the "Add student" dialog with the languages request failing (teacher, `ru`, 360): the banner fills the form, the button has its own width. Not a shot: same component.
+- A table with over 50 rows below 64rem with VoiceOver (iOS Safari, or macOS Safari narrowed; teacher): moving by rows from the top reaches the name, cells and actions of the last row. Not a shot: screen reader only.
 - `/teacher/courses/c/lessons/l` (teacher, `en`, 1280 and 360): part items load error and reload failure after an add: full outline width. Not a shot: same component.
 - `/student/courses/c/lessons/l` (student, `ru`, 360): answers read failed and result re-read failed blocks. Not a shot: same component, hard state.
 - `/teacher/courses/c/lessons/l/preview` (teacher, `en`, 1280): page and part error. Not a shot: same component.
-- `/teacher/courses/c` assign dialog (teacher, `ru`, 360; `en`, 320 and 200% zoom): title and foot still across loading, ready, error. Not a shot: phone width.
+- `/teacher/courses/c` assign dialog (teacher, `ru`, 360; `en`, 320 and 200% zoom): the dialog's height and the top of the title and of the foot buttons stay across loading, ready and error. Not a shot: phone width.
 - Delete lesson / part / item (teacher, `ru`, 360, slow network, a count of 0 and of 2): buttons do not move. Not a shot: phone width, transition.
 - `/admin/teachers/<id>` (admin, `ru`, 360, slow network) and `/teacher/students` (teacher, `ru`, 360): table does not jump when the count arrives. Not a shot: phone only; covered by Playwright geometry.
 - The same transitions on iOS Safari (any role, 360): WebKit not measured.
@@ -179,15 +198,15 @@ Common: no new token, no new i18n key. Density unchanged except the reserves nam
 
 Full screens:
 
-1. `/teacher/students` with a success banner and a load error (before and after): main banner-width proof.
+1. `/teacher/students` with the link box's success banner and a load error (before and after): main banner-width proof. Add a student while the list reload fails (the box then stands above the error), then press "Copy" (clipboard permission granted).
 2. `/teacher/courses/c` load error (after): common retry page.
 3. `/student/courses/c` load error (after): student layout, the wider 704 column.
 
 Crops:
 
 4. Join-link panel load error (before and after): the separate CSS case.
-5. Assign dialog load error (before and after), loading and ready (after): same height.
-6. Lesson delete dialog with count 0 (before and after) and count 3 (after): equal height after.
+5. Assign dialog load error (before and after), loading, ready and the pending retry (`aria-disabled` "Try again" in the foot) (after): same height.
+6. Lesson delete dialog with count 0 (before and after), and "Counting students…", count 3 and the failed count (after): equal height after.
 
 ### Design rules in play
 

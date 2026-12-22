@@ -83,7 +83,7 @@ Each page or form banner SHALL show localized text and a decorative tone icon. E
 
 ### Requirement: R42 Page header
 
-The page header SHALL show title and muted count left, action right, capped to list width. The title SHALL be the page's `h1` (`tabindex="-1"`), the count separate. Below 64rem the `h1` has its own line, then count and action (wrapping under), with `--space-group` inline padding. From 64rem: one row if all fit, else count and action together below the title, action not narrowed. With `reserveCount`, below 64rem the count's line is kept while the count can still come (R42-S5).
+The page header SHALL show title and muted count left, action right, capped to list width. The title SHALL be the page's `h1` (`tabindex="-1"`), the count separate. Below 64rem the `h1` has its own line, then count and action (wrapping under), with `--space-group` inline padding. From 64rem: one row if all fit, else count and action together below the title, action not narrowed. No outer margin. With `reserveCount`, below 64rem the count's line is kept while the count can still come (R42-S5).
 
 #### Scenario: web-client/R42-S1 The header renders the h1, the count beside it and the action
 - **GIVEN** a page header with a title, a count text and an action button, in a unit test
