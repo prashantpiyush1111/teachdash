@@ -38,8 +38,8 @@ test.beforeEach(({}, testInfo) => {
 const runWidth = () => (phone ? 360 : 1280)
 
 // A hover must not race a running transition: with reduced motion the item has none. This
-// mirrors withoutTransitions in itemMatchingAnswer.spec.ts of PR #826; deduplicate it when
-// #826 merges.
+// mirrors withoutTransitions in itemMatchingAnswer.spec.ts (PR #826, now on main); issue #836
+// merges the two copies into one shared helper.
 const withoutTransitions = async (page: Page, item: Locator) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect(item).toHaveCSS('transition-duration', '0s')
