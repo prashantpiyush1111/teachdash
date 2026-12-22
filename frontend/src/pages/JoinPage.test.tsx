@@ -1029,3 +1029,27 @@ test('[web-auth/R8-S6] A teacher or admin on the join page', async () => {
     screen.getByRole('link', { name: en.join.cabinet }).getAttribute('href'),
   ).toBe('/admin')
 })
+
+test.each(['TEACHER', 'ADMIN'])(
+  '[web-auth/R2-S13] A join page whose signed-in student became staff (%s)',
+  async (role) => {
+    // given a signed-in student, and the session has meanwhile become a staff one
+    backend({ 'join-links/join': () => problem(403, 'FORBIDDEN') }, 'STUDENT')
+    open()
+    const button = await screen.findByRole('button', { name: joinButton() })
+    world.session = role
+
+    // when
+    fireEvent.click(button)
+
+    // then the staff message and the cabinet link, with no error and focus on the title
+    expect((await screen.findByRole('status')).textContent).toBe(en.join.staff)
+    expect(
+      screen.getByRole('link', { name: en.join.cabinet }).getAttribute('href'),
+    ).toBe(role === 'TEACHER' ? '/teacher' : '/admin')
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.queryByRole('button', { name: joinButton() })).toBeNull()
+    await waitForFocus(screen.getByRole('heading', { name: en.join.title }))
+    expect(calls('me')).toHaveLength(2)
+  },
+)

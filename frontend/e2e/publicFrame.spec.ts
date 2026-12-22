@@ -254,6 +254,8 @@ test('[web-client/R43-S4] The title is offset from the band and does not move', 
       : route.abort(),
   )
   await page.goto('/login')
+  await expect(page.getByLabel(en.login.email)).toBeVisible()
+  await page.evaluate(() => window.dispatchEvent(new Event('online')))
   await expect(page.getByRole('alert')).toHaveText(en.login.unreachable)
   const unreachable = await boxOf(
     page.getByRole('heading', { name: en.login.title }),
@@ -374,6 +376,8 @@ test('[web-client/R43-S6] The banners under the title keep their gap above the f
           : route.abort(),
       )
       await page.goto('/login')
+      await expect(page.getByLabel(text.login.email)).toBeVisible()
+      await page.evaluate(() => window.dispatchEvent(new Event('online')))
       await expect(page.getByRole('alert')).toHaveText(text.login.unreachable)
       await expectGaps(page, text.login.email, 1)
       await page.unroute('**/api/me')
@@ -400,6 +404,9 @@ test('[web-client/R43-S6] The banners under the title keep their gap above the f
         await answered
         await expect(page).toHaveURL(/\/login$/)
         await expect(page.getByText(text.login.sessionEnded)).toBeVisible()
+        if (both) {
+          await page.evaluate(() => window.dispatchEvent(new Event('online')))
+        }
         await expectGaps(page, text.login.email, both ? 2 : 1)
         await page.unroute('**/api/me')
         await page.unroute('**/api/admin/teachers*')

@@ -10,7 +10,7 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Outlet, useLocation, useNavigationType } from 'react-router'
-import { useAuth } from '../auth/AuthProvider'
+import { useAuth, type Role } from '../auth/AuthProvider'
 import styles from './AppFrame.module.css'
 import { LeaveGuardProvider } from './LeaveGuard'
 import { MAIN_ID } from './Page'
@@ -18,8 +18,8 @@ import { Rail } from './Rail'
 import { StatusMessage } from './StatusMessage'
 import { useIsWide } from './useIsWide'
 
-// The banner text, translated when the failure happened: an error already on screen
-// does not change language by itself (web-client R20).
+// The banner text, read in the language active when the request failed: an error already on
+// screen does not change language by itself (web-client R20).
 const LogoutFailed = createContext<string | undefined>(undefined)
 
 /** The failed Log out banner; pages render it under their h1, inside `<main>`. */
@@ -38,27 +38,39 @@ export const OWN_QUERY_CHANGE = { ownQueryChange: true } as const
 // REPLACE: redirects, signing in and first loads are not a view change the person made.
 // Not either when only the query string changed and that was a Back or Forward or the page's
 // own push; a link to the same path with another query is still a view change.
+// A change from one signed-in role to another (a 403 found it) is the exception to REPLACE:
+// the redirect removed the pressed control, so the new cabinet's h1 gets focus.
 // The last handled key and path (not "first run") keep StrictMode's second effect run quiet.
-function useFocusHeadingOnNavigation(column: RefObject<HTMLElement | null>) {
+function useFocusHeadingOnNavigation(
+  column: RefObject<HTMLElement | null>,
+  role: Role | undefined,
+) {
   const location = useLocation()
   const navigationType = useNavigationType()
   const handledKey = useRef(location.key)
   const handledPath = useRef(location.pathname)
+  const handledRole = useRef(role)
   const ownQuery =
     (location.state as typeof OWN_QUERY_CHANGE | null)?.ownQueryChange === true
   useEffect(() => {
+    // Signing in or out is no switch: take the role as it is.
+    if (handledRole.current === undefined || role === undefined) {
+      handledRole.current = role
+    }
     if (handledKey.current === location.key) return
+    const switched = handledRole.current !== role
+    handledRole.current = role
     handledKey.current = location.key
     const samePath = handledPath.current === location.pathname
     handledPath.current = location.pathname
-    if (navigationType === 'REPLACE') return
+    if (navigationType === 'REPLACE' && !switched) return
     if (samePath && (navigationType === 'POP' || ownQuery)) return
     column.current?.querySelector('h1')?.focus()
-  }, [location.key, location.pathname, navigationType, ownQuery, column])
+  }, [location.key, location.pathname, navigationType, ownQuery, column, role])
 }
 
 export function AppFrame() {
-  const { state, logout } = useAuth()
+  const { state, logout, loggingOut, watchLogoutFailure } = useAuth()
   const departingControlHadFocus = useRef(false)
   const captureFocus = useCallback(() => {
     // Read focus before React can remove the old navigation or Back button.
@@ -68,20 +80,22 @@ export function AppFrame() {
   }, [])
   const wide = useIsWide(captureFocus)
   const location = useLocation()
-  // A failed Log out belongs to the view (location and layout) it happened in: another
-  // view drops it for good, so coming back to the first view does not bring it back.
-  const view = `${location.key}:${wide}`
+  // A failed Log out banner stays on the page open when the request failed: another pathname
+  // or layout drops it for good. A replace of the entry or a query change keeps it.
+  const view = `${location.pathname}:${wide}`
   const [shownView, setShownView] = useState(view)
-  const [failed, setFailed] = useState<{ view: string; message: string }>()
+  const [logoutMessage, setLogoutMessage] = useState<string>()
   if (shownView !== view) {
     setShownView(view)
-    setFailed(undefined)
+    setLogoutMessage(undefined)
   }
-  const logoutMessage = failed?.view === view ? failed.message : undefined
   const column = useRef<HTMLDivElement>(null)
   const profileButton = useRef<HTMLButtonElement>(null)
-  const { t } = useTranslation()
-  useFocusHeadingOnNavigation(column)
+  const { t, i18n } = useTranslation()
+  useFocusHeadingOnNavigation(
+    column,
+    state.status === 'user' ? state.user.role : undefined,
+  )
 
   // The navigation remounts to close its menu, but the outlet and page controls stay.
   useLayoutEffect(() => {
@@ -91,10 +105,19 @@ export function AppFrame() {
     }
   }, [wide])
 
+  // Subscribed, not read from the press: the request can outlive this frame, and a
+  // failure that arrives while no frame is open is not shown later.
+  useEffect(
+    () =>
+      watchLogoutFailure(() => setLogoutMessage(i18n.t('header.logoutError'))),
+    [watchLogoutFailure, i18n],
+  )
+
   const onLogout = useCallback(() => {
-    setFailed(undefined)
-    logout().catch(() => setFailed({ view, message: t('header.logoutError') }))
-  }, [logout, view, t])
+    setLogoutMessage(undefined)
+    // The failure reaches the banner through the subscription above.
+    logout().catch(() => undefined)
+  }, [logout])
 
   const user = state.status === 'user' ? state.user : undefined
   const navigation = user ? (
@@ -102,6 +125,7 @@ export function AppFrame() {
       user={user}
       wide={wide}
       profileButton={profileButton}
+      loggingOut={loggingOut}
       onLogout={onLogout}
     />
   ) : null

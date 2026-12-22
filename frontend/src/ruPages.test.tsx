@@ -198,6 +198,10 @@ test('[web-client/R15-S3] Russian pages show Russian text: login, set-password, 
     backend()
     const view = open(path)
     await heading(title)
+    if (state === 'set-password') {
+      // the h1 also heads the loading screen: the form is what is checked
+      await screen.findByLabelText(ru.setPassword.password)
+    }
     expectNoEnglish(state)
     view.unmount()
   }
@@ -702,7 +706,7 @@ test('[web-client/R15-S3] Russian pages show Russian text: login messages', asyn
   cleanup()
 
   // the server cannot be reached: the first request (the session check) is answered,
-  // the reachability check after it fails
+  // the reachability check when the browser comes back online fails
   let calls = 0
   fetchMock.mockImplementation(() =>
     ++calls === 1
@@ -710,6 +714,8 @@ test('[web-client/R15-S3] Russian pages show Russian text: login messages', asyn
       : Promise.reject(new TypeError('Failed to fetch')),
   )
   open('/login')
+  await screen.findByLabelText(ru.login.email)
+  fireEvent(window, new Event('online'))
   expect(await screen.findByText(ru.login.unreachable)).toBeTruthy()
   expectNoEnglish('login unreachable')
   cleanup()
@@ -851,7 +857,7 @@ test('[web-client/R15-S3] Russian pages show Russian text: the set-password mess
     'POST password-links': () => problem(400, 'LINK_INVALID'),
   })
   open('/set-password#token=abc')
-  await heading(ru.setPassword.title)
+  await screen.findByLabelText(ru.setPassword.password)
   type(ru.setPassword.password, 'short')
   expect(await findExact(ru.password.tooShort)).toBeTruthy()
   type(ru.setPassword.password, 'long-enough-1')

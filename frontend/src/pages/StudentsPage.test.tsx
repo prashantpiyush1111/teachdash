@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -28,6 +29,7 @@ afterEach(() => {
   fetchMock.mockReset()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
+  vi.useRealTimers()
   window.history.pushState({}, '', '/')
 })
 
@@ -1344,4 +1346,104 @@ test('smtp mode: a reset link request shows no link and no error', async () => {
   expect(screen.queryByRole('button', { name: en.issuedLink.copy })).toBeNull()
   expect(screen.queryByRole('button', { name: en.issuedLink.close })).toBeNull()
   await waitFor(() => expect(resetButton(anna).disabled).toBe(false))
+})
+
+const meChecks: Array<[string, () => Response | Promise<Response>]> = [
+  ['a teacher', () => json(teacherUser)],
+  ['a network error', () => Promise.reject(new TypeError('network'))],
+  ['a 500', () => problem(500, 'INTERNAL_ERROR')],
+  ['no answer in 10 seconds', () => new Promise<Response>(() => {})],
+]
+
+test.each(meChecks)(
+  '[web-auth/R2-S10] A refused link with an unchanged role shows one alert (the check: %s)',
+  async (name, check) => {
+    // given a reset link refused with 403 FORBIDDEN
+    backend({
+      [LIST]: () => jsonPage([student()]),
+      [RESET]: () => problem(403, 'FORBIDDEN'),
+    })
+    const route = fetchMock.getMockImplementation()!
+    let reads = 0
+    fetchMock.mockImplementation((url: string, init?: RequestInit) => {
+      if (url !== '/api/me' || ++reads === 1) return route(url, init)
+      // As `fetch`, the held check rejects when its signal is aborted.
+      return Promise.race([
+        check(),
+        new Promise<Response>((_, reject) => {
+          init?.signal?.addEventListener('abort', () =>
+            reject(init.signal!.reason as Error),
+          )
+        }),
+      ])
+    })
+    open()
+    const press = await screen.findByRole<HTMLButtonElement>('button', {
+      name: en.students.resetLink.aria.replace('{{name}}', 'Anna Smith'),
+    })
+    if (name === 'no answer in 10 seconds') {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    }
+
+    // when
+    fireEvent.click(press)
+    if (name === 'no answer in 10 seconds') {
+      await act(() => vi.advanceTimersByTimeAsync(9_999))
+      expect(press.disabled).toBe(true)
+      expect(screen.queryByRole('alert')).toBeNull()
+      await act(() => vi.advanceTimersByTimeAsync(1))
+      vi.useRealTimers()
+    }
+
+    // then
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toBe(en.errors.FORBIDDEN)
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
+    await waitFor(() => expect(document.activeElement).toBe(press))
+    expect(press.disabled).toBe(false)
+    expect(reads).toBe(2)
+    expect(screen.getByText('Anna Smith')).toBeTruthy()
+    expect(calls(LIST)).toHaveLength(1)
+  },
+)
+
+test('[web-auth/R6-S7] The check after a 403 finds no session', async () => {
+  // given an action refused while the session is gone
+  let user: unknown = teacherUser
+  backend({
+    [LIST]: () => jsonPage([student()]),
+    [RESET]: () => problem(403, 'FORBIDDEN'),
+    'POST auth/login': () => json(teacherUser),
+  })
+  const route = fetchMock.getMockImplementation()!
+  fetchMock.mockImplementation((url: string, init?: RequestInit) =>
+    url === '/api/me'
+      ? Promise.resolve(user ? json(user) : problem(401, 'UNAUTHENTICATED'))
+      : route(url, init),
+  )
+  window.history.pushState({}, '', '/teacher/students')
+  open()
+  const press = await screen.findByRole('button', {
+    name: en.students.resetLink.aria.replace('{{name}}', 'Anna Smith'),
+  })
+  user = undefined
+
+  // when
+  fireEvent.click(press)
+
+  // then the login page says the session ended
+  expect(await screen.findByText(en.login.sessionEnded)).toBeTruthy()
+
+  // and logging in again returns to the page
+  fireEvent.change(screen.getByLabelText(en.login.email), {
+    target: { value: 'tina@example.com' },
+  })
+  fireEvent.change(
+    screen.getByLabelText(en.login.password, { selector: 'input' }),
+    { target: { value: 'secret-password' } },
+  )
+  fireEvent.click(screen.getByRole('button', { name: en.login.submit }))
+  expect(
+    await screen.findByRole('heading', { level: 1, name: en.rail.students }),
+  ).toBeTruthy()
 })

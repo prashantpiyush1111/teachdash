@@ -10,7 +10,7 @@ content, in English and Russian, on desktop and phones.
 
 ### Requirement: R4 Markdown rendering
 
-The shared content renderer SHALL turn a teacher's Markdown text into safe HTML: a fixed CommonMark and table subset, raw HTML shown as literal text, links only for `http` and `https` (others shown as their label) that open in a new tab and say so (a link inside a kept link is shown as its label), images shown as alt text, headings placed from a level given by the caller, the content language on its root, text over a size cap shown as plain text, and nothing for empty text.
+The shared content renderer SHALL turn a teacher's Markdown text into safe HTML: a fixed CommonMark and table subset, raw HTML shown as literal text, links only for `http` and `https` that open in a new tab and say so (others, and a link inside a kept link, are shown as their label; one with no name is dropped), images shown as alt text, headings placed from a level given by the caller, the content language on its root, text over a size cap shown as plain text, and nothing for empty text.
 
 #### Scenario: web-content-items/R4-S1 The Markdown subset is rendered as elements
 - **GIVEN** the renderer with the language `en`
@@ -104,6 +104,7 @@ The shared content renderer SHALL turn a teacher's Markdown text into safe HTML:
 - **THEN** the first is rendered as Markdown, with a `strong` element and a formula
 - **AND** the second is shown as one `p` whose `textContent` equals the input, carrying the plain-text class (`white-space: pre-wrap`) and no `br`, with no `strong`, no formula and no link, and it returns without throwing and within one second
 - **AND** in a browser the lines of that text are kept (computed `white-space` is `pre-wrap`)
+- **AND** the Markdown step (the text to the HTML string, without drawing the formulas), run in Node, returns for a text of 100000 characters made of `[$1` repeated within 300 ms (the best of three runs after a warm-up), with no formula placeholder
 
 #### Scenario: web-content-items/R4-S16 A link whose label holds a display formula is shown as its label
 - **GIVEN** the renderer with the UI language `en`
@@ -120,6 +121,14 @@ The shared content renderer SHALL turn a teacher's Markdown text into safe HTML:
 - **WHEN** it renders `[see <https://b.com> here](https://a.com)`
 - **THEN** there is exactly one `a` element, its `href` is `https://a.com`, and no `a` element sits inside another
 - **AND** the whole label "see https://b.com here" and the "(opens in a new tab)" hint are inside that one link (the inner address shows as plain text)
+
+#### Scenario: web-content-items/R4-S18 A link with no name is dropped
+- **GIVEN** the renderer with the UI language `en`
+- **WHEN** it renders one paragraph that holds `Before`, the links `[](https://a.com)`, `[![](i.png)](https://a.com)` (an image with an empty alt), `[ ](https://a.com)`, `[&nbsp;](https://a.com)`, `[&#8203;](https://a.com)`, `[*![](i.png)*](https://a.com)` (an empty emphasis), `` [` `](https://a.com) `` (a code span of one space), `[![ ](i.png)](https://a.com)` (an alt of one space), a label that is only a line break (`[` ends one line, `](https://a.com)` starts the next) and `[![$x$](i.png)](https://d.com)` (a formula inside an image alt), and `after`; and in a second run `[![a cat](i.png)](https://b.com)`, `[$x$](https://c.com)` and `[a&#8203;](https://e.com)`
+- **THEN** the first run holds no `a` element, no "(opens in a new tab)" hint, no `img` element and no element that Tab can reach, the address is not shown, and "Before" and "after" show
+- **AND** what a dropped link's label held stays in place as plain content (its white space and invisible characters, an empty `em`, a `code` element of one space), and nothing is added in place of the link
+- **AND** a link has a name only when its label, as rendered, shows a drawn formula or text: a character of literal text, escapes and entities, code span content, image alt or line breaks that matches neither `\s` nor `\p{Default_Ignorable_Code_Point}` (ECMAScript regular expression, `u` flag); a formula inside an image alt is not drawn (the alt text drops it), so it is no name
+- **AND** in the second run each link stays one `a` element with its hint: an image alt with visible text, a drawn formula and visible text beside an invisible character are names
 
 ### Requirement: R5 Formulas
 
@@ -221,6 +230,7 @@ The shared content renderer SHALL render `$...$` inline and `$$...$$` display fo
 - **THEN** the formulas of 2000 characters are drawn: the one on its own line as a display formula in its group, the two in sentences inline
 - **AND** the 2001-character sources show as text with their dollar signs, with no formula and no group
 - **AND** the text around them renders normally, and each text returns without throwing and within one second
+- **AND** the Markdown step (the text to the HTML string, without drawing the formulas), run in Node, returns for a text of 100000 characters made of `$1` repeated within 300 ms (the best of three runs after a warm-up), with no formula placeholder
 
 #### Scenario: web-content-items/R5-S16 A macro defined in one formula does not reach another
 - **GIVEN** the renderer

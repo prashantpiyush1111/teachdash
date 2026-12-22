@@ -7,6 +7,7 @@ import {
   useParams,
 } from 'react-router'
 import { AnswerResultItem } from '../ui/AnswerResultItem'
+import { FrameBanner } from '../ui/AppFrame'
 import { BackLink } from '../ui/BackLink'
 import { ErrorWithRetry } from '../ui/ErrorWithRetry'
 import { Page, PageIntro } from '../ui/Page'
@@ -104,6 +105,7 @@ function Results({
         }
       />
       <PageIntro ref={intro}>
+        <FrameBanner />
         {notFound ? (
           <>
             <StatusMessage tone="danger">
