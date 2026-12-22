@@ -329,7 +329,7 @@ The "How students see it" box and the lesson preview page SHALL show the `View` 
 - **THEN** the item shows its title when it has one, each question as a label with a text input in the reading column, in the stored order, with the unit after the input where there is one, and the typed values in the inputs
 - **AND** no request is sent for the typed values, nothing is announced by the View itself, there is no form and no button of the item besides the native inputs, and the DOM holds no answer, tolerance or `data-*` attribute that tells a number
 
-#### Scenario: web-item-numeric/R4-S6 Until #534 a student sees the live questions in one form with one Send button
+#### Scenario: web-item-numeric/R4-S6 Until #534 a student sees the live questions and no Send button
 - **GIVEN** the application's registry and a student's lesson page holding a numeric item (its `content` the student's shape `{"questions": [...]}` as the backend gives it, with `unit` absent in one question), a theory item and an item of an unregistered type, in a component test over a stubbed lesson, in `en` and in `ru`
 - **WHEN** the page is shown and the student types a value
 - **THEN** the numeric item shows its questions in exactly the order received, one form in the document holding the inputs and exactly one "Send" button, since its entry has an `AnswerResult` (web-student-content R3-S3), the typed value is shown in the input, and no request is sent for the typing alone
