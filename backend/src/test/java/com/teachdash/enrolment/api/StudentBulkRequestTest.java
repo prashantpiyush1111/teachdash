@@ -108,11 +108,11 @@ class StudentBulkRequestTest extends ApiTest {
 		TestClient teacher = teacher();
 		long usersBefore = countRows("users");
 		List<Map<String, Object>> tooMany = new ArrayList<>();
-		for (int i = 0; i < 51; i++) {
+		for (int i = 0; i < 31; i++) {
 			tooMany.add(line("student" + i + "@example.com"));
 		}
 
-		// when the teacher sends no students, null, a string, an object, an empty array, and an array of 51 valid lines
+		// when the teacher sends no students, null, a string, an object, an empty array, and an array of 31 valid lines
 		var missing = teacher.post(PATH, "{\"timeZone\": \"UTC\", \"nativeLanguage\": \"en\"}");
 		var nulled = teacher.post(PATH, json("null"));
 		var string = teacher.post(PATH, json("\"anna@example.com\""));
@@ -162,20 +162,20 @@ class StudentBulkRequestTest extends ApiTest {
 	}
 
 	@Test
-	@DisplayName("[student-enrolment/R18-S4] Fifty lines are accepted")
-	void fiftyLinesAreAccepted() {
+	@DisplayName("[student-enrolment/R18-S4] Thirty lines are accepted")
+	void thirtyLinesAreAccepted() {
 		// given response mode and a logged-in teacher
 		TestClient teacher = teacher();
-		String[] emails = IntStream.range(0, 50).mapToObj(i -> "student" + i + "@example.com").toArray(String[]::new);
+		String[] emails = IntStream.range(0, 30).mapToObj(i -> "student" + i + "@example.com").toArray(String[]::new);
 
-		// when the teacher adds 50 lines with new emails
+		// when the teacher adds 30 lines with new emails
 		var response = teacher.post(PATH, request(lines(emails)));
 
-		// then the response is 200 with created 50 and results of 50 entries with index 0 to 49
-		assertCounts(response, 50, 0);
+		// then the response is 200 with created 30 and results of 30 entries with index 0 to 29
+		assertCounts(response, 30, 0);
 		response.then()
-				.body("results", hasSize(50))
-				.body("results.index", equalTo(IntStream.range(0, 50).boxed().toList()));
+				.body("results", hasSize(30))
+				.body("results.index", equalTo(IntStream.range(0, 30).boxed().toList()));
 	}
 
 	@Test
