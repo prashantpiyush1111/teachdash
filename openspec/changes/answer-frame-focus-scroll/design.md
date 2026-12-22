@@ -87,7 +87,7 @@ Playwright image v1.64.1-noble, phone-safari, 4 workers, stack on 8081; an init 
 | final code (read and `scrollIntoView`) | matching 480/480, word box, dropdown and R4-S10 96/96 each passed |
 | final code, mode `off` | matching 57 of 192 failed, R4-S10 24 of 24 failed, all at the assertion about the marked unit |
 
-Limits: the experiment tested the read at the focus call, through the init script; at the top of the effect it is measured on the real code (480/480). The `scrollIntoView` call is so far tested through the init script only; the loop is repeated on the final code. The one failure of the 191/192 run was a `toBeLessThanOrEqual` whose detail was not captured; the only such failure captured is D7, on `main`. The 1 of 192 is unexplained. Real iOS behaviour is not known.
+Limits: the experiment tested the read at the focus call, through the init script; at the top of the effect it is measured on the real code (480/480). The `scrollIntoView` call is measured on the final code too. The one failure of the 191/192 run was a `toBeLessThanOrEqual` whose detail was not captured; the only such failure captured is D7, on `main`. The 1 of 192 is unexplained. Real iOS behaviour is not known.
 
 ## UI design
 
