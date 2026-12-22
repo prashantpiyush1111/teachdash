@@ -106,7 +106,7 @@ No new screen, token or string. Tokens reused: `--icon-size`, `--icon-size-small
 - `/student/courses/<c>/lessons/<l>`, Student, en, 360 and 320 px: matching wrong result and check-failed; Send reads apart from "Matches"; no side scroll. Not a shot: phone width.
 - Same route, Student, ru, 360 px: gap fill and dropdown wrong result, row text under «Неверно». Not a shot: locale and width.
 - Same route, Student, 1280: matching with lists side by side, gap to Send; a banner state (locked lesson, 409) with banner then Send. Not a shot: outside the set.
-- `/courses/<c>/students/<s>/lessons/<l>` (teacher results; take the address from the "Results" link), Teacher, en and ru, 360 px: offset and wrapping of 25 rows. Not a shot: width.
+- `/teacher/courses/<c>/students/<s>/lessons/<l>` (teacher results; take the address from the "Results" link), Teacher, en and ru, 360 px: offset and wrapping of 25 rows. Not a shot: width.
 - `/student/courses/<c>/lessons/<l>`, Student, en, 1280 and 360, after the Teacher edits the answered gap-fill (swap two gaps), dropdown and matching items (reword one unit): each shows the note and the result line with no rows; after a new send the rows are back; the Teacher's results page still shows the rows of the old answer. Not a shot: only gap fill's crop is in the set.
 - Lesson preview page, Teacher: no layout change around the three Views (no Send). Not a shot: unchanged screen.
 
