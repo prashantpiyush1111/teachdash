@@ -4,7 +4,7 @@
 
 ### Requirement: R2 Create a teacher
 
-An "Add teacher" button at the top of the page SHALL open a modal dialog with name, email, time zone and required native language. A 2xx answer SHALL close it, show a received link (R3) and pin the new teacher first in the current view with a "Just added" badge until the next search or page change. A lookup that cannot pin SHALL raise no error, a 401 aside. An answer with no usable link SHALL raise an error alert naming the email. A failed create SHALL keep the dialog open with its values.
+An "Add teacher" button at the top of the page SHALL open a modal dialog with name, email, time zone and required native language. A 2xx answer SHALL close it, show a received link (R3) and, if a lookup finds the new teacher, pin them first in the current view with a "Just added" badge until the next search or page change. No pin is no error, a 401 aside. A 2xx with no usable link SHALL raise an error alert naming the email. A failed create SHALL keep the dialog open with its values.
 
 #### Scenario: web-admin-teachers/R2-S1 Admin creates a teacher
 - **GIVEN** a logged-in admin on `/admin`
@@ -144,7 +144,7 @@ An "Add teacher" button at the top of the page SHALL open a modal dialog with na
 - **AND** no lookup request is sent, no row carries the Just added badge and no error alert is shown
 
 #### Scenario: web-admin-teachers/R2-S24 A success answer without a link is reported
-- **GIVEN** the create request is answered 2xx with no usable `setPasswordLink` (absent, an empty string or not a string), in one of: with a usable `id`; without one; with a body that is not JSON; with mail mode's `{id, mailedTo}`; with a usable `id` while the link box of another teacher is shown
+- **GIVEN** the create request is answered 2xx with no usable `setPasswordLink` (absent, an empty string or not a string), in one of: with a usable `id`; without one; with a body that is not JSON; with mail mode's `{id, mailedTo}` (until #489); with a usable `id` while the link box of another teacher is shown
 - **WHEN** the admin submits the dialog with the email "zoe@example.com"
 - **THEN** the dialog closes, the list loads again, no link box is shown for the new teacher, and focus is on "Add teacher"
 - **AND** the link box of another teacher that was already shown stays
