@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type ComponentType } from 'react'
 import { useTranslation } from 'react-i18next'
 import i18n from '../../i18n'
 import { Content } from '../../ui/Content'
+import { FieldError } from '../../ui/FieldError'
 import { LiveStatus } from '../../ui/LiveStatus'
 import { TextArea } from '../../ui/TextArea'
 import { catalogueRowOf } from '../catalogue'
 import { isBlank } from '../isBlank'
-import type { ItemTypeEntry, ViewProps } from '../registry'
+import type { AnswerResultProps, ItemTypeEntry, ViewProps } from '../registry'
 import { firstLine } from '../text'
 import { FreeTextEditor, type FreeTextPayload } from './Editor'
 import { MAX_LIMIT, MIN_LIMIT } from './limits'
@@ -78,6 +79,17 @@ function stateOf(count: number, { min, max }: Limits): State {
   return min !== undefined && count < min ? 'below' : 'within'
 }
 
+// The one code of `errors[0]` the View marks; anything else (no key 0, a value that is not an
+// array, an unknown code, a code that marks nothing extra such as TOO_LONG) marks nothing.
+function codeOf(errors: unknown): string | undefined {
+  if (typeof errors !== 'object' || errors === null) return undefined
+  const codes = (errors as Record<number, unknown>)[0]
+  if (!Array.isArray(codes)) return undefined
+  return ['REQUIRED', 'TOO_SHORT', 'INVALID_FORMAT'].find((code) =>
+    codes.includes(code),
+  )
+}
+
 const STATUS_KEY: Record<State, string> = {
   below: 'items.freeText.status.short',
   within: 'items.freeText.status.ok',
@@ -99,11 +111,21 @@ function FreeTextView({
   answer,
   onAnswer,
   disabled,
+  errors,
 }: ViewProps<FreeTextContent, unknown>) {
   const { t, i18n } = useTranslation()
   const [local, setLocal] = useState('')
   const [status, setStatus] = useState('')
   const reported = useRef(false)
+  const messageId = useId()
+  // Whether the text was edited since `errors` last changed: an edit hides the mark and its
+  // message. The record is reset in the render that receives a new `errors` value (its
+  // identity), never in an effect: the frame's layout effect reads `[aria-invalid="true"]` in
+  // the commit that applies the errors.
+  const [record, setRecord] = useState<{
+    errors: typeof errors
+    edited: boolean
+  }>({ errors, edited: false })
   const controlled = onAnswer !== undefined
   const text = controlled ? (typeof answer === 'string' ? answer : '') : local
   // Runs after every render and acts once: a ref keeps the one report over StrictMode's
@@ -124,8 +146,19 @@ function FreeTextView({
     )
   }
 
+  let seen = record
+  if (errors !== record.errors) {
+    seen = { errors, edited: false }
+    setRecord(seen)
+  }
+  const code = controlled && !seen.edited ? codeOf(errors) : undefined
+
   const count = text.length
   const state = stateOf(count, limits)
+  const short =
+    code === 'TOO_SHORT' && state === 'below' && limits.min !== undefined
+      ? limits.min - count
+      : 0
   const counter = (() => {
     if (state === 'over') {
       return t('items.freeText.counter.over', {
@@ -133,6 +166,15 @@ function FreeTextView({
         max: limits.max,
         over: count - limits.max,
       })
+    }
+    if (short > 0) {
+      return limits.stored
+        ? t('items.freeText.counter.short', {
+            n: count,
+            max: limits.max,
+            short,
+          })
+        : t('items.freeText.counter.shortNoMax', { count, short })
     }
     if (limits.stored) {
       return limits.min === undefined
@@ -148,6 +190,11 @@ function FreeTextView({
       : t('items.freeText.counter.min', { count, min: limits.min })
   })()
 
+  const message =
+    code === 'REQUIRED' || code === 'INVALID_FORMAT'
+      ? t(`items.freeText.answerErrors.${code}`)
+      : undefined
+
   const type = (next: string) => {
     const after = stateOf(next.length, limits)
     if (after !== stateOf(count, limits)) {
@@ -157,8 +204,10 @@ function FreeTextView({
       // as the matching View does.
       setStatus((before) => (before === message ? `${message}\u00a0` : message))
     }
-    if (onAnswer) onAnswer(next)
-    else setLocal(next)
+    if (onAnswer) {
+      if (!seen.edited) setRecord({ errors: seen.errors, edited: true })
+      onAnswer(next)
+    } else setLocal(next)
   }
 
   return (
@@ -181,10 +230,16 @@ function FreeTextView({
         lang={lang || undefined}
         value={text}
         onChange={type}
-        disabled={disabled}
-        limits={state === 'over' ? undefined : counter}
-        error={state === 'over' ? counter : undefined}
-      />
+        disabled={controlled ? disabled : undefined}
+        limits={state === 'over' || short > 0 ? undefined : counter}
+        error={state === 'over' || short > 0 ? counter : undefined}
+        invalid={message !== undefined}
+        describedBy={message === undefined ? undefined : messageId}
+      >
+        {message === undefined ? null : (
+          <FieldError id={messageId}>{message}</FieldError>
+        )}
+      </TextArea>
       <LiveStatus message={status} />
     </div>
   )
@@ -231,6 +286,13 @@ export function freeTextCheck(
   return undefined
 }
 
+// The sent text under the item's result line. The box and its label are task 3.1 (web-item-free-text
+// R6); until then the entry has an `AnswerResult` that draws nothing, so the frame draws the
+// answer form (web-student-content R3-S3) and the item shows its result line alone.
+const FreeTextAnswerResult: ComponentType<
+  AnswerResultProps<FreeTextContent, unknown>
+> = () => null
+
 const FREE_TEXT = catalogueRowOf('free-text')
 
 export const freeTextEntry: ItemTypeEntry<FreeTextPayload, FreeTextContent> = {
@@ -245,4 +307,5 @@ export const freeTextEntry: ItemTypeEntry<FreeTextPayload, FreeTextContent> = {
   project,
   View: FreeTextView,
   check: freeTextCheck,
+  AnswerResult: FreeTextAnswerResult,
 }
