@@ -20,7 +20,7 @@
 
 ## 4. Final review (engineer's decisions, proposal items 15 and 16)
 
-- [ ] 4.1 Write the test for student-enrolment R17-S16 (a 4xx line error keeps its code, a 5xx one is `INTERNAL_ERROR`) and change `StudentBulkService` to pass through the code, `errors` and `retryAfterSeconds` of every 4xx `ApiException` except 401 (design D3); verify R17-S1 to R17-S15 and R18-S9 still pass
+- [ ] 4.1 Write the test for student-enrolment R17-S16 (a 4xx line error keeps its code, `errors` and `retryAfterSeconds`, a 5xx one is `INTERNAL_ERROR`) and change `StudentBulkService` to pass through the code, `errors` and `retryAfterSeconds` of every 4xx `ApiException` except 401 (design D3); verify R17-S1 to R17-S15 and R18-S9 still pass
 - [ ] 4.2 Change the cap to 30 lines (`@Size(min=1, max=30)` on `students`) and the tests of R18-S3 (31 lines) and R18-S4 (30 lines, `created` 30, `index` 0 to 29) to match; verify `./gradlew test` and `scripts/check-scenario-coverage.sh` pass
 
 ## Workflow follow-up

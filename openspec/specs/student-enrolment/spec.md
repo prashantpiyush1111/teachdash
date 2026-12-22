@@ -975,7 +975,7 @@ In `smtp` mode a teacher's call mailing a link (R1 register or assign, R17 bulk 
 - **THEN** the response is 429 with code `RATE_LIMITED` and a `Retry-After` between 1 and the window in seconds, the student is not assigned to the teacher, no new link is stored, and no mail is queued or sent
 
 ### Requirement: R17 A teacher adds students in bulk, line by line
-`POST /api/teacher/students/bulk` SHALL add each line of `students` as R1 does, each on its own. It answers 200 `{created, failed, results}`, one entry per line in order (`index`, stripped `email`, `status`). A created line has `id` and `mailedTo` (`smtp`) or `setPasswordLink` (`response`). A failed line stores nothing and has `code` (that of the single path's client error, as R1's; `INTERNAL_ERROR` if unexpected) and `errors` or `retryAfterSeconds`; in `smtp` mode a slot it took stays spent.
+`POST /api/teacher/students/bulk` SHALL add each of `students` as R1 does, on its own. It answers 200 `{created, failed, results}`, one entry per line (`index`, stripped `email`, `status`). A created line has `id` and `mailedTo` (`smtp`) or `setPasswordLink` (`response`). A failed line stores nothing and has `code` (that of the single path's 4xx error other than 401, as R1's; `INTERNAL_ERROR` for any other failure) and `errors` or `retryAfterSeconds`; in `smtp` mode a slot it took stays spent.
 
 #### Scenario: student-enrolment/R17-S1 Lines are created and mailed in smtp mode
 - **GIVEN** `smtp` mode, a logged-in teacher and a budget that covers the lines
@@ -1053,9 +1053,9 @@ In `smtp` mode a teacher's call mailing a link (R1 register or assign, R17 bulk 
 - **THEN** no log line written by the calls contains an email address, a link or a student's id
 
 #### Scenario: student-enrolment/R17-S16 A line refused with another client error keeps its code
-- **GIVEN** `response` mode, a logged-in teacher, and the single-student path refusing line 1 with a 409 client error whose code is not among the codes above (for example `STUDENT_LIMIT_REACHED`) and failing line 2 with a 500 server error
-- **WHEN** the teacher adds three lines with new emails
-- **THEN** the response is 200 with `created` 1 and `failed` 2, line 1 fails with that code and not `INTERNAL_ERROR`, line 2 fails with `INTERNAL_ERROR`, nothing is stored for lines 1 and 2, and line 0 is `created`
+- **GIVEN** `response` mode, a logged-in teacher, and the single-student path, for codes it does not use today, refusing line 1 with a 409 client error with code `STUDENT_LIMIT_REACHED` and one `errors` entry (field `email`), refusing line 2 with a 403 client error with another code and `retryAfterSeconds` 60, and failing line 3 with a 500 server error
+- **WHEN** the teacher adds four lines with new emails
+- **THEN** the response is 200 with `created` 1 and `failed` 3, line 1 fails with `STUDENT_LIMIT_REACHED` and that `errors` entry, line 2 fails with its code and `retryAfterSeconds` 60, line 3 fails with `INTERNAL_ERROR`, nothing is stored for lines 1 to 3, and line 0 is `created`
 
 ### Requirement: R18 The bulk request has one body and teacher-only access
 The bulk body SHALL be `{timeZone, nativeLanguage, students: [{name, email}]}`, 1 to 30 lines, one time zone and language for all. A bad `timeZone`, `nativeLanguage`, `students` (missing, not an array, empty, over 30) or line (`null`, not an object, an unknown property, a non-string `name` or `email`) MUST be 400 `VALIDATION_FAILED`, nothing created; a missing or invalid string `name` or `email` fails only its line (R17). Only a teacher, with CSRF, may call it; its students are the caller's.
