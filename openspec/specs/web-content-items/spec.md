@@ -106,7 +106,7 @@ The shared content renderer SHALL turn a teacher's Markdown text into safe HTML:
 - **AND** in a browser the lines of that text are kept (computed `white-space` is `pre-wrap`)
 - **AND** the Markdown step (the text to the HTML string, without drawing the formulas), run in Node, returns for a text of 100000 characters made of `[$1` repeated within 300 ms (the best of three runs after a warm-up), with no formula placeholder
 
-#### Scenario: web-content-items/R4-S16 A link whose label holds a display formula is shown as its label
+#### Scenario: web-content-items/R4-S16 A link whose label holds a `$$` formula stays a link with an inline formula
 - **GIVEN** the renderer with the UI language `en`
 - **WHEN** it renders `Before.`, a blank line, `[$$\frac{a}{b}$$](https://example.com)`, a blank line and `After.`; the text `See [the proof $$a$$ here](https://example.com).`; the text `Read the gypsy jug [proof that $$\frac{a}{b}$$ holds](https://example.com) Ёлка Йод now.`; and the text `[the $a$ link](https://example.com)`; and in a second run the three lines `[see`, `$$a$$` and `here](https://example.com)` (a `$$` line inside a link label that spans lines)
 - **THEN** each text of the first run holds exactly one `a` element, its `href` is `https://example.com`, and its label, its formula and the "(opens in a new tab)" hint of R4-S5 are inside it
@@ -140,7 +140,7 @@ The shared content renderer SHALL render `$...$` inline and `$$...$$` display fo
 - **THEN** the paragraph holds the text "The root is ", one KaTeX formula element with the fraction drawn, and the text " here."
 - **AND** the formula is inline, not a block (in a browser it sits on the same line as the text around it, and the paragraph stays one line where it fits), and the TeX source is not shown as text
 
-#### Scenario: web-content-items/R5-S2 A display formula is its own block
+#### Scenario: web-content-items/R5-S2 A display formula on its own line between paragraphs is a block with the reference gap
 - **GIVEN** the renderer with the UI language `en`, in a browser at 1280 px
 - **WHEN** it renders `gypsy jug`, a blank line, `$$\frac{a}{b}$$`, a blank line and `Ёлка Йод`, and the text `$$E = mc^2$$`
 - **THEN** each formula is a KaTeX display element in its own scroll group (`role="group"`, `tabindex="0"`, named "Formula, scrolls sideways"), centred (its centre is within 2 px of the centre of the column), and in the first text the paragraphs "gypsy jug" and "Ёлка Йод" are separate blocks above and below the group
@@ -214,7 +214,7 @@ The shared content renderer SHALL render `$...$` inline and `$$...$$` display fo
 - **THEN** the first formula is the error node of R5-S9 holding its TeX source, the formula `$y$` is drawn, and "Before", "and" and "after" render normally
 - **AND** the renderer throws nothing, and a formula of 990 nested brace pairs (a source under the cap of R5-S15) renders without throwing and within one second, as a drawn formula or as the error node
 
-#### Scenario: web-content-items/R5-S14 A display formula may span lines inside one paragraph
+#### Scenario: web-content-items/R5-S14 A display formula may span lines, interrupt a paragraph and hold lines that look like block syntax
 - **GIVEN** the renderer, in a browser at 1280 px for the gaps
 - **WHEN** it renders the five lines `before`, `$$`, `E = mc^2`, `$$` and `after` with no blank line between them; in a second run the six lines `$$`, `- a`, `+ b`, `> c`, `x`, `$$`; in a third run the four lines `$$`, `# d`, `x`, `$$`; in a fourth run the lines `$$`, a blank line, `E = mc^2`, a blank line and `$$`; in a fifth run the six lines `before`, `$$\begin{aligned}`, `a &= b \\`, `- c &= d`, `\end{aligned}$$` and `after` with no blank line between them; and in a sixth run the three lines `$$a +`, `+ b`, `$$`, and as another text the three lines `$$`, `> a +`, `b$$`
 - **THEN** the first run gives the paragraph "before", one display formula drawn from `E = mc^2` in its own group, and the paragraph "after", with the reference gap of R5-S2 between the group and each paragraph, and no dollar sign is shown
