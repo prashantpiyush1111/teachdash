@@ -95,7 +95,7 @@ bar and an in-flow title bar, both with the role's links and one Profile menu, a
 `main` size container. A view change the user makes SHALL focus the destination h1. Log
 out SHALL focus the Profile button while pending, then the login h1 once the session
 ends; while pending it SHALL NOT be sent again. A failure SHALL show an alert under the
-h1 of the signed-in page then open, if any, except as web-auth R6 says.
+h1 of the open signed-in page, except as web-auth R6 says.
 
 #### Scenario: web-client/R36-S1 The rail shows the wordmark, the role's item and the Profile button
 - **GIVEN** a logged-in admin, teacher and student, one at a time, at 64rem and wider
