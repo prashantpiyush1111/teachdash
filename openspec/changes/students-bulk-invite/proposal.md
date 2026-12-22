@@ -1,0 +1,53 @@
+# Proposal: students-bulk-invite (#584)
+
+## Clarifications
+
+Questions asked and answers. "Main agent" means decided by the main agent on the engineer's delegation (unattended run).
+
+1. **Requirement numbers.** The issue reserves R16-R17, which is stale: R16 is on main since #521 (teacher mail budget). Decided (engineer): the new requirements are `student-enrolment` R17 (per-line adding) and R18 (request rules). Scenario IDs are numbered per requirement (R17-S1 ...). Each new requirement text stays under 500 characters.
+2. **Migration.** None. If one turned out to be needed it would be V37 (next free Flyway number); none is expected (decided by the engineer).
+3. **Mail budget (Engineer must look; main agent).** Bulk lines in `smtp` mode go through the same call as the single endpoint (`registerMailed`), so each mailed student spends one slot of the R16 per-teacher budget (`teachdash.rate-limit.teacher-mail.max`, default 30 per hour), shared with single add, reset link and accounts R23. A line over the budget fails `RATE_LIMITED` with `retryAfterSeconds` and stores nothing; later lines still run (and fail while the budget is spent). `response` mode spends no slot. No new limit; the default is unchanged. Consequence: at the default 30, a 50-line batch with a fresh budget creates 30 lines and 20 fail `RATE_LIMITED`.
+   - Rejected: the whole request as one slot (loosens R16); a whole-request 429 precheck (breaks the 200 contract and needs a new limiter API); an own bulk limit (contradicts the issue's "no new rate-limit entry" and doubles mail volume).
+   - R16 gets a MODIFIED delta that only names the bulk endpoint among the calls that spend a slot; its scenarios are unchanged and it is not loosened. The bulk budget scenarios are in R17.
+   - Undo: remove the bulk clause from R16 and the per-line slot.
+4. **Deviation from the issue (Engineer must look; main agent).** The per-line code list adds `EMAIL_NOT_DELIVERABLE` (`smtp` mode, a refused address, the 422 of the single endpoint): the line fails with that code, stores nothing, and its slot stays spent (as R16-S9). Undo: map it to another code.
+5. **`RATE_LIMITED` per line** comes from either the R16 budget or the per-recipient throttle of #416; both carry `retryAfterSeconds` (main agent).
+6. **Design (main agent, routine).** A new bean calls `register` or `registerMailed` per line by delivery mode, as the controller does, so each line has its own transaction; the existing service is unchanged. Lines are validated with the constraint annotations of `RegisterStudentRequest` through a `Validator`. A 401 `UNAUTHENTICATED` thrown by a line (teacher deactivated mid-request) is not caught: the request answers 401 and committed lines stay. Any other unexpected exception of a line becomes `INTERNAL_ERROR` for that line. `students` is `@NotNull @Size(min=1, max=50)` (`REQUIRED`, `TOO_SHORT`, `TOO_LONG`); JSON type errors give `INVALID_TYPE`.
+7. **Everything else** as the issue's Scope, Contract and Decisions: endpoint, body, 200 `{created, failed, results}`, 0-based `index`, stripped email, the same email twice gives `ALREADY_ENROLLED`, teacher scoping scenarios (an email of a teacher, an admin, a student of teacher B and of teacher A). The plan limit of #460 is not built here.
+8. **Review findings.** All review and critic findings are fixed in the same PR; no follow-up issues.
+
+Research angles (both done): (A) mail budget options, conclusion in 3; (B) code path and spec conventions: the controller switches on delivery mode, both service methods are `@Transactional` and public, so a separate bean gets one transaction per line; lock order and 409 order are those of R1.
+
+## Why
+
+Moving from another platform means 20 to 60 students. One dialog per student is not practical. The dialog (#585) needs one endpoint that takes structured lines and reports each line's outcome.
+
+## What Changes
+
+- New `POST /api/teacher/students/bulk`: a teacher adds up to 50 students (`{timeZone, nativeLanguage, students: [{name, email}]}`) in one request. Each line runs on its own through the single-student path (R1, R13, mail of #521 and #416), in its own transaction; a failed line changes nothing and the others still run.
+- The answer is 200 `{created, failed, results}` whenever the body is valid, with one entry per line in order.
+- In `smtp` mode each mailed line spends one slot of the R16 teacher mail budget (decision 3); R16 is MODIFIED only to name the bulk endpoint.
+- No migration, no new configuration, no new dependency.
+
+## Capabilities
+
+### New Capabilities
+
+None.
+
+### Modified Capabilities
+
+- `student-enrolment`: ADDED R17 (per-line adding) and R18 (request rules); MODIFIED R16 (the bulk endpoint spends a slot per mailed line).
+
+## Out of scope
+
+- Parsing pasted text and the dialog (#585).
+- The plan limit of #460 (when built, it fails a line with `STUDENT_LIMIT_REACHED` inside the single-student path; no other code here changes).
+- A per-day mail limit (the provider cap of #520 is an operations limit; a mail the provider refuses fails its queue job and does not change the answer).
+- A new rate-limit entry or a changed default for the mail budget.
+
+## Impact
+
+- Backend only: a new controller method and bulk service in the `enrolment` feature, new DTO records. `TeacherStudentController`, `StudentRegistrationService` and `TeacherMailLimiter` are unchanged.
+- API: one new endpoint, documented by the spec; no existing response changes.
+- Mail volume per teacher stays bounded by R16.
