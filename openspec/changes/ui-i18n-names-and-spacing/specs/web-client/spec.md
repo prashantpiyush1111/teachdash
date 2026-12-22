@@ -9,7 +9,7 @@ except time zone names, from `Intl` in the UI language. The UI languages are Eng
 and Russian (`ru`). The `en` and `ru` resources SHALL each hold every string (R15), and a key
 missing in the active language SHALL still show its `en` text. The
 `TARGET_ACCOUNT_DEACTIVATED` problem code SHALL have its own translated message in both
-languages. Zone search SHALL match name, offset and IANA id.
+languages. Zones SHALL show and match name, offset and IANA id.
 
 #### Scenario: web-client/R2-S1 Page text comes from the translation resources
 - **GIVEN** the translation resources are replaced with test values
