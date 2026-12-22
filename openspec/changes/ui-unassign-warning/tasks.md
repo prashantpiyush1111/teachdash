@@ -4,10 +4,10 @@ Frontend-only change: no "Failing tests" section and no test review task. One sm
 
 ## 1. The unassign warning
 
-- [ ] 1.1 Before any production change, take the before crop (design.md "Shot list", shot 1) into `frontend/screenshots/ui-unassign-warning/` by `.agents/zshots.md`. Done when the PNG exists and shows the old text.
-- [ ] 1.2 Change only `courseStudents.unassign.body` in `frontend/src/i18n/en.json` and `frontend/src/i18n/ru.json` to the texts of design.md "Copy" (minimal edits: open PRs edit these files). Done when `parity.test.ts` and `copyRules.test.ts` pass.
-- [ ] 1.3 Add a literal-text assertion of the `en` body to the `[web-course-students/R1-S13]` test in `frontend/src/pages/CourseStudents.test.tsx`, and of the `ru` body to the `[web-course-students/R2-S1]` test in `frontend/e2e/courseStudentsFit.spec.ts`; keep the existing assertions. Done when both tests pass.
-- [ ] 1.4 Run lint, the format check, the unit tests, the build, `scripts/check-scenario-coverage.sh --strict` and the targeted Playwright run of `courseStudentsFit` on `desktop-chromium` with `--grep-invert zshots` (it also covers the unchanged fit and zoom scenarios R2-S2 and R2-S4). Done when all pass.
+- [x] 1.1 Before any production change, take the before crop (design.md "Shot list", shot 1) into `frontend/screenshots/ui-unassign-warning/` by `.agents/zshots.md`. Done when the PNG exists and shows the old text.
+- [x] 1.2 Change only `courseStudents.unassign.body` in `frontend/src/i18n/en.json` and `frontend/src/i18n/ru.json` to the texts of design.md "Copy" (minimal edits: open PRs edit these files). Done when `parity.test.ts` and `copyRules.test.ts` pass.
+- [x] 1.3 Add a literal-text assertion of the `en` body to the `[web-course-students/R1-S13]` test in `frontend/src/pages/CourseStudents.test.tsx`, and of the `ru` body to the `[web-course-students/R2-S1]` test in `frontend/e2e/courseStudentsFit.spec.ts`; keep the existing assertions. Done when both tests pass.
+- [x] 1.4 Run lint, the format check, the unit tests, the build, `scripts/check-scenario-coverage.sh --strict` and the targeted Playwright run of `courseStudentsFit` on `desktop-chromium` with `--grep-invert zshots` (it also covers the unchanged fit and zoom scenarios R2-S2 and R2-S4). Done when all pass.
 
 ## 2. Full suite, shots and live check
 
