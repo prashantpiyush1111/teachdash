@@ -225,6 +225,7 @@ test.each(
         : 'Москва, стандартное время (UTC+03:00), Europe/Moscow'
     expect(group.firstElementChild).toBe(legend)
     expect(legend.textContent).toBe(text.profile.timeZone)
+    expect(legend.className).not.toContain(fieldStyles.visuallyHidden)
     const labels = Array.from(group.querySelectorAll('label'))
     expect(labels.map((label) => label.textContent)).toEqual([
       text.timeZone.search,
@@ -359,9 +360,26 @@ test.each([
     // then
     expect(values(select)).toEqual(options)
     expect(select.value).toBe(chosen)
-    expect(within(group).getByRole('status').textContent).toBe(
-      lang === 'en' ? '1\u00a0time zone' : '1\u00a0часовой пояс',
+    const count = lang === 'en' ? '1\u00a0time zone' : '1\u00a0часовой пояс'
+    expect(within(group).getByRole('status').textContent).toBe(count)
+    const shown = within(group).getByText(
+      (_, element) => element?.textContent === count,
+      { selector: 'p' },
     )
+    expect(shown.className).toContain(fieldStyles.hint)
+    expect(precedes(search, shown)).toBe(true)
+    expect(precedes(shown, select)).toBe(true)
+    expect(described(search)).toEqual([count])
+
+    // when, then: the line goes with an empty input or one of spaces only
+    for (const value of ['', '   ']) {
+      type(search, query)
+      type(search, value)
+      expect(
+        within(group).queryByText(/time zone|часов/, { selector: 'p' }),
+      ).toBeNull()
+      expect(described(search)).toEqual([])
+    }
   },
 )
 

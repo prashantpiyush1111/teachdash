@@ -15,5 +15,11 @@
 .parts {
   display: flex;
   flex-direction: column;
-  gap: var(--space-adjacent);
+  /* The focus ring of the search input or the select must not reach the other one. */
+  gap: var(--space-inline);
+}
+
+/* The shared rule that dims an inset icon follows a select only. */
+.search:disabled ~ .icon {
+  opacity: var(--opacity-disabled);
 }

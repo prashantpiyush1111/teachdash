@@ -2,6 +2,7 @@ import { useId, useMemo, useState, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { orderedZones, zoneHint, zoneLabel, zoneMatcher } from '../zoneText'
 import field from './Field.module.css'
+import { SearchIcon } from './icons'
 import { LiveStatus } from './LiveStatus'
 import searchField from './SearchField.module.css'
 import { Select } from './Select'
@@ -35,7 +36,7 @@ export function TimeZoneSelect({
   const id = useId()
   const searchId = `${id}-search`
   const selectId = `${id}-select`
-  const noMatchesId = `${id}-no-matches`
+  const resultId = `${id}-result`
   const [query, setQuery] = useState('')
   // The status region joins the page when the search is first used, so that a form where
   // nobody searches keeps its single status region.
@@ -54,13 +55,14 @@ export function TimeZoneSelect({
     .map((zone) => zone.id)
     .filter((zone) => zone === value || matched.has(zone))
   const chosen = ordered.find((zone) => zone.id === value)
-  const noMatches = searching && matches.length === 0
 
-  let announcement = ''
-  if (noMatches) {
-    announcement = t('timeZone.noMatches')
-  } else if (searching) {
-    announcement = t('timeZone.matches', { count: matches.length })
+  // What the search found: shown under the input and announced.
+  let result = ''
+  if (searching) {
+    result =
+      matches.length === 0
+        ? t('timeZone.noMatches')
+        : t('timeZone.matches', { count: matches.length })
   }
 
   return (
@@ -69,17 +71,17 @@ export function TimeZoneSelect({
       <div className={styles.parts}>
         <div className={`${field.field} ${field.flush}`}>
           <label htmlFor={searchId}>{t('timeZone.search')}</label>
-          <div className={field.row}>
+          <div className={field.selectWrap}>
             <input
               id={searchId}
               name="timeZoneSearch"
               type="search"
               autoComplete="off"
-              className={`${field.input} ${searchField.input}`}
+              className={`${field.input} ${field.selectWithIcon} ${searchField.input} ${styles.search}`}
               value={query}
               disabled={disabled}
               aria-controls={selectId}
-              aria-describedby={noMatches ? noMatchesId : undefined}
+              aria-describedby={searching ? resultId : undefined}
               onFocus={() => setAnnounces(true)}
               onChange={(event) => setQuery(event.target.value)}
               // Enter in a search field would submit the whole form.
@@ -89,13 +91,19 @@ export function TimeZoneSelect({
                 }
               }}
             />
+            <span
+              className={`${field.selectIcon} ${styles.icon}`}
+              aria-hidden="true"
+            >
+              <SearchIcon />
+            </span>
           </div>
+          {searching ? (
+            <p id={resultId} className={field.hint}>
+              {result}
+            </p>
+          ) : null}
         </div>
-        {noMatches ? (
-          <p id={noMatchesId} className={field.hint}>
-            {t('timeZone.noMatches')}
-          </p>
-        ) : null}
         <Select
           id={selectId}
           label={label}
@@ -112,7 +120,7 @@ export function TimeZoneSelect({
           inputRef={inputRef}
         />
       </div>
-      {announces ? <LiveStatus message={announcement} /> : null}
+      {announces ? <LiveStatus message={result} /> : null}
     </fieldset>
   )
 }
