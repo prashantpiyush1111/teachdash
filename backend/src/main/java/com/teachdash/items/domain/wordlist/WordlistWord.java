@@ -1,7 +1,9 @@
 package com.teachdash.items.domain.wordlist;
 
-// STUB: pass 1; pass 2 adds the validation annotations
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
 public record WordlistWord(
-		String word,
-		String translation) {
+		@NotBlank @Size(max = 100) String word,
+		@NotBlank @Size(max = 200) String translation) {
 }
