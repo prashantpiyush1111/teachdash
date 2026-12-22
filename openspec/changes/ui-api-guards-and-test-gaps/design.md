@@ -38,7 +38,7 @@ Paths are under `frontend/`. "New" is a new test; "extend" changes an existing o
 | Preview props | open (only an enabled input) | `src/items/gapFill/View.test.tsx` | extend `[web-content-items/R11-S1]`: spy on `gapFillEntry.View`; called, and each first argument's keys are exactly `content`, `lang` | the preview passes an answer prop |
 | Hook: field removed while waiting | open | `src/ui/useFieldErrors.test.tsx` | new `a pending focus on a disabled field that is removed is dropped` | focus is applied later |
 | Hook: clear of another field | open | same | new `clear of another field keeps the pending focus` | the focus is lost |
-| Assign dialog inert | open (`actionLock` only) | `e2e/courseAssign.spec.ts`, `e2e/layout.ts`, `e2e/hold.ts` (reused) | new `[web-course-students/R1-S18] The page behind the busy assign dialog is inert`, held re-GET, a lesson button | the dialog is not modal or closes early |
+| Assign dialog inert | open (`actionLock` only) | `e2e/courseAssign.spec.ts`, `e2e/layout.ts`, `e2e/hold.ts` (reused) | new `[web-course-students/R1-S18] The page behind the busy assign dialog is inert`, held re-GET, "Assign student", "Unassign" and a lesson button | the dialog is not modal or closes early |
 | Lesson dialogs inert | open (Tab only) | `e2e/lessons.spec.ts` | extend `[web-content-structure/R8-S3]`: `expectInert` on a row button in each dialog | a dialog is not modal |
 | No English (R2-S1) | open (checks only the last state) | `e2e/courseStudentsFit.spec.ts` | extend `[web-course-students/R2-S1]` (decision 3) | an English string shows in a dialog state or in `main` |
 | CSRF helper | open (token fetched by hand) | `e2e/auth.spec.ts` | extend `[web-auth/R1-S1]`: `csrfHeaders` from `accounts.ts` | refactoring; the 200 assertion stays |

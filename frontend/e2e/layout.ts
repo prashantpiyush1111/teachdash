@@ -37,3 +37,20 @@ export async function stableBox(locator: Locator): Promise<Box> {
     .toBe(true)
   return stable!
 }
+
+// A button behind an open modal dialog takes no focus from a script, and the dialog covers it.
+export async function expectInert(button: Locator) {
+  await button.focus()
+  await expect(button).not.toBeFocused()
+  const atCentre = await button.evaluate((node) => {
+    const box = node.getBoundingClientRect()
+    const top = document.elementFromPoint(
+      box.x + box.width / 2,
+      box.y + box.height / 2,
+    )
+    if (top === null) return 'nothing'
+    if (node.contains(top)) return 'the button'
+    return top.closest('dialog') ? 'the dialog' : 'something else'
+  })
+  expect(atCentre).toBe('the dialog')
+}
