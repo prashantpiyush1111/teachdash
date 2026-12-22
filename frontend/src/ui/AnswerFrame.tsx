@@ -122,7 +122,12 @@ export function AnswerFrame({
         '[aria-invalid="true"]',
       )
       if (invalid) {
-        if (!elsewhere) invalid.focus()
+        if (!elsewhere) {
+          invalid.focus()
+          // WebKit brings only the caret line of a text input into view, so the field can
+          // land clipped; nothing moves when the whole unit is already in view.
+          invalid.scrollIntoView({ block: 'nearest' })
+        }
         return
       }
       // Nothing was drawn (an index past the gap count): the generic banner (R4-S17),

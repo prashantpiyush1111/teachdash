@@ -32,6 +32,8 @@ vi.mock('../ui/overlayPosition', async (importActual) => ({
 }))
 
 const fetchMock = vi.fn()
+// jsdom has no scrollIntoView
+Element.prototype.scrollIntoView = vi.fn()
 
 beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock)
@@ -1516,8 +1518,8 @@ test('[web-student-content/R4-S9] A failed retry keeps the text and focus; a 404
 })
 
 // jsdom has no layout and no `offsetHeight`: it is defined here to record the order of a
-// layout read, made while a mark is drawn, and the `focus()` of a marked unit. It proves
-// the order only, never the scroll.
+// layout read, made while a mark is drawn, the `focus()` of a marked unit and the
+// `scrollIntoView` of that focused unit. It proves the calls only, never the scroll.
 function traceMarkedFocus() {
   const events: string[] = []
   Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
@@ -1534,8 +1536,19 @@ function traceMarkedFocus() {
       if (this.getAttribute('aria-invalid') === 'true') events.push('focus')
       focus.call(this, options)
     })
+  const scroll = vi
+    .spyOn(Element.prototype, 'scrollIntoView')
+    .mockImplementation(function (this: Element, options) {
+      if (
+        this === document.activeElement &&
+        this.getAttribute('aria-invalid') === 'true'
+      ) {
+        events.push(`scroll ${JSON.stringify(options)}`)
+      }
+    })
   onTestFinished(() => {
     spy.mockRestore()
+    scroll.mockRestore()
     Reflect.deleteProperty(HTMLElement.prototype, 'offsetHeight')
   })
   return events
@@ -1614,9 +1627,12 @@ test('[web-student-content/R4-S10] The layout is read before the focus of the fi
   // when
   fireEvent.click(sendButtons()[1])
 
-  // then the read comes first, then the focus of the marked gap
+  // then the read comes first, then the focus of the marked gap, then its scroll
   await waitFor(() => expect(events).toContain('focus'))
   expect(events[0]).toBe('read')
+  expect(events.slice(events.indexOf('focus'))).toContain(
+    'scroll {"block":"nearest"}',
+  )
 })
 
 test('[web-student-content/R4-S11] A 400 at the answer is the changed item with Reload', async () => {
@@ -2351,9 +2367,12 @@ test('[web-student-content/R4-S18] The layout is read before the focus of the fi
   // when
   fireEvent.click(sendButtons()[0])
 
-  // then the read comes first, then the focus of the marked unit
+  // then the read comes first, then the focus of the marked unit, then its scroll
   await waitFor(() => expect(events).toContain('focus'))
   expect(events[0]).toBe('read')
+  expect(events.slice(events.indexOf('focus'))).toContain(
+    'scroll {"block":"nearest"}',
+  )
 })
 
 test('[web-student-content/R4-S18] A failing check clears an earlier banner, and an empty or undefined result sends', async () => {
