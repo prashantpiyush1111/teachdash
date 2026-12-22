@@ -1074,6 +1074,30 @@ test('[web-item-word-box/R2-S16] A key the Editor cannot place falls back to the
   await waitFor(() => expect(document.activeElement).toBe(saveButton()))
 })
 
+async function bareKeyRun(code: string) {
+  await openSaved(goHome, [], {
+    [patchPath]: () => invalid([{ field: 'payload', code }]),
+  })
+  type('I [go] there')
+  fireEvent.click(saveButton())
+  expect((await within(pane()).findByRole('alert')).textContent).toBe(
+    en.errors.VALIDATION_FAILED,
+  )
+  expect(textLines()).toEqual([])
+  expect(extraLines()).toEqual([])
+  expect(marked(textArea())).toBeNull()
+  expect(marked(extraArea())).toBeNull()
+  await waitFor(() => expect(document.activeElement).toBe(saveButton()))
+}
+
+test('[web-item-word-box/R2-S16] The bare key payload UNKNOWN_FIELD shows no message, marks no control and falls back to the banner with focus on "Save"', async () => {
+  await bareKeyRun('UNKNOWN_FIELD')
+})
+
+test('[web-item-word-box/R2-S16] The bare key payload INVALID_FORMAT shows no message, marks no control and falls back to the banner with focus on "Save"', async () => {
+  await bareKeyRun('INVALID_FORMAT')
+})
+
 test('[web-item-word-box/R2-S17] A 400 that arrives after the teacher typed during the Save is mapped by the snapshot of the Save press', async () => {
   const held = { release: () => {} }
   const gate = new Promise<void>((resolve) => (held.release = resolve))
