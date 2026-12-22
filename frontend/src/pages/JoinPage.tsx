@@ -19,6 +19,7 @@ import { Button } from '../ui/Button'
 import { ErrorWithRetry } from '../ui/ErrorWithRetry'
 import { Form } from '../ui/Form'
 import { LanguageSelect } from '../ui/LanguageSelect'
+import { LiveStatus } from '../ui/LiveStatus'
 import { Page } from '../ui/Page'
 import { PasswordInput } from '../ui/PasswordInput'
 import { Select } from '../ui/Select'
@@ -28,6 +29,7 @@ import { TextInput } from '../ui/TextInput'
 import { TextLink } from '../ui/TextLink'
 import { Title } from '../ui/Title'
 import { useFieldErrors } from '../ui/useFieldErrors'
+import { useHintAnnouncement } from '../ui/useHintAnnouncement'
 import { useSubmit } from './useSubmit'
 
 // What the link check found. The check starts when the auth status is known.
@@ -380,6 +382,7 @@ function JoinForm({
   const { errors } = fieldErrors
   const { error, submitting, inFlight, run } = useSubmit()
   const hints = passwordHints(password, confirm)
+  const announcer = useHintAnnouncement(password, confirm)
 
   // An email that has an account is a banner, not a field message: focus goes to the field
   // once the request has ended and the fields can take it.
@@ -402,7 +405,9 @@ function JoinForm({
     }
     if (passwordProblem(password, confirm)) {
       // The hint is the message: focusing its field makes assistive technology read it.
-      ;(hints.password ? passwordRef : confirmRef).current?.focus()
+      announcer
+        .beforeFocus((hints.password ? passwordRef : confirmRef).current)
+        ?.focus()
       return
     }
     onJoin(teacher)
@@ -512,6 +517,7 @@ function JoinForm({
           value={confirm}
           onChange={setConfirm}
         />
+        <LiveStatus message={announcer.announcement} />
         {emailTaken ? (
           <StatusMessage tone="danger" id={bannerId}>
             {t('join.emailTaken', { teacher })}{' '}

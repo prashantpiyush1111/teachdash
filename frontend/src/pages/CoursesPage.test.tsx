@@ -13,6 +13,7 @@ import { App } from '../App'
 import en from '../i18n/en.json'
 import { setWide } from '../test-viewport'
 import { waitForFocus } from '../test-focus'
+import { emptyStatuses, statusTexts } from '../test-status'
 
 const fetchMock = vi.fn()
 
@@ -839,14 +840,12 @@ test('[web-content-structure/R3-S6] The status is replaced by the next action', 
   type(en.courses.create.titleLabel, 'English B2')
   submitRename()
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-  expect(screen.getByRole('status').textContent).toBe(
-    'Course renamed to “English B2”.',
-  )
+  expect(statusTexts()).toEqual(['Course renamed to “English B2”.'])
   expect(screen.queryByText('Course “Reading club” added.')).toBeNull()
 
   fireEvent.click(await addButton())
   await screen.findByRole('dialog')
-  expect(screen.queryByRole('status')).toBeNull()
+  expect(statusTexts()).toEqual([])
 })
 
 test('A two-page course list shows every row', async () => {
@@ -886,4 +885,49 @@ test('A bare-array course list answer shows the load-error state, not the empty 
   expect(await screen.findByText(en.courses.loadFailed)).toBeTruthy()
   expect(screen.queryByText(en.courses.empty)).toBeNull()
   expect(screen.getByRole('button', { name: en.ui.tryAgain })).toBeTruthy()
+})
+
+test('[web-client/R31-S7] The Courses status is in the page before its message, also after a second rename', async () => {
+  // given a page whose status region is empty
+  backend({
+    'POST teacher/courses': () =>
+      json(course({ id: '102', title: 'Reading club' }), 201),
+    'PATCH teacher/courses/100': () => json(course({ title: 'English B2' })),
+  })
+  open()
+  await rowTitlesLoaded()
+  const before = emptyStatuses()
+  expect(before).toHaveLength(1)
+  const [region] = before
+
+  // when a course is created
+  await openCreate()
+  type(en.courses.create.titleLabel, 'Reading club')
+  type(en.courses.create.language, 'en')
+  submitCreate()
+
+  // then that element holds the message
+  const added = await screen.findByText('Course “Reading club” added.')
+  expect(added.closest('[role="status"]')).toBe(region)
+
+  // when a course is renamed
+  await openRename()
+  type(en.courses.create.titleLabel, 'English B2')
+  submitRename()
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+  // then
+  const renamed = 'Course renamed to “English B2”.'
+  expect(screen.getByText(renamed).closest('[role="status"]')).toBe(region)
+
+  // when "Rename" is pressed again, the element is empty while the dialog is open
+  await openRename('English B2')
+  expect(region.isConnected).toBe(true)
+  expect(region.childNodes).toHaveLength(0)
+
+  // and a rename with the same title puts the same text into it again
+  submitRename()
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(screen.getByText(renamed).closest('[role="status"]')).toBe(region)
+  expect(region.textContent).toBe(renamed)
 })

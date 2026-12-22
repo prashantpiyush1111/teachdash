@@ -262,7 +262,9 @@ test('[web-client/R17-S2] The set-password page places a password error under th
   ).not.toBe('true')
   await waitFor(() => expect(document.activeElement).toBe(field))
   expect(
-    field.closest('form')?.querySelector('[role="status"], [role="alert"]'),
+    field
+      .closest('form')
+      ?.querySelector('[role="status"]:not(:empty), [role="alert"]'),
   ).toBeNull()
 })
 

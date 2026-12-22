@@ -2589,29 +2589,31 @@ function LessonView({
         ) : (
           <>
             {/* The list alert hides the part statuses, not the lesson's own rename. */}
-            {status &&
-            !(
-              listError &&
-              status.kind !== 'gone' &&
-              status.kind !== 'error' &&
-              status.kind !== 'lessonRenamed'
-            ) ? (
-              status.kind === 'gone' || status.kind === 'error' ? (
-                <StatusMessage tone="danger">
-                  {status.kind === 'gone'
-                    ? t('parts.errors.gone')
-                    : t('errors.generic')}
-                </StatusMessage>
-              ) : (
-                <StatusMessage tone="success">
-                  {status.kind === 'moved'
-                    ? t('parts.moved', status)
-                    : status.kind === 'lessonRenamed'
-                      ? t('lessons.renamed', { title: status.title })
-                      : t(`parts.${status.kind}`, { title: status.title })}
-                </StatusMessage>
+            <StatusMessage
+              tone={
+                status?.kind === 'gone' || status?.kind === 'error'
+                  ? 'danger'
+                  : 'success'
+              }
+            >
+              {status &&
+              !(
+                listError &&
+                status.kind !== 'gone' &&
+                status.kind !== 'error' &&
+                status.kind !== 'lessonRenamed'
               )
-            ) : null}
+                ? status.kind === 'gone'
+                  ? t('parts.errors.gone')
+                  : status.kind === 'error'
+                    ? t('errors.generic')
+                    : status.kind === 'moved'
+                      ? t('parts.moved', status)
+                      : status.kind === 'lessonRenamed'
+                        ? t('lessons.renamed', { title: status.title })
+                        : t(`parts.${status.kind}`, { title: status.title })
+                : undefined}
+            </StatusMessage>
             {listError ? (
               <ErrorWithRetry
                 message={t('parts.loadFailed')}

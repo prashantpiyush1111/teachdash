@@ -132,16 +132,16 @@ export function CoursesPage() {
       />
       <PageContent>
         <FrameBanner />
-        {status ? (
-          <StatusMessage tone="success">
-            {t(
-              status.kind === 'created' ? 'courses.created' : 'courses.renamed',
-              {
-                title: status.title,
-              },
-            )}
-          </StatusMessage>
-        ) : null}
+        <StatusMessage tone="success">
+          {status
+            ? t(
+                status.kind === 'created'
+                  ? 'courses.created'
+                  : 'courses.renamed',
+                { title: status.title },
+              )
+            : undefined}
+        </StatusMessage>
         {loadError ? (
           <ErrorWithRetry
             message={t('courses.loadFailed')}
@@ -194,6 +194,7 @@ export function CoursesPage() {
                       title: course.title,
                     })}
                     onClick={(event) => {
+                      setStatus(undefined)
                       setRenaming({ course, opener: event.currentTarget })
                     }}
                   >

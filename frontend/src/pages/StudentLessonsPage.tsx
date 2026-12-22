@@ -348,19 +348,19 @@ function LessonsView({
       />
       <PageContent ref={content}>
         <FrameBanner />
-        {status && !notAssigned && !loadError ? (
-          <StatusMessage
-            tone={
-              status.kind === 'gone' || status.kind === 'error'
-                ? 'danger'
-                : status.kind === 'pending'
-                  ? 'neutral'
-                  : 'success'
-            }
-          >
-            {statusText(status)}
-          </StatusMessage>
-        ) : null}
+        <StatusMessage
+          tone={
+            status?.kind === 'gone' || status?.kind === 'error'
+              ? 'danger'
+              : status?.kind === 'pending'
+                ? 'neutral'
+                : 'success'
+          }
+        >
+          {status && !notAssigned && !loadError
+            ? statusText(status)
+            : undefined}
+        </StatusMessage>
         {notAssigned ? (
           <>
             <StatusMessage tone="danger">

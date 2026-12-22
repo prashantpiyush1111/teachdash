@@ -1692,7 +1692,8 @@ for (const run of keyRuns) {
       window.addEventListener('keydown', (e) =>
         seen.push({ key: e.key, prevented: e.defaultPrevented }),
       )
-      const status = document.querySelector('[role="status"]')!
+    })
+    await statusOf(view).evaluate((status) => {
       const texts: string[] = []
       ;(window as unknown as { announced: typeof texts }).announced = texts
       new MutationObserver(() => texts.push(status.textContent ?? '')).observe(

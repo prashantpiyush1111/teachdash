@@ -6,9 +6,11 @@ import { passwordHints, passwordProblem } from '../passwordRules'
 import { Button } from '../ui/Button'
 import { ButtonRow } from '../ui/ButtonRow'
 import { Form } from '../ui/Form'
+import { LiveStatus } from '../ui/LiveStatus'
 import { PasswordInput } from '../ui/PasswordInput'
 import { StatusMessage } from '../ui/StatusMessage'
 import { useFieldErrors } from '../ui/useFieldErrors'
+import { useHintAnnouncement } from '../ui/useHintAnnouncement'
 
 type Message = { tone: 'success' | 'danger'; text: string }
 
@@ -56,6 +58,7 @@ export function PasswordForm({
   }
 
   const hints = passwordHints(next, repeat)
+  const announcer = useHintAnnouncement(next, repeat)
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -86,7 +89,13 @@ export function PasswordForm({
           : missing.current !== undefined,
     )
     if (first !== undefined || passwordProblem(next, repeat)) {
-      fieldErrors.show(missing, first ?? (hints.password ? 'next' : 'repeat'))
+      const focused = first ?? (hints.password ? 'next' : 'repeat')
+      if (focused === 'next' && hints.password) {
+        announcer.beforeFocus(nextInput.current)
+      } else if (focused === 'repeat' && hints.repeat) {
+        announcer.beforeFocus(repeatInput.current)
+      }
+      fieldErrors.show(missing, focused)
       return
     }
     fieldErrors.rememberFocus(event.currentTarget)
@@ -166,9 +175,10 @@ export function PasswordForm({
         value={repeat}
         onChange={edit('repeat', setRepeat)}
       />
-      {message ? (
-        <StatusMessage tone={message.tone}>{message.text}</StatusMessage>
-      ) : null}
+      <LiveStatus message={announcer.announcement} />
+      <StatusMessage tone={message?.tone ?? 'success'}>
+        {message?.text}
+      </StatusMessage>
       <ButtonRow>
         <Button
           type="submit"

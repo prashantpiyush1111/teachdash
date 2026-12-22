@@ -414,15 +414,17 @@ test('[web-content-structure/R20-S4] A lesson created from the tree appears last
       .queryAllByRole('link', { current: true })
       .map((link) => link.textContent)
   await waitFor(() => expect(marked()).toEqual(['Vocabulary']))
-  expect(pageStatus()).toHaveLength(0)
+  expect(statusTexts()).toEqual([])
+  const before = pageStatus()
+  const added = () => pageStatus().filter((status) => !before.includes(status))
 
   // when the teacher presses "Add lesson", enters "Past simple" and presses "Create lesson"
   fireEvent.click(addLessonIn(tree()))
   await screen.findByRole('dialog', { name: en.lessons.create.title })
 
   // then while the dialog is open the page's hidden status region is in the page and empty
-  const [region] = pageStatus()
-  expect(pageStatus()).toHaveLength(1)
+  const [region] = added()
+  expect(added()).toHaveLength(1)
   expect(region.textContent).toBe('')
   type('Past simple')
   press(en.lessons.create.submit)
@@ -455,7 +457,8 @@ test('[web-content-structure/R20-S4] A lesson created from the tree appears last
   expect(editor().textContent).toBe(editorText)
   expect(marked()).toEqual(['Vocabulary'])
   // and the same region reads the status, and focus is on "Add lesson"
-  expect(pageStatus()).toEqual([region])
+  expect(added()).toEqual([region])
+  expect(statusTexts()).toEqual(['Lesson “Past simple” added.'])
   expect(region.textContent).toBe('Lesson “Past simple” added.')
   await waitFor(() => expect(document.activeElement).toBe(addLessonIn(tree())))
 
@@ -508,9 +511,7 @@ test('[web-content-structure/R20-S4] A lesson created from the tree appears last
 
   // then the status reads in Russian
   await waitFor(() =>
-    expect(pageStatus()[0].textContent).toBe(
-      'Урок «Прошедшее время» добавлен.',
-    ),
+    expect(statusTexts()).toEqual(['Урок «Прошедшее время» добавлен.']),
   )
 })
 
@@ -768,10 +769,7 @@ async function finish(end: string) {
 function pageAnnounced(end: string) {
   expect(screen.queryByRole('dialog', { name: en.tree.label }), end).toBeNull()
   if (end === 'create') {
-    expect(
-      pageStatus().map((status) => status.textContent),
-      end,
-    ).toEqual(['Lesson “Past simple” added.'])
+    expect(statusTexts(), end).toEqual(['Lesson “Past simple” added.'])
   }
 }
 
@@ -862,6 +860,7 @@ const statusTexts = () =>
   within(screen.getByRole('main'))
     .queryAllByRole('status')
     .map((status) => status.textContent)
+    .filter(Boolean)
 
 test('[web-content-structure/R20-S12] "Rename" sits under the lesson title from 64rem', async () => {
   for (const width of [1280, 1024]) {
