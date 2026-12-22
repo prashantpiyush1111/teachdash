@@ -188,6 +188,9 @@ class TeacherEditVocabularyEntryTest extends TeacherVocabularyApiTest {
 		// and the same two PATCHes for a student of B are 404
 		assertNotFound(clientA.patch(teacherEntryPath(z, e3)));
 		assertNotFound(clientA.patch(teacherEntryPath(z, e3), "null"));
+		// and a PATCH for a student of B with malformed JSON or a text that is the number 5 is 404
+		assertNotFound(clientA.patch(teacherEntryPath(z, e3), "{\"text\": "));
+		assertNotFound(clientA.patch(teacherEntryPath(z, e3), fields("text", 5)));
 		assertEquals("t1", jdbc.sql("select translation from vocabulary_entries where id = :id").param("id", e1)
 				.query(String.class).single());
 	}

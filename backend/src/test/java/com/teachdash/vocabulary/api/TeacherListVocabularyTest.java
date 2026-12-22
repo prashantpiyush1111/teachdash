@@ -172,6 +172,11 @@ class TeacherListVocabularyTest extends TeacherVocabularyApiTest {
 		Response malformed = teacherList(clientA, "abc");
 		// and B lists X's entries
 		Response byB = teacherList(clientB, x);
+		// and A lists Z's entries with page "abc" and size "abc"
+		Response foreignPage = teacherList(clientA, z, "page", "abc");
+		Response foreignSize = teacherList(clientA, z, "size", "abc");
+		// and A lists X's entries with page "abc"
+		Response ownPage = teacherList(clientA, x, "page", "abc");
 
 		// then A's first list is 200 with only the entry with teacher_id A and total 1
 		own.then().statusCode(200);
@@ -186,6 +191,10 @@ class TeacherListVocabularyTest extends TeacherVocabularyApiTest {
 		assertNotFoundWithout(unknown, "Zoya", "Xenia");
 		assertNotFoundWithout(malformed, "Zoya", "Xenia");
 		assertNotFoundWithout(byB, x.toString(), "Xenia", "x@example.com", "apple", "kiwi");
+		// and the lists of Z with a bad page or size are 404 too, and the own one is 400 INVALID_TYPE on page
+		assertNotFoundWithout(foreignPage, "Zoya", "zulu");
+		assertNotFoundWithout(foreignSize, "Zoya", "zulu");
+		assertValidationFailed(ownPage, error("page", "INVALID_TYPE"));
 	}
 
 	@Test

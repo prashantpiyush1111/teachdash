@@ -16,8 +16,8 @@
 
 - [x] 3.1 Persistence: teacher-scoped variants in `VocabularyRepository` (list with the `teacher_id` filter, find, update and delete by `id`, `student_id` and `teacher_id`, the create with `added_by`) and the courses query with the `und-x-icu` order (design D-3, D-5); verify by compiling and the repository tests that exist; the API scenarios are verified at 3.3
 - [x] 3.2 Domain: teacher-scoped methods in `VocabularyService`, the shared create path with the lock order teacher then student, the re-check of the student link, `active` and the assignment under the locks and no `findActiveByIdForUpdate` (design D-4), edit and delete (design D-3); verify by compiling; the API scenarios are verified at 3.3
-- [ ] 3.3 API: `TeacherVocabularyController` (remove the stub marker) with `no-store`, the student check through `EnrolmentQueryService.studentOfTeacher` before validation, the paging validation of R2 and the request records hiding texts in `toString` (design D-2); verify that every scenario of R4, R5 and R9 passes (R4-S1 to R4-S6, R5-S1 to R5-S14, R9-S1 to R9-S3)
-- [ ] 3.4 Run `./gradlew cleanTest test` and `scripts/check-scenario-coverage.sh`; verify the full suite is green, the approved tests are unchanged, and no log, span or metric in the new code carries entry texts
+- [x] 3.3 API: `TeacherVocabularyController` (remove the stub marker) with `no-store`, the student check through `EnrolmentQueryService.studentOfTeacher` before validation, the paging validation of R2 and the request records hiding texts in `toString` (design D-2); verify that every scenario of R4, R5 and R9 passes (R4-S1 to R4-S6, R5-S1 to R5-S14, R9-S1 to R9-S3)
+- [x] 3.4 Run `./gradlew cleanTest test` and `scripts/check-scenario-coverage.sh`; verify the full suite is green, the approved tests are unchanged, and no log, span or metric in the new code carries entry texts
 
 ## Workflow follow-up
 

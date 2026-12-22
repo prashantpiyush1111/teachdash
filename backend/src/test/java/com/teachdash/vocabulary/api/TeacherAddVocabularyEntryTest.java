@@ -15,15 +15,21 @@ import java.util.concurrent.Callable;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import io.restassured.response.Response;
 
 import com.teachdash.support.Parallel;
 import com.teachdash.support.TestClient;
+import com.teachdash.vocabulary.domain.VocabularyService;
+import com.teachdash.vocabulary.domain.VocabularyService.NewEntry;
 import com.teachdash.vocabulary.support.TeacherVocabularyApiTest;
 
 /** vocabulary R5: a teacher adds an entry for an own student. */
 class TeacherAddVocabularyEntryTest extends TeacherVocabularyApiTest {
+
+	@Autowired
+	private VocabularyService vocabularyService;
 
 	@Test
 	@DisplayName("[vocabulary/R5-S1] A teacher adds an entry with the exact properties and texts as sent")
@@ -90,6 +96,14 @@ class TeacherAddVocabularyEntryTest extends TeacherVocabularyApiTest {
 			assertNull(response.jsonPath().get("itemId"));
 		}
 		assertEquals(3, countEntries(anna));
+		// and the service stores null lesson and item for a teacher entry even when the request holds both
+		VocabularyService.NewEntry withIds = new NewEntry(english, lesson.lessonId(), lesson.itemId(), "grape",
+				"виноград", null);
+		UUID viaService = vocabularyService.createByTeacher(teacher, anna, withIds).id();
+		Map<String, Object> serviceRow = jdbc.sql("select lesson_id, item_id from vocabulary_entries where id = :id")
+				.param("id", viaService).query().singleRow();
+		assertNull(serviceRow.get("lesson_id"));
+		assertNull(serviceRow.get("item_id"));
 	}
 
 	@Test
@@ -169,6 +183,14 @@ class TeacherAddVocabularyEntryTest extends TeacherVocabularyApiTest {
 		// and a blank text with an unknown courseId for the student of A, and a blank text for the student of B
 		Response blankUnknown = teacherAdd(client, student, UUID.randomUUID(), "   ", "word");
 		Response foreign = teacherAdd(client, studentB, course, "   ", "word");
+		// and for the student of B a text that is the number 5, malformed JSON and an array body
+		Response foreignNumber = teacherAdd(client, studentB, numberText);
+		Response foreignMalformed = client.post(teacherPath(studentB), "{\"text\": ");
+		Response foreignArray = client.post(teacherPath(studentB), "[1]");
+		// and for the student of A malformed JSON, a body null, and no body
+		Response ownMalformed = client.post(teacherPath(student), "{\"text\": ");
+		Response ownNull = client.post(teacherPath(student), "null");
+		Response ownNone = client.post(teacherPath(student));
 
 		// then the first eight responses are 400 VALIDATION_FAILED with the exact errors in that order
 		List<Map<String, String>> expected = List.of(
@@ -187,6 +209,17 @@ class TeacherAddVocabularyEntryTest extends TeacherVocabularyApiTest {
 		// and the blank text with the unknown course is 400 REQUIRED on text, the one for the student of B is 404
 		assertValidationFailed(blankUnknown, error("text", "REQUIRED"));
 		assertNotFound(foreign);
+		// and the three bad bodies for the student of B are 404 too, never 400
+		assertNotFound(foreignNumber);
+		assertNotFound(foreignMalformed);
+		assertNotFound(foreignArray);
+		// and for the student of A malformed JSON is 400 MALFORMED_REQUEST, a null body and no body are 400 VALIDATION_FAILED
+		ownMalformed.then().statusCode(400);
+		assertEquals("MALFORMED_REQUEST", ownMalformed.jsonPath().getString("code"));
+		for (Response response : List.of(ownNull, ownNone)) {
+			response.then().statusCode(400);
+			assertEquals("VALIDATION_FAILED", response.jsonPath().getString("code"));
+		}
 		// and no entry is stored
 		assertEquals(0, countEntries(student));
 		assertEquals(0, countEntries(studentB));
@@ -309,6 +342,7 @@ class TeacherAddVocabularyEntryTest extends TeacherVocabularyApiTest {
 		Response courses = teacherCourses(client, student);
 		Response patch = teacherEdit(client, student, entry, fields("translation", "ель"));
 		Response add = teacherAdd(client, student, course, "apple", "яблоко");
+		long countAfterAdd = countEntries(student);
 		Response delete = teacherDelete(client, student, entry);
 
 		// then the list is 200 with the entry, the courses are 200 with the course, the patch is 200
@@ -320,7 +354,7 @@ class TeacherAddVocabularyEntryTest extends TeacherVocabularyApiTest {
 		assertEquals("ель", patch.jsonPath().getString("translation"));
 		// and the add is 404 NOT_FOUND with no-store, and no entry is stored besides the one deleted next
 		assertNotFound(add);
-		assertEquals(1, countEntries(student));
+		assertEquals(1, countAfterAdd);
 		// and the delete is 204
 		delete.then().statusCode(204).header("Cache-Control", containsString("no-store"));
 		assertEquals(0, countEntries(student));
