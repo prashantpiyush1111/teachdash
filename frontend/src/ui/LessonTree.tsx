@@ -40,7 +40,7 @@ export function LessonTree({
   onAddLesson,
   addLessonRef,
 }: {
-  courseName: string
+  courseName?: string
   lessons: readonly TreeLesson[] | undefined
   lessonsStatus: 'loading' | 'error' | 'ok'
   currentId: string
