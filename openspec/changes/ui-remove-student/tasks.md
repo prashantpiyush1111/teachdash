@@ -17,7 +17,7 @@ A frontend-only change: no "Failing tests" section; the only test review is of t
 
 ## 3. Shots and live check
 
-- [ ] 3.1 Capture the shot list of design.md "UI design" in `frontend/screenshots/ui-remove-student/` by `.agents/zshots.md`.
+- [x] 3.1 Capture the shot list of design.md "UI design" in `frontend/screenshots/ui-remove-student/` by `.agents/zshots.md`.
 - [ ] 3.2 Put the live-check items 1 to 7 and, under "Decisions to check", proposal.md's "Engineer must look" items into the PR blocks; if #864 is still open, note that the second to merge converts the status message.
 
 ## Workflow follow-up
