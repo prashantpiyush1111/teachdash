@@ -20,7 +20,7 @@
   `frontend/screenshots/unit-messages-inset-align/`; the temporary `zshots` spec is not
   committed. Verify: every shot of the list exists (the numeric one only if #860 is on the
   base).
-- [ ] 2.3 Write the PR "Live check" block from design.md "Live-check items" with
+- [x] 2.3 Write the PR "Live check" block from design.md "Live-check items" with
   `scripts/flow/pr-block live-check`. Verify: the PR description has the block.
 
 ## Workflow follow-up
