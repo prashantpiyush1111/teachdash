@@ -272,28 +272,30 @@ export function AnswerFrame({
         disabled={busy || held}
         errors={unitErrors}
       />
-      {banner === 'answerInvalid' ? (
-        <ErrorWithRetry
-          message={t(bannerKey.answerInvalid)}
-          retryLabel={t('studentLesson.reload')}
-          retryVariant="secondary"
-          busy={reloading}
-          onRetry={() => void reload()}
-        />
-      ) : banner ? (
-        <StatusMessage tone="danger">{t(bannerKey[banner])}</StatusMessage>
-      ) : null}
-      <div className={styles.send}>
-        <Button
-          type="submit"
-          ref={sendButton}
-          busy={busy}
-          disabled={held || reloading}
-          busyLabel={t('studentLesson.sending')}
-          reserveLabel={t('studentLesson.sending')}
-        >
-          {t('studentLesson.send')}
-        </Button>
+      <div className={styles.actions}>
+        {banner === 'answerInvalid' ? (
+          <ErrorWithRetry
+            message={t(bannerKey.answerInvalid)}
+            retryLabel={t('studentLesson.reload')}
+            retryVariant="secondary"
+            busy={reloading}
+            onRetry={() => void reload()}
+          />
+        ) : banner ? (
+          <StatusMessage tone="danger">{t(bannerKey[banner])}</StatusMessage>
+        ) : null}
+        <div className={styles.send}>
+          <Button
+            type="submit"
+            ref={sendButton}
+            busy={busy}
+            disabled={held || reloading}
+            busyLabel={t('studentLesson.sending')}
+            reserveLabel={t('studentLesson.sending')}
+          >
+            {t('studentLesson.send')}
+          </Button>
+        </div>
       </div>
       <LiveStatus message={status} />
       {partial ? (

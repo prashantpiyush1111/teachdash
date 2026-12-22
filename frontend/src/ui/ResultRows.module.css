@@ -25,9 +25,12 @@
   line-height: var(--line-height);
 }
 
+/* As wide as the icon of the item result line, so the row text starts under its word. */
 .mark {
   display: flex;
   flex: none;
+  justify-content: center;
+  width: var(--icon-size);
   margin-top: calc(
     (var(--text-base) * var(--line-height) - var(--icon-size-small)) / 2
   );
