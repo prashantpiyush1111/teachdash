@@ -4,7 +4,7 @@ Tooling change (`skip_specs: true`): no failing tests section and no test review
 
 ## 1. Retry script
 
-- [ ] 1.1 Add `scripts/ci-retry-download` and `scripts/test-ci-retry-download.sh` (both executable) as design "`scripts/ci-retry-download`" and "The test" say. Proven by: the test run locally, output pasted (the fake writes to stderr; N = 0, 1, 3, 4 failures with the real log text; one case per Gradle and wrapper pattern, its line matching only that pattern; the compile failure with exactly one call; the default waits 60/120/240).
+- [x] 1.1 Add `scripts/ci-retry-download` and `scripts/test-ci-retry-download.sh` (both executable) as design "`scripts/ci-retry-download`" and "The test" say. Proven by: the test run locally, output pasted (the fake writes to stderr; N = 0, 1, 3, 4 failures with the real log text; one case per Gradle and wrapper pattern, its line matching only that pattern; the compile failure with exactly one call; the default waits 60/120/240).
 - [ ] 1.2 In the `coverage` job of `.github/workflows/ci.yml`, run the test after `scripts/test-scenario-coverage.sh` and add both scripts to the shellcheck list. Proven by: the PR's `coverage` job passes both steps.
 
 ## 2. Workflow cache and retries
@@ -15,7 +15,7 @@ Tooling change (`skip_specs: true`): no failing tests section and no test review
 
 ## 3. Proofs of the whole change
 
-- [ ] 3.1 With a JDK 25 (none was installed on this host at drafting time: a temporary one, or the `eclipse-temurin:25-jdk` image; no Testcontainers, no compose) and an empty temporary `GRADLE_USER_HOME`: run the writer command in one fresh copy of `backend/`, stop the daemon, and copy only `caches` and `wrapper` of that home into a new empty one, as CI carries only these between jobs; then, each in another fresh copy (so no task is up to date) and with `--offline` on every `./gradlew` call, run the `backend` commands, the `e2e` command and `spotlessCheck` against the new home. All must succeed. Proven by: the commands and their results in the PR block.
+- [x] 3.1 With a JDK 25 (none was installed on this host at drafting time: a temporary one, or the `eclipse-temurin:25-jdk` image; no Testcontainers, no compose) and an empty temporary `GRADLE_USER_HOME`: run the writer command in one fresh copy of `backend/`, stop the daemon, and copy only `caches` and `wrapper` of that home into a new empty one, as CI carries only these between jobs; then, each in another fresh copy (so no task is up to date) and with `--offline` on every `./gradlew` call, run the `backend` commands, the `e2e` command and `spotlessCheck` against the new home. All must succeed. Proven by: the commands and their results in the PR block.
 - [ ] 3.2 Before the code gate, with the branch pushed, dispatch `ci` on it (`gh workflow run ci.yml --ref ci-maven-central-429`; agents do not push, the pushing agent does it first). Proven by: the run link, the "Build the backend jar" step of all three `e2e` jobs passed, and nothing saved (the stop and save steps of `format` skipped, `gh cache list --key gradle-v1- --ref refs/heads/ci-maven-central-429` empty).
 
 ## 4. Proofs block
