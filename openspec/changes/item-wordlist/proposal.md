@@ -34,6 +34,7 @@ Decided after spec-critic round 1 (`.agents/reports/item-wordlist/spec-critic-1.
 - **D18 Count error alone** (F8). A `words` count error (empty `REQUIRED`, above 50 `TOO_LONG`) is reported alone, without element errors. Scenario R3-S4.
 - **D19 Test wording** (F9, F10, F11). R3-S8 is worded as what it proves: a 409 over the cap adds nothing; the single transaction is in design D-2. R3-S10 deactivates the teacher through the admin path and adds another teacher's item id with the student's own course and lesson ids. `added` and `skipped` follow request order (`words`) or item order (`all`).
 - **D20 Placement and the main specs** (F7, F12). student-content R3-S4 is not modified: design D-4 says the wordlist student view is covered by item-wordlist R2. Design D-2 names the layers and the reused repository methods, and the two #821 signatures that are not called.
+- **D21 R3-S8 test snapshot** (engineer must look; changed approved test, decided by the main agent's orchestrator on the engineer's delegation). The approved `WordlistAddAllOrNothingTest` R3-S8 read the stored texts after its second post had added n1, so it failed against correct code (reviewer-4 confirmed). The snapshot is now taken right after the first post, next to `afterAll`; every assertion and the THEN are unchanged. Undo: revert the test commit. In the same commit R2-S4 gets two more cases, a null row and a null translation (reviewer-3 F2), which D-1 already names.
 
 ## Why
 
