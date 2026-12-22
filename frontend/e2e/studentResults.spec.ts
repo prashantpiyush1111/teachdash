@@ -908,7 +908,7 @@ test.describe('R6 the result of each item', () => {
       `/api/student/courses/${seed.courseId}/lessons/${seed.lessons[0].id}/items/${ids[1]}/answer`,
       {
         headers: await csrfHeaders(page.request),
-        data: { answer: 'Маленькая комната с зелёной дверью.' },
+        data: { answer: 'Зелёная дверь' },
       },
     )
     expect(sent.status(), 'answering the free-text item').toBe(200)
@@ -935,9 +935,7 @@ test.describe('R6 the result of each item', () => {
     const room = itemOf(page, 'Опишите комнату')
     await expect(room.locator('p')).toHaveText(['Ждёт проверки учителем'])
     const sentText = room.getByRole('group', { name: 'Отправленный ответ' })
-    await expect(sentText).toHaveText(
-      'Отправленный ответМаленькая комната с зелёной дверью.',
-    )
+    await expect(sentText).toHaveText('Отправленный ответЗелёная дверь')
     // no English word on the page
     expect(await page.locator('main').innerText()).not.toMatch(/[A-Za-z]/)
   })

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import styles from './Field.module.css'
@@ -159,4 +160,35 @@ test('[web-item-free-text/R5-S8] disabled makes the textarea natively disabled, 
   const field = screen.getByRole('textbox', { name: 'Text' })
   expect(field).toHaveProperty('disabled', true)
   expect(field).toHaveProperty('value', 'Hello')
+})
+
+test('[web-item-free-text/R3-S4] An error that is a counter has tabular figures, and a plain error has none', () => {
+  const { rerender } = render(
+    <TextArea
+      label="Text"
+      value=""
+      error="12 of 500, 38 more needed"
+      errorIsCounter
+      onChange={() => {}}
+    />,
+  )
+  const field = screen.getByRole('textbox', { name: 'Text' })
+  const message = () =>
+    document.getElementById(field.getAttribute('aria-describedby')!)!
+  expect(message().className).toContain(styles.limits)
+  expect(message().className).toContain(styles.error)
+  rerender(
+    <TextArea
+      label="Text"
+      value=""
+      error="Enter the text."
+      onChange={() => {}}
+    />,
+  )
+  expect(message().className).not.toContain(styles.limits)
+  // and the class carries the tabular figures
+  const css = readFileSync('src/ui/Field.module.css', 'utf8')
+  expect(css).toMatch(
+    /\.limits\s*\{[^}]*font-variant-numeric:\s*tabular-nums;[^}]*\}/,
+  )
 })

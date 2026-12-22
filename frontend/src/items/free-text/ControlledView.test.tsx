@@ -20,7 +20,9 @@ afterEach(async () => {
 
 const View = freeTextEntry.View
 const area = () =>
-  screen.getByRole('textbox', { name: 'Your answer' }) as HTMLTextAreaElement
+  screen.getByRole('textbox', {
+    name: /Your answer|Ваш ответ/,
+  }) as HTMLTextAreaElement
 const counter = () =>
   (area().getAttribute('aria-describedby') ?? '')
     .split(' ')
@@ -35,43 +37,57 @@ const R1: FreeTextContent = {
   maxLength: 500,
 }
 
-test.each([
-  ['undefined', undefined],
-  ['null', null],
-  ['a number', 5],
-  ['an array', ['a']],
-  ['an object', { a: 1 }],
-])(
-  '[web-item-free-text/R5-S1] A non-string answer (%s) shows an empty field and reports "" once',
-  (_name, answer) => {
+test.each(
+  [
+    ['undefined', undefined],
+    ['null', null],
+    ['a number', 5],
+    ['an array', ['a']],
+    ['an object', { a: 1 }],
+  ].flatMap(([name, answer]) => [
+    [name, 'en', '0 of 500, at least 50', answer],
+    [name, 'ru', '0 из 500, не меньше 50', answer],
+  ]),
+)(
+  '[web-item-free-text/R5-S1] A non-string answer (%s) shows an empty field and reports "" once, UI language %s',
+  async (_name, ui, counted, answer) => {
+    await i18next.changeLanguage(ui as string)
     const onAnswer = vi.fn()
     render(<View content={R1} lang="en" answer={answer} onAnswer={onAnswer} />)
     expect(area().value).toBe('')
+    expect(counter()).toBe(counted)
     expect(onAnswer).toHaveBeenCalledTimes(1)
     expect(onAnswer).toHaveBeenCalledWith('')
   },
 )
 
-test('[web-item-free-text/R5-S1] A string answer is shown exactly, counted, and nothing is reported on mount or rerender', () => {
-  const onAnswer = vi.fn()
-  const view = render(
-    <View
-      content={R1}
-      lang="en"
-      answer={'Hello\n  world'}
-      onAnswer={onAnswer}
-    />,
-  )
-  expect(area().value).toBe('Hello\n  world')
-  expect(counter()).toBe('13 of 500, at least 50')
-  view.rerender(
-    <View content={R1} lang="en" answer="Another" onAnswer={onAnswer} />,
-  )
-  expect(area().value).toBe('Another')
-  expect(onAnswer).not.toHaveBeenCalled()
-  // the status holds no text at the mount
-  expect(status().textContent).toBe('')
-})
+test.each([
+  ['en', '13 of 500, at least 50'],
+  ['ru', '13 из 500, не меньше 50'],
+])(
+  '[web-item-free-text/R5-S1] A string answer is shown exactly, counted, and nothing is reported on mount or rerender, UI language %s',
+  async (ui, counted) => {
+    await i18next.changeLanguage(ui)
+    const onAnswer = vi.fn()
+    const view = render(
+      <View
+        content={R1}
+        lang="en"
+        answer={'Hello\n  world'}
+        onAnswer={onAnswer}
+      />,
+    )
+    expect(area().value).toBe('Hello\n  world')
+    expect(counter()).toBe(counted)
+    view.rerender(
+      <View content={R1} lang="en" answer="Another" onAnswer={onAnswer} />,
+    )
+    expect(area().value).toBe('Another')
+    expect(onAnswer).not.toHaveBeenCalled()
+    // the status holds no text at the mount
+    expect(status().textContent).toBe('')
+  },
+)
 
 test.each([
   ['without StrictMode', false],
@@ -111,6 +127,7 @@ test('[web-item-free-text/R5-S2] Typing reports the text as typed and the status
   )
   const typed: string[] = []
   const spoken: string[] = []
+  const counted: string[] = []
   const set = (value: string) => {
     fireEvent.change(area(), { target: { value } })
     typed.push(onAnswer.mock.lastCall?.[0])
@@ -118,6 +135,7 @@ test('[web-item-free-text/R5-S2] Typing reports the text as typed and the status
       <View content={content} lang="en" answer={value} onAnswer={onAnswer} />,
     )
     spoken.push(status().textContent ?? '')
+    counted.push(counter())
   }
   for (const value of [
     'abc',
@@ -138,12 +156,27 @@ test('[web-item-free-text/R5-S2] Typing reports the text as typed and the status
     'x'.repeat(11),
   ])
   expect(onAnswer).toHaveBeenCalledTimes(6)
+  // nothing is spoken at 'abc' (still short), and nothing new at the two texts that stay in
+  // the limits: the status keeps the one message of the change
+  expect(spoken[0]).toBe('')
   expect(spoken[1]).toBe(en.items.freeText.status.ok)
+  expect(spoken[2]).toBe(spoken[1])
+  expect(spoken[3]).toBe(spoken[1])
   expect(spoken[4]).toBe(en.items.freeText.status.short)
   expect(spoken[5]).toBe(en.items.freeText.status.over)
+  // and the counter follows `answer` at every step
+  expect(counted).toEqual([
+    '3 of 10, at least 5',
+    '5 of 10, at least 5',
+    '9 of 10, at least 5',
+    '7 of 10, at least 5',
+    '0 of 10, at least 5',
+    '11 of 10, 1 too many',
+  ])
   // no key handler and no autocorrection attributes
   expect(area().hasAttribute('autocapitalize')).toBe(false)
   expect(area().hasAttribute('spellcheck')).toBe(false)
+  expect(area().hasAttribute('autocorrect')).toBe(false)
 })
 
 test('[web-item-free-text/R5-S2] disabled goes to the text area', () => {

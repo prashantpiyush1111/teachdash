@@ -14,6 +14,7 @@ export function TextArea({
   rows = 12,
   lang,
   error,
+  errorIsCounter,
   hint,
   limits,
   invalid,
@@ -31,6 +32,8 @@ export function TextArea({
   // The language of the text when it is content, not UI (the course language).
   lang?: string
   error?: string
+  // The error is a counter: tabular figures, as in the muted `limits` line.
+  errorIsCounter?: boolean
   hint?: string
   // The limits of the text, a muted line under the hint; always part of the description.
   limits?: string
@@ -89,7 +92,11 @@ export function TextArea({
           {limits}
         </p>
       ) : null}
-      {error ? <FieldError id={errorId}>{error}</FieldError> : null}
+      {error ? (
+        <FieldError id={errorId} figures={errorIsCounter}>
+          {error}
+        </FieldError>
+      ) : null}
       {children}
     </div>
   )

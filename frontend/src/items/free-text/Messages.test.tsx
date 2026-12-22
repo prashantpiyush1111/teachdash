@@ -215,34 +215,48 @@ test.each([
   },
 )
 
-test.each([
+const EDIT_CASES = [
   { code: 'TOO_SHORT', start: 'x'.repeat(12), content: LIMITS },
   { code: 'REQUIRED', start: '', content: LIMITS },
   { code: 'INVALID_FORMAT', start: 'x\u0000'.repeat(30), content: LIMITS },
   { code: 'REQUIRED', start: ' '.repeat(11), content: SMALL },
-])(
-  '[web-item-free-text/R5-S7] An edit clears the mark of $code and a new errors value marks again',
-  ({ code, start, content }) => {
+]
+const WORDS = {
+  en: {
+    TOO_SHORT: 'more needed',
+    REQUIRED: 'Enter your answer.',
+    INVALID_FORMAT: 'hidden character',
+  },
+  ru: {
+    TOO_SHORT: 'не хватает',
+    REQUIRED: 'Введите ответ.',
+    INVALID_FORMAT: 'скрытый символ',
+  },
+} as const
+
+test.each(
+  (['en', 'ru'] as const).flatMap((ui) =>
+    EDIT_CASES.map((row) => ({ ...row, ui })),
+  ),
+)(
+  '[web-item-free-text/R5-S7] An edit clears the mark of $code and a new errors value marks again, UI language $ui',
+  async ({ code, start, content, ui }) => {
+    await i18next.changeLanguage(ui)
+    const word = WORDS[ui][code as keyof (typeof WORDS)['en']]
     // given the marked View
     const errors = { 0: [code] }
     const view = render(
       <Harness content={content} start={start} errors={errors} />,
     )
-    expect(described()).toContain(
-      code === 'TOO_SHORT'
-        ? 'more needed'
-        : code === 'REQUIRED'
-          ? 'Enter your answer.'
-          : 'hidden character',
-    )
+    expect(described()).toContain(word)
 
     // when the student types a character
     fireEvent.change(area(), { target: { value: `${start}y` } })
 
     // then there is no message, no `aria-invalid` (but the live over mark) and the muted counter
-    expect(screen.queryByText('Enter your answer.')).toBeNull()
-    expect(screen.queryByText(/hidden character/)).toBeNull()
-    expect(described()).not.toContain('more needed')
+    expect(screen.queryByText(WORDS[ui].REQUIRED)).toBeNull()
+    expect(screen.queryByText(new RegExp(WORDS[ui].INVALID_FORMAT))).toBeNull()
+    expect(described()).not.toContain(WORDS[ui].TOO_SHORT)
     if (content === SMALL) expect(marked()).toBe(true)
     else expect(marked()).toBe(false)
 
@@ -250,13 +264,7 @@ test.each([
     view.rerender(
       <Harness content={content} start={start} errors={{ 0: [code] }} />,
     )
-    expect(described()).toContain(
-      code === 'TOO_SHORT'
-        ? 'more needed'
-        : code === 'REQUIRED'
-          ? 'Enter your answer.'
-          : 'hidden character',
-    )
+    expect(described()).toContain(word)
     expect(marked()).toBe(true)
   },
 )
