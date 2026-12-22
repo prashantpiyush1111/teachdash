@@ -2,13 +2,13 @@
 
 ## 1. Inset message alignment (frontend)
 
-- [ ] 1.1 In the existing `[web-item-test/R5-S5]` test of `frontend/e2e/itemTestAnswer.spec.ts`
+- [x] 1.1 In the existing `[web-item-test/R5-S5]` test of `frontend/e2e/itemTestAnswer.spec.ts`
   (`en` and `ru`), assert that the message's text starts within 1 CSS px of the text of an idle
   and of a checked option row of question 2 (design.md, "Proof"). Verify before 1.2: on
   `desktop-chromium` both runs fail at the new assertion.
-- [ ] 1.2 Change `.inset` and add `.inset svg` in `frontend/src/ui/UnitMessages.module.css`
+- [x] 1.2 Change `.inset` and add `.inset svg` in `frontend/src/ui/UnitMessages.module.css`
   (design.md, "Decisions"). Verify: both `R5-S5` runs pass.
-- [ ] 1.3 Run `itemTest.spec.ts`, `itemTestAnswer.spec.ts`, `itemMatching.spec.ts` and
+- [x] 1.3 Run `itemTest.spec.ts`, `itemTestAnswer.spec.ts`, `itemMatching.spec.ts` and
   `itemMatchingAnswer.spec.ts` on `desktop-chromium` with `--grep-invert zshots`.
   Verify: all pass, and `scripts/check-scenario-coverage.sh` passes.
 
