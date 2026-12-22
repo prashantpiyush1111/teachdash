@@ -1777,10 +1777,40 @@ for (const lang of ['en', 'ru'] as const) {
 
     // no page scrolling, laid out at the phone's own width
     await expectPageNotScrolling(page, PHONE.width)
-    // a link and a formula in the far column are inside the table's region, not outside it
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth),
-    ).toBeLessThanOrEqual(PHONE.width)
+    // a link and a formula in the far column are inside the table's region, not outside it:
+    // they start beyond the screen and scroll with their cell, which an element whose
+    // containing block is outside the scroller does not
+    const table = root(page)
+      .locator('table')
+      .locator('xpath=ancestor::*[@role="group"]')
+    await expect(table.locator('td:last-child a > span')).toHaveCount(1)
+    await expect(table.locator('td:last-child .katex-mathml')).toHaveCount(1)
+    const far = await table.evaluate((region) => {
+      const cell = region.querySelector('td:last-child')!
+      return ['a > span', '.katex-mathml'].map((selector) => {
+        const element = cell.querySelector(selector)!
+        region.scrollLeft = 0
+        const start = element.getBoundingClientRect().left
+        const cellStart = cell.getBoundingClientRect().left
+        region.scrollLeft = region.scrollWidth
+        const end = element.getBoundingClientRect()
+        const box = region.getBoundingClientRect()
+        const cellMoved = cellStart - cell.getBoundingClientRect().left
+        region.scrollLeft = 0
+        return {
+          start,
+          apart: Math.abs(start - end.left - cellMoved),
+          before: box.left - end.left,
+          after: end.right - box.right,
+        }
+      })
+    })
+    for (const part of far) {
+      expect(part.start).toBeGreaterThan(PHONE.width)
+      expect(part.apart).toBeLessThanOrEqual(1)
+      expect(part.before).toBeLessThanOrEqual(1)
+      expect(part.after).toBeLessThanOrEqual(1)
+    }
     // only the table region is positioned; the code region has a fill and stays static, so its
     // fill cannot paint over the ring of an earlier group
     const positions = await root(page).evaluate((element) => {

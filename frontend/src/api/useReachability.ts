@@ -67,8 +67,7 @@ export function useReachability(): Reachability {
       }
     }
 
-    // A tab that opens hidden is checked once anyway: a single request, no timer.
-    void check()
+    // No check on mount: the startup current-user request is that check (web-client R12).
     document.addEventListener('visibilitychange', onVisibilityChange)
     window.addEventListener('online', check)
     return () => {

@@ -2,7 +2,7 @@
 
 ### Requirement: R4 Markdown rendering
 
-The shared content renderer SHALL turn a teacher's Markdown text into safe HTML: a fixed CommonMark and table subset, raw HTML shown as literal text, links only for `http` and `https` (others shown as their label) that open in a new tab and say so (a link whose label holds a display formula is shown as its label, and a link inside a kept link is shown as its label, so only the outer link stays a link), images shown as alt text, headings placed from a level given by the caller, the content language on its root, text over a size cap shown as plain text, and nothing for empty text.
+The shared content renderer SHALL turn a teacher's Markdown text into safe HTML: a fixed CommonMark and table subset, raw HTML shown as literal text, links only for `http` and `https` (others shown as their label) that open in a new tab and say so (a link inside a kept link is shown as its label), images shown as alt text, headings placed from a level given by the caller, the content language on its root, text over a size cap shown as plain text, and nothing for empty text.
 
 #### Scenario: web-content-items/R4-S1 The Markdown subset is rendered as elements
 - **GIVEN** the renderer with the language `en`

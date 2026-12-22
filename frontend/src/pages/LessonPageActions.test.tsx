@@ -21,6 +21,13 @@ import ru from '../i18n/ru.json'
 // focus. The drawer stacking, Escape, the width changes, the head's geometry and the keyboard
 // orders in a real browser are in `e2e/lessonMarks.spec.ts`.
 
+// jsdom has no layout: the profile menu's placement would find its opener off screen and close
+// it at once (as in frame.test.tsx); R36-S32 opens that menu.
+vi.mock('../ui/overlayPosition', async (importActual) => ({
+  ...(await importActual<typeof import('../ui/overlayPosition')>()),
+  watchOverlayPosition: () => () => {},
+}))
+
 const fetchMock = vi.fn()
 const realMatchMedia = window.matchMedia
 const mediaListeners = new Set<() => void>()
@@ -1686,4 +1693,102 @@ test('A second rename with the same resulting title shows its status anew', asyn
   expect(second).not.toBe(first)
   expect(second.closest('[role="status"]')).toBeTruthy()
   expect(calls('PATCH', `${LESSONS}/l1`)).toHaveLength(2)
+})
+
+test('[web-auth/R2-S10] A refused item move by the same role shows one alert and reloads the list', async () => {
+  // given the editor of "Hello", its move answered 403 FORBIDDEN for a user still a teacher
+  const items = `${PARTS}/p1/items`
+  backend({
+    [`PATCH ${items}/v1/position`]: () => problem(403, 'FORBIDDEN'),
+  })
+  open(`${lessonPath}?item=v1`)
+  const editor = await screen.findByRole('region', {
+    name: en.items.editor.label,
+  })
+  const down = await within(editor).findByRole<HTMLButtonElement>('button', {
+    name: /^Down: /,
+  })
+  down.focus()
+
+  // when
+  fireEvent.click(down)
+
+  // then
+  await waitFor(() => expect(calls('GET', items)).toHaveLength(2))
+  await waitFor(() => expect(screen.getAllByRole('alert')).toHaveLength(1))
+  expect(calls('GET', 'me')).toHaveLength(2)
+  await waitFor(() => expect(document.activeElement).toBe(down))
+  expect(down.disabled).toBe(false)
+  expect(screen.getAllByRole('alert')).toHaveLength(1)
+})
+
+test('[web-auth/R2-S14] A role switch drops an unsaved draft without a question', async () => {
+  // given unsaved changes, and the session has meanwhile become a student's
+  let user: unknown = teacher
+  backend({
+    'GET me': () => json(user),
+    [`PATCH ${PARTS}/p1/items/v1`]: () => problem(403, 'FORBIDDEN'),
+    'GET student/courses': () => json([]),
+  })
+  open(`${lessonPath}?item=v1`)
+  const text = await screen.findByRole<HTMLTextAreaElement>('textbox', {
+    name: en.items.theory.textLabel,
+  })
+  fireEvent.change(text, { target: { value: 'Unsaved words' } })
+  user = { ...teacher, id: '2', name: 'Sam Student', role: 'STUDENT' }
+
+  // when
+  fireEvent.click(screen.getByRole('button', { name: en.items.editor.save }))
+
+  // then the student cabinet, with no "Discard changes?" and no draft left
+  await waitFor(() => expect(seen.pathname).toBe('/student'))
+  await waitFor(() => expect(document.activeElement).toBe(heading()))
+  expect(heading().textContent).toBe(en.cabinet.student)
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.queryByRole('textbox')).toBeNull()
+  expect(screen.queryByDisplayValue('Unsaved words')).toBeNull()
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+test('[web-client/R36-S32] A replace of the lesson page entry keeps the failed Log out banner', async () => {
+  for (const heldRequest of [false, true]) {
+    // given: the Log out fails, at once or after the replaces
+    const logout = held(() => problem(500, 'INTERNAL_ERROR'))
+    backend({
+      'POST auth/logout': heldRequest
+        ? logout.route
+        : () => problem(500, 'INTERNAL_ERROR'),
+      [`PATCH ${LESSONS}/l1`]: renamedTo('Hello again'),
+    })
+    open()
+    await settled()
+    const title = heading()
+    fireEvent.click(screen.getByRole('button', { name: en.header.profile }))
+    fireEvent.click(screen.getByRole('menuitem', { name: en.header.logout }))
+    if (!heldRequest) await screen.findByText(en.header.logoutError)
+
+    // when an item is selected and the lesson is renamed
+    const rows = await screen.findByRole('list', {
+      name: 'Items in “Vocabulary”',
+    })
+    fireEvent.click(within(rows).getAllByRole('button')[0])
+    await waitFor(() => expect(seen.search).toBe('?item=v1'))
+    fireEvent.click(renameButton())
+    typeRename('Hello again')
+    pressRename(en.lessons.rename.submit)
+    await renameClosed()
+    await waitFor(() =>
+      expect(seen.state).toMatchObject({ title: 'Hello again' }),
+    )
+    if (heldRequest) await logout.release()
+
+    // then the banner is shown under the same h1
+    const alert = await screen.findByText(en.header.logoutError)
+    expect(heading()).toBe(title)
+    expect(
+      title.compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    cleanup()
+    fetchMock.mockReset()
+  }
 })

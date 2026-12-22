@@ -118,11 +118,13 @@ export function Rail({
   user,
   wide,
   profileButton,
+  loggingOut,
   onLogout,
 }: {
   user: User
   wide: boolean
   profileButton: RefObject<HTMLButtonElement | null>
+  loggingOut: boolean
   onLogout: () => void
 }) {
   const { t } = useTranslation()
@@ -248,8 +250,9 @@ export function Rail({
             actions: [
               {
                 id: 'logout',
-                label: t('header.logout'),
+                label: t(loggingOut ? 'header.loggingOut' : 'header.logout'),
                 icon: 'logOut',
+                busy: loggingOut,
                 onSelect: (opener) => {
                   opener.focus()
                   // Asks first with unsaved changes. The draft is dropped only when the

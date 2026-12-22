@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -604,4 +605,66 @@ test('[web-content-items/R8-S21] A 401 on a Save or on the list request after a 
     view.unmount()
     cleanup()
   }
+})
+
+// A teacher whose "send request" request is held until `answer401`; every other request
+// answers normally, also after the next login.
+function heldBackend() {
+  let answer: (response: Response) => void = () => undefined
+  fetchMock.mockImplementation((url: string) => {
+    if (url === '/api/me' || url === '/api/auth/login') {
+      return Promise.resolve(userResponse('TEACHER'))
+    }
+    if (url === '/api/lessons') {
+      return new Promise<Response>((resolve) => {
+        answer = resolve
+      })
+    }
+    return Promise.resolve(Response.json({ items: [], total: 0 }))
+  })
+  return { answer401: () => answer(problem(401, 'UNAUTHENTICATED')) }
+}
+
+test('[web-auth/R6-S6] The remembered page is the one that sent the request', async () => {
+  // given a held request sent on the Students page, and the teacher on the profile page
+  const backend = heldBackend()
+  open('/teacher/students')
+  fireEvent.click(await screen.findByRole('button', { name: 'send request' }))
+  act(() => {
+    window.history.pushState({}, '', '/profile')
+    window.dispatchEvent(new PopStateEvent('popstate'))
+  })
+
+  // when
+  backend.answer401()
+  await screen.findByText(en.login.sessionEnded)
+  await logIn()
+
+  // then
+  await screen.findByRole('heading', { name: en.rail.students })
+  expect(window.location.pathname + window.location.search).toBe(
+    '/teacher/students',
+  )
+})
+
+test('[web-auth/R6-S6] A sending page whose query string changed is restored with the latest one', async () => {
+  // given a held request sent on page 1, and the address then replaced by page 2
+  const backend = heldBackend()
+  open('/teacher/students?page=1')
+  fireEvent.click(await screen.findByRole('button', { name: 'send request' }))
+  act(() => {
+    window.history.replaceState({}, '', '/teacher/students?page=2')
+    window.dispatchEvent(new PopStateEvent('popstate'))
+  })
+
+  // when
+  backend.answer401()
+  await screen.findByText(en.login.sessionEnded)
+  await logIn()
+
+  // then
+  await screen.findByRole('heading', { name: en.rail.students })
+  expect(window.location.pathname + window.location.search).toBe(
+    '/teacher/students?page=2',
+  )
 })

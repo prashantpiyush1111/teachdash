@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -663,4 +664,38 @@ test('[web-client/R29-S7] Starting a login announces nothing and moves no focus,
     screen.getByRole<HTMLButtonElement>('button', { name: en.login.submit })
       .disabled,
   ).toBe(false)
+})
+
+test('[web-client/R12-S5] Opening the login page asks for the current user once', async () => {
+  const meCalls = () =>
+    fetchMock.mock.calls.filter(([url]) => String(url) === '/api/me').length
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 10))
+
+  // given a backend that answers
+  fetchMock.mockImplementation(async () => problem(401, 'UNAUTHENTICATED'))
+
+  // when
+  const view = open('/login')
+
+  // then
+  expect(await screen.findByLabelText(en.login.email)).toBeTruthy()
+  await act(settle)
+  expect(meCalls()).toBe(1)
+  expect(screen.queryByText(en.login.unreachable)).toBeNull()
+  view.unmount()
+
+  // given a backend that cannot be reached
+  fetchMock.mockReset()
+  fetchMock.mockRejectedValue(new TypeError('Failed to fetch'))
+
+  // when
+  open('/login')
+
+  // then
+  expect(await screen.findByText(en.startup.error)).toBeTruthy()
+  expect(screen.getByRole('button', { name: en.ui.tryAgain })).toBeTruthy()
+  await act(settle)
+  expect(meCalls()).toBe(1)
+  expect(screen.queryByLabelText(en.login.email)).toBeNull()
+  expect(screen.queryByText(en.login.unreachable)).toBeNull()
 })

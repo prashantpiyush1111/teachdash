@@ -4000,6 +4000,31 @@ function openProfileMenu() {
   if (button.getAttribute('aria-expanded') !== 'true') fireEvent.click(button)
 }
 
+test('[web-client/R36-S30] A press on the busy Log out item asks no "Discard changes?" question', async () => {
+  // given an edited draft, a confirmed Log out and its request held
+  draftBackend()
+  openDraftPage()
+  await pickDraft('Vocabulary')
+  fillDraft()
+  routeMethod('POST', () => new Promise<Response>(() => {}))
+  openProfileMenu()
+  fireEvent.click(screen.getByRole('menuitem', { name: en.header.logout }))
+  await screen.findByRole('dialog')
+  answerAsk(en.items.discard.confirm)
+  await noQuestion()
+  await waitFor(() => expect(writes()).toContain('POST auth/logout'))
+  const sent = requests()
+
+  // when the busy item is pressed, with the draft still unsaved
+  openProfileMenu()
+  fireEvent.click(screen.getByRole('menuitem', { name: en.header.loggingOut }))
+
+  // then nothing is asked or sent
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(requests()).toBe(sent)
+  expect(titleField().value).toBe('Intro')
+})
+
 // Five exits, each a full page mount with two dialogs: 0.8 to 1 s alone, 1.5 to 2.5 s under 10
 // CPU burners (10 cores; once 5.06 s) and over 5 s under 30, so the 5 s default fails on a
 // loaded runner.
