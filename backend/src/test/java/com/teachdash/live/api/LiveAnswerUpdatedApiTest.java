@@ -171,7 +171,7 @@ class LiveAnswerUpdatedApiTest extends LiveAnswerChangeApiTest {
 	@Test
 	@DisplayName("[live-lesson/R12-S5] A teacher's reset is announced to the student per deleted answer")
 	void aTeachersResetIsAnnouncedToTheStudentPerDeletedAnswer() {
-		// given an active session of teacher A with "Anna" who answered two items, open streams of teacher A and "Anna"
+		// given an active session of teacher A with "Anna" who answered three items, the third locked by homework, open streams of teacher A and "Anna"
 		UUID teacherA = teacher("Teacher A", "a@example.com");
 		Teaching english = teaching(teacherA, "English B1", "Greetings");
 		UUID anna = openStudent(english, "Anna", "anna@example.com");
@@ -179,6 +179,9 @@ class LiveAnswerUpdatedApiTest extends LiveAnswerChangeApiTest {
 		UUID second = freeTextItem(teacherA, english.lesson(), 2, "Say goodbye.");
 		storeTextAnswer(anna, first, "Hello");
 		storeTextAnswer(anna, second, "Bye");
+		UUID third = freeTextItem(teacherA, english.lesson(), 3, "Say thanks.");
+		storeTextAnswer(anna, third, "Thanks");
+		lockByHomework(teacherA, english.course(), anna, third);
 		UUID session = activeSession(english, anna);
 		TestClient teacher = loggedInAs("a@example.com");
 		SseStream teacherStream = stream(teacher, teacherEvents(session));
@@ -189,14 +192,14 @@ class LiveAnswerUpdatedApiTest extends LiveAnswerChangeApiTest {
 		Response itemReset = teacher.delete(teacherItemPath(english.course(), anna, english.lesson(), first));
 		Response lessonReset = teacher.delete(teacherLessonPath(english.course(), anna, english.lesson()));
 
-		// then the student's stream receives one answer-updated for each of the two items and never an answer-saved
+		// then the student's stream receives one answer-updated for each of the three items, the locked one included, and never an answer-saved
 		itemReset.then().statusCode(204);
 		lessonReset.then().statusCode(204);
-		List<Event> studentEvents = awaitEvents(annaStream, 2);
-		assertUpdatedSet(studentEvents, first, second);
+		List<Event> studentEvents = awaitEvents(annaStream, 3);
+		assertUpdatedSet(studentEvents, first, second, third);
 		assertNoMoreEvents(annaStream);
 		// and the teacher's stream gets its answer-saved as R11-S3 says
-		assertSavedSet(awaitEvents(teacherStream, 2), anna, first, second);
+		assertSavedSet(awaitEvents(teacherStream, 3), anna, first, second, third);
 		assertNoMoreEvents(teacherStream);
 	}
 
