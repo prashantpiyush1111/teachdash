@@ -539,3 +539,238 @@ test('[web-item-dropdown/R5-S7] A 404 on send reads the lesson again and shows t
   expect(alert.textContent).toBe(en.studentLesson.sendFailed)
   expect(selects().map((s) => s.value)).toEqual(['1', '1', '1'])
 })
+
+// The stored answer and its result (web-item-dropdown R6-S1, R6-S3, R6-S5, R6-S6).
+const stored = (extra: Record<string, unknown> = {}) => ({
+  itemId: 'i2',
+  result: 'wrong',
+  answer: [0, null],
+  marks: ['correct', 'wrong'],
+  acceptedAnswers: [['is'], ['dog']],
+  itemChanged: false,
+  ...extra,
+})
+const rows = () => screen.queryAllByRole('listitem')
+const rowTexts = () => rows().map((row) => row.textContent)
+
+test('[web-item-dropdown/R6-S1] The page shows the item result once and the rows under it', async () => {
+  backend(
+    {
+      [`${LESSON}/answers`]: () =>
+        Response.json([
+          stored({
+            result: 'correct',
+            answer: [1, 0],
+            marks: ['correct', 'correct'],
+            acceptedAnswers: [['was'], ['dog']],
+          }),
+        ]),
+    },
+    two,
+  )
+  const { container } = open()
+  await ready()
+  const form = container.querySelector('form')!
+  const list = within(form).getByRole('list', { name: 'Result per gap' })
+  expect(rowTexts()).toEqual(['CorrectGap 1 was', 'CorrectGap 2 dog'])
+  const visible = within(form)
+    .getAllByText('Correct')
+    .filter((node) => !node.closest('ol'))
+  expect(visible).toHaveLength(1)
+  expect(list.querySelectorAll('button, [tabindex]')).toHaveLength(0)
+})
+
+test('[web-item-dropdown/R6-S3] A pick changes no row, a new send replaces the result block', async () => {
+  const held = pending()
+  let count = 0
+  backend(
+    {
+      [`${LESSON}/answers`]: () => {
+        count += 1
+        return Response.json([
+          count === 1
+            ? stored({
+                answer: [0, null],
+                marks: ['correct', 'wrong'],
+                acceptedAnswers: [['is'], ['dog']],
+              })
+            : stored({
+                result: 'correct',
+                answer: [0, 1],
+                marks: ['correct', 'correct'],
+                acceptedAnswers: [['is'], ['cat']],
+              }),
+        ])
+      },
+      [PUT]: () => held.promise as unknown as Response,
+    },
+    two,
+  )
+  const { container } = open()
+  await ready()
+  const before = rowTexts()
+  expect(before).toEqual([
+    'CorrectGap 1 is',
+    'Not correctGap 2Right answer: dog',
+  ])
+
+  pick(1, '1')
+
+  expect(rowTexts()).toEqual(before)
+  expect(selects()[1].value).toBe('1')
+  expect(send().textContent).toBe('Send')
+  expect((send() as HTMLButtonElement).disabled).toBe(false)
+  expect(puts()).toHaveLength(0)
+
+  fireEvent.click(send())
+  await waitFor(() => expect(puts()).toHaveLength(1))
+  expect(JSON.parse((puts()[0][1] as RequestInit).body as string)).toEqual({
+    answer: [0, 1],
+  })
+  const block = container.querySelector('ol')!.parentElement!.parentElement
+  expect(container.querySelector('[aria-busy="true"] ol')).not.toBeNull()
+  expect(block).not.toBeNull()
+  expect(rowTexts()).toEqual(before)
+
+  held.finish(Response.json({ itemId: 'i2', result: 'correct' }))
+  await waitFor(() =>
+    expect(rowTexts()).toEqual(['CorrectGap 1 is', 'CorrectGap 2 cat']),
+  )
+  expect(container.querySelector('[aria-busy="true"]')).toBeNull()
+})
+
+test('[web-item-dropdown/R6-S5] A reload shows the stored choices and the result, the other item shows none', async () => {
+  const lesson = () =>
+    Response.json({
+      id: '5',
+      title: 'Greetings',
+      parts: [
+        {
+          id: 'p1',
+          title: 'Warm-up',
+          items: [
+            { id: 'i2', type: 'dropdown', title: null, content: two },
+            { id: 'i3', type: 'dropdown', title: null, content: two },
+          ],
+        },
+      ],
+    })
+  backend(
+    {
+      [LESSON]: lesson,
+      [`${LESSON}/answers`]: () =>
+        Response.json([stored({ answer: [2, null] })]),
+    },
+    two,
+  )
+  open()
+  await ready()
+  const all = selects()
+  expect(all.map((s) => s.selectedOptions[0].textContent)).toEqual([
+    'are',
+    'Choose',
+    'Choose',
+    'Choose',
+  ])
+  expect(screen.getAllByRole('list', { name: 'Result per gap' })).toHaveLength(
+    1,
+  )
+  expect(screen.queryByText(/unsaved/i)).toBeNull()
+  cleanup()
+
+  backend({ [LESSON]: lesson }, two)
+  open()
+  await ready()
+  expect(
+    selects().every((s) => s.selectedOptions[0].textContent === 'Choose'),
+  ).toBe(true)
+  expect(screen.queryByRole('list', { name: 'Result per gap' })).toBeNull()
+  cleanup()
+
+  backend(
+    {
+      [LESSON]: lesson,
+      [`${LESSON}/answers`]: () => problem(500, 'INTERNAL_ERROR'),
+    },
+    two,
+  )
+  open()
+  await screen.findAllByRole('combobox')
+  await waitFor(() => expect(selects().every((s) => s.disabled)).toBe(true))
+  const buttons = screen.getAllByRole('button', { name: 'Send' })
+  expect(buttons).toHaveLength(2)
+  expect(buttons.every((b) => (b as HTMLButtonElement).disabled)).toBe(true)
+})
+
+test('[web-item-dropdown/R6-S6] A changed item shows the note and the missing choices as unchosen', async () => {
+  const note = en.studentLesson.itemChanged
+  // the first gap lost its third option
+  const shrunk = {
+    segments: [
+      { type: 'text', text: 'The cat ' },
+      { type: 'gap', options: ['is', 'was'] },
+      { type: 'text', text: ' here and the ' },
+      { type: 'gap', options: ['dog', 'cat'] },
+    ],
+  }
+  backend(
+    {
+      [`${LESSON}/answers`]: () =>
+        Response.json([
+          stored({
+            answer: [2, 1],
+            itemChanged: true,
+            marks: ['wrong', 'correct'],
+            acceptedAnswers: [['is'], ['cat']],
+          }),
+        ]),
+    },
+    shrunk,
+  )
+  open()
+  await ready()
+  const status = screen.getByText(note)
+  expect(status.closest('[role="status"]')).not.toBeNull()
+  expect(selects().map((s) => s.selectedOptions[0].textContent)).toEqual([
+    'Choose',
+    'cat',
+  ])
+  expect(rows()).toHaveLength(2)
+  cleanup()
+
+  // three gaps now: the marks hold two, no rows
+  backend(
+    {
+      [`${LESSON}/answers`]: () =>
+        Response.json([stored({ answer: [2, 1], itemChanged: true })]),
+    },
+    content,
+  )
+  open()
+  await ready()
+  expect(screen.getByText(note)).toBeTruthy()
+  expect(selects().map((s) => s.selectedOptions[0].textContent)).toEqual([
+    'are',
+    'cat',
+    'Choose',
+  ])
+  expect(rows()).toHaveLength(0)
+  cleanup()
+
+  // one gap now: the answer fitted, no rows
+  const one = { segments: content.segments.slice(0, 3) }
+  backend(
+    {
+      [`${LESSON}/answers`]: () =>
+        Response.json([stored({ answer: [2, 1], itemChanged: true })]),
+    },
+    one,
+  )
+  open()
+  await ready()
+  expect(screen.getByText(note)).toBeTruthy()
+  expect(selects().map((s) => s.selectedOptions[0].textContent)).toEqual([
+    'are',
+  ])
+  expect(rows()).toHaveLength(0)
+})

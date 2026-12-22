@@ -685,6 +685,10 @@
         "invalid": "Gap {{number}}: this option is not valid. Reload the lesson and choose again.",
         "other": "Gap {{number}}: {{message}}"
       },
+      "result": {
+        "perGap": "Result per gap",
+        "rightAnswer": "Right answer: {{answer}}"
+      },
       "errors": {
         "noGap": "Add at least one gap, for example [is/was*/are].",
         "tooFewOptions": "Gap {{number}} “{{snippet}}” has fewer than {{min}} options. Add another option after a slash.",

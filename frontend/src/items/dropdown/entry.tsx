@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FieldError } from '../../ui/FieldError'
+import { RightIcon, WrongIcon } from '../../ui/icons'
 import { InlineSelect } from '../../ui/InlineSelect'
 import type { AnswerResultProps, ItemTypeEntry, ViewProps } from '../registry'
 import { catalogueRowOf } from '../catalogue'
@@ -244,13 +245,114 @@ function DropdownView({
   )
 }
 
-// The result rows come with the stored answer (web-item-dropdown R6); until then the entry
-// has the registered `AnswerResult` that makes the frame answerable and draws nothing.
-function DropdownAnswerResult(
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  _props: AnswerResultProps<DropdownContent, (number | null)[]>,
-) {
-  return null
+// A character no text holds, standing for the span of the right answer inside the sentence.
+const SLOT = '\u0000'
+
+const MARKS = ['correct', 'wrong']
+
+function isMarkList(value: unknown, gaps: number): value is string[] {
+  return (
+    Array.isArray(value) &&
+    value.length === gaps &&
+    value.every((mark) => typeof mark === 'string' && MARKS.includes(mark))
+  )
+}
+
+function isAcceptedList(value: unknown, gaps: number): value is string[][] {
+  return (
+    Array.isArray(value) &&
+    value.length === gaps &&
+    value.every(
+      (list) =>
+        Array.isArray(list) && list.every((word) => typeof word === 'string'),
+    )
+  )
+}
+
+// The per-gap result of a dropdown answer (web-item-dropdown R6-S1 to R6-S4, R6-S8): a row for
+// each gap whatever the result is. The option sent is looked up by its index in the current
+// content (a null or out-of-range index shows the label alone). Marks, right answers or an
+// answer that do not line up with the content render nothing, so the page shows the item
+// result alone.
+function DropdownAnswerResult({
+  content,
+  answer,
+  marks,
+  acceptedAnswers,
+  lang,
+}: AnswerResultProps<DropdownContent, (number | null)[]>) {
+  const { t } = useTranslation()
+  const gaps = gapOptions(content)
+  if (
+    !isMarkList(marks, gaps.length) ||
+    !isAcceptedList(acceptedAnswers, gaps.length) ||
+    !Array.isArray(answer) ||
+    answer.length !== gaps.length
+  ) {
+    return null
+  }
+  // An empty `lang` means "no content language" (the results page when the course read
+  // failed): no `lang` attribute.
+  const own = lang === '' ? undefined : lang
+  return (
+    <ol
+      className={styles.result}
+      aria-label={t('items.dropdown.result.perGap')}
+    >
+      {marks.map((mark, at) => {
+        const right = mark === 'correct'
+        const sent = chosen(answer[at], gaps[at])
+          ? gaps[at][answer[at] as number]
+          : null
+        const accepted = acceptedAnswers[at][0]
+        return (
+          <li key={at} className={styles.row}>
+            <span className={right ? styles.rightMark : styles.wrongMark}>
+              {right ? <RightIcon size="small" /> : <WrongIcon size="small" />}
+            </span>
+            <div className={styles.rowBody}>
+              <span className={styles.visuallyHidden}>
+                {t(
+                  right
+                    ? 'studentLesson.result.correct'
+                    : 'studentLesson.result.wrong',
+                )}
+              </span>
+              <span className={styles.gapName}>
+                {t('items.gapFill.gapLabel', { number: at + 1 })}
+              </span>
+              {sent !== null && (
+                <>
+                  {' '}
+                  <span lang={own} className={styles.sent}>
+                    {sent}
+                  </span>
+                </>
+              )}
+              {!right && accepted !== undefined && (
+                <p className={styles.rightAnswer}>
+                  {t('items.dropdown.result.rightAnswer', {
+                    answer: SLOT,
+                  })
+                    .split(SLOT)
+                    .flatMap((part, index) =>
+                      index === 0
+                        ? [part]
+                        : [
+                            <span key="a" lang={own}>
+                              {accepted}
+                            </span>,
+                            part,
+                          ],
+                    )}
+                </p>
+              )}
+            </div>
+          </li>
+        )
+      })}
+    </ol>
+  )
 }
 
 const DROPDOWN = catalogueRowOf('dropdown')

@@ -19,6 +19,7 @@ import {
   type AnyItemTypeEntry,
   type ItemTypeEntry,
 } from '../items/registry'
+import { dropdownEntry } from '../items/dropdown/entry'
 import { gapFillEntry } from '../items/gapFill/entry'
 import { theoryEntry } from '../items/theory/entry'
 import { setWide } from '../test-viewport'
@@ -554,4 +555,52 @@ test('[web-course-students/R5-S11] A student never reaches the page and no answe
   )
   expect(calls(paths.answers)).toHaveLength(0)
   expect(calls(paths.course)).toHaveLength(0)
+})
+
+const dropdownPayload = {
+  segments: [
+    { type: 'text', text: 'It ' },
+    { type: 'gap', options: ['is', 'was'], correct: 0 },
+    { type: 'text', text: ' a ' },
+    { type: 'gap', options: ['dog', 'cat'], correct: 0 },
+  ],
+}
+
+test('[web-item-dropdown/R6-S8] The teacher results page shows the dropdown rows, with no content language and then with en', async () => {
+  const item = entry('d', 'dropdown', 'Pick', {
+    answer: [1, 0],
+    marks: ['wrong', 'correct'],
+    acceptedAnswers: [['is'], ['dog']],
+    item: { type: 'dropdown', title: 'Pick', payload: dropdownPayload },
+  })
+  backend({
+    [paths.course]: failing,
+    [paths.answers]: () => Response.json([item]),
+  })
+  open(fromLink, { types: [dropdownEntry, theoryEntry] })
+  const heading = await screen.findByRole('heading', {
+    level: 2,
+    name: 'Pick',
+  })
+  const section = heading.parentElement as HTMLElement
+  const list = within(section).getByRole('list', { name: 'Result per gap' })
+  expect(section.textContent).toContain('Not correct')
+  const rows = within(list).getAllByRole('listitem')
+  expect(rows[0].textContent).toBe('Not correctGap 1 wasRight answer: is')
+  expect(rows[1].textContent).toBe('CorrectGap 2 dog')
+  expect(document.body.textContent).not.toContain('correct":')
+  expect(document.querySelectorAll('main [lang]')).toHaveLength(0)
+  cleanup()
+
+  backend({
+    [paths.course]: () => Response.json(course('en', 'ru')),
+    [paths.answers]: () => Response.json([item]),
+  })
+  open(fromLink, { types: [dropdownEntry, theoryEntry] })
+  const again = await screen.findByRole('heading', { level: 2, name: 'Pick' })
+  const spans = within(again.parentElement as HTMLElement)
+    .getAllByRole('listitem')
+    .flatMap((row) => [...row.querySelectorAll('span[lang]')])
+  expect(spans.map((span) => span.textContent)).toEqual(['was', 'is', 'dog'])
+  expect(spans.every((span) => span.getAttribute('lang') === 'en')).toBe(true)
 })
