@@ -1,9 +1,15 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { FieldError } from '../../ui/FieldError'
 import { LiveStatus } from '../../ui/LiveStatus'
 import { catalogueRowOf } from '../catalogue'
 import { PlainText } from '../PlainText'
-import type { ItemTypeEntry, Lang, ViewProps } from '../registry'
+import type {
+  AnswerResultProps,
+  ItemTypeEntry,
+  Lang,
+  ViewProps,
+} from '../registry'
 import { isBlank } from '../isBlank'
 import { firstLine } from '../text'
 import { MatchingEditor, type MatchingPayload } from './Editor'
@@ -180,23 +186,31 @@ function Item({
   number,
   pressed,
   disabled,
+  messages = [],
   onPress,
 }: {
   text: string
   lang: Lang
   disabled?: boolean
+  // The messages of a marked left item, drawn under its button inside its list entry.
+  messages?: { id: string; text: string }[]
   // The formatted pair number of a paired item.
   number?: string
   pressed: boolean
   onPress: () => void
 }) {
   const { t } = useTranslation()
+  const marked = messages.length > 0
   return (
-    <li>
+    <li className={marked ? styles.marked : undefined}>
       <button
         type="button"
         className={styles.item}
         aria-pressed={number === undefined ? pressed : undefined}
+        aria-invalid={marked ? 'true' : undefined}
+        aria-describedby={
+          marked ? messages.map((message) => message.id).join(' ') : undefined
+        }
         aria-label={
           number === undefined
             ? undefined
@@ -214,6 +228,15 @@ function Item({
           <PlainText text={text} lang={lang || undefined} />
         </span>
       </button>
+      {marked ? (
+        <div className={styles.messages}>
+          {messages.map((message) => (
+            <FieldError key={message.id} id={message.id}>
+              {message.text}
+            </FieldError>
+          ))}
+        </div>
+      ) : null}
     </li>
   )
 }
@@ -236,6 +259,7 @@ function MatchingView({
   answer,
   onAnswer,
   disabled,
+  errors,
 }: ViewProps<MatchingContent, Answer>) {
   const { t, i18n } = useTranslation()
   const headingId = useId()
@@ -254,6 +278,15 @@ function MatchingView({
     made: readonly Made[]
   } | null>(null)
   const [pending, setPending] = useState<Pending | null>(null)
+  // The left items whose pair changed since `errors` last changed (their marks are hidden), and
+  // the pairs they were compared with. Reset in the render that receives a new `errors` value
+  // (its identity, not its content), never in an effect: the frame's focus effect reads the
+  // marked items in the commit that applies the errors.
+  const [record, setRecord] = useState<{
+    errors: typeof errors
+    pairs: Answer | null
+    changed: readonly number[]
+  }>({ errors, pairs: null, changed: [] })
   const [status, setStatus] = useState('')
   // The same message twice in a row would change nothing in the region and stay silent (a pick,
   // a deselect, the same pick): the repeat takes a trailing no-break space, which the region
@@ -295,6 +328,26 @@ function MatchingView({
           ? pending
           : null
   if (waiting !== pending) setPending(waiting)
+  const shown = fittedOf(live, left.length)
+  let seen = record
+  if (errors !== record.errors || record.pairs === null) {
+    seen = { errors, pairs: shown, changed: [] }
+  } else {
+    const before = record.pairs
+    const moved = shown.flatMap((value, at) =>
+      (before[at] ?? null) !== value && !record.changed.includes(at)
+        ? [at]
+        : [],
+    )
+    if (moved.length > 0 || before.length !== shown.length) {
+      seen = {
+        errors,
+        pairs: shown,
+        changed: [...record.changed, ...moved],
+      }
+    }
+  }
+  if (seen !== record) setRecord(seen)
 
   const latest = useRef({ answer, onAnswer })
   useEffect(() => {
@@ -320,6 +373,29 @@ function MatchingView({
         {t('items.editor.preview.empty')}
       </p>
     )
+  }
+
+  const messages: { id: string; text: string }[][] = left.map(() => [])
+  if (controlled && errors) {
+    left.forEach((_, at) => {
+      if (seen.changed.includes(at)) return
+      const codes = Array.isArray(errors[at]) ? errors[at] : []
+      codes.forEach((code, order) => {
+        let text: string
+        if (code === 'REQUIRED') {
+          text = t('items.matching.unitErrors.REQUIRED')
+        } else if (
+          code === 'INVALID_FORMAT' ||
+          code === 'INVALID_TYPE' ||
+          !i18n.exists(`fieldErrors.${code}`)
+        ) {
+          text = t('items.matching.unitErrors.invalid')
+        } else {
+          text = t(`fieldErrors.${code}`)
+        }
+        messages[at].push({ id: `${headingId}-m${at}-${order}`, text })
+      })
+    })
   }
 
   const format = new Intl.NumberFormat(i18n.language)
@@ -402,6 +478,7 @@ function MatchingView({
                   number={own ? format.format(own.number) : undefined}
                   pressed={waiting?.side === 'left' && waiting.index === index}
                   disabled={controlled ? disabled : undefined}
+                  messages={messages[index]}
                   onPress={() => pressLeft(index)}
                 />
               )
@@ -435,6 +512,15 @@ function MatchingView({
   )
 }
 
+// The result of a sent answer. A placeholder until the rows are built (web-item-matching R6):
+// it draws nothing, so the frame shows the item result line alone.
+function MatchingAnswerResult(
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  _props: AnswerResultProps<MatchingContent, Answer>,
+) {
+  return null
+}
+
 const MATCHING = catalogueRowOf('matching')
 
 export const matchingEntry: ItemTypeEntry<
@@ -457,5 +543,6 @@ export const matchingEntry: ItemTypeEntry<
   Editor: MatchingEditor,
   project,
   View: MatchingView,
+  AnswerResult: MatchingAnswerResult,
   check,
 }

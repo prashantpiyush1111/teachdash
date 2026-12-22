@@ -97,7 +97,9 @@
 }
 
 @media (hover: hover) {
-  .item:not([aria-pressed='true']):hover {
+  .item:not([aria-pressed='true']):not([aria-invalid='true']):not(
+      :disabled
+    ):hover {
     border-color: var(--color-text-muted);
   }
 }
@@ -112,6 +114,41 @@
   background: var(--color-accent-subtle);
   border-width: var(--border-width-strong);
   border-color: var(--color-accent);
+}
+
+/* A marked item (an unpaired one after a failed send, or one a 400 names): the strong danger
+   edge, the padding reduced as the pending pick's, so the text does not move. It follows the
+   pending rule: a pending and marked item keeps the accent fill and takes the danger border.
+   The hover rule above leaves a marked item alone. The state is also `aria-invalid` and the
+   message, never colour alone. */
+.item[aria-invalid='true'] {
+  padding: calc(
+    var(--space-group) - var(--border-width-strong) + var(--border-width)
+  );
+  border-width: var(--border-width-strong);
+  border-color: var(--color-danger-text);
+}
+
+/* While the answer is sent or held (web-item-matching R5-S5): the badge and the pressed state
+   stay, the item is dimmed and takes no hover change. */
+.item:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: not-allowed;
+}
+
+/* The messages of a marked item, under its button inside its list entry, `--space-inline`
+   below it and inset to its text; the next item is `--space-group` below the message in total
+   (the list gap is `--space-inline`, so the entry adds the difference). */
+.messages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-adjacent);
+  margin-block-start: var(--space-inline);
+  padding-inline: var(--space-group);
+}
+
+.items > li.marked:not(:last-child) {
+  margin-block-end: calc(var(--space-group) - var(--space-inline));
 }
 
 @media (prefers-reduced-motion: reduce) {
