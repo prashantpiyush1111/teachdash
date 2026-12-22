@@ -125,13 +125,14 @@ An item whose registry entry has an `AnswerResult` SHALL be a form: its `View` i
 
 #### Scenario: web-student-content/R4-S19 The View stands apart from the banner and "Send"
 - **GIVEN** a lesson with a gap-fill, a dropdown and a matching item, at 1280 CSS px and in a second run at 360 CSS px
-- **WHEN** each form is shown idle, then with unit messages after a refused send, and then with a banner (a `PUT` answering 409 `HOMEWORK_LOCKED`)
+- **WHEN** each form is shown idle, then with unit messages after a refused send (gap fill has no client `check`: a stubbed 400 `VALIDATION_FAILED` with `errors` `answer[0]` `TOO_LONG`), and then with a banner (a `PUT` answering 409 `HOMEWORK_LOCKED`)
 - **THEN** without a banner the send row starts `--space-block` below the end of the `View`, the unit messages under a `View` being part of it, for every answer type
 - **AND** with a banner the banner starts `--space-block` below the end of the `View` and the send row starts `--space-group` below the banner
+- **AND** in a run where each item has a stored result, the result block starts `--space-block` below the send row
 
 ### Requirement: R5 The result view shows the marks and the right answers
 
-An answered item SHALL show its result once as an icon and a word (correct, wrong, waiting for the teacher), then the `AnswerResult` of its entry over the stored `answer`, `marks` and `acceptedAnswers`. Gap fill gets a row per gap with its mark and, under a wrong gap, the right answers. `marks` null, or units that do not line up with the content, show the item result alone; `itemChanged` adds a note.
+An answered item SHALL show its result once as an icon and a word (correct, wrong, waiting for the teacher), then the `AnswerResult` of its entry over the stored `answer`, `marks` and `acceptedAnswers`. Gap fill gets a row per gap with its mark and, under a wrong gap, the right answers. `marks` null, or units that do not line up with the content, show the item result alone; `itemChanged` adds a note and drops the rows.
 
 #### Scenario: web-student-content/R5-S1 The three results are an icon and a word
 - **GIVEN** answers entries with the result `correct`, `wrong` and `unchecked` for three items of a test registry whose entries have an `AnswerResult` (a component test; gap fill never has `unchecked`)
@@ -162,7 +163,7 @@ An answered item SHALL show its result once as an icon and a word (correct, wron
 - **GIVEN** an entry with `itemChanged` true, `marks` and `acceptedAnswers` of one gap and `answer` of one string, while the item now has two gaps, and in a second run the item now has one gap, the same as the stored answer
 - **WHEN** the page is shown
 - **THEN** a neutral status message with the `info` icon and `role="status"`, "The teacher changed this item after your answer." (Russian «Учитель изменил этот элемент после вашего ответа.»), stands above the result block in both runs
-- **AND** the first run shows the item result line and no rows, and the inputs show the stored answer fitted to two gaps (the second empty); the second run shows the rows of the old marks and right answers under the item result
+- **AND** both runs show the item result line and no rows, although in the second the units line up; the inputs show the stored answer, in the first run fitted to two gaps (the second empty)
 - **AND** with `itemChanged` false no note is shown
 
 #### Scenario: web-student-content/R5-S6 The result belongs to the stored answer, not to what is typed
@@ -185,5 +186,11 @@ An answered item SHALL show its result once as an icon and a word (correct, wron
 #### Scenario: web-student-content/R5-S9 The row text starts where the result word starts
 - **GIVEN** answered gap-fill, dropdown and matching items with a `correct` and a `wrong` mark in each, on the student's lesson page and on the teacher's results page, at 1280 CSS px and in a second run at 360 CSS px
 - **WHEN** the result is shown
-- **THEN** in every row the text (the unit label, what was sent and, for a wrong mark, the right answer) starts at the same horizontal position as the word of the item result line above the rows
+- **THEN** in every row every line (the label line, matching's "Your match" line and, for a wrong mark, the right-answer line) starts at the same horizontal position as the word of the item result line above the rows
 - **AND** each row's mark icon stays at `--icon-size-small` and is centred under the icon of the item result line
+
+#### Scenario: web-student-content/R5-S10 A changed gap-fill item shows no rows
+- **GIVEN** (Playwright against the real backend) a gap-fill item of two gaps answered `["cat", "dog"]`, and the teacher then swaps the two gaps, so the counts still line up
+- **WHEN** the student opens the lesson
+- **THEN** the note of R5-S5 and the item result line are shown, with no list "Result per gap" and no "Right answer" line
+- **AND** the two inputs still hold "cat" and "dog"
