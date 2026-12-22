@@ -94,3 +94,10 @@ export async function issueResetLink(id: string): Promise<string | undefined> {
   )
   return readLink(await readJson(response), 'link')
 }
+
+// Takes the student off the teacher's list; 404 means they are not in it.
+export async function removeStudent(id: string): Promise<void> {
+  await apiRequest(`teacher/students/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  })
+}

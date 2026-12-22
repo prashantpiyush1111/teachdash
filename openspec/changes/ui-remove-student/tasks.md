@@ -4,10 +4,10 @@ A frontend-only change: no "Failing tests" section; the only test review is of t
 
 ## 1. The action, the dialog and the page
 
-- [ ] 1.1 Before the first production-code change, take the before shot of the list (shot 1) by `.agents/zshots.md`; the file is in `frontend/screenshots/ui-remove-student/before/`.
-- [ ] 1.2 `removeStudent` in `api/teacherStudents.ts`, `RemoveStudentDialog.tsx`, the "Remove" row action and the `students.remove.*` keys in `en` and `ru` (design.md decisions 1, 2, 7). Vitest (`StudentsPage.test.tsx`) passes for R5-S1, R5-S2, R5-S3, R5-S9 (with its 401 run), R5-S10 and R5-S11.
-- [ ] 1.3 The result on the page: local drop, link box, message, reload and focus (design.md decisions 3 to 6). Vitest passes for R5-S4, R5-S5, R5-S6, R5-S7, R5-S8 and R5-S12.
-- [ ] 1.4 Lint, format check, unit tests (including `copyRules.test.ts`) and build pass; the existing `StudentsPage` Vitest tests are unchanged.
+- [x] 1.1 Before the first production-code change, take the before shot of the list (shot 1) by `.agents/zshots.md`; the file is in `frontend/screenshots/ui-remove-student/before/`.
+- [x] 1.2 `removeStudent` in `api/teacherStudents.ts`, `RemoveStudentDialog.tsx`, the "Remove" row action and the `students.remove.*` keys in `en` and `ru` (design.md decisions 1, 2, 7). Vitest (`StudentsPage.test.tsx`) passes for R5-S1, R5-S2, R5-S3, R5-S9 (with its 401 run), R5-S10 and R5-S11.
+- [x] 1.3 The result on the page: local drop, link box, message, reload and focus (design.md decisions 3 to 6). Vitest passes for R5-S4, R5-S5, R5-S6, R5-S7, R5-S8 and R5-S12.
+- [x] 1.4 Lint, format check, unit tests (including `copyRules.test.ts`) and build pass; the existing `StudentsPage` Vitest tests are unchanged.
 
 ## 2. Real browser
 
