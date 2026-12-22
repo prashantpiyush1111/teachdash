@@ -302,6 +302,68 @@ const message = (page: Page, text: string, item = 0) =>
 
 // --- R5: the send ---------------------------------------------------------------------------
 
+test('[web-item-dropdown/R5-S2] Enter in a select sends nothing and the select works natively; Enter and Space on Send send; the check path is unchanged', async ({
+  page,
+  playwright,
+  baseURL,
+  browserName,
+}) => {
+  // given an item of two gaps with nothing chosen
+  const seeded = await seed(page, playwright, baseURL, [cat])
+  await openLesson(page, seeded)
+  const bodies = sentBodies(page)
+  const calls = traceCalls(page)
+
+  // then the item form has one exposed button, "Send", and one submit button
+  await expect(form(page).getByRole('button')).toHaveCount(1)
+  await expect(form(page).locator('button[type="submit"]')).toHaveCount(1)
+
+  // and "Send" with the gaps empty sends nothing: the first gap is marked and focused
+  await sendButton(page).focus()
+  await page.keyboard.press('Enter')
+  await expect(select(page, 1)).toHaveAttribute('aria-invalid', 'true')
+  await expect(select(page, 2)).toHaveAttribute('aria-invalid', 'true')
+  await expect(select(page, 1)).toBeFocused()
+  await settle(page)
+  expect(bodies).toEqual([])
+  expect(calls).toEqual([])
+
+  // when a typed letter picks "was" and "dog", every gap is chosen
+  await select(page, 1).focus()
+  await page.keyboard.type('w')
+  await expect(select(page, 1)).toHaveValue('1')
+  await select(page, 2).focus()
+  await page.keyboard.type('d')
+  await expect(select(page, 2)).toHaveValue('0')
+
+  // and Enter is pressed on the focused select
+  await page.keyboard.press('Enter')
+  await settle(page)
+
+  // then no request is sent and the choices are kept
+  expect(bodies).toEqual([])
+  expect(calls).toEqual([])
+  await expect(select(page, 1)).toHaveValue('1')
+  await expect(select(page, 2)).toHaveValue('0')
+
+  // and Tab from the last select goes to "Send" (WebKit skips buttons in the tab order)
+  if (browserName !== 'webkit') {
+    await page.keyboard.press('Tab')
+    await expect(sendButton(page)).toBeFocused()
+  }
+
+  // and Space, then Enter, on "Send" each send
+  await sendButton(page).focus()
+  await page.keyboard.press('Space')
+  await expect.poll(() => bodies.length).toBe(1)
+  expect(bodies[0]).toEqual({ answer: [1, 0] })
+  await expect(rowsOf(page)).toBeVisible()
+  await sendButton(page).focus()
+  await page.keyboard.press('Enter')
+  await expect.poll(() => bodies.length).toBe(2)
+  expect(bodies[1]).toEqual({ answer: [1, 0] })
+})
+
 test('[web-item-dropdown/R5-S2] Send sends the option index of each gap, in the stored order', async ({
   page,
   playwright,
