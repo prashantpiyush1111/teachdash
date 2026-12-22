@@ -21,6 +21,13 @@ import ru from '../i18n/ru.json'
 // focus. The drawer stacking, Escape, the width changes, the head's geometry and the keyboard
 // orders in a real browser are in `e2e/lessonMarks.spec.ts`.
 
+// jsdom has no layout: the profile menu's placement would find its opener off screen and close
+// it at once (as in frame.test.tsx); R36-S32 opens that menu.
+vi.mock('../ui/overlayPosition', async (importActual) => ({
+  ...(await importActual<typeof import('../ui/overlayPosition')>()),
+  watchOverlayPosition: () => () => {},
+}))
+
 const fetchMock = vi.fn()
 const realMatchMedia = window.matchMedia
 const mediaListeners = new Set<() => void>()
@@ -1737,4 +1744,47 @@ test('[web-auth/R2-S14] A role switch drops an unsaved draft without a question'
   expect(screen.queryByRole('textbox')).toBeNull()
   expect(screen.queryByDisplayValue('Unsaved words')).toBeNull()
   expect(screen.queryByRole('alert')).toBeNull()
+})
+
+test('[web-client/R36-S32] A replace of the lesson page entry keeps the failed Log out banner', async () => {
+  for (const heldRequest of [false, true]) {
+    // given: the Log out fails, at once or after the replaces
+    const logout = held(() => problem(500, 'INTERNAL_ERROR'))
+    backend({
+      'POST auth/logout': heldRequest
+        ? logout.route
+        : () => problem(500, 'INTERNAL_ERROR'),
+      [`PATCH ${LESSONS}/l1`]: renamedTo('Hello again'),
+    })
+    open()
+    await settled()
+    const title = heading()
+    fireEvent.click(screen.getByRole('button', { name: en.header.profile }))
+    fireEvent.click(screen.getByRole('menuitem', { name: en.header.logout }))
+    if (!heldRequest) await screen.findByText(en.header.logoutError)
+
+    // when an item is selected and the lesson is renamed
+    const rows = await screen.findByRole('list', {
+      name: 'Items in “Vocabulary”',
+    })
+    fireEvent.click(within(rows).getAllByRole('button')[0])
+    await waitFor(() => expect(seen.search).toBe('?item=v1'))
+    fireEvent.click(renameButton())
+    typeRename('Hello again')
+    pressRename(en.lessons.rename.submit)
+    await renameClosed()
+    await waitFor(() =>
+      expect(seen.state).toMatchObject({ title: 'Hello again' }),
+    )
+    if (heldRequest) await logout.release()
+
+    // then the banner is shown under the same h1
+    const alert = await screen.findByText(en.header.logoutError)
+    expect(heading()).toBe(title)
+    expect(
+      title.compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    cleanup()
+    fetchMock.mockReset()
+  }
 })

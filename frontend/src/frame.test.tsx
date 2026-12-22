@@ -1561,3 +1561,285 @@ test('[web-client/R36-S9] A path change, Back to another path and a replace foll
   // then the path changed, so /admin's h1 is focused
   expect(document.activeElement).toBe(await heading(en.rail.teachers))
 })
+
+function logoutItem(name: string) {
+  return within(screen.getByRole('menu')).getByRole('menuitem', { name })
+}
+
+// Holds the Log out request; every other route of `backend` answers as usual.
+function heldLogout(role = 'TEACHER', routes: Record<string, Handler> = {}) {
+  const held = pending()
+  backend(role, { ...routes, 'auth/logout': () => held.promise })
+  return {
+    fail: () =>
+      act(async () => {
+        held.finish(problem(500, 'INTERNAL_ERROR'))
+      }),
+    succeed: () =>
+      act(async () => {
+        held.finish(new Response(null, { status: 204 }))
+      }),
+  }
+}
+
+test.each([
+  [false, 'en'],
+  [true, 'en'],
+  [false, 'ru'],
+  [true, 'ru'],
+] as const)(
+  '[web-client/R36-S30] A Log out in progress is shown busy and is not sent twice (wide=%s, %s)',
+  async (wide, language) => {
+    // given: the Log out request is held
+    await setUiLanguage(language)
+    const copy = language === 'en' ? en : ru
+    const busyName = copy.header.loggingOut
+    const logout = heldLogout()
+    open('/teacher', wide)
+    await screen.findByRole('heading', { name: copy.rail.courses })
+    const openProfile = () =>
+      fireEvent.click(screen.getByRole('button', { name: copy.header.profile }))
+
+    // when Log out is pressed twice in one tick
+    openProfile()
+    const first = logoutItem(copy.header.logout)
+    act(() => {
+      first.click()
+      first.click()
+    })
+
+    // then one request is sent
+    expect(calls('auth/logout')).toHaveLength(1)
+
+    // when the menu is reopened
+    openProfile()
+    const busy = logoutItem(busyName)
+
+    // then the item is busy, not natively disabled, and in the arrow key order
+    expect(busy.textContent).toBe(busyName)
+    expect(busy.getAttribute('aria-disabled')).toBe('true')
+    expect(busy.getAttribute('aria-busy')).toBe('true')
+    expect((busy as HTMLButtonElement).disabled).toBe(false)
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'End' })
+    expect(document.activeElement).toBe(busy)
+
+    // and a press sends nothing and keeps the menu open
+    fireEvent.click(busy)
+    expect(calls('auth/logout')).toHaveLength(1)
+    expect(screen.getByRole('menu')).toBeTruthy()
+    expect(document.activeElement).toBe(busy)
+    expect(screen.queryByRole('dialog')).toBeNull()
+
+    // and Escape, Tab and an outside press close the menu
+    for (const close of [
+      () => fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' }),
+      () => fireEvent.keyDown(screen.getByRole('menu'), { key: 'Tab' }),
+      () => fireEvent.pointerDown(document.body),
+    ]) {
+      close()
+      expect(screen.queryByRole('menu')).toBeNull()
+      openProfile()
+    }
+
+    // and the other items work
+    const other = language === 'en' ? 'Русский' : 'English'
+    const otherCopy = language === 'en' ? ru : en
+    await act(async () => {
+      fireEvent.click(
+        within(screen.getByRole('menu')).getByRole('menuitemradio', {
+          name: other,
+        }),
+      )
+    })
+    await screen.findByRole('heading', { name: otherCopy.rail.courses })
+    await act(() => setUiLanguage(language))
+
+    // and after the viewport crossed 64rem the new menu's item is still busy
+    act(() => setWide(!wide))
+    openProfile()
+    const after = logoutItem(busyName)
+    expect(after.getAttribute('aria-busy')).toBe('true')
+    fireEvent.click(after)
+    expect(calls('auth/logout')).toHaveLength(1)
+
+    // when the request fails with the menu open
+    act(() => after.focus())
+    await logout.fail()
+
+    // then the item is idle again in the open menu, with focus, and the banner shows
+    const idle = logoutItem(copy.header.logout)
+    expect(idle).toBe(after)
+    expect(idle.hasAttribute('aria-disabled')).toBe(false)
+    expect(idle.hasAttribute('aria-busy')).toBe(false)
+    expect(document.activeElement).toBe(idle)
+    expect(screen.getByRole('alert').textContent).toBe(copy.header.logoutError)
+
+    // and the next press sends a new request
+    fireEvent.click(idle)
+    expect(calls('auth/logout')).toHaveLength(2)
+  },
+)
+
+// The routes of the lesson preview and of one student's results.
+const teacherPages: Record<string, Handler> = {
+  'teacher/courses/c1': () =>
+    Response.json({
+      id: 'c1',
+      title: 'English B1',
+      instructionLanguage: 'en',
+      targetLanguage: null,
+    }),
+  'teacher/courses/c1/lessons': () =>
+    Response.json([{ id: 'l1', title: 'Greetings', position: 1 }]),
+  'teacher/courses/c1/lessons/l1/parts': () => Response.json([]),
+  'teacher/courses/c1/students/s1/lessons/l1/answers': () => Response.json([]),
+}
+const newBannerPages = [
+  ['/teacher/courses/c1/lessons/l1/preview', 'Greetings'],
+  [
+    '/teacher/courses/c1/students/s1/lessons/l1',
+    en.lessonResults.titleFallback,
+  ],
+] as const
+
+test.each([false, true])(
+  '[web-client/R36-S11] A failed Log out shows an error on lesson preview and student results (wide=%s)',
+  async (wide) => {
+    for (const [path, title] of newBannerPages) {
+      // given
+      backend('TEACHER', {
+        ...teacherPages,
+        'auth/logout': () => Promise.reject(new TypeError('Failed to fetch')),
+      })
+      const view = open(path, wide)
+      await heading(title)
+      const trigger = await profileButton()
+
+      // when
+      fireEvent.click(await openMenuItem(en.header.logout))
+
+      // then
+      const main = screen.getByRole('main')
+      const alert = await within(main).findByRole('alert')
+      expect(alert.textContent).toBe(en.header.logoutError)
+      const h1 = within(main).getByRole('heading', { level: 1, name: title })
+      expect(
+        h1.compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy()
+      expect(screen.queryByRole('menu')).toBeNull()
+      expect(document.activeElement).toBe(trigger)
+
+      // and a second attempt hides it first; success shows the login page
+      const logout = heldLogout('TEACHER', teacherPages)
+      fireEvent.click(await openMenuItem(en.header.logout))
+      expect(within(main).queryByRole('alert')).toBeNull()
+      await logout.succeed()
+      expect(await heading(en.login.title)).toBeTruthy()
+      view.unmount()
+    }
+  },
+)
+
+test.each([false, true])(
+  '[web-client/R36-S31] A Log out failure after the view changed is shown where the user is (wide=%s)',
+  async (wide) => {
+    const moves = [
+      ['/profile', en.profile.title],
+      ...newBannerPages,
+      ['layout', en.rail.courses],
+    ] as const
+    for (const [to, title] of moves) {
+      // given: the request is held
+      const logout = heldLogout('TEACHER', teacherPages)
+      const view = open('/teacher', wide)
+      await heading(en.rail.courses)
+      fireEvent.click(await openMenuItem(en.header.logout))
+
+      // when the teacher moves on, or the viewport crosses 64rem, and then it fails
+      if (to === 'layout') act(() => setWide(!wide))
+      else act(() => navigateTo(to))
+      await heading(title)
+      const h1 = screen.getByRole('heading', { level: 1 })
+      const focused = document.activeElement
+      await logout.fail()
+
+      // then the banner is under the h1 of the page now open, and focus stays
+      const main = screen.getByRole('main')
+      const alert = within(main).getByRole('alert')
+      expect(alert.textContent, to).toBe(en.header.logoutError)
+      expect(
+        h1.compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING,
+        to,
+      ).toBeTruthy()
+      expect(document.activeElement, to).toBe(focused)
+      view.unmount()
+    }
+  },
+)
+
+test.each([false, true])(
+  '[web-client/R36-S32] A query change and Back or Forward keep the failure banner (held=%s)',
+  async (held) => {
+    // given: the banner on the teacher list, or the request still held
+    const teachers = () => Response.json({ items: [], total: 60 })
+    const logout = heldLogout('ADMIN', { 'admin/teachers': teachers })
+    open('/admin', true)
+    const title = await heading(en.rail.teachers)
+    const next = () =>
+      screen.getAllByRole('button', { name: en.adminTeachers.pager.next })[0]
+    await waitFor(() => expect(next()).toBeTruthy())
+    fireEvent.click(await openMenuItem(en.header.logout))
+    if (!held) await logout.fail()
+
+    // when a pager press changes only the query, then Back and Forward
+    const steps = [
+      next(),
+      screen.getByText('test-back'),
+      screen.getByText('test-forward'),
+    ]
+    for (const [index, control] of steps.entries()) {
+      await act(async () => {
+        fireEvent.click(control)
+      })
+      if (held && index === 0) await logout.fail()
+
+      // then the banner is there, under the same h1
+      const alert = screen.getByRole('alert')
+      expect(alert.textContent, `${index}`).toBe(en.header.logoutError)
+      expect(screen.getByRole('heading', { level: 1 })).toBe(title)
+      expect(
+        title.compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy()
+    }
+    expect(calls('admin/teachers').length).toBeGreaterThan(1)
+  },
+)
+
+test.each([false, true])(
+  '[web-client/R36-S33] The Log out banner uses the language active when the request failed (wide=%s)',
+  async (wide) => {
+    // given: the request is held in English
+    const logout = heldLogout()
+    open('/teacher', wide)
+    await heading(en.rail.courses)
+    fireEvent.click(await openMenuItem(en.header.logout))
+
+    // when Russian is chosen and then the request fails
+    fireEvent.click(await profileButton())
+    await act(async () => {
+      fireEvent.click(
+        within(screen.getByRole('menu')).getByRole('menuitemradio', {
+          name: 'Русский',
+        }),
+      )
+    })
+    await heading(ru.rail.courses)
+    await logout.fail()
+
+    // then the banner is Russian, and a later choice leaves it
+    expect(screen.getByRole('alert').textContent).toBe(ru.header.logoutError)
+    await act(() => setUiLanguage('en'))
+    await heading(en.rail.courses)
+    expect(screen.getByRole('alert').textContent).toBe(ru.header.logoutError)
+  },
+)

@@ -18,8 +18,8 @@ import { Rail } from './Rail'
 import { StatusMessage } from './StatusMessage'
 import { useIsWide } from './useIsWide'
 
-// The banner text, translated when the failure happened: an error already on screen
-// does not change language by itself (web-client R20).
+// The banner text, read in the language active when the request failed: an error already on
+// screen does not change language by itself (web-client R20).
 const LogoutFailed = createContext<string | undefined>(undefined)
 
 /** The failed Log out banner; pages render it under their h1, inside `<main>`. */
@@ -80,19 +80,22 @@ export function AppFrame() {
   }, [])
   const wide = useIsWide(captureFocus)
   const location = useLocation()
-  // A failed Log out belongs to the view (location and layout) it happened in: another
-  // view drops it for good, so coming back to the first view does not bring it back.
-  const view = `${location.key}:${wide}`
+  // A failed Log out banner stays on the page open when the request failed: another pathname
+  // or layout drops it for good. A replace of the entry or a query change keeps it.
+  const view = `${location.pathname}:${wide}`
   const [shownView, setShownView] = useState(view)
-  const [failed, setFailed] = useState<{ view: string; message: string }>()
+  const [logoutMessage, setLogoutMessage] = useState<string>()
   if (shownView !== view) {
     setShownView(view)
-    setFailed(undefined)
+    setLogoutMessage(undefined)
   }
-  const logoutMessage = failed?.view === view ? failed.message : undefined
+  // Kept here, not in the menu: a layout switch remounts it. The ref stops a second press
+  // that arrives before the render.
+  const [loggingOut, setLoggingOut] = useState(false)
+  const loggingOutRef = useRef(false)
   const column = useRef<HTMLDivElement>(null)
   const profileButton = useRef<HTMLButtonElement>(null)
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   useFocusHeadingOnNavigation(
     column,
     state.status === 'user' ? state.user.role : undefined,
@@ -107,9 +110,17 @@ export function AppFrame() {
   }, [wide])
 
   const onLogout = useCallback(() => {
-    setFailed(undefined)
-    logout().catch(() => setFailed({ view, message: t('header.logoutError') }))
-  }, [logout, view, t])
+    if (loggingOutRef.current) return
+    loggingOutRef.current = true
+    setLoggingOut(true)
+    setLogoutMessage(undefined)
+    logout()
+      .catch(() => setLogoutMessage(i18n.t('header.logoutError')))
+      .finally(() => {
+        loggingOutRef.current = false
+        setLoggingOut(false)
+      })
+  }, [logout, i18n])
 
   const user = state.status === 'user' ? state.user : undefined
   const navigation = user ? (
@@ -117,6 +128,7 @@ export function AppFrame() {
       user={user}
       wide={wide}
       profileButton={profileButton}
+      loggingOut={loggingOut}
       onLogout={onLogout}
     />
   ) : null

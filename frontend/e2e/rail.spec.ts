@@ -7,6 +7,7 @@ import {
   loginAsAdminInUi,
   pageOf,
 } from './accounts'
+import { holdRequest } from './hold'
 import { settle, stableBox } from './layout'
 
 async function loginWide(
@@ -1755,4 +1756,53 @@ test("[web-client/R36-S26] A touch press on the student's cabinet link does not 
   expect(await fill(teachers)).toBe(before)
   await touch('pointerup')
   await expect.poll(() => fill(cabinet)).not.toBe(pressed)
+})
+
+test('[web-client/R36-S30] The busy Log out item is dimmed, keeps its focus look and takes no press', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  await loginWide(page, playwright, baseURL)
+  const hold = await holdRequest(page, '**/api/auth/logout', 'POST')
+  let sent = 0
+  page.on('request', (request) => {
+    if (request.url().endsWith('/api/auth/logout')) sent += 1
+  })
+  const profile = page.getByRole('button', { name: en.header.profile })
+  await profile.click()
+  await page.getByRole('menuitem', { name: en.header.logout }).click()
+
+  for (const size of [
+    { width: 1280, height: 800 },
+    { width: 360, height: 740 },
+  ]) {
+    await page.setViewportSize(size)
+    await profile.click()
+    const busy = page.getByRole('menuitem', { name: en.header.loggingOut })
+    await page.keyboard.press('End')
+    await expect(busy).toBeFocused()
+
+    const dimmed = await tokenOf(page, 'opacity', '--opacity-disabled')
+    await expect(busy).toHaveCSS('opacity', '1')
+    await expect(busy.locator('svg')).toHaveCSS('opacity', dimmed)
+    await expect(busy.locator('span')).toHaveCSS('opacity', dimmed)
+    await expect(busy).toHaveCSS('cursor', 'not-allowed')
+    await expect(busy).toHaveCSS('outline-style', 'solid')
+    const sunken = await tokenOf(
+      page,
+      'background-color',
+      '--color-surface-sunken',
+    )
+    await busy.hover()
+    await page.mouse.down()
+    await expect(busy).toHaveCSS('background-color', sunken)
+    await page.mouse.up()
+    await expect(busy).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(profile).toBeFocused()
+  }
+  expect(sent).toBe(1)
+  hold.release()
+  await hold.stop()
 })

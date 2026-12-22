@@ -6,6 +6,7 @@ import {
   useOutletContext,
   useParams,
 } from 'react-router'
+import { FrameBanner } from '../ui/AppFrame'
 import { BackLink } from '../ui/BackLink'
 import { ErrorWithRetry } from '../ui/ErrorWithRetry'
 import { LessonItemView } from '../ui/LessonItemView'
@@ -145,6 +146,7 @@ function Preview({
         }
       />
       <PageIntro ref={intro}>
+        <FrameBanner />
         {notFound ? (
           <>
             <StatusMessage tone="danger">

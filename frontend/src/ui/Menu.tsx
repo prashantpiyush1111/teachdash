@@ -23,6 +23,11 @@ type MenuAction = {
   label: string
   /** Language of the label, when it differs from the page's. */
   lang?: string
+  /**
+   * Its request is running: presses are ignored and the menu stays open. Not natively
+   * disabled, so the arrow keys still reach it.
+   */
+  busy?: boolean
 } & (
   | {
       kind?: 'item'
@@ -209,6 +214,10 @@ export function Menu({
       </>
     )
     function select(event: MouseEvent<HTMLElement>) {
+      if (action.busy) {
+        event.preventDefault()
+        return
+      }
       setExpanded(false)
       if (action.href !== undefined && isModifiedClick(event)) {
         // The browser handles it (new tab or window); the caller's handler is skipped.
@@ -221,6 +230,8 @@ export function Menu({
     const actionProps = {
       role: radio ? 'menuitemradio' : 'menuitem',
       'aria-checked': radio ? action.checked : undefined,
+      'aria-disabled': action.busy || undefined,
+      'aria-busy': action.busy || undefined,
       lang: action.lang,
       tabIndex: -1,
       className: styles.action,

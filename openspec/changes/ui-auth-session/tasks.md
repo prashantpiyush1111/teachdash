@@ -72,11 +72,11 @@ which nobody reads; never ports 8080 or 8081).
 
 ## 5. Log out busy state and banner (items 7, 8, comment 2)
 
-- [ ] 5.1 Add `header.loggingOut` to `en.json` and `ru.json`, and to `BUSY_KEYS` in
+- [x] 5.1 Add `header.loggingOut` to `en.json` and `ru.json`, and to `BUSY_KEYS` in
   `src/i18n/busyLabels.test.ts` (its title's count changes with it). Parity and copy-rule tests pass.
-- [ ] 5.2 Busy state and double-press guard (`AppFrame`, `Rail`, `Menu`). Vitest or Playwright for
+- [x] 5.2 Busy state and double-press guard (`AppFrame`, `Rail`, `Menu`). Vitest or Playwright for
   web-client/R36-S30 at both widths.
-- [ ] 5.3 Store the failure without the click-time view and language, clear it on a pathname or
+- [x] 5.3 Store the failure without the click-time view and language, clear it on a pathname or
   layout change or a new attempt, add `FrameBanner` to lesson preview and student results. Tests at
   both widths for web-client/R36-S31, R36-S32 (including the lesson rename replace), R36-S33, and
   extend the R36-S11 test in `frame.test.tsx` to the two new pages; R36-S16 and R20-S7 stay
@@ -84,7 +84,7 @@ which nobody reads; never ports 8080 or 8081).
 
 ## 6. Integration
 
-- [ ] 6.1 `npm run lint`, `npx vitest run` and `scripts/check-scenario-coverage.sh` pass.
+- [x] 6.1 `npm run lint`, `npx vitest run` and `scripts/check-scenario-coverage.sh` pass.
 - [ ] 6.2 After the last slice the `test-runner` role runs the full Playwright suite on all 3
   projects (desktop-chromium, phone-chrome, phone-safari); it passes.
 - [ ] 6.3 After the last slice take the final shots of the design's shot list (1280x800, en).
