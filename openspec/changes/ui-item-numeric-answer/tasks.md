@@ -21,9 +21,9 @@ This is a frontend-only change: no "Failing tests" section and no test review ta
 
 ## 3. `AnswerResult` and the rows
 
-- [ ] 3.1 `entry.tsx`: `AnswerResult` with `ResultRows layout="stacked"` and a `ResultRow` per kept question (design.md decision 8: the question text as label, "Your answer: <typed> <unit>" or "No answer", "Right answer: <accepted text> <unit>" for a wrong mark, all read by `at`; nothing when `isMarkList` or `isAcceptedList` fail against `count` or `answer` does not line up), `PlainText` and a `lang` span for every text, the keys `items.numeric.result.*` in `en` and `ru`; registered as the entry's `AnswerResult`; no row or message CSS in `frontend/src/items/numeric/`. Cover web-item-numeric/R6-S1 to R6-S5 (R6-S3 includes a stored text with markup, shown literally).
-- [ ] 3.2 Component tests over the page for the stored answer and `itemChanged` (web-item-numeric/R6-S6 and R6-S7), over `Answer.test.tsx` for the banners (R5-S10), and over `AnswerResultItem` with `lang` `''` and `en` (R6-S9).
-- [ ] 3.3 Run lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh`.
+- [x] 3.1 `entry.tsx`: `AnswerResult` with `ResultRows layout="stacked"` and a `ResultRow` per kept question (design.md decision 8: the question text as label, "Your answer: <typed> <unit>" or "No answer", "Right answer: <accepted text> <unit>" for a wrong mark, all read by `at`; nothing when `isMarkList` or `isAcceptedList` fail against `count` or `answer` does not line up), `PlainText` and a `lang` span for every text, the keys `items.numeric.result.*` in `en` and `ru`; registered as the entry's `AnswerResult`; no row or message CSS in `frontend/src/items/numeric/`. Cover web-item-numeric/R6-S1 to R6-S5 (R6-S3 includes a stored text with markup, shown literally).
+- [x] 3.2 Component tests over the page for the stored answer and `itemChanged` (web-item-numeric/R6-S6 and R6-S7), over `Answer.test.tsx` for the banners (R5-S10), and over `AnswerResultItem` with `lang` `''` and `en` (R6-S9).
+- [x] 3.3 Run lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh`.
 
 ## 4. Real-backend Playwright
 
