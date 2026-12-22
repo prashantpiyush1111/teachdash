@@ -661,6 +661,13 @@ test.each([
       linkField.compareDocumentPosition(screen.getByRole('table')) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
+    // Queried again: a field remounted into her row would leave the old node detached.
+    const reloadedField = screen.getByDisplayValue(ZOE_LINK)
+    expect(reloadedField.closest('table')).toBeNull()
+    expect(
+      reloadedField.compareDocumentPosition(screen.getByRole('table')) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
     expect(lookupRequests()).toHaveLength(0)
     expect(screen.queryByText(en.adminTeachers.justAdded)).toBeNull()
     expect(screen.queryByRole('alert')).toBeNull()
