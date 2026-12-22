@@ -38,6 +38,12 @@ async function expectFitsPhoneScreen(
 ) {
   await page.goto(path)
   await expect(page.getByRole('heading')).toBeVisible()
+  if (path.startsWith('/set-password')) {
+    // the h1 also heads the loading screen: measure the form
+    await expect(
+      page.getByLabel(en.setPassword.password, { exact: true }),
+    ).toBeVisible()
+  }
   await settle(page)
 
   const layout = await page.evaluate(() => ({

@@ -62,8 +62,24 @@ export type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined)
 
+const CURRENT_USER_TIMEOUT_MS = 10_000
+
 async function readUser(response: Response): Promise<User> {
   return (await response.json()) as User
+}
+
+// Reads the current user, giving up after 10 s, also on a body that never completes.
+// AbortSignal.any needs Safari 17.4, so the caller cancels through the same controller.
+async function readCurrentUser(request: AbortController): Promise<User> {
+  const timeout = setTimeout(
+    () => request.abort(new DOMException('', 'TimeoutError')),
+    CURRENT_USER_TIMEOUT_MS,
+  )
+  try {
+    return await readUser(await apiRequest('me', { signal: request.signal }))
+  } finally {
+    clearTimeout(timeout)
+  }
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -86,12 +102,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   useEffect(() => {
-    const controller = new AbortController()
-    apiRequest('me', { signal: controller.signal })
-      .then(readUser)
-      .then((user) => apply({ status: 'user', user }))
+    const request = new AbortController()
+    // Set by the cleanup only: an abort by the time limit is an error to show.
+    let cancelled = false
+    const epoch = currentSessionEpoch()
+    // After a sign-in the answer is about a session that was replaced.
+    const ignored = () => cancelled || epoch !== currentSessionEpoch()
+    readCurrentUser(request)
+      .then((user) => {
+        if (!ignored()) {
+          apply({ status: 'user', user })
+        }
+      })
       .catch((error: unknown) => {
-        if (controller.signal.aborted) {
+        if (ignored()) {
           return
         }
         if (error instanceof ApiError && error.status === 401) {
@@ -100,7 +124,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           apply({ status: 'error' })
         }
       })
-    return () => controller.abort()
+    return () => {
+      cancelled = true
+      request.abort()
+    }
   }, [attempt, apply])
 
   useEffect(() => {

@@ -24,14 +24,14 @@ which nobody reads; never ports 8080 or 8081).
 
 ## 2. Startup request and set-password (items 3, 4, comment 1)
 
-- [ ] 2.1 Add the 10 s current-user helper and use it at startup; ignore an answer of a moved
+- [x] 2.1 Add the 10 s current-user helper and use it at startup; ignore an answer of a moved
   epoch. Vitest with fake timers for web-auth/R2-S8. The late startup answer has no visible path:
   prove it with a Vitest case in `src/auth/AuthProvider.test.tsx` where `setPassword`, and in a
   second run `login`, resolves through the auth context while the startup `me` is held, which then
   answers 401, a network error or an admin, and the new user stays.
-- [ ] 2.2 Make `SetPasswordPage` wait (loading, error with retry, focus). Vitest for web-auth/R5-S11
+- [x] 2.2 Make `SetPasswordPage` wait (loading, error with retry, focus). Vitest for web-auth/R5-S11
   and R5-S12.
-- [ ] 2.3 Tighten `src/ruPages.test.tsx` R15-S3 (set-password): it waits only for the h1, which now
+- [x] 2.3 Tighten `src/ruPages.test.tsx` R15-S3 (set-password): it waits only for the h1, which now
   also heads the loading screen, so it must wait for the password field before "no English". Check
   that the set-password rows of `languageSwitch.test.tsx` and `frame.test.tsx` need no field, and
   make those that do wait for it. In `e2e/skeleton.spec.ts` `expectFitsPhoneScreen` for

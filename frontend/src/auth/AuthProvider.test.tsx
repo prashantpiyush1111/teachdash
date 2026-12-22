@@ -489,3 +489,48 @@ test('a 401 of the new session right after login ends the session', async () => 
     sessionEnded: { path: '/' },
   })
 })
+
+// No screen lets a person sign in while the startup request is unanswered, so the rule
+// that its late answer is ignored is proven here (web-auth/R6).
+test.each(
+  (['setPassword', 'login'] as const).flatMap((way) =>
+    (['a 401', 'a network error', 'an admin'] as const).map(
+      (late) => [way, late] as const,
+    ),
+  ),
+)(
+  'a user signed in by %s stays when the held startup me then answers %s',
+  async (way, late) => {
+    // given the startup me is held
+    let answer: (response: Response) => void = () => undefined
+    let fail: (error: Error) => void = () => undefined
+    fetchMock.mockReturnValueOnce(
+      new Promise<Response>((resolve, reject) => {
+        answer = resolve
+        fail = reject
+      }),
+    )
+    mount()
+    fetchMock.mockResolvedValueOnce(json(user))
+    await act(async () => {
+      await (way === 'login'
+        ? auth.login('ann@example.com', 'secret')
+        : auth.setPasswordWithLink('abc', 'long-enough-1'))
+    })
+
+    // when
+    await act(async () => {
+      if (late === 'a 401') {
+        answer(problem('UNAUTHENTICATED', 401))
+      } else if (late === 'a network error') {
+        fail(new TypeError('network'))
+      } else {
+        answer(json({ ...user, id: '2', role: 'ADMIN' }))
+      }
+      await new Promise((resolve) => setTimeout(resolve))
+    })
+
+    // then
+    expect(auth.state).toEqual({ status: 'user', user })
+  },
+)

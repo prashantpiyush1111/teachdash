@@ -198,6 +198,10 @@ test('[web-client/R15-S3] Russian pages show Russian text: login, set-password, 
     backend()
     const view = open(path)
     await heading(title)
+    if (state === 'set-password') {
+      // the h1 also heads the loading screen: the form is what is checked
+      await screen.findByLabelText(ru.setPassword.password)
+    }
     expectNoEnglish(state)
     view.unmount()
   }
@@ -851,7 +855,7 @@ test('[web-client/R15-S3] Russian pages show Russian text: the set-password mess
     'POST password-links': () => problem(400, 'LINK_INVALID'),
   })
   open('/set-password#token=abc')
-  await heading(ru.setPassword.title)
+  await screen.findByLabelText(ru.setPassword.password)
   type(ru.setPassword.password, 'short')
   expect(await findExact(ru.password.tooShort)).toBeTruthy()
   type(ru.setPassword.password, 'long-enough-1')
