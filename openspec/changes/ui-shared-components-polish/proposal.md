@@ -46,6 +46,13 @@ Fix round after `frontend-spec-critic` 1, decided by the main agent on the engin
 - F6. The tree value (replaces D3's `--space-adjacent`) is `calc(var(--row-action-size) / 2 - var(--space-group) - var(--icon-size) / 2 + var(--button-icon-inset) - var(--border-width))`: -4px with a fine pointer, +2px on touch from 64rem.
 - F7. Two more crops (the busy Log out item, a busy row action), 7 crops with D17's 5.
 
+Decided in the code phase by the main agent's orchestrator on the engineer's delegation:
+
+- C1. `BuilderHeader.module.css`: below 64rem the head row's shift comes out of its own padding, because a negative margin put its box off screen (design decision 2).
+- C2. Admin rows get 2.2px taller with the centred row icon (D10). Accepted: moving only the icon up would leave icon and label off the centre of the hover fill. Undo: remove the row icon rule.
+- C3. The R1-S18 test of PR #865 is not on this branch (D8); the proof is this change's R32-S3 test.
+- C4. The changed existing tests were checked by a fresh `reviewer` (round 1): none weakened; one stale test title corrected.
+
 ## Research
 
 - `frontend-researcher` 1 (the seven items and the issue's comments): all fit one PR with no new requirement or token; `overflow-wrap` and the dialog reopen are already true in the code; three comment candidates stay out (D12).

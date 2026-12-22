@@ -168,7 +168,7 @@ Reused: `Button`, `ButtonRow`, `BuilderHeader`, `PartOutline`, `ItemPicker`, `Le
 - Course page, Students: the "Assign student" glyph on the h2 and table-text edge; the "Loading..." to button swap keeps the edge. Lesson rows unchanged.
 - Dialogs, login, set password, profile: primary and danger keep one width idle and busy, label centred; the secondary button never moves. Below 64rem unchanged except the profile buttons. No colour or height change.
 - Profile menu: pointer open, no fill on the focused first item, the hovered item is the only fill; keyboard, `--color-surface-sunken` fill and inset ring; resting pointer with arrows, fill on the hovered item, ring only on the focused one; busy item, dimmed children, fill only with keyboard focus.
-- Admin teachers, courses, students rows: icon centre = label centre; the label stays on the name baseline; heights unchanged.
+- Admin teachers, courses, students rows: icon centre = label centre; the label stays on the name baseline; button heights unchanged, the row is 2.2px taller (77.4 to 79.6px at 1280), because the centred label sits 2.2px lower in its button and the name follows its baseline (measured in the code phase, accepted).
 - Text links: underline at `--underline-offset`; colour and weight unchanged.
 
 ### Live-check items
