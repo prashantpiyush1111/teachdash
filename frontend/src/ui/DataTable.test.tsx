@@ -80,7 +80,12 @@ test('[web-client/R41-S1] The follow row is its own row with one cell spanning a
       <DataTableRow
         name="Anna Smith"
         cells={['Active', 'Europe/Berlin', null]}
-        follow={<button>Copy</button>}
+        follow={
+          <>
+            <span>Issued link</span>
+            <button>Copy</button>
+          </>
+        }
       />
       <DataTableRow name="Ben Jones" cells={['Waiting', 'Asia/Tokyo', null]} />
     </>,
@@ -96,6 +101,7 @@ test('[web-client/R41-S1] The follow row is its own row with one cell spanning a
   expect(followCells).toHaveLength(1)
   expectRole(followCells[0], 'cell')
   expect(within(follow).getByRole('button', { name: 'Copy' })).toBeTruthy()
+  expect(within(follow).getByText('Issued link')).toBeTruthy()
   expect(followCells[0].getAttribute('colspan')).toBe('4')
   expect(followCells[0].getAttribute('aria-colspan')).toBe('4')
 

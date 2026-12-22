@@ -238,7 +238,8 @@
       "nativeLanguage": "Native language",
       "submit": "Create teacher",
       "submitting": "Creating…",
-      "validationFailed": "Some values were not accepted. Please check the name, the email, the time zone and the native language."
+      "validationFailed": "Some values were not accepted. Please check the name, the email, the time zone and the native language.",
+      "noLink": "No set-password link was received for {{email}}. Search for this address: if the teacher is listed, use “New invite link”."
     },
     "actions": {
       "deactivate": "Deactivate",
@@ -791,7 +792,18 @@
       },
       "view": {
         "hintOne": "Choose one.",
-        "hintMany": "Choose all that apply."
+        "hintMany": "Choose all that apply.",
+        "clear": "Clear choice"
+      },
+      "result": {
+        "perQuestion": "Result per question",
+        "yourAnswer": "Your answer: {{answer}}",
+        "noAnswer": "No answer",
+        "rightAnswer": "Right answer: {{answer}}",
+        "rightAnswerNone": "Right answer: no option"
+      },
+      "unitErrors": {
+        "invalid": "This answer is not valid. Reload the lesson and answer this question again."
       }
     },
     "numeric": {

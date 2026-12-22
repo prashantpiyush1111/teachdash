@@ -11,6 +11,7 @@ import { getCourse } from '../api/courses'
 import { listCourseStudents, type CourseStudent } from '../api/courseStudents'
 import { listLessons, moveLesson, type Lesson } from '../api/lessons'
 import type { Student } from '../api/teacherStudents'
+import { useAuth } from '../auth/AuthProvider'
 import { FrameBanner } from '../ui/AppFrame'
 import { Button } from '../ui/Button'
 import { ButtonRow } from '../ui/ButtonRow'
@@ -32,6 +33,7 @@ import {
   DeleteLessonDialog,
   RenameLessonDialog,
 } from './LessonDialogs'
+import { ownLinkState } from './linkState'
 import { AssignStudentDialog } from './AssignStudentDialog'
 import { UnassignStudentDialog } from './UnassignStudentDialog'
 
@@ -72,6 +74,9 @@ export function CoursePage() {
 function CourseView({ courseId }: { courseId: string }) {
   const { t, i18n } = useTranslation()
   const location = useLocation()
+  const auth = useAuth().state
+  const userId = auth.status === 'user' ? auth.user.id : undefined
+  const linkTitle = stateTitle(ownLinkState(location.state, userId))
   const navigate = useNavigate()
   const wide = useOutletContext<boolean>()
   const columns = [
@@ -517,9 +522,7 @@ function CourseView({ courseId }: { courseId: string }) {
 
   const title = notFound
     ? t('lessons.pageTitleFallback')
-    : (courseTitle ??
-      stateTitle(location.state) ??
-      t('lessons.pageTitleFallback'))
+    : (courseTitle ?? linkTitle ?? t('lessons.pageTitleFallback'))
   const loaded = lessons !== undefined && !notFound
 
   return (
@@ -613,7 +616,8 @@ function CourseView({ courseId }: { courseId: string }) {
                     to={`/teacher/courses/${encodeURIComponent(courseId)}/lessons/${encodeURIComponent(lesson.id)}`}
                     state={{
                       title: lesson.title,
-                      courseTitle: courseTitle ?? stateTitle(location.state),
+                      courseTitle: courseTitle ?? linkTitle,
+                      userId,
                     }}
                   >
                     {lesson.title}
@@ -728,6 +732,7 @@ function CourseView({ courseId }: { courseId: string }) {
         <DataTable
           label={t('courseStudents.tableLabel')}
           columns={studentColumns}
+          regularNames
         >
           {students.map((student) => {
             const line = assignedLine(student)

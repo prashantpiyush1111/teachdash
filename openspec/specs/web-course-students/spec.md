@@ -16,6 +16,7 @@ The course page (web-content-structure R5) SHALL show, once the course and lesso
 - **THEN** under the lessons table there is an `h2` "Students", then the button "Assign student" with a plus icon, placed before the table, then a table named "Assigned students" with the column headers Name and Actions and the rows in the order returned
 - **AND** each row shows the name and under it the muted line, formatted by `Intl.DateTimeFormat(i18n.resolvedLanguage, { dateStyle: 'long' })` in the browser zone: "Assigned December 1, 2026", "Assigned December 3, 2026" and "Assigned December 5, 2026" (Russian «Дата прикрепления: 1 декабря 2026 г.», «Дата прикрепления: 3 декабря 2026 г.» and «Дата прикрепления: 5 декабря 2026 г.»), and the word button "Unassign" with the accessible name "Unassign: " followed by the name
 - **AND** the section shows no student count and the lessons table, the header and "Add lesson" are unchanged
+- **AND** the students' names are in regular weight (400), as the lesson titles above are, not the 600 of a main table's names
 
 #### Scenario: web-course-students/R1-S2 The section waits for the course and the lessons
 - **GIVEN** the course request and the lesson request are held, and in a second run only the students request is held after both have answered (the students request is a separate request with its own state, started after the course and the lessons answer)

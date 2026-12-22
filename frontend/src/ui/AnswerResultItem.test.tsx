@@ -12,6 +12,7 @@ import {
 } from '../items/registry'
 import { gapFillEntry } from '../items/gapFill/entry'
 import { matchingEntry } from '../items/matching/entry'
+import { testEntry } from '../items/test/entry'
 import { AnswerResultItem } from './AnswerResultItem'
 
 afterEach(async () => {
@@ -53,6 +54,7 @@ const noResult: ItemTypeEntry = {
 }
 const registry: readonly AnyItemTypeEntry[] = [
   gapFillEntry,
+  testEntry,
   projectThrows,
   resultThrows,
   noResult,
@@ -284,3 +286,52 @@ test.each([
     }
   },
 )
+
+test('[web-item-test/R6-S9] A wrong test item shows the same rows with no content language', () => {
+  const view = render(
+    <ItemTypesContext value={registry}>
+      <AnswerResultItem
+        type="test"
+        title="Quiz"
+        payload={{
+          questions: [
+            {
+              text: 'Which word is a verb?',
+              multiple: false,
+              options: [
+                { text: 'run', correct: true },
+                { text: 'table', correct: false },
+              ],
+            },
+            {
+              text: 'Pick the colours',
+              multiple: true,
+              options: [
+                { text: 'red', correct: true },
+                { text: 'dog', correct: false },
+                { text: 'blue', correct: true },
+              ],
+            },
+          ],
+        }}
+        result="wrong"
+        answer={[[1], []]}
+        marks={['wrong', 'wrong']}
+        acceptedAnswers={[['run'], ['red', 'blue']]}
+        lang=""
+      />
+    </ItemTypesContext>,
+    { onCaughtError },
+  )
+  const rows = screen
+    .getByRole('list', { name: 'Result per question' })
+    .querySelectorAll('li')
+  expect(rows).toHaveLength(2)
+  expect(rows[0].textContent).toBe(
+    'Not correctWhich word is a verb?Your answer: tableRight answer: run',
+  )
+  expect(rows[1].textContent).toBe(
+    'Not correctPick the coloursNo answerRight answer: red and blue',
+  )
+  expect(view.container.querySelectorAll('[lang]')).toHaveLength(0)
+})

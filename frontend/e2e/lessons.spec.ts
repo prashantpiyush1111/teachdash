@@ -109,10 +109,18 @@ test('[web-content-structure/R5-S9] The page fits a 360 px screen', async ({
     }
     // The number sits beside the first line of the title; a wrapped title continues
     // under the title, not under the number.
-    const numberBox = (await rows
-      .nth(1)
-      .getByText('1', { exact: true })
-      .boundingBox())!
+    const number = rows.nth(1).getByText('1', { exact: true })
+    // The number slot is one control height wide.
+    const slot = await page.evaluate(() => {
+      const probe = document.createElement('div')
+      probe.style.minWidth = 'var(--control-height)'
+      document.body.append(probe)
+      const width = getComputedStyle(probe).minWidth
+      probe.remove()
+      return width
+    })
+    await expect(number).toHaveCSS('min-width', slot)
+    const numberBox = (await number.boundingBox())!
     expect(numberBox.x + numberBox.width).toBeLessThanOrEqual(longBox.x + 1)
     expect(numberBox.y + numberBox.height).toBeLessThanOrEqual(
       longBox.y + longBox.height / 2,
@@ -393,7 +401,7 @@ test('[web-content-structure/R8-S3] Keyboard order, Escape and focus return', as
     await expect(
       page.getByRole('table', { name: en.lessons.tableLabel }),
     ).toBeVisible()
-    // R5-S2: each title is a link to its lesson page (the page itself arrives with the builder).
+    // R5-S2: each title is a link to its lesson page; only the link targets are checked here.
     const link = page.getByRole('link', { name: 'Greetings' })
     await expect(link).toHaveAttribute('href', '/teacher/courses/c1/lessons/l1')
     await expect(page.getByRole('link', { name: 'Short' })).toHaveAttribute(

@@ -73,7 +73,7 @@
 }
 
 /* The actions cell holds the consumer's button row, whose own top margin has no place here. */
-.actions > * {
+.row > .actions > * {
   margin-block-start: 0;
 }
 
@@ -132,6 +132,10 @@
   font-weight: var(--weight-strong);
 }
 
+.regularNames .name {
+  font-weight: var(--weight-regular);
+}
+
 /* A numbered name: the muted number keeps its width (tabular figures), the title wraps beside
    it and never under it. */
 .nameLine.numbered {
@@ -156,7 +160,7 @@
 
 .position {
   flex: none;
-  min-inline-size: var(--space-section);
+  min-inline-size: var(--control-height);
   color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -197,8 +201,7 @@
 }
 
 /* Russian: the actions take their own line under the name when the main container is 72rem
-   or less. The track goes from the template, and the hidden actions header is placed
-   explicitly so that it leaves no implicit column. English is untouched. */
+   or less, and their track goes from the template. English is untouched. */
 @media (min-width: 64rem) {
   @container main (max-width: 72rem) {
     :root:lang(ru) .shapePrimarySecondarySecondaryFit {
@@ -217,10 +220,6 @@
       grid-template-columns:
         var(--space-page) minmax(0, 1fr)
         var(--list-gutter);
-    }
-
-    :root:lang(ru) .hidden {
-      grid-column: 1 / -1;
     }
 
     :root:lang(ru) .actions {

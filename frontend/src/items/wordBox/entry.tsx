@@ -165,13 +165,6 @@ function WordBoxView({
     ? slotsFor(words, gapCount, answer, memory)
     : Array.from({ length: gapCount }, (_, gap) => memory[gap] ?? null)
 
-  // WebKit defers the scroll of the frame's focus on a marked gap while the layout is dirty, and
-  // on Linux sometimes drops it. Reading the layout in this child effect, which runs before the
-  // frame's, settles it first.
-  useLayoutEffect(() => {
-    void root?.offsetHeight
-  }, [errors, root])
-
   const latest = useRef({ answer, onAnswer, words })
   useEffect(() => {
     latest.current = { answer, onAnswer, words }
