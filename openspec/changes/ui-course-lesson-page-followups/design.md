@@ -82,12 +82,12 @@ None loses an assertion or gets a weaker one.
 
 | Test | Edit | Why not weaker |
 |---|---|---|
-| `pages/pages.test.tsx:566` | tag `web-content-structure/R9-S1` becomes `web-client/R36-S1`; added teacher rail assertions: no header, the wordmark, the nav "Main" with "Courses" and "Students", the Profile button | Only adds; it asserted of R36-S1 only the one `main`. R9-S1 stays covered by `LessonPage.test.tsx` and `e2e/parts.spec.ts`. |
+| `pages/pages.test.tsx:566` | tag `web-content-structure/R9-S1` becomes `web-client/R36-S1`; added teacher rail assertions: no header, the wordmark, the nav "Main" with "Courses" and "Students", the Profile button, no "Back" button, each link's icon, Profile directly below the last item as the only other rail control | Only adds; it asserted of R36-S1 only the one `main`. R9-S1 stays covered by `LessonPage.test.tsx` and `e2e/parts.spec.ts`. |
 | `e2e/focusRing.spec.ts:107` | tag `web-content-structure/R9-S10` becomes `web-client/R30-S1`; one added step for the not-found home link | Only adds an assertion. R9-S10 stays covered by `LessonPage.test.tsx`, `e2e/parts.spec.ts` and `usePendingFocus.test.tsx`. |
 | `e2e/lessons.spec.ts:396` | comment reworded to "R5-S2: each title is a link to its lesson page; only the link targets are checked here." | Comment only. |
 | `pages/LessonPage.test.tsx` R9-S3 | two assertions on the tree's name | Only adds. |
 | `pages/LessonPage.test.tsx` R9-S10 "focuses Hide" | a second run, lessons held | Only adds. |
-| `pages/LessonPage.test.tsx:270` (`linkState`) | gains `userId` of the test's teacher | Setup data: the tests keep testing the same user's path. |
+| `pages/LessonPage.test.tsx:270` (`linkState`), and the hand-built states of the R9-S12 (`:905`) and R21-S10 (`:4956`) tests | gain `userId` of the test's teacher | Setup data: the tests keep testing the same user's path. |
 | `pages/LessonPage.test.tsx:4656` | comment "(D30)" becomes "(D32)" | Comment only; the title at `:4629` stays. |
 | `pages/LessonPageActions.test.tsx:200`, `pages/LessonPageMarker.test.tsx:273`, `pages/PartDialogs.test.tsx:203` | hand-built link state gains `userId` | Setup data, as above. |
 | `pages/CoursePage.test.tsx` (every hand-built state with a title) | gains `userId` | Setup data, as above. |

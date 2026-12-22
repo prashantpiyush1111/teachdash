@@ -651,6 +651,7 @@ test('[web-client/R36-S1] The lesson page has one h1, its landmarks, the skip ta
 
     // no header; the rail holds the plain-text wordmark, then the nav and "Profile"
     expect(screen.queryByRole('banner')).toBeNull()
+    expect(screen.queryByRole('button', { name: /^(Back|Назад):/ })).toBeNull()
     const wordmark = screen.getByText('teachdash')
     expect(wordmark.getAttribute('translate')).toBe('no')
     expect(wordmark.closest('a')).toBeNull()
@@ -671,6 +672,14 @@ test('[web-client/R36-S1] The lesson page has one h1, its landmarks, the skip ta
         name: new RegExp(`^${en.header.profile}`),
       }),
     ).toBeTruthy()
+    const links = within(nav).getAllByRole('link')
+    for (const link of links) expect(link.querySelector('svg')).toBeTruthy()
+    const buttons = within(nav.parentElement!).getAllByRole('button')
+    expect(buttons.map((button) => button.textContent)).toEqual([
+      en.header.profile,
+    ])
+    expect(nav.contains(buttons[0])).toBe(true)
+    expect(links.at(-1)!.nextElementSibling).toBe(buttons[0])
   } finally {
     window.matchMedia = real
     auth.state = { status: 'anonymous' }
