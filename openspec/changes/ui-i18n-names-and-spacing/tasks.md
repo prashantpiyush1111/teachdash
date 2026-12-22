@@ -37,7 +37,7 @@ is a run decision named in the slice report. The local stack of this clone is co
 - [x] 4.1 Capture the final shots of the shot list of design.md "UI design" in `frontend/screenshots/ui-i18n-names-and-spacing/` by `.agents/zshots.md`, with the before shots from `main`; the states the backend cannot produce or hold (shots 8-11) use `page.route` answers.
 - [x] 4.2 Put the live-check items of design.md into the PR block.
 - [ ] 4.3 Code review gate with `code-gate-reviewer` and `visual-reviewer`; a fresh test-diff `reviewer` checks the edits to existing tests and the transform; the `test-runner` role runs the full suite on all 3 projects (`desktop-chromium`, `phone-chrome`, `phone-safari`).
-- [ ] 4.4 Fix round 1 of the code gate (proposal.md, Clarifications 26-30): `visual-reviewer` F1-F4 (design.md decisions 4 and 5) and `code-gate-reviewer` F1 (the R2-S6 legend assertion). Verify: Vitest for the visible count of web-client/R2-S9, the targeted Playwright specs, and retaken shots of design.md "UI design" for the gap, the icon and the id breaks.
+- [x] 4.4 Fix round 1 of the code gate (proposal.md, Clarifications 26-30): `visual-reviewer` F1-F4 (design.md decisions 4 and 5) and `code-gate-reviewer` F1 (the R2-S6 legend assertion). Verify: Vitest for the visible count of web-client/R2-S9, the targeted Playwright specs, and retaken shots of design.md "UI design" for the gap, the icon and the id breaks.
 
 ## Workflow follow-up
 
