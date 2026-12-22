@@ -11,6 +11,7 @@ import {
   type ItemTypeEntry,
 } from '../items/registry'
 import { gapFillEntry } from '../items/gapFill/entry'
+import { matchingEntry } from '../items/matching/entry'
 import { AnswerResultItem } from './AnswerResultItem'
 
 afterEach(async () => {
@@ -215,5 +216,56 @@ test.each(failing)(
     expect(
       screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent),
     ).toEqual(['First', 'Broken', 'Last'])
+  },
+)
+
+test.each([
+  { lang: '', expected: [] as string[] },
+  { lang: 'en', expected: ['en', 'en', 'en'] },
+])(
+  '[web-item-matching/R6-S8] The teacher results page shows the matching rows, content language "$lang"',
+  ({ lang, expected }) => {
+    const { container } = render(
+      <ItemTypesContext value={[matchingEntry as AnyItemTypeEntry]}>
+        <AnswerResultItem
+          type="matching"
+          title="Pairs"
+          payload={{
+            pairs: [
+              { left: 'apple', right: 'яблоко' },
+              { left: 'dog', right: 'собака' },
+            ],
+          }}
+          result="wrong"
+          answer={['собака', 'яблоко']}
+          marks={['wrong', 'wrong']}
+          acceptedAnswers={[['яблоко'], ['собака']]}
+          lang={lang}
+        />
+      </ItemTypesContext>,
+      { onCaughtError },
+    )
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Pairs' }),
+    ).toBeTruthy()
+    const rows = Array.from(
+      screen
+        .getByRole('list', { name: 'Result per pair' })
+        .querySelectorAll('li'),
+    )
+    expect(rows.map((row) => row.textContent)).toEqual([
+      'Not correctappleYour match: собакаRight answer: яблоко',
+      'Not correctdogYour match: яблокоRight answer: собака',
+    ])
+    // the languages of the first row's spans: left, match and right answer
+    expect(
+      Array.from(rows[0].querySelectorAll('span[lang]')).map((s) =>
+        s.getAttribute('lang'),
+      ),
+    ).toEqual(expected)
+    if (lang === '')
+      expect(container.querySelectorAll('[lang]')).toHaveLength(0)
+    // no control, no pair index in the document
+    expect(container.querySelector('button, [tabindex]')).toBeNull()
   },
 )

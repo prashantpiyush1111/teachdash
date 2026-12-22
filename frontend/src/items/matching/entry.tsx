@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FieldError } from '../../ui/FieldError'
+import { RightIcon, WrongIcon } from '../../ui/icons'
 import { LiveStatus } from '../../ui/LiveStatus'
 import { catalogueRowOf } from '../catalogue'
 import { PlainText } from '../PlainText'
@@ -512,13 +513,116 @@ function MatchingView({
   )
 }
 
-// The result of a sent answer. A placeholder until the rows are built (web-item-matching R6):
-// it draws nothing, so the frame shows the item result line alone.
-function MatchingAnswerResult(
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  _props: AnswerResultProps<MatchingContent, Answer>,
-) {
-  return null
+const MARKS = ['correct', 'wrong']
+
+function isMarkList(value: unknown, count: number): value is string[] {
+  return (
+    Array.isArray(value) &&
+    value.length === count &&
+    value.every((mark) => typeof mark === 'string' && MARKS.includes(mark))
+  )
+}
+
+function isAcceptedList(value: unknown, count: number): value is string[][] {
+  return (
+    Array.isArray(value) &&
+    value.length === count &&
+    value.every(
+      (list) =>
+        Array.isArray(list) && list.every((word) => typeof word === 'string'),
+    )
+  )
+}
+
+// A character no text holds, standing for the text inside a translated line.
+const SLOT = '\u0000'
+
+// A translated line with one text in its slot, the text through `PlainText` (a text node in a
+// span with the content language), the words around it as they are.
+function withText(line: string, text: string, lang: string | undefined) {
+  return line
+    .split(SLOT)
+    .flatMap((part, index) =>
+      index === 0
+        ? [part]
+        : [<PlainText key="text" text={text} lang={lang} />, part],
+    )
+}
+
+// The per-pair result of a matching answer (web-item-matching R6-S1 to R6-S4, R6-S8): a row for
+// each left item of the current content whatever the result is. The marks and the right
+// answers come from the snapshot at the send, the left text from the current content. Marks,
+// right answers or an answer that do not line up with the content render nothing, so the page
+// shows the item result alone; an answer element that is not a string is "Not paired".
+function MatchingAnswerResult({
+  content,
+  answer,
+  marks,
+  acceptedAnswers,
+  lang,
+}: AnswerResultProps<MatchingContent, Answer>) {
+  const { t } = useTranslation()
+  const left = textsOf(content?.left)
+  if (
+    !isMarkList(marks, left.length) ||
+    !isAcceptedList(acceptedAnswers, left.length) ||
+    !Array.isArray(answer) ||
+    answer.length !== left.length
+  ) {
+    return null
+  }
+  // An empty `lang` means "no content language" (the results page when the course read
+  // failed): no `lang` attribute.
+  const own = lang === '' ? undefined : lang
+  return (
+    <ol
+      className={styles.result}
+      aria-label={t('items.matching.result.perPair')}
+    >
+      {marks.map((mark, at) => {
+        const right = mark === 'correct'
+        const sent = answer[at]
+        const accepted = acceptedAnswers[at][0]
+        return (
+          <li key={at} className={styles.row}>
+            <span className={right ? styles.rightMark : styles.wrongMark}>
+              {right ? <RightIcon size="small" /> : <WrongIcon size="small" />}
+            </span>
+            <div className={styles.rowBody}>
+              <span className={styles.visuallyHidden}>
+                {t(
+                  right
+                    ? 'studentLesson.result.correct'
+                    : 'studentLesson.result.wrong',
+                )}
+              </span>
+              <p className={styles.leftText}>
+                <PlainText text={left[at]} lang={own} />
+              </p>
+              <p className={styles.line}>
+                {typeof sent === 'string'
+                  ? withText(
+                      t('items.matching.result.yourMatch', { match: SLOT }),
+                      sent,
+                      own,
+                    )
+                  : t('items.matching.result.notPaired')}
+              </p>
+              {!right && accepted !== undefined && (
+                <p className={styles.rightAnswer}>
+                  {withText(
+                    t('items.matching.result.rightAnswer', { answer: SLOT }),
+                    accepted,
+                    own,
+                  )}
+                </p>
+              )}
+            </div>
+          </li>
+        )
+      })}
+    </ol>
+  )
 }
 
 const MATCHING = catalogueRowOf('matching')
