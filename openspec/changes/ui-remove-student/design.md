@@ -25,7 +25,7 @@ See proposal.md. `pages/StudentsPage.tsx` has one quiet row action ("Password re
 
 Each scenario R5-S1 to R5-S12 has a Vitest test in `StudentsPage.test.tsx`; R5-S13 is a Playwright test in `e2e/students.spec.ts`, which also proves focus (R5-S3, R5-S4, R5-S5) and the second Escape (R5-S10) in a real browser.
 
-Two existing tests change, both in `frontend/e2e/students.spec.ts`: `[web-teacher-students/R2-S1]` and `[web-teacher-students/R3-S2]`. Each gets one step, Tab to the row's "Remove", between "Password reset link" and the link box's field, and keeps every other assertion. In the code phase a fresh `reviewer` checks the diff of these two tests against the scenarios. No other existing test is expected to change (by reading, not by a run).
+Two existing tests change, both in `frontend/e2e/students.spec.ts`: `[web-teacher-students/R2-S1]` and `[web-teacher-students/R3-S2]`. Each gets one step, Tab to the row's "Remove", between "Password reset link" and the link box's field, and keeps every other assertion. In the code phase a fresh `reviewer` checks the diff of these two tests against the scenarios. One more changes in `StudentsJoinLink.test.tsx`: `[web-teacher-students/R4-S9]` asserts `statusTexts()` instead of `findByRole('status')`, because the page now holds a second, empty region (proposal.md decision 21); the same reviewer checks it.
 
 ## Risks / Trade-offs
 
