@@ -4307,3 +4307,152 @@ test('[web-admin-teachers/R3-S10] Both the lookup and the reload fail', async ()
   expect(lookupRequests()).toHaveLength(lookups)
   expect(screen.getByDisplayValue(ZOE_LINK).closest('table')).toBeNull()
 })
+
+const teacherSelf = {
+  id: '10',
+  name: 'Anna Smith',
+  email: 'anna@example.com',
+  role: 'TEACHER',
+  timeZone: 'UTC',
+}
+
+// The admin's page whose writes are refused with 403 `FORBIDDEN`. The first `me` is the
+// admin; the check after the refusal answers `check`.
+function refusing(check: Handler) {
+  let reads = 0
+  fetchMock.mockImplementation((url: string, init?: RequestInit) => {
+    const method = init?.method ?? 'GET'
+    const path = url.replace('/api/', '').split('?')[0]
+    if (path === 'me') {
+      return Promise.resolve(++reads === 1 ? json(admin) : check())
+    }
+    if (path === 'languages') {
+      return Promise.resolve(languagesResponse())
+    }
+    if (method === 'GET' && path === 'admin/teachers') {
+      return Promise.resolve(jsonPage([teacher()]))
+    }
+    if (method === 'GET' && path === 'teacher/courses') {
+      return Promise.resolve(jsonPage([]))
+    }
+    return Promise.resolve(problem(403, 'FORBIDDEN'))
+  })
+}
+
+// A request that answers when `release` is called.
+function heldAnswer() {
+  let release: (response: Response) => void = () => undefined
+  const answer = new Promise<Response>((resolve) => {
+    release = resolve
+  })
+  return {
+    answer,
+    release: (response: Response) => act(async () => release(response)),
+  }
+}
+
+async function onTeacherCabinet() {
+  const title = await screen.findByRole('heading', {
+    level: 1,
+    name: en.rail.courses,
+  })
+  await waitFor(() => expect(document.activeElement).toBe(title))
+  expect(await screen.findByText(en.courses.empty)).toBeTruthy()
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(screen.queryByText(en.login.sessionEnded)).toBeNull()
+}
+
+test('[web-auth/R2-S9] A 403 after the session became a teacher’s opens the teacher cabinet', async () => {
+  // given an admin, a request still running and a check that is held
+  const check = heldAnswer()
+  const old = heldAnswer()
+  refusing(() => check.answer)
+  const refused = fetchMock.getMockImplementation()!
+  fetchMock.mockImplementation((url: string, init?: RequestInit) =>
+    url === '/api/old' ? old.answer : refused(url, init),
+  )
+  open()
+  const row = await rowOf('Anna Smith')
+  const late = apiRequest('old').catch((error: unknown) => error)
+  const press = row.getByRole<HTMLButtonElement>('button', {
+    name: en.adminTeachers.actions.resetLink,
+  })
+
+  // when
+  fireEvent.click(press)
+
+  // then while the check is held the button is busy and nothing is reported
+  await waitFor(() => expect(actionCalls('GET me')).toHaveLength(2))
+  expect(press.disabled).toBe(true)
+  expect(press.getAttribute('aria-busy')).toBe('true')
+  expect(screen.queryByRole('alert')).toBeNull()
+
+  // and when it answers with the teacher
+  await check.release(json(teacherSelf))
+  await onTeacherCabinet()
+
+  // and a late 401 of the replaced session changes nothing
+  await old.release(problem(401, 'UNAUTHENTICATED'))
+  expect(await late).toMatchObject({ status: 401 })
+  await onTeacherCabinet()
+})
+
+test('[web-admin-teachers/R5-S7] A refused link request shows one message', async () => {
+  // given
+  refusing(() => json(admin))
+  open()
+  const row = await rowOf('Anna Smith')
+  const press = row.getByRole<HTMLButtonElement>('button', {
+    name: en.adminTeachers.actions.resetLink,
+  })
+
+  // when
+  fireEvent.click(press)
+
+  // then
+  const alert = await screen.findByRole('alert')
+  expect(alert.textContent).toBe(en.errors.FORBIDDEN)
+  await waitFor(() => expect(document.activeElement).toBe(press))
+  expect(press.disabled).toBe(false)
+  expect(
+    row.getByRole<HTMLButtonElement>('button', {
+      name: en.adminTeachers.actions.deactivate,
+    }).disabled,
+  ).toBe(false)
+  expect(screen.getAllByRole('alert')).toHaveLength(1)
+  expect(screen.queryByLabelText(/^Link for/)).toBeNull()
+  expect(actionCalls('GET me')).toHaveLength(2)
+  expect(listCalls()).toBe(1)
+})
+
+test.each(['a teacher', 'an admin'])(
+  '[web-auth/R2-S12] The "Add teacher" dialog after a 403 (the check: %s)',
+  async (role) => {
+    // given a filled dialog whose create request is refused
+    refusing(() => json(role === 'an admin' ? admin : teacherSelf))
+    open()
+    await fillForm('New Teacher', 'new@example.com')
+
+    // when
+    fireEvent.click(submitButton())
+
+    // then
+    if (role === 'a teacher') {
+      await onTeacherCabinet()
+      return
+    }
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toBe(en.errors.FORBIDDEN)
+    await waitFor(() => expect(document.activeElement).toBe(submitButton()))
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
+    expect(
+      screen.getByLabelText<HTMLInputElement>(en.adminTeachers.create.name)
+        .value,
+    ).toBe('New Teacher')
+    expect(
+      screen.getByLabelText<HTMLInputElement>(en.adminTeachers.create.email)
+        .value,
+    ).toBe('new@example.com')
+  },
+)

@@ -174,13 +174,15 @@ test('[web-client/R20-S2] The switch is absent where it should not be', async ()
 
 test('[web-client/R20-S3] The switch sits at its place on the page', async () => {
   // login and set-password: before the title, first tab stop, outside the form
-  for (const [path, title] of [
-    ['/login', en.login.title],
-    ['/set-password', en.setPassword.title],
+  for (const [path, title, field] of [
+    ['/login', en.login.title, en.login.email],
+    ['/set-password#token=abc', en.setPassword.title, en.setPassword.password],
   ]) {
     backend()
     const view = open(path)
-    const heading = await screen.findByRole('heading', { name: title })
+    // the form is up, not the loading screen: the select is checked against it
+    await screen.findByLabelText(field)
+    const heading = screen.getByRole('heading', { name: title })
     const lang = screen.getByRole('combobox', { name: selectName })
     expect(
       lang.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING,

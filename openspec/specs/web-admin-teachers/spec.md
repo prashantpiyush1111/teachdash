@@ -391,6 +391,17 @@ for a row is in progress, none of that row's buttons SHALL send another.
 - **WHEN** the admin presses the row's link button
 - **THEN** the translated `CSRF_INVALID` message is shown, no link is shown and the row's buttons work again
 
+#### Scenario: web-admin-teachers/R5-S6 A link request after the session became a teacher's
+- **GIVEN** an admin on `/admin`, and another tab has used a teacher's set-password link, so the session is now that teacher's
+- **WHEN** the admin presses "New invite link" on a row
+- **THEN** `/teacher` is shown with that teacher's name in the Profile menu head, no error message is shown, and focus is on the h1
+
+#### Scenario: web-admin-teachers/R5-S7 A refused link request shows one message
+- **GIVEN** the link request is answered with 403 `FORBIDDEN` and the current user is still an admin
+- **WHEN** the admin presses the row's link button
+- **THEN** exactly one alert with the translated `FORBIDDEN` message is shown, no link is shown, the row's buttons work again and focus is on the pressed button
+- **AND** the rows stay and the list is not reloaded
+
 ### Requirement: R6 Search and pager
 
 The page SHALL show a labelled search field with `q` in the URL (a search replaces the entry and drops `page`) and, above and below the table when there are over 20 teachers, a pager with `page` in the URL (a press pushes). Old rows stay with `aria-busy` while loading; a failed change removes them and shows "Try again". The field follows the URL; a pager press cancels a pending search. Focus stays on a named control; each change, Back and Forward included, is announced once (web-client R36).
