@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import i18next from 'i18next'
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { afterEach, expect, test, vi } from 'vitest'
 import '../../i18n'
 import { dropdownEntry, type DropdownContent } from './entry'
@@ -322,4 +322,36 @@ test('[web-item-dropdown/R5-S4] The reset is derived during render, not in an ef
   seen.found = null
   rerender(<Frame errors={{ 0: ['REQUIRED'] }} />)
   expect(seen.found).not.toBeNull()
+})
+
+test('[web-item-dropdown/R5-S1] A pick made before the mount report has run is not reported over', () => {
+  // The student picks in the commit that draws the select, before the View's mount effect has
+  // run: that effect must keep the pick and not report the old answer over it.
+  const seen: unknown[] = []
+  function Frame() {
+    const [value, setValue] = useState<(number | null)[] | undefined>(undefined)
+    const box = useRef<HTMLDivElement>(null)
+    useLayoutEffect(() => {
+      const first = box.current!.querySelector('select')!
+      first.value = '1'
+      first.dispatchEvent(new Event('change', { bubbles: true }))
+    }, [])
+    return (
+      <div ref={box}>
+        <View
+          content={content}
+          lang="en"
+          answer={value}
+          onAnswer={(next) => {
+            seen.push(next)
+            setValue(next)
+          }}
+          disabled={false}
+        />
+      </div>
+    )
+  }
+  render(<Frame />)
+  expect(shownText(select('Gap 1'))).toBe('was')
+  expect(seen[seen.length - 1]).toEqual([1, null])
 })

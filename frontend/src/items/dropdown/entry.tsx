@@ -128,9 +128,19 @@ function DropdownView({
   useEffect(() => {
     latest.current = { answer, onAnswer }
   })
+  // The last pick and the `answer` it was made over. A pick made before the report effect has
+  // run is not in the `answer` that effect sees yet; while that `answer` is still the one the
+  // pick was made over, the effect fits the pick and not the old answer, so it never reports
+  // the old answer over a pick.
+  const lastPick = useRef<{
+    over: unknown
+    value: (number | null)[]
+  } | null>(null)
   const controlled = onAnswer !== undefined
   useEffect(() => {
-    const { answer: current, onAnswer: report } = latest.current
+    const { answer: rendered, onAnswer: report } = latest.current
+    const pick = lastPick.current
+    const current = pick && pick.over === rendered ? pick.value : rendered
     if (report && !fitsAlready(current, gaps)) report(fitted(current, gaps))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gaps.length, controlled])
@@ -214,6 +224,7 @@ function DropdownView({
                 setChanged((current) =>
                   current.includes(at) ? current : [...current, at],
                 )
+                lastPick.current = { over: answer, value: reported }
                 onAnswer(reported)
                 return
               }
