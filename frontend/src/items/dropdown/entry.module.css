@@ -17,3 +17,11 @@
   line-height: var(--line-height);
   text-wrap: pretty;
 }
+
+/* The messages of the units under the text of a controlled View (web-item-dropdown R5-S3). */
+.messages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-adjacent);
+  margin-block-start: var(--space-adjacent);
+}

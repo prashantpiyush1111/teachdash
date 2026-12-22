@@ -680,6 +680,11 @@
       "hint": "Write each gap in square brackets, separate its options with a slash and put a star after the correct one, for example: The cat [is/was*/are] here. To use [ ] / * or \\ as plain text, put a backslash before it.",
       "limits": "Gaps: {{count}} of {{max}}. Each gap has {{min}} to {{maxOptions}} options of up to {{length}} characters. Text between gaps: up to {{text}} characters.",
       "choose": "Choose",
+      "unitErrors": {
+        "REQUIRED": "Gap {{number}}: choose an option.",
+        "invalid": "Gap {{number}}: this option is not valid. Reload the lesson and choose again.",
+        "other": "Gap {{number}}: {{message}}"
+      },
       "errors": {
         "noGap": "Add at least one gap, for example [is/was*/are].",
         "tooFewOptions": "Gap {{number}} “{{snippet}}” has fewer than {{min}} options. Add another option after a slash.",
