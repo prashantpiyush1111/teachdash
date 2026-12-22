@@ -25,7 +25,7 @@ A frontend-only change: no "Failing tests" section and no test review task. Each
 
 ## 4. Shots and live check
 
-- [ ] 4.1 Capture the shot list of design.md "UI design" in `frontend/screenshots/ui-item-sort-answer/` by `.agents/zshots.md`, with the before crop from `main`.
+- [x] 4.1 Capture the shot list of design.md "UI design" in `frontend/screenshots/ui-item-sort-answer/` by `.agents/zshots.md`, with the before crop from `main`.
 - [ ] 4.2 Put the live-check items L1 to L13 into the PR block.
 
 ## Workflow follow-up
