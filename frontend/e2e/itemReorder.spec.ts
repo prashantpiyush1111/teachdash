@@ -2951,13 +2951,24 @@ for (const lang of ['en', 'ru'] as const) {
         ),
       ).toBeVisible()
 
-      // and no "Send" button stands in the page
+      // and each of the three reorder items has one "Send" button
       await expect(
         page.getByRole('button', {
           name: copy(lang).studentLesson.send,
           exact: true,
         }),
-      ).toHaveCount(0)
+      ).toHaveCount(3)
+      for (const mode of modes) {
+        await expect(
+          main
+            .locator('form')
+            .filter({ has: viewOf(page, lang, mode) })
+            .getByRole('button', {
+              name: copy(lang).studentLesson.send,
+              exact: true,
+            }),
+        ).toHaveCount(1)
+      }
 
       // and the wrap follows the rule read from the DOM, the column measured
       const t = await tokensOf(page)

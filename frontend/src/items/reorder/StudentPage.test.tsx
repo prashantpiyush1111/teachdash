@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { App } from '../../App'
@@ -199,14 +205,23 @@ test.each([
     expect(screen.getAllByRole('list', { name: secondBank })).toHaveLength(1)
     expect(texts(banks[0])).toEqual(bank.filter((unit) => unit !== second2))
 
-    // and the picks are shown in the line, the hint and "Start again" are there, and no "Send"
-    // button exists
+    // and the picks are shown in the line, the hint and "Start again" are there, and each
+    // reorder item has one "Send" button
     expect(texts(lines[0])).toEqual([second2])
     expect(screen.getByText(hint)).toBeTruthy()
     expect(screen.getAllByRole('button', { name: start })).toHaveLength(2)
     expect(
-      screen.queryByRole('button', { name: bundle.studentLesson.send }),
-    ).toBeNull()
+      screen.getAllByRole('button', { name: bundle.studentLesson.send }),
+    ).toHaveLength(2)
+    for (const list of banks.concat(
+      screen.getAllByRole('list', { name: secondBank }),
+    )) {
+      expect(
+        within(list.closest('form')!).getAllByRole('button', {
+          name: bundle.studentLesson.send,
+        }),
+      ).toHaveLength(1)
+    }
 
     // and no request is sent for the picks
     expect(fetchMock.mock.calls).toHaveLength(requests)

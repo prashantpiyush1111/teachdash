@@ -46,7 +46,7 @@ test.each([
     ],
   },
 ])(
-  '[web-item-reorder/R1-S1] The reorder entry, its names, its draft and no answer parts, UI language $ui',
+  '[web-item-reorder/R1-S1] The reorder entry, its names, its draft and its answer parts, UI language $ui',
   async ({ ui, names }) => {
     // given the UI language
     await i18next.changeLanguage(ui)
@@ -83,8 +83,9 @@ test.each([
     expect(first.entries).not.toBe(second.entries)
     expect(first.entries[0].units).not.toBe(second.entries[0].units)
 
-    // and it has no AnswerResult and no answerBody
-    expect(entry.AnswerResult).toBeUndefined()
+    // and it has an AnswerResult and a check, and no answerBody
+    expect(typeof entry.AnswerResult).toBe('function')
+    expect(typeof entry.check).toBe('function')
     expect(entry.answerBody).toBeUndefined()
   },
 )

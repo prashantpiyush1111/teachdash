@@ -82,6 +82,17 @@
   min-inline-size: 0;
 }
 
+/* A marked box (an incomplete entry after a failed send, or one a 400 names): the strong danger
+   edge, the padding reduced by one border width, so neither the text nor the height of the box
+   changes. The state is also `aria-invalid` and the message, never colour alone. */
+.box[aria-invalid='true'] {
+  padding: calc(
+    var(--space-group) - var(--border-width-strong) + var(--border-width)
+  );
+  border-width: var(--border-width-strong);
+  border-color: var(--color-danger-text);
+}
+
 .placeholder {
   margin: 0;
   font-size: var(--text-base);
@@ -162,9 +173,15 @@
 }
 
 @media (hover: hover) {
-  .unit:hover {
+  .unit:not(:disabled):hover {
     border-color: var(--color-text-muted);
   }
+}
+
+/* While the answer is sent or held (web-item-reorder R5-S5). */
+.unit:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: not-allowed;
 }
 
 @media (prefers-reduced-motion: reduce) {

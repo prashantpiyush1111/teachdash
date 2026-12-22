@@ -966,6 +966,10 @@
         "entriesTooMany": "Use at most {{max, number}}\u00a0entries.",
         "totalTooMany": "Use at most {{max, number}}\u00a0units in all entries."
       },
+      "unitErrors": {
+        "REQUIRED": "Place all the parts.",
+        "invalid": "This order is not valid. Reload the lesson and place the parts in order again."
+      },
       "view": {
         "hint": {
           "words": "Select the words in the correct order. Select a word in your answer to take it back.",

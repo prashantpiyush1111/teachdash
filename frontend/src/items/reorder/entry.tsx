@@ -10,6 +10,7 @@ import {
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../ui/Button'
 import { LiveStatus } from '../../ui/LiveStatus'
+import { UnitMessages } from '../../ui/UnitMessages'
 import { catalogueRowOf } from '../catalogue'
 import { isBlank } from '../isBlank'
 import { shuffledRights } from '../matching/shuffle'
@@ -145,12 +146,34 @@ function fitsAlready(answer: unknown, entries: { units: string[] }[]): boolean {
   )
 }
 
+// The client check of the answer frame (web-item-reorder R5-S3): an entry whose value does not
+// hold exactly its units, each as often as received, is `REQUIRED`; nothing when all do. Never
+// throws.
+function check(
+  value: Answer,
+  content: ReorderContent,
+): Record<number, string[]> | undefined {
+  const given = listOf(value)
+  const found: Record<number, string[]> = {}
+  usableEntries(content).forEach(({ units }, at) => {
+    const texts = listOf(given[at])
+    if (
+      texts.length !== units.length ||
+      slotsOf(units, texts).length !== units.length
+    ) {
+      found[at] = ['REQUIRED']
+    }
+  })
+  return Object.keys(found).length > 0 ? found : undefined
+}
+
 // A unit button: the text as written, wrapping anywhere in its own button.
 function Unit({
   text,
   lang,
   tile,
   space = false,
+  disabled,
   onPress,
   buttonRef,
 }: {
@@ -160,6 +183,7 @@ function Unit({
   // A space before the unit, so the line reads "c a" as text (R3-S10); a flex item, it draws
   // nothing.
   space?: boolean
+  disabled?: boolean
   onPress: (event: MouseEvent<HTMLButtonElement>) => void
   buttonRef: Ref<HTMLButtonElement>
 }) {
@@ -170,6 +194,7 @@ function Unit({
         ref={buttonRef}
         type="button"
         className={tile ? `${styles.unit} ${styles.tile}` : styles.unit}
+        disabled={disabled}
         onClick={onPress}
       >
         <PlainText text={text} lang={lang || undefined} />
@@ -201,6 +226,8 @@ function Exercise({
   announce,
   answer,
   onPlaced,
+  disabled,
+  messages = [],
 }: {
   number: number
   count: number
@@ -212,6 +239,9 @@ function Exercise({
   // This entry's value of a controlled answer, and its report; both missing in local mode.
   answer?: unknown
   onPlaced?: (texts: string[]) => void
+  disabled?: boolean
+  // The messages of a marked entry, drawn under its box and hint.
+  messages?: { id: string; text: string }[]
 }) {
   const { t, i18n } = useTranslation()
   const captionId = useId()
@@ -310,40 +340,61 @@ function Exercise({
   }
 
   const letters = mode === 'letters'
+  // Controlled, the answer box is the entry's one control for the mark and the focus of a
+  // failed send (the frame focuses the first `aria-invalid`), whatever the bank holds.
+  const marked = messages.length > 0
   const body = (
     <>
-      <div className={styles.answer}>
-        <div className={styles.box}>
-          <ol
-            className={
-              letters ? `${styles.line} ${styles.joined}` : styles.line
+      {/* The message stands `--space-adjacent` below the box and the hint, by its own margin. */}
+      <div>
+        <div className={styles.answer}>
+          <div
+            className={styles.box}
+            role={onPlaced ? 'group' : undefined}
+            tabIndex={onPlaced ? -1 : undefined}
+            aria-label={
+              onPlaced ? t('items.reorder.view.answerName') : undefined
             }
-            aria-label={t('items.reorder.view.answerName')}
-            aria-describedby={placed.length === 0 ? emptyId : undefined}
+            aria-invalid={marked ? 'true' : undefined}
+            aria-describedby={
+              marked
+                ? messages.map((message) => message.id).join(' ')
+                : undefined
+            }
           >
-            {placed.map((slot, at) => (
-              <Unit
-                key={slot}
-                text={units[slot]}
-                lang={lang}
-                tile={letters}
-                space={at > 0 && !letters}
-                onPress={(event) => take(slot, byPointer(event))}
-                buttonRef={register('line', slot)}
-              />
-            ))}
-          </ol>
-          {placed.length === 0 ? (
-            <p id={emptyId} className={styles.placeholder}>
-              {t('items.reorder.view.answerEmpty')}
+            <ol
+              className={
+                letters ? `${styles.line} ${styles.joined}` : styles.line
+              }
+              aria-label={t('items.reorder.view.answerName')}
+              aria-describedby={placed.length === 0 ? emptyId : undefined}
+            >
+              {placed.map((slot, at) => (
+                <Unit
+                  key={slot}
+                  text={units[slot]}
+                  lang={lang}
+                  tile={letters}
+                  space={at > 0 && !letters}
+                  disabled={disabled}
+                  onPress={(event) => take(slot, byPointer(event))}
+                  buttonRef={register('line', slot)}
+                />
+              ))}
+            </ol>
+            {placed.length === 0 ? (
+              <p id={emptyId} className={styles.placeholder}>
+                {t('items.reorder.view.answerEmpty')}
+              </p>
+            ) : null}
+          </div>
+          {hint === undefined ? null : (
+            <p className={styles.note}>
+              <PlainText text={hint} lang={lang || undefined} />
             </p>
-          ) : null}
+          )}
         </div>
-        {hint === undefined ? null : (
-          <p className={styles.note}>
-            <PlainText text={hint} lang={lang || undefined} />
-          </p>
-        )}
+        <UnitMessages messages={messages} />
       </div>
       <ul
         className={styles.bank}
@@ -355,6 +406,7 @@ function Exercise({
             text={units[slot]}
             lang={lang}
             tile={letters}
+            disabled={disabled}
             onPress={(event) => place(slot, byPointer(event))}
             buttonRef={register('bank', slot)}
           />
@@ -363,7 +415,7 @@ function Exercise({
       <div className={styles.start}>
         <Button
           variant="quiet"
-          disabled={placed.length === 0}
+          disabled={placed.length === 0 || disabled}
           onClick={(event) => startAgain(byPointer(event))}
         >
           {t('items.reorder.view.startAgain')}
@@ -391,16 +443,56 @@ function Exercise({
 // placed texts), a press reports the whole value, and the fitted value is also reported when the
 // View mounts, when the entry count changes and when an entry's units change, only when `answer`
 // does not already fit. One hidden polite status says each press; the instruction line is static.
+// Controlled, `errors` marks entries (the box and a message) until their line changes, and
+// `disabled` disables every button.
 function ReorderView({
   content,
   lang,
   answer,
   onAnswer,
+  disabled,
+  errors,
 }: ViewProps<ReorderContent, Answer>) {
   const { t, i18n } = useTranslation()
+  const id = useId()
   const [status, setStatus] = useState('')
   const mode = modeOf(content)
   const entries = usableEntries(content)
+
+  // The entries whose line changed since `errors` last changed (their marks are hidden), and
+  // the lines they were compared with. Reset in the render that receives a new `errors` value
+  // (its identity, not its content), never in an effect: the frame's focus effect reads the
+  // marked boxes in the commit that applies the errors.
+  const lines = fitted(answer, entries)
+  const [record, setRecord] = useState<{
+    errors: typeof errors
+    lines: Answer | null
+    changed: readonly number[]
+  }>({ errors, lines: null, changed: [] })
+  let seen = record
+  if (errors !== record.errors || record.lines === null) {
+    seen = { errors, lines, changed: [] }
+  } else {
+    const before = record.lines
+    const moved = lines.flatMap((line, at) =>
+      !sameList(before[at] ?? [], line) && !record.changed.includes(at)
+        ? [at]
+        : [],
+    )
+    if (moved.length > 0 || before.length !== lines.length) {
+      seen = { errors, lines, changed: [...record.changed, ...moved] }
+    }
+  }
+  if (seen !== record) setRecord(seen)
+
+  // The frame focuses the first marked box in the commit that applies `errors`, which also
+  // draws the messages and so leaves the layout dirty. Reading the layout here, in the child's
+  // effect that runs before the frame's, settles it first, so the focus scrolls at once (as
+  // the matching View does, issue #835).
+  const view = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    void view.current?.offsetHeight
+  }, [errors])
 
   const latest = useRef({ answer, onAnswer })
   useEffect(() => {
@@ -431,8 +523,28 @@ function ReorderView({
     )
   }
 
+  const messagesOf = (at: number) => {
+    if (!controlled || seen.changed.includes(at)) return []
+    const codes = errors?.[at]
+    return (Array.isArray(codes) ? codes : []).map((code, order) => {
+      let text: string
+      if (code === 'REQUIRED') {
+        text = t('items.reorder.unitErrors.REQUIRED')
+      } else if (
+        code === 'INVALID_FORMAT' ||
+        code === 'INVALID_TYPE' ||
+        !i18n.exists(`fieldErrors.${code}`)
+      ) {
+        text = t('items.reorder.unitErrors.invalid')
+      } else {
+        text = t(`fieldErrors.${code}`)
+      }
+      return { id: `${id}-m${at}-${order}`, text }
+    })
+  }
+
   return (
-    <div className={styles.view}>
+    <div ref={view} className={styles.view}>
       <p className={styles.hint}>{t(`items.reorder.view.hint.${mode}`)}</p>
       <div className={styles.exercises}>
         {entries.map((entry, at) => (
@@ -446,6 +558,8 @@ function ReorderView({
             lang={lang}
             announce={(text) => setStatus((before) => nextStatus(before, text))}
             answer={listOf(answer)[at]}
+            disabled={controlled ? disabled : undefined}
+            messages={messagesOf(at)}
             onPlaced={
               onAnswer &&
               ((texts) => {
@@ -461,6 +575,12 @@ function ReorderView({
       <LiveStatus message={status} />
     </div>
   )
+}
+
+// The rows of a reorder result (web-item-reorder R6). It draws nothing yet; with it the frame
+// gives the item its form and "Send".
+function ReorderAnswerResult() {
+  return null
 }
 
 const REORDER = catalogueRowOf('reorder')
@@ -480,4 +600,6 @@ export const reorderEntry: ItemTypeEntry<
   Editor: ReorderEditor,
   project,
   View: ReorderView,
+  AnswerResult: ReorderAnswerResult,
+  check,
 }
