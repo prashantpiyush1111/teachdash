@@ -158,7 +158,7 @@ Route `/student/courses/<c>/lessons/<l>`, Student, real backend, `en` unless not
 - L10. Held frame (answers read failing): all View buttons and "Send" disabled.
 - L11. High contrast, 200% zoom, reduced motion: picked, marked and disabled looks stay distinct.
 - L12. Teacher results `/teacher/courses/<c>/students/<s>/lessons/<l>`, Teacher, en and ru, 1280 and 360.
-- L13. Teacher, `en`: the lesson preview page `/teacher/courses/<c>/lessons/<l>/preview` of a lesson with a saved sort item, and the editor preview on `/teacher/courses/<c>/lessons/<l>` with that item open in the editor (the "Preview" box): the View as on `main`, no "Send", no result rows.
+- L13. Teacher, `en`: the lesson preview page `/teacher/courses/<c>/lessons/<l>/preview` of a lesson with a saved sort item, and the editor preview on `/teacher/courses/<c>/lessons/<l>` with that item open in the editor (the "How students see it" box): the View as on `main`, no "Send", no result rows.
 
 ### Shot list
 
