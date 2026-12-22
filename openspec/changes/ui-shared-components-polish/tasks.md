@@ -12,7 +12,7 @@ A frontend-only change: no "Failing tests" section and no test review task. Each
 
 ## 2. Start edge
 
-- [ ] 2.1 `.startEdge` and `.startEdgeTree` in `Button.module.css`, on the groups of decision 2 (`BuilderHeader`, `PartOutline`, `ItemPicker` on `.picker` with its panel width, `LessonTree`, `ButtonRow`, `CoursePage`). Verify the type check and the Vitest suite pass, and `itemsPhone.spec.ts` (R2-S7) and `items.spec.ts` on all 3 projects.
+- [ ] 2.1 `.startEdge` and `.startEdgeTree` in `Button.module.css`, on the groups of decision 2 (`BuilderHeader`, `PartOutline`, `ItemPicker` on `.picker` with its panel width, `LessonTree`, `ButtonRow`, `CoursePage`). Add to the R2-S7 test of `itemsPhone.spec.ts` a check at 320 CSS px with the panel open: its width is at most the part's 296px and its right edge at most 300px (within 0.5px; no assertion removed). Verify the type check and the Vitest suite pass, and `itemsPhone.spec.ts` (R2-S7) and `items.spec.ts` on all 3 projects.
 - [ ] 2.2 `lessonMarks.spec.ts`: update the R20-S1, S12 and S13 tests to their scenarios (S12 and S13 include the part actions, "Add item", "Add part", "Show lessons", the course page's "Assign student"; in S1 the box offset per pointer, the icon centres for both and the label check on a fine pointer only). Verify `lessonMarks.spec.ts`, `courses.spec.ts` and `courseAssign.spec.ts` pass on `desktop-chromium` with `--grep-invert zshots`, and `scripts/check-scenario-coverage.sh` passes.
 
 ## 3. Menu, dialog, link, long names, design code

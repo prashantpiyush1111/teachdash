@@ -83,7 +83,7 @@ In `Dialog.tsx`, an effect that runs only while `busy`: a capture `keydown` list
 ### 7. `design-code.md` wording (D15)
 
 - `#Components/Menu`, for "hover and focus on the sunken fill": the sunken fill on keyboard focus (`:focus-visible`) and on hover (only where the primary input hovers), one item filled at a time: while the pointer rests on another enabled item, the focused item keeps its ring and loses its fill.
-- `#Button roles`, one new bullet: the quiet button groups under a heading or list on the lesson page, and "Assign student" on the course page, are pulled into the gutter so that the label or the icon's glyph is on the content edge: by `--space-group` plus `--border-width` from 64rem, by `--space-inline` below, in the lesson tree so that the icon centre is on the centre line of the lesson chevrons (half `--row-action-size` minus `--space-group`, half `--icon-size` and `--border-width`, plus `--button-icon-inset`); a departure from "components do not carry outer margins".
+- `#Button roles`, one new bullet: the quiet button groups under a heading or list on the lesson page, and "Assign student" on the course page, are shifted so that the label or the icon's glyph is on the content edge from 64rem and nearer it below: by `--space-group` plus `--border-width` from 64rem, by `--space-inline` below, in the lesson tree so that the icon centre is on the centre line of the lesson chevrons (half `--row-action-size` minus `--space-group`, half `--icon-size` and `--border-width`, plus `--button-icon-inset`); a departure from "components do not carry outer margins".
 - `#States` Loading, for "its minimum width is kept": its width does not change, because the width of the longer label is reserved while idle.
 
 ## Files
@@ -111,6 +111,7 @@ Buttons that get wider while idle (en): Assign, Sign in, Set password, Change pa
 | `ui/Button.test.tsx` (`ariaDisabled` cases) | web-course-students/R3-S6 | `variant="muted"` (type); assertions unchanged |
 | `e2e/busyButton.spec.ts` (`expectNotNarrower`) | web-client/R29-S2 | equal width |
 | `e2e/adminDialogs.spec.ts` | web-client/R32-S3 | repeated Escape, events counted, a failed run |
+| `e2e/itemsPhone.spec.ts` | web-content-items/R2-S7 (text unchanged) | added check at 320 CSS px: panel width at most the part's 296px, right edge at most 300px; no assertion removed |
 | `e2e/menu.spec.ts` | web-client/R35-S7 | new test: fills and pressed fill |
 | `e2e/rail.spec.ts` | web-client/R35-S7 | new test on the Profile menu with the logout held |
 | `e2e/lessonMarks.spec.ts` ("Add lesson" `left` = content left) | web-content-structure/R20-S1 | the tree shift and the icon under the chevrons, per pointer |

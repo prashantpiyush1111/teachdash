@@ -101,7 +101,7 @@ Admin dialogs SHALL be native modals named by their titles and set initial focus
 
 ### Requirement: R35 Shared menu keyboard and focus behavior
 
-A shared menu SHALL have a native opener and an accessible name from its noninteractive header. It SHALL manage focus through its actionable items and preserve the normal focus destination on Tab, outside click and selection. Escape SHALL close the menu and restore focus to its opener. It SHALL fill at most one item that is not pressed: the focused one only for keyboard focus, a hovered one only where the primary input hovers. A pressed item SHALL show the pressed fill.
+A shared menu SHALL have a native opener and be named by its noninteractive header. It SHALL manage focus through its actionable items and preserve the normal focus destination on Tab, outside click and selection. Escape SHALL close the menu and restore focus to the opener. It SHALL fill at most one item that is not pressed: the focused one only for keyboard focus, a hovered one only where the primary input hovers. A pressed enabled item SHALL show the pressed fill; a busy item takes none.
 
 #### Scenario: web-client/R35-S1 The menu opens from the native trigger and focuses its first action
 - **GIVEN** a closed menu with a native opener, a noninteractive heading and multiple actions
