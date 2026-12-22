@@ -19,6 +19,8 @@ Each of the following was decided by the main agent on the engineer's delegation
 - D6. The full Playwright suite on the 3 projects runs once on the final code through the `test-runner`. Reason: the header is visible to the frontend. Undo: nothing to undo.
 - D7. `docs/deployment.md` does not change. Reason: it describes neither the CSP nor body limits, and no variable or deployment step changes. Undo: add a paragraph later.
 
+Spec critic round 1 (same delegation, routine) led to naming a valid JSON body for the 1 MB login proof.
+
 Research angles: the main agent, on the same delegation, agreed none were needed (small change, the issue has the contract and the facts were checked directly on `main` 1f19a6ec).
 
 ## Why

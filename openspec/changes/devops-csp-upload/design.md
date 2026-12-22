@@ -77,9 +77,11 @@ All on the local stack of this clone (`docker compose up --build --wait`, "the w
 | All the responses above | no `Permissions-Policy` |
 | After: the same 5 MB upload | 201, `sizeBytes` equal to the file's size |
 | 11 MB to `POST /api/student/media` | 413 JSON, `code` `FILE_TOO_LARGE`, `limitBytes` 10485760 |
-| Body over 1 MB to `POST /api/auth/login`, with the CSRF header | bare 413 from the proxy, no JSON error code |
+| Valid JSON login body with one string longer than 1 MB to `POST /api/auth/login`, with the CSRF header | bare 413 from the proxy, no JSON error code |
 | Teacher upload of a valid file over 1 MB to `POST /api/teacher/media` | 201 |
 | `curl -sSIL` of `https://www.youtube-nocookie.com/embed/<id>`, `https://learningapps.org/watch?app=1`, `https://wordwall.net/` | recorded as returned; seen at drafting time: 200, 200 (no redirect to another host), 403 Cloudflare bot challenge |
+
+The login body is valid JSON because a body that fails to parse early is answered by the backend with 400 before the proxy limit is reached.
 
 The `curl` results are from this machine only (D2). The client is not disguised to get past the challenge.
 

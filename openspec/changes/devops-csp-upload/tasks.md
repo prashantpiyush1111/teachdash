@@ -13,7 +13,7 @@ Tooling change (`skip_specs: true`): no failing tests section and no test review
 - [ ] 2.2 Rebuild with the edits (`docker compose up --build --wait`) and run `caddy validate` in the `frontend` container. Proven by: the command and its output.
 - [ ] 2.3 Compare the full CSP header on `/`, an `/assets/*` file and a static 404; check that an `/api/*` response has no CSP from the static snippet and that no response has `Permissions-Policy`. Proven by: the recorded headers.
 - [ ] 2.4 Send the same 5 MB file again, then an 11 MB file, to `POST /api/student/media`. Proven by: 201 with `sizeBytes` equal to the file's size; 413 JSON `FILE_TOO_LARGE` with `limitBytes` 10485760.
-- [ ] 2.5 Send a body over 1 MB to `POST /api/auth/login` and a valid file over 1 MB to `POST /api/teacher/media`. Proven by: a bare 413 for the first, 201 for the second.
+- [ ] 2.5 Send a valid JSON login body with one string longer than 1 MB to `POST /api/auth/login` and a valid file over 1 MB to `POST /api/teacher/media`. Proven by: a bare 413 for the first, 201 for the second.
 - [ ] 2.6 Run `curl -sSIL` once per frame host. Proven by: the recorded results, with the Wordwall challenge stated as it is.
 
 ## 3. Full suite
