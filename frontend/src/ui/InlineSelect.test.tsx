@@ -95,3 +95,26 @@ test('[web-item-dropdown/R5-S3] invalid sets aria-invalid and describedBy names 
   expect(plain.hasAttribute('aria-invalid')).toBe(false)
   expect(plain.hasAttribute('aria-describedby')).toBe(false)
 })
+
+test('[web-item-dropdown/R5-S2] Enter in a select does not submit the form it stands in', () => {
+  const submit = vi.fn((event: { preventDefault: () => void }) =>
+    event.preventDefault(),
+  )
+  render(
+    <form onSubmit={submit}>
+      <InlineSelect
+        label="Gap 1"
+        value=""
+        onChange={() => undefined}
+        options={['a', 'b']}
+        placeholder="Choose"
+      />
+    </form>,
+  )
+  const field = screen.getByRole('combobox', { name: 'Gap 1' })
+  // the keypress's default is what Chromium turns into a submit; the keydown is left alone
+  expect(fireEvent.keyDown(field, { key: 'Enter' })).toBe(true)
+  expect(fireEvent.keyPress(field, { key: 'Enter', charCode: 13 })).toBe(false)
+  expect(fireEvent.keyPress(field, { key: 'a', charCode: 97 })).toBe(true)
+  expect(submit).not.toHaveBeenCalled()
+})

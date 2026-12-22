@@ -47,6 +47,11 @@ export function InlineSelect({
         value={value}
         lang={lang}
         onChange={(event) => onChange(event.target.value)}
+        // Chromium submits the form on the keypress of Enter in a closed select; only the
+        // button sends (web-item-dropdown R5-S2). The keydown stays untouched (R3-S6).
+        onKeyPress={(event) => {
+          if (event.key === 'Enter') event.preventDefault()
+        }}
       >
         <option value="" lang={placeholderLang}>
           {placeholder}
