@@ -975,7 +975,7 @@ In `smtp` mode a teacher's call mailing a link (R1 register or assign, R17 bulk 
 - **THEN** the response is 429 with code `RATE_LIMITED` and a `Retry-After` between 1 and the window in seconds, the student is not assigned to the teacher, no new link is stored, and no mail is queued or sent
 
 ### Requirement: R17 A teacher adds students in bulk, line by line
-`POST /api/teacher/students/bulk` SHALL add each of `students` as R1 does, on its own. It answers 200 `{created, failed, results}`, one entry per line (`index`, stripped `email`, `status`). A created line has `id` and `mailedTo` (`smtp`) or `setPasswordLink` (`response`). A failed line stores nothing and has `code` (that of the single path's 4xx error other than 401, as R1's; `INTERNAL_ERROR` for any other failure) and `errors` or `retryAfterSeconds`; in `smtp` mode a slot it took stays spent.
+`POST /api/teacher/students/bulk` SHALL add each of `students` as R1 does, on its own. It answers 200 `{created, failed, results}`, one entry per line in order (`index`, stripped `email`, `status`). A created line has `id` and `mailedTo` (`smtp`) or `setPasswordLink` (`response`). A failed line stores nothing and has `code` (the single path's 4xx code other than 401, as R1's; `INTERNAL_ERROR` for any other failure) and `errors` or `retryAfterSeconds`; in `smtp` mode a slot it took stays spent.
 
 #### Scenario: student-enrolment/R17-S1 Lines are created and mailed in smtp mode
 - **GIVEN** `smtp` mode, a logged-in teacher and a budget that covers the lines
