@@ -1141,7 +1141,7 @@ test('[web-item-sort/R3-S14] Without `onAnswer` the other controlled props are i
   show(four(EN), 'en', {
     answer: { whatever: 1 },
     disabled: true,
-    errors: { 0: ['REQUIRED'] },
+    errors: { 0: ['REQUIRED'], 1: ['INVALID_FORMAT'] },
   })
 
   // when a word is pressed and put

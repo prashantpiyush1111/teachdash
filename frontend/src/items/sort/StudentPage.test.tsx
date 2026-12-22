@@ -119,6 +119,7 @@ test.each([
     bank: 'Words to sort',
     start: 'Start again',
     here: 'Put here',
+    counts: ['1\u00a0word', '0\u00a0words'],
   },
   {
     ui: 'ru',
@@ -131,10 +132,11 @@ test.each([
     bank: 'Слова для сортировки',
     start: 'Начать заново',
     here: 'Положить сюда',
+    counts: ['1\u00a0слово', '0\u00a0слов'],
   },
 ])(
   '[web-item-sort/R4-S5] A student sees the answer form with the View and Send, UI language $ui',
-  async ({ ui, target, bundle, content, bank, start, here }) => {
+  async ({ ui, target, bundle, content, bank, start, here, counts }) => {
     // given a student's lesson page with a sort item, a theory and an unregistered item
     await setUiLanguage(ui)
     backend(target, content)
@@ -183,15 +185,20 @@ test.each([
       groups.map((group) => within(group).getByRole('heading').textContent),
     ).toEqual(content.titles)
 
-    // and the placement is shown in its column, "Start again" is there, and the View is one
-    // form with one "Send" button
+    // and the placement is shown in its column, and the View is one form with the instruction
+    // line, the columns with their count, "Start again" and one "Send" button
     expect(
       within(groups[0])
         .getAllByRole('listitem')
         .map((item) => item.textContent),
     ).toEqual([cat])
-    expect(screen.getByRole('button', { name: start })).toBeTruthy()
     const form = list.closest('form')!
+    expect(within(form).getByText(bundle.items.sort.view.hint)).toBeTruthy()
+    expect(within(form).getAllByRole('group')).toEqual(groups)
+    expect(
+      groups.map((group) => group.querySelector('p')!.textContent),
+    ).toEqual(counts)
+    expect(within(form).getByRole('button', { name: start })).toBeTruthy()
     expect(document.querySelectorAll('form')).toHaveLength(1)
     expect(
       within(form).getAllByRole('button', { name: bundle.studentLesson.send }),

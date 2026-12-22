@@ -191,7 +191,6 @@ const place = (text: string, column: number) => {
   press(word(text))
   press(targets()[column])
 }
-// cat and dog in Animals, apple and pear in Fruit, in this order.
 async function ready() {
   await waitFor(() => expect(columns()).toHaveLength(2))
   await act(async () => {})

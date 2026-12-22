@@ -18,12 +18,8 @@ import { setWide } from '../../test-viewport'
 import { ITEM_TYPES, ItemTypesContext } from '../registry'
 
 // The student's lesson page sending a sort answer (web-item-sort R5-S3 to R5-S8, the page
-// parts), over the application registry and a stubbed backend. The result rows are another
-// matter, so the sort entry here has an empty `AnswerResult`, which makes it answerable.
+// parts), over the application registry and a stubbed backend.
 
-const registry = ITEM_TYPES.map((entry) =>
-  entry.code === 'sort' ? { ...entry, AnswerResult: () => null } : entry,
-)
 const fetchMock = vi.fn()
 
 beforeEach(() => {
@@ -115,7 +111,7 @@ function backend(extra: Record<string, Handler> = {}) {
 
 function open() {
   return render(
-    <ItemTypesContext value={registry}>
+    <ItemTypesContext value={ITEM_TYPES}>
       <MemoryRouter initialEntries={['/student/courses/11/lessons/5']}>
         <App />
       </MemoryRouter>
@@ -450,8 +446,11 @@ test.each([
     expect(screen.queryByRole('alert')).toBeNull()
     expect(form().querySelectorAll('button[aria-invalid]')).toHaveLength(0)
 
-    // a pick clears nothing; the take-back clears Animals only, "Start again" clears Fruit
+    // the take-back clears Animals only, a pick clears nothing, "Start again" clears Fruit
     press(word('cat'))
+    press(word('cat'))
+    expect(word('cat').getAttribute('aria-pressed')).toBe('true')
+    expect(columnMarks()).toEqual([null, 'true'])
     press(word('dog'))
     expect(columnMarks()).toEqual([null, 'true'])
     expect(screen.getAllByText(message)).toHaveLength(1)

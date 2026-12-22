@@ -21,7 +21,7 @@ const FIRST: SortContent = {
 }
 
 type Props = {
-  content?: SortContent
+  content?: unknown
   answer?: unknown
   marks?: unknown
   acceptedAnswers?: unknown
@@ -40,7 +40,7 @@ function show({
 }: Props = {}) {
   return render(
     <AnswerResult
-      content={content}
+      content={content as SortContent}
       answer={answer as string[][]}
       marks={marks}
       acceptedAnswers={acceptedAnswers}
@@ -178,6 +178,7 @@ const threeMarks = ['correct', 'correct', 'correct']
 const threeLists = [['Animals'], ['Animals'], ['Fruit']]
 
 test.each([
+  { name: 'content null', content: null },
   { name: 'marks null', marks: null },
   { name: 'marks of one element', marks: ['correct'] },
   { name: 'marks with a number', marks: ['correct', 5] },
@@ -234,6 +235,17 @@ test('[web-item-sort/R6-S5] Lists that line up are drawn, a null column counting
     acceptedAnswers: [['Fruit']],
   })
   expect(rowsOf('Result per word').map((row) => row.textContent)).toEqual([
+    'Correctapple Your column: Fruit',
+  ])
+  cleanup()
+  // a wrong word with no accepted title has its row and no "Right answer" line
+  show({
+    answer: [['cat'], ['apple']],
+    marks: ['wrong', 'correct'],
+    acceptedAnswers: [[], ['Fruit']],
+  })
+  expect(rowsOf('Result per word').map((row) => row.textContent)).toEqual([
+    'Not correctcat Your column: Animals',
     'Correctapple Your column: Fruit',
   ])
 })

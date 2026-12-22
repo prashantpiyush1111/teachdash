@@ -64,7 +64,7 @@ One test per new scenario, the ID at the start of its title (layers in tasks.md)
 |---|---|---|---|
 | `items/sort/entry.test.tsx` R1-S1 (about line 50, 95) | "... its draft and no answer parts"; no `AnswerResult`, no `answerBody` | "... its draft and its answer parts"; `AnswerResult` and `check` are functions, no `answerBody` | R1-S1 modified |
 | `items/sort/registered.test.tsx` R1-S1 (about line 86) | no `AnswerResult` | an `AnswerResult` and a `check`; title unchanged | R1-S1 modified |
-| `items/sort/entry.test.tsx` R3-S14 (about line 1138) | "The controlled props are ignored: the View works on its own state"; asserts `onAnswer` not called | "Without `onAnswer` the other controlled props are ignored: the View works on its own state"; `onAnswer` not passed, its not-called assertion goes, the rest stays | with `onAnswer` the View is controlled (R5-S1 covers it) |
+| `items/sort/entry.test.tsx` R3-S14 (about line 1138) | "The controlled props are ignored: the View works on its own state"; asserts `onAnswer` not called | "Without `onAnswer` the other controlled props are ignored: the View works on its own state"; `onAnswer` not passed, its not-called assertion goes, `errors` also carries a column code at an untouched column, the rest stays | with `onAnswer` the View is controlled (R5-S1 covers it) |
 | `items/sort/StudentPage.test.tsx` R4-S5 (about line 136) | "A student sees the live View and no Send button" | "A student sees the answer form with the View and Send": one form and one "Send" | R4-S5 modified |
 | `e2e/itemSort.spec.ts` R4-S5 (about line 2451) | "Until #538 a student sees the live View and no Send button" | "A student sees the answer form with the View and Send" | R4-S5 modified |
 

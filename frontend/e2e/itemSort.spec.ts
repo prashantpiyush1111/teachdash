@@ -2528,6 +2528,14 @@ for (const lang of ['en', 'ru'] as const) {
         }),
       })
       await expect(
+        form.getByText(copy(lang).items.sort.view.hint, { exact: true }),
+      ).toBeVisible()
+      await expect(form.getByRole('group')).toHaveCount(titles.length)
+      await expect(form.getByRole('group').locator('p')).toHaveText(
+        titles.map(() => (lang === 'ru' ? '0 слов' : '0 words')),
+      )
+      await expect(againOf(form, lang)).toBeVisible()
+      await expect(
         form.getByRole('button', {
           name: copy(lang).studentLesson.send,
           exact: true,
