@@ -4,9 +4,9 @@ This is a frontend-only change: no "Failing tests" section and no test review ta
 
 ## 1. The controlled View and the scroll rule
 
-- [ ] 1.1 `frontend/src/items/reorder/entry.tsx`: the value `string[][]`; the `View` controlled by `answer` and `onAnswer` (design.md decision 2: slots kept or derived greedily, the fitted value reported only when `answer` does not fit, refit on a change of units, silent status on a change from outside); local mode unchanged. Edit the existing test R3-S14 "The controlled props are ignored" as design.md "Tests" says, as a run decision named in the slice report. Cover web-item-reorder/R3-S14, R5-S1, R5-S7 and R5-S10.
-- [ ] 1.2 `preventScroll` on the View's focus moves after a pointer press (design.md decision 8). Cover web-item-reorder/R3-S17 (component part).
-- [ ] 1.3 Run lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh`.
+- [x] 1.1 `frontend/src/items/reorder/entry.tsx`: the value `string[][]`; the `View` controlled by `answer` and `onAnswer` (design.md decision 2: slots kept or derived greedily, the fitted value reported only when `answer` does not fit, refit on a change of units, silent status on a change from outside); local mode unchanged. Edit the existing test R3-S14 "The controlled props are ignored" as design.md "Tests" says, as a run decision named in the slice report. Cover web-item-reorder/R3-S14, R5-S1, R5-S7 and R5-S10.
+- [x] 1.2 `preventScroll` on the View's focus moves after a pointer press (design.md decision 8). Cover web-item-reorder/R3-S17 (component part).
+- [x] 1.3 Run lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh`.
 
 ## 2. The answer form: check, marks, messages, busy and 400
 

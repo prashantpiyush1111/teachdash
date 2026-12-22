@@ -855,14 +855,12 @@ test('[web-item-reorder/R3-S14] The picks are kept by slot while the units of th
 })
 
 test('[web-item-reorder/R3-S14] The controlled props are ignored', () => {
-  // given the View with `answer`, `onAnswer`, `disabled` and `errors`
-  const onAnswer = vi.fn()
+  // given the View with `answer`, `disabled` and `errors` and no `onAnswer`
   render(
     <View
       content={ONE}
       lang="en"
-      answer={{ anything: true }}
-      onAnswer={onAnswer}
+      answer={{ anything: true } as never}
       disabled
       errors={{ 0: ['REQUIRED'] }}
     />,
@@ -871,10 +869,8 @@ test('[web-item-reorder/R3-S14] The controlled props are ignored', () => {
   // when a unit is pressed
   press(banks()[0], 'green')
 
-  // then the press changes the picks, `onAnswer` is not called, the buttons are enabled and
-  // nothing is marked
+  // then the press changes the picks, the buttons are enabled and nothing is marked
   expect(texts(lines()[0])).toEqual(['green'])
-  expect(onAnswer).not.toHaveBeenCalled()
   for (const button of screen.getAllByRole('button')) {
     expect(button.hasAttribute('disabled') && button !== startAgain()).toBe(
       false,

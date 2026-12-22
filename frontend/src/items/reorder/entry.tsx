@@ -1,4 +1,12 @@
-import { useId, useLayoutEffect, useRef, useState, type Ref } from 'react'
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+  type Ref,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../ui/Button'
 import { LiveStatus } from '../../ui/LiveStatus'
@@ -90,8 +98,52 @@ function outlineText(payload: ReorderPayload | null): string {
   return mode === 'sentences' ? units.join(' ') : joinUnits(units, mode)
 }
 
-const sameList = (a: readonly string[], b: readonly string[]) =>
-  a.length === b.length && a.every((unit, at) => unit === b[at])
+const sameList = (a: readonly unknown[], b: readonly unknown[]) =>
+  a.length === b.length && a.every((value, at) => value === b[at])
+
+const listOf = (value: unknown): readonly unknown[] =>
+  Array.isArray(value) ? value : []
+
+// The slots of the texts of an answer, in its order: each text takes the lowest free slot that
+// holds it; a text with no free slot is dropped.
+function slotsOf(
+  units: readonly string[],
+  texts: readonly unknown[],
+): number[] {
+  const slots: number[] = []
+  for (const text of texts) {
+    const slot = units.findIndex(
+      (unit, at) => unit === text && !slots.includes(at),
+    )
+    if (slot >= 0) slots.push(slot)
+  }
+  return slots
+}
+
+// The answer of a reorder item: per entry the placed unit texts in line order (web-item-reorder
+// R5-S1).
+type Answer = string[][]
+
+// The answer as one list of the entry's own texts per entry: a missing or `null` entry is empty,
+// extra entries and texts with no free unit are dropped.
+function fitted(answer: unknown, entries: { units: string[] }[]): Answer {
+  const given = listOf(answer)
+  return entries.map(({ units }, at) =>
+    slotsOf(units, listOf(given[at])).map((slot) => units[slot]),
+  )
+}
+
+function fitsAlready(answer: unknown, entries: { units: string[] }[]): boolean {
+  return (
+    Array.isArray(answer) &&
+    answer.length === entries.length &&
+    entries.every(
+      ({ units }, at) =>
+        Array.isArray(answer[at]) &&
+        slotsOf(units, answer[at]).length === answer[at].length,
+    )
+  )
+}
 
 // A unit button: the text as written, wrapping anywhere in its own button.
 function Unit({
@@ -108,7 +160,7 @@ function Unit({
   // A space before the unit, so the line reads "c a" as text (R3-S10); a flex item, it draws
   // nothing.
   space?: boolean
-  onPress: () => void
+  onPress: (event: MouseEvent<HTMLButtonElement>) => void
   buttonRef: Ref<HTMLButtonElement>
 }) {
   return (
@@ -126,12 +178,19 @@ function Unit({
   )
 }
 
-// Where focus goes after a press: a unit of the line or of the bank, by its slot.
-type Target = { part: 'line' | 'bank'; slot: number }
+// Where focus goes after a press (a unit of the line or of the bank, by its slot), and whether
+// a pointer made the press: then the focus call carries `preventScroll`, so a tap does not
+// scroll the page.
+type Target = { part: 'line' | 'bank'; slot: number; pointer: boolean }
+
+// A click with a detail above 0 comes from a pointer; a key press gives 0.
+const byPointer = (event: MouseEvent<HTMLButtonElement>) => event.detail > 0
 
 // One exercise: the answer line, the hint, the bank and "Start again". The state is the slots
-// placed, in line order (indexes into the received units, so equal texts stay apart), dropped
-// during the render when the received units change.
+// placed, in line order (indexes into the received units, so equal texts stay apart). Local
+// (no `onPlaced`): dropped during the render when the received units change. Controlled: the
+// line is `answer`; the held slots stay while their texts equal it, so the echo of a press
+// never moves an equal unit, else they are derived from it.
 function Exercise({
   number,
   count,
@@ -140,6 +199,8 @@ function Exercise({
   hint,
   lang,
   announce,
+  answer,
+  onPlaced,
 }: {
   number: number
   count: number
@@ -148,6 +209,9 @@ function Exercise({
   hint?: string
   lang: Lang
   announce: (text: string) => void
+  // This entry's value of a controlled answer, and its report; both missing in local mode.
+  answer?: unknown
+  onPlaced?: (texts: string[]) => void
 }) {
   const { t, i18n } = useTranslation()
   const captionId = useId()
@@ -157,14 +221,17 @@ function Exercise({
   const nodes = useRef(new Map<string, HTMLButtonElement>())
   const target = useRef<Target | null>(null)
 
-  // State derived from props is settled during the render, as React advises: a changed list of
-  // received units no longer names the same unit by a slot, so the picks go.
+  // State derived from props is settled during the render, as React advises. Local: a changed
+  // list of received units no longer names the same unit by a slot, so the picks go.
   const unchanged = sameList(seen, units)
-  if (!unchanged) {
-    setSeen(units)
-    setPicked([])
+  if (!unchanged) setSeen(units)
+  let placed: readonly number[] = unchanged ? picked : []
+  if (onPlaced) {
+    const given = listOf(answer)
+    const texts = picked.map((slot) => units[slot])
+    placed = sameList(texts, given) ? picked : slotsOf(units, given)
   }
-  const placed = unchanged ? picked : []
+  if (!sameList(placed, picked)) setPicked(placed)
   const bank = units.map((_, slot) => slot).filter((s) => !placed.includes(s))
 
   // Focus goes to the control the press computed, once the DOM holds it; a slot the content no
@@ -176,7 +243,7 @@ function Exercise({
     const node =
       nodes.current.get(`${goal.part}-${goal.slot}`) ??
       nodes.current.values().next().value
-    node?.focus()
+    node?.focus(goal.pointer ? { preventScroll: true } : undefined)
   })
 
   const format = new Intl.NumberFormat(i18n.language)
@@ -197,13 +264,19 @@ function Exercise({
       else nodes.current.delete(key)
     }
 
-  const place = (slot: number) => {
+  const commit = (slots: readonly number[]) => {
+    setPicked(slots)
+    onPlaced?.(slots.map((slot) => units[slot]))
+  }
+  const place = (slot: number, pointer: boolean) => {
     const at = bank.indexOf(slot)
     const next = bank[at + 1] ?? bank[at - 1]
     target.current =
-      next === undefined ? { part: 'line', slot } : { part: 'bank', slot: next }
+      next === undefined
+        ? { part: 'line', slot, pointer }
+        : { part: 'bank', slot: next, pointer }
     const after = [...placed, slot]
-    setPicked(after)
+    commit(after)
     const text = t('items.reorder.view.live.placed', {
       position: after.length,
       total: units.length,
@@ -214,13 +287,15 @@ function Exercise({
         : text,
     )
   }
-  const take = (slot: number) => {
+  const take = (slot: number, pointer: boolean) => {
     const at = placed.indexOf(slot)
     const near = placed[at + 1] ?? placed[at - 1]
     target.current =
-      near === undefined ? { part: 'bank', slot } : { part: 'line', slot: near }
+      near === undefined
+        ? { part: 'bank', slot, pointer }
+        : { part: 'line', slot: near, pointer }
     const after = placed.filter((s) => s !== slot)
-    setPicked(after)
+    commit(after)
     say(
       t('items.reorder.view.live.taken', {
         count: after.length,
@@ -228,9 +303,9 @@ function Exercise({
       }),
     )
   }
-  const startAgain = () => {
-    target.current = { part: 'bank', slot: 0 }
-    setPicked([])
+  const startAgain = (pointer: boolean) => {
+    target.current = { part: 'bank', slot: 0, pointer }
+    commit([])
     say(t('items.reorder.view.live.reset', { total: units.length }))
   }
 
@@ -253,7 +328,7 @@ function Exercise({
                 lang={lang}
                 tile={letters}
                 space={at > 0 && !letters}
-                onPress={() => take(slot)}
+                onPress={(event) => take(slot, byPointer(event))}
                 buttonRef={register('line', slot)}
               />
             ))}
@@ -280,7 +355,7 @@ function Exercise({
             text={units[slot]}
             lang={lang}
             tile={letters}
-            onPress={() => place(slot)}
+            onPress={(event) => place(slot, byPointer(event))}
             buttonRef={register('bank', slot)}
           />
         ))}
@@ -289,7 +364,7 @@ function Exercise({
         <Button
           variant="quiet"
           disabled={placed.length === 0}
-          onClick={startAgain}
+          onClick={(event) => startAgain(byPointer(event))}
         >
           {t('items.reorder.view.startAgain')}
         </Button>
@@ -309,17 +384,44 @@ function Exercise({
   )
 }
 
-// The View of a reorder item (web-item-reorder R3): per entry an answer line, the hint, the
+// The View of a reorder item (web-item-reorder R3, R5): per entry an answer line, the hint, the
 // units to choose from as native buttons in the order received, and "Start again". A press on a
-// bank unit appends it to the line, a press on a line unit takes it back; the state is local and
-// nothing is sent. It has no controlled mode until the answer issue (#537), so it ignores
-// `answer`, `onAnswer`, `disabled` and `errors`. One hidden polite status says each action; the
-// instruction line is static.
-function ReorderView({ content, lang }: ViewProps<ReorderContent, unknown>) {
+// bank unit appends it to the line, a press on a line unit takes it back. Without `onAnswer` the
+// state is local and nothing is sent. With `onAnswer` the lines are `answer` (per entry the
+// placed texts), a press reports the whole value, and the fitted value is also reported when the
+// View mounts, when the entry count changes and when an entry's units change, only when `answer`
+// does not already fit. One hidden polite status says each press; the instruction line is static.
+function ReorderView({
+  content,
+  lang,
+  answer,
+  onAnswer,
+}: ViewProps<ReorderContent, Answer>) {
   const { t, i18n } = useTranslation()
   const [status, setStatus] = useState('')
   const mode = modeOf(content)
   const entries = usableEntries(content)
+
+  const latest = useRef({ answer, onAnswer })
+  useEffect(() => {
+    latest.current = { answer, onAnswer }
+  })
+  // The last press and the `answer` it was made over: a press made before the report effect
+  // has run is not in the `answer` that effect sees yet, so the effect fits the press and
+  // never reports the old answer over it.
+  const lastPress = useRef<{ over: unknown; value: Answer } | null>(null)
+  const controlled = onAnswer !== undefined
+  // The entry count and each entry's units, as one value the effect can compare.
+  const received = JSON.stringify(entries.map((entry) => entry.units))
+  useEffect(() => {
+    const { answer: rendered, onAnswer: report } = latest.current
+    const press = lastPress.current
+    const current = press && press.over === rendered ? press.value : rendered
+    if (report && !fitsAlready(current, entries)) {
+      report(fitted(current, entries))
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [received, controlled])
 
   if (entries.length === 0) {
     return (
@@ -343,6 +445,16 @@ function ReorderView({ content, lang }: ViewProps<ReorderContent, unknown>) {
             hint={entry.hint}
             lang={lang}
             announce={(text) => setStatus((before) => nextStatus(before, text))}
+            answer={listOf(answer)[at]}
+            onPlaced={
+              onAnswer &&
+              ((texts) => {
+                const value = fitted(answer, entries)
+                value[at] = texts
+                lastPress.current = { over: answer, value }
+                onAnswer(value)
+              })
+            }
           />
         ))}
       </div>
@@ -356,7 +468,7 @@ const REORDER = catalogueRowOf('reorder')
 export const reorderEntry: ItemTypeEntry<
   ReorderPayload,
   ReorderContent,
-  unknown
+  Answer
 > = {
   code: REORDER.code,
   names: REORDER.names,
