@@ -2449,7 +2449,7 @@ test('[web-item-sort/R4-S4] The lesson preview page shows the columns and sends 
 })
 
 for (const lang of ['en', 'ru'] as const) {
-  test(`[web-item-sort/R4-S5] Until #538 a student sees the live View and no Send button (${lang})`, async ({
+  test(`[web-item-sort/R4-S5] A student sees the answer form with the View and Send (${lang})`, async ({
     page,
     playwright,
     baseURL,
@@ -2508,7 +2508,7 @@ for (const lang of ['en', 'ru'] as const) {
       const sent = recordRequests(page)
 
       // then the words stand in exactly the order received, the columns in the order of the
-      // titles with their count and "Put here", "Start again", and no "Send" button
+      // titles with their count and "Put here", "Start again", and one "Send" in the one form
       expect(received.length, at).toBe(1)
       expect(await bankWords(view, lang).allTextContents(), at).toEqual(
         received[0],
@@ -2520,12 +2520,25 @@ for (const lang of ['en', 'ru'] as const) {
       for (const title of titles)
         await expect(putOf(view, lang, title)).toBeVisible()
       await expect(againOf(view, lang)).toBeVisible()
+      await expect(main.locator('form')).toHaveCount(1)
+      const form = main.locator('form').filter({
+        has: page.getByRole('list', {
+          name: copy(lang).items.sort.view.bankName,
+          exact: true,
+        }),
+      })
+      await expect(
+        form.getByRole('button', {
+          name: copy(lang).studentLesson.send,
+          exact: true,
+        }),
+      ).toHaveCount(1)
       await expect(
         page.getByRole('button', {
           name: copy(lang).studentLesson.send,
           exact: true,
         }),
-      ).toHaveCount(0)
+      ).toHaveCount(1)
       await expect(
         page.getByText(copy(lang).studentLesson.unsupported),
       ).toHaveCount(0)

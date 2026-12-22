@@ -19,9 +19,9 @@ A frontend-only change: no "Failing tests" section and no test review task. Each
 
 ## 3. Real-backend Playwright
 
-- [ ] 3.1 `frontend/e2e/itemSortAnswer.spec.ts`: R5-S3 (body, stored answer, Enter, Space and Tab order), R5-S4 (borders, focus), R5-S5 (picked marked word), R5-S6 (held `PUT`, disabled look), R5-S7 (column border and size, stubbed 400, 360), R5-S10 (360, 320, `ru`, stubbed 400), R6-S1 (row on one line, 1280), R6-S6 (its own all-placed "Send", then reload), R6-S7 (its own all-placed "Send", then the teacher edits through the API), R6-S8.
-- [ ] 3.2 Edit `frontend/e2e/itemSort.spec.ts` R4-S5 as design.md "Tests" says.
-- [ ] 3.3 Lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh --strict` pass; run the new spec and `itemSort` on `desktop-chromium`, then the new spec on `phone-chrome` and `phone-safari` once.
+- [x] 3.1 `frontend/e2e/itemSortAnswer.spec.ts`: R5-S3 (body, stored answer, Enter, Space and Tab order), R5-S4 (borders, focus), R5-S5 (picked marked word), R5-S6 (held `PUT`, disabled look), R5-S7 (column border and size, stubbed 400, 360), R5-S10 (360, 320, `ru`, stubbed 400), R6-S1 (row on one line, 1280), R6-S6 (its own all-placed "Send", then reload), R6-S7 (its own all-placed "Send", then the teacher edits through the API), R6-S8.
+- [x] 3.2 Edit `frontend/e2e/itemSort.spec.ts` R4-S5 as design.md "Tests" says.
+- [x] 3.3 Lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh --strict` pass; run the new spec and `itemSort` on `desktop-chromium`, then the new spec on `phone-chrome` and `phone-safari` once.
 
 ## 4. Shots and live check
 
