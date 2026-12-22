@@ -59,7 +59,7 @@ Steps:
    - for the final screenshot run: `npm --prefix frontend run test:e2e -- zshots --project=desktop-chromium`
      (the stack must be freshly built, see the next paragraph).
    Every Playwright run needs a stack built from the current code: `global-setup.ts` fails
-   when port 8081 does not answer, and a stale container proves nothing. Before the first
+   when the web port (`TEACHDASH_WEB_PORT`, default 8081) does not answer, and a stale container proves nothing. Before the first
    targeted run, and again after every production-code change, build and start it with
    `docker compose up --build --wait` from the repo root.
    Keep output short: on a failure show the tail, and the full output only when the tail is

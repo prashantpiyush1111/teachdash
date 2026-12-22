@@ -10,7 +10,7 @@ You run the full frontend end-to-end suite of a teachdash change and report the 
 
 From the repo root:
 
-1. `docker compose up --build --wait` (the suite fails on port 8081 without a stack built from the current code).
+1. `docker compose up --build --wait` (the suite fails on the web port (`TEACHDASH_WEB_PORT`, default 8081) without a stack built from the current code).
 2. `npm --prefix frontend run test:e2e -- --project=desktop-chromium --project=phone-chrome --project=phone-safari --grep-invert zshots --reporter=line`
 
 CI runs no e2e on a PR (it runs on `main` after the merge), so this local run is the only e2e check before the merge.
