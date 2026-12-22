@@ -32,6 +32,7 @@ Unattended run. There is no engineer to ask: every decision below is "decided by
 17. With `itemChanged` true the student page shows the neutral note and the item result line, and no per-unit rows, for every type. Reason: the rows of the old answer can pair with the wrong unit of the current content; the sent answer still stands in the View's own controls where it fits. Rejected: B (rows without mark and right answer), C (gap fill B, the others as decided). "Engineer must look". Decided by the main agent on the engineer's delegation.
 18. Done once in `ui/AnswerFrame` (it does not render `AnswerResult` when `itemChanged`), not as a prop `itemChanged` on `AnswerResultProps`. Reason: one rule for all types, and #533 to #539 cannot forget it. It deviates from the letter of the issue (it names the prop) and reaches the same result; the prop can be added when a type needs another behaviour. "Engineer must look". Decided by the main agent on the engineer's delegation.
 19. The teacher's results page keeps its rows, marks and right answers for a changed item. Reason: it draws the item as it was answered. Decided by the main agent on the engineer's delegation.
+20. Code gate, visual review round 1: the gap between "Reload" and "Send" stays 12 px as on `main`, and the state joins the shot list (12). Inline controls that touch on wrapped lines at 360 px are on `main` too and go to #696. Reason: neither is changed by this PR. Decided by the main agent on the engineer's delegation.
 
 ## Research
 
