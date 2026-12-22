@@ -13,8 +13,8 @@ A frontend-only change: no "Failing tests" section and no test review task. Each
 ## 2. Checks and the shot
 
 - [x] 2.1 Type check, lint, format check, the whole Vitest suite and `scripts/check-scenario-coverage.sh --strict` pass.
-- [ ] 2.2 `test-runner`: the full Playwright suite on `desktop-chromium`, `phone-chrome` and `phone-safari` passes.
-- [ ] 2.3 Capture the one shot of design.md "UI design" in `frontend/screenshots/ui-admin-api-guards/` by `.agents/zshots.md`, and put the live-check items into the PR block, with the note that the dialog's mounted ref cannot be proven by a test.
+- [x] 2.2 `test-runner`: the full Playwright suite on `desktop-chromium`, `phone-chrome` and `phone-safari` passes. (At 03be12fc: 2518 passed, 0 failed, 0 flaky, 656 skipped.)
+- [x] 2.3 Capture the one shot of design.md "UI design" in `frontend/screenshots/ui-admin-api-guards/` by `.agents/zshots.md`, and put the live-check items into the PR block, with the note that the dialog's mounted ref cannot be proven by a test.
 
 ## Workflow follow-up
 

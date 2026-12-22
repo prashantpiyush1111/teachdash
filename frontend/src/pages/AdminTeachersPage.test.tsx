@@ -657,6 +657,10 @@ test.each([
     await screen.findByText('Zoe Young', { selector: 'a' })
     await pause(50)
     expect(viewRequests().length).toBe(before + 1)
+    expect(
+      linkField.compareDocumentPosition(screen.getByRole('table')) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
     expect(lookupRequests()).toHaveLength(0)
     expect(screen.queryByText(en.adminTeachers.justAdded)).toBeNull()
     expect(screen.queryByRole('alert')).toBeNull()
