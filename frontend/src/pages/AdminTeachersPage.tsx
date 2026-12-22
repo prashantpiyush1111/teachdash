@@ -224,10 +224,10 @@ function CreateDialog({
   fallbackFocus: RefObject<HTMLElement | null>
   onCancel: () => void
   onCreated: (created: {
-    id: string
+    id?: string
     name: string
     email: string
-    link: string
+    link?: string
   }) => void
 }) {
   const { t } = useTranslation()
@@ -956,24 +956,32 @@ export function AdminTeachersPage() {
   }
 
   function onCreated(
-    created: { id: string; name: string; email: string; link: string },
+    created: { id?: string; name: string; email: string; link?: string },
     issuer: HTMLButtonElement,
   ) {
     if (!mounted.current) {
       return
     }
-    showLink({
-      id: created.id,
-      name: created.name,
-      link: created.link,
-      issuer,
-    })
+    const email = created.email.trim()
+    if (created.link) {
+      showLink({
+        // Without an id the link matches no row and stands above the list.
+        id: created.id ?? '',
+        name: created.name,
+        link: created.link,
+        issuer,
+      })
+    } else {
+      setActionError(t('adminTeachers.create.noLink', { email }))
+    }
     setCreating(undefined)
     // An earlier pin ends with the new create; the lookup below may pin the new teacher.
     pinSeq.current++
     setPinTo(undefined)
     void load()
-    void pinCreated(created.id, created.email.trim())
+    if (created.id) {
+      void pinCreated(created.id, email)
+    }
   }
 
   function closeLink(issuer?: HTMLButtonElement) {

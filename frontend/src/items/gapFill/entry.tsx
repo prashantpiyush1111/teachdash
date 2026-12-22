@@ -128,7 +128,7 @@ function GapFillView({
   }
   let gap = 0
   const text = (
-    <p className={styles.text} lang={lang}>
+    <p className={styles.text} lang={lang || undefined}>
       {content.segments.map((segment, index) => {
         if (segment.type === 'text') {
           return <Fragment key={index}>{segment.text}</Fragment>
@@ -140,7 +140,7 @@ function GapFillView({
             key={index}
             label={t('items.gapFill.gapLabel', { number: at + 1 })}
             value={shown[at] ?? ''}
-            lang={lang}
+            lang={lang || undefined}
             disabled={controlled ? disabled : undefined}
             invalid={own.length > 0}
             describedBy={

@@ -1,0 +1,349 @@
+# Spec Delta
+
+## ADDED Requirements
+
+### Requirement: R5 The student sends a test answer
+
+The `View` of `test` SHALL be controlled by `answer`, `onAnswer`, `disabled` and `errors` over `number[][]`, the option indexes picked in each question (`[]` for none). It reports the fitted array on mount, the entry sends it as `{answer: value}` with no `check`, a question is a `<fieldset disabled>` while busy or held, a single-choice question has a "Clear choice" button, and a 400 at `answer[i]` marks that question's fieldset with a message.
+
+#### Scenario: web-item-test/R5-S1 The controlled View shows the answer by option index and reports the fitted array
+- **GIVEN** the `View` of a test content of three questions (a radio question of 3 options, a checkbox question of 3 options, a radio question of 2 options) with `onAnswer` given (a component test), UI language `en`, and in a second run `ru`
+- **WHEN** it is shown with `answer` `undefined`, then with `[[1], [0, 2], []]`, then with `[[5], [0, 0, 7, 2], [0, 1]]`, then, on a fresh mount, with a content of two questions and an answer of that length that fits it, and then rendered again with a content of four questions
+- **THEN** with `undefined` nothing is checked and `onAnswer` is called once, on mount, with `[[], [], []]`; with `[[1], [0, 2], []]` the option 2 of question 1 and the options 1 and 3 of question 2 are checked and `onAnswer` is not called
+- **AND** with `[[5], [0, 0, 7, 2], [0, 1]]` nothing is checked in question 1 (the index 5 does not exist), the options 1 and 3 of question 2 are checked, and in the radio question 3 only the last valid pick shows; `onAnswer` is called once with the fitted `[[], [0, 2], [1]]`, a rerender with a misfit `answer` calls nothing; on a fresh mount with a content of two questions and a rerender with a content of four questions it is called once with the answer fitted to the question count (missing questions `[]`, extra ones dropped), never twice for the same value, and only when `answer` does not already fit
+- **AND** the picks live only in `answer`: the `View` keeps no picks of its own while `onAnswer` is given, and a press before the report effect is not overwritten by the old answer
+
+#### Scenario: web-item-test/R5-S2 A press reports the picks by question in ascending option order
+- **GIVEN** the controlled `View` of R5-S1 with `answer` `[[], [], []]` (a component test)
+- **WHEN** the student presses the option 3 and then the option 1 of the radio question 1, the options 3, 1 and 2 of the checkbox question 2 in that order, and then the option 1 of question 2 again
+- **THEN** `onAnswer` is called after each press with the whole array: the radio press gives `[[2], [], []]` and then `[[0], [], []]` (a radio holds one pick), the checkbox presses give `[[0], [2], []]`, `[[0], [0, 2], []]` and `[[0], [0, 1, 2], []]`, and the last press gives `[[0], [1, 2], []]`; the indexes of a question are always in ascending order
+- **AND** the radio group of a question keeps its native keys (ArrowDown moves the checked radio and changes it once, Space toggles a checkbox), with no key handler of the page
+
+#### Scenario: web-item-test/R5-S3 Send sends the picks of every question, `[]` for an unanswered one, with no client check
+- **GIVEN** a lesson page with a test item of three questions (radio, checkbox, a radio question with no correct option) over the real backend, and a log of the requests (a browser test; its component part is over a stubbed lesson), UI language `en`
+- **WHEN** the student presses "Send" with nothing picked, then picks "run" in question 1 and "red" and "blue" in question 2, then presses "Send"
+- **THEN** both presses send a request (no `check` stops a send): the first body is `{"answer": [[], [], []]}` and the second `{"answer": [[0], [0, 2], []]}`, option indexes of the stored order, and the item shows the result of R6
+- **AND** the entry has no `answerBody`, so the body is the default `{answer: value}`; the body is the one of the last pick, never `{answer: undefined}` or `null` for an unanswered question
+
+#### Scenario: web-item-test/R5-S4 While busy or held every question is disabled and focus comes back
+- **GIVEN** the item of R5-S3 on the lesson page with the `PUT` held (a browser test; the component part is over a stubbed lesson), and in a second run the answers read failing so that the frame is held
+- **WHEN** the student presses "Send" with the focus on an option, while the request is pending, and after it ends
+- **THEN** while the `PUT` is held every question is a natively disabled `<fieldset>` (so its "Clear choice" button is disabled too) and its rows have `--opacity-disabled`, `cursor: not-allowed` and no hover change, with the checked look kept, "Send" is disabled and reads "Sending…" («Отправка…») at its kept width, and the old result block is `aria-busy` and not dimmed
+- **AND** after the request ends focus returns to the option that had it (enabled again), else to "Send"; in the held run the fieldsets and "Send" are natively disabled with no busy label; the options use `ui/Choice` unchanged, since the disabled state comes from the fieldset
+
+#### Scenario: web-item-test/R5-S5 A 400 at a question marks its fieldset and shows its message
+- **GIVEN** a lesson page with a test item of three questions, a student who loaded it, and then the teacher turns "Several answers are correct" off in question 2 through the API (real backend); the student has picked two options in question 2 and one option in each of the others and presses "Send" with the mouse (a browser test), UI language `en`, and in a second run `ru`
+- **WHEN** the 400 arrives at `answer[1]`
+- **THEN** only the fieldset of question 2 is marked: it has `aria-invalid="true"`, `tabindex="-1"` and an `aria-describedby` naming its hint and its message; the message stands under the options of that question (inside the fieldset, via `ui/UnitMessages` with `inset`: the alert icon and danger `--text-small` text, no number, no `role="alert"`) and reads "This answer is not valid. Reload the lesson and answer this question again." («Этот ответ недопустим. Загрузите урок заново и снова ответьте на этот вопрос.»)
+- **AND** focus is on that fieldset (the frame's first `[aria-invalid="true"]`); the test asserts the focus and the message and does not assert a focus ring, since `:focus-visible` shows a ring on a script focus only after a keyboard press, so the message is the visible cue, never colour alone (icon and text)
+- **AND** the option rows get no danger border (a fieldset has no edge), the picks stay, no banner is shown and no other question is marked
+
+#### Scenario: web-item-test/R5-S6 A message clears when its question's picks change
+- **GIVEN** the `View` with `errors` `{1: ["INVALID_FORMAT"], 2: ["INVALID_TYPE"]}` over a content of three questions (a component test, `en` and `ru`); the browser run with several marked questions is R5-S9
+- **WHEN** the component run shows the `View`, and then the student changes a pick of question 2, and then the frame gives a new `errors` object with the same codes
+- **THEN** at first the fieldsets of questions 2 and 3 are marked, each with its message (every code at `answer[i]` reads the not-valid text of R5-S5, since the backend gives only INVALID_TYPE and INVALID_FORMAT there) and `aria-describedby` naming its hint and message; after the change question 2 has no `aria-invalid`, no `tabindex`, no message and its `aria-describedby` names the hint only, question 3 stays marked, and the next `errors` value marks both again
+- **AND** the record of changed questions is derived during render from the identity of `errors`, never in an effect, so the frame's focus in the commit that applies the errors finds the marked fieldset
+
+#### Scenario: web-item-test/R5-S7 A 400 at the answer, a missing item, a locked answer and any other failure are the frame's banners
+- **GIVEN** the item of R5-S3 and the failures: a 400 at `answer` (the teacher added a question after the load, so the length is wrong), a 404, a 409 locked answer, a 413 and a network error, on the real backend or stubs
+- **WHEN** the student presses "Send"
+- **THEN** a 400 at `answer` shows the frame's item-changed banner with "Reload" (web-student-content R4-S11), no fieldset is marked and no message is shown; the other failures show the banners of web-student-content R4-S12 and R4-S13
+- **AND** the picks stay in every case, and the entry adds no text of its own for these
+
+#### Scenario: web-item-test/R5-S8 Enter on an option sends natively and the entry adds no key handler
+- **GIVEN** the lesson page of R5-S3 in Chromium and in WebKit (a browser test)
+- **WHEN** the student focuses a radio and then a checkbox and presses Enter
+- **THEN** the form submits as it does for "Send" (a request is sent with the picks as they stand) and a result line appears, since the native radio and checkbox submit a form on Enter
+- **AND** the entry has no `keydown` handler on the options, and Space and ArrowDown behave as in R3-S7
+
+#### Scenario: web-item-test/R5-S9 The questions, messages and Send fit a phone in English and Russian
+- **GIVEN** a test item of 25 questions with options of 100 letters with no space, and a student page at 360 CSS px and at 320 CSS px, UI language `en` and `ru`, with a 400 at several questions (a browser test, `phone-chrome` and `phone-safari`: the teacher turns "Several answers are correct" off in questions 2, 3 and 25 through the API after the page loaded, and the student has picked two options in each)
+- **WHEN** the page is shown and the 400 is read
+- **THEN** the fieldsets and rows are full width in one column, the messages wrap, "Send" is full width below 64rem, the page has no horizontal scroll, and the marked fieldset that has focus is not hidden by the tab bar
+- **AND** a touch pointer shows no sticky hover border and the rows keep at least `--control-height`
+
+#### Scenario: web-item-test/R5-S10 "Clear choice" clears a single-choice question in the answer form and nowhere else
+- **GIVEN** the controlled `View` of R5-S1 (a component test, UI language `en` and `ru`), and in a browser test the item of R5-S3 with a question 3 that has no correct option, over the real backend
+- **WHEN** the student looks at the questions with nothing picked, picks an option of question 1 (radio) and presses "Clear choice" («Сбросить выбор») of that question, picks again and presses "Send", reloads, and the `View` is shown without `onAnswer` (the editor preview and the lesson preview page)
+- **THEN** each radio question holds one muted word button "Clear choice" (`type="button"`, named by the fieldset's group) under its options and message, natively `disabled` while nothing is picked in that question, while busy and while held; a checkbox question has none; the press calls `onAnswer` once with the whole array and `[]` for that question, the other questions keep their picks, the radios are all unchecked, the button is `disabled` again, and focus is on the first radio of that question (not on `<body>`, not on the disabled button)
+- **AND** a pick of question 3 sent and then cleared and sent again is right (`[]` is the right answer of a question with no correct option, R6-S3); after a reload the stored pick is checked and "Clear choice" is enabled; a press of it is a change of the question's picks, so it clears that question's message (R5-S6)
+- **AND** the button is in the Tab order after its radio group and before the next fieldset, is at least `--control-height` high for a touch pointer, shows its focus ring whole and never touching a row or "Send", is `--space-inline` below the last of the options and the message, carries no key handler, and the `View` without `onAnswer` has no "Clear choice" at all
+
+### Requirement: R6 The result and the stored answer of a test item
+
+The `AnswerResult` of `test` SHALL draw one stacked row per question with `ui/ResultRows`: the mark icon with a hidden word, the question text, "Your answer: ..." or "No answer", and for a wrong question "Right answer: ...". After a reload the stored picks are checked; a changed item shows the frame's note and no rows. The teacher's results page shows the same rows.
+
+#### Scenario: web-item-test/R6-S1 A correct result has a row for every question
+- **GIVEN** a lesson page with a test item (question 1 radio "Which word is a verb?" with "run" right; question 2 checkbox "Pick the colours" with "red" and "blue" right), an answer sent with "run", "red" and "blue", UI language `en`, and in a second run `ru` with a Russian item (a component test over a stubbed lesson, and a browser test over the real backend)
+- **WHEN** the result is read back
+- **THEN** the frame shows the item line "Correct" (icon and word) and under it an ordered list named "Result per question" («Результат по вопросам») of two rows, laid out by `ui/ResultRows` with `layout="stacked"` and one `ResultRow` each: a `right` icon with the hidden word "Correct", the question text in weight 600, and "Your answer: red and blue" («Ваш ответ: красный и синий»); question 1 reads "Your answer: run"
+- **AND** no row has a "Right answer" line, the lists are joined with the conjunction of `Intl.ListFormat` in the content language (the UI language when the content language is malformed), the texts go through `PlainText` with the content `lang`, and `src/items/test/` holds no CSS rule for rows or messages: the rows and the messages are the CSS of `ui/ResultRows` and `ui/UnitMessages`
+
+#### Scenario: web-item-test/R6-S2 A wrong result marks each question and gives the right options under a wrong one
+- **GIVEN** the item of R6-S1 with an answer of "table" in question 1 and "red" in question 2, and a third question with an answer of an empty list, a real backend, UI language `en` and in a second run `ru`
+- **WHEN** the result is read back
+- **THEN** the item line is "Not correct", the question 1 row has a `wrong` icon (danger text, hidden word "Not correct"), "Your answer: table" and the muted line "Right answer: run"; the question 2 row is wrong, "Your answer: red" and "Right answer: red and blue"; the right options are the texts of `acceptedAnswers[i]` in the stored order, joined as in R6-S1
+- **AND** a correct row has no "Right answer" line; the rows are `--space-group` apart (computed style), the lines inside a row at most `--space-adjacent` apart, the text wraps anywhere and is never clamped, and every text is shown literally
+
+#### Scenario: web-item-test/R6-S3 An unanswered question reads "No answer" and a question with no correct option has its own wording
+- **GIVEN** a test item whose question 3 has no correct option, answers of `[[0], [0, 2], []]` (right: the third question is right with nothing chosen), and of `[[0], [0, 2], [1]]` (wrong), a wrong answer with question 2 unanswered, and a wrong answer `[[0], [7, 9], []]` whose indexes of question 2 no longer exist in the content, UI language `en`, in a second run `ru` (component tests over the entry, a browser test over the real backend)
+- **WHEN** the results are read back
+- **THEN** an empty `answer[i]` reads "No answer" («Нет ответа»); the question 3 of the first answer is a `right` row with "No answer" and no right-answer line; of the second it is a `wrong` row with "Your answer: <the option>" and "Right answer: no option" («Правильный ответ: ни один вариант»), since its `acceptedAnswers[i]` is `[]`
+- **AND** a `null` element of `answer` reads "No answer" too, and so does a question with no valid pick left (every index missing from the content, or an element that is not an integer): the row reads "No answer", never "Your answer: " with an empty list; and the wording "no option" is used only for a wrong question whose accepted list is empty
+
+#### Scenario: web-item-test/R6-S4 After a result the picks stay editable, the options carry no marks, and a new send replaces the rows
+- **GIVEN** the wrong result of R6-S2 on the lesson page
+- **WHEN** the student changes a pick in question 1 and then presses "Send" again
+- **THEN** after the change the rows, the marks and the item line are unchanged (they belong to the stored answer, web-student-content R5-S6), the options carry no result mark, and no message is shown
+- **AND** after the new send is read back the rows and the line follow the new answer, and the old block stays `aria-busy` while the request runs
+
+#### Scenario: web-item-test/R6-S5 Rows that do not line up are not drawn
+- **GIVEN** the `AnswerResult` of the entry (a component test) with a content of three questions, UI language `en`
+- **WHEN** it is given `marks` of two entries, then `acceptedAnswers` of two arrays, then `answer` of two arrays, then a mark that is neither `correct` nor `wrong`, then an accepted list that is not a list of strings, then valid inputs of three questions
+- **THEN** each of the first five renders nothing (the item line alone stays, the frame's), and the last renders three rows; an `answer[i]` that is not an array is not a reason to hide the rows (that row reads "No answer")
+- **AND** the check uses `isMarkList` and `isAcceptedList` of `items/resultUnits.ts`, and the component never throws for a content with no question
+
+#### Scenario: web-item-test/R6-S6 A reload shows the stored picks and the result
+- **GIVEN** a lesson page whose stored answer for the test item is `[[2], [0, 1], []]` with its result (a component test over the page, and a browser test over the real backend after a reload)
+- **WHEN** the page is shown
+- **THEN** the options 3 of question 1 and 1 and 2 of question 2 are checked, no message or banner is shown, nothing is announced for the picks, and the result block is as stored: the item line and the rows
+- **AND** the `View` is editable, and a stored answer whose indexes no longer exist (out of range, or two picks of a radio question) is fitted by dropping them, with no message until Send
+
+#### Scenario: web-item-test/R6-S7 A changed item shows the note and no rows, and the picks that no longer exist are dropped
+- **GIVEN** a stored answer sent before the teacher removed an option of question 2 and an option of another question, with `itemChanged` true and the marks and the accepted answers of the snapshot (a component test over the page, and a browser test over the real backend with two sessions), UI language `en` and `ru`, and the frame of PR #845
+- **WHEN** the page is shown
+- **THEN** the frame shows the neutral note "The teacher changed this item after your answer." above the item line and draws no rows, since it renders `AnswerResult` only when the item is not changed (web-student-content, PR #845), while the `View` shows the stored picks that still exist
+- **AND** a stored index that no longer exists is dropped silently (nothing checked in its place, no message until Send), and the entry has no `itemChanged` prop
+
+#### Scenario: web-item-test/R6-S8 The rows fit a phone screen in English and Russian
+- **GIVEN** a wrong result of a test item of 25 questions with options of 100 letters, a student page at 360 CSS px and at 320 CSS px, UI language `en` and `ru` (a browser test, `phone-chrome` and `phone-safari`)
+- **WHEN** the result is shown
+- **THEN** the rows are one column, the question texts, the answers and the right-answer lines wrap anywhere and are never clamped, the text of a row starts under the result word, and the page has no horizontal scroll
+- **AND** "Send" is full width below 64rem
+
+#### Scenario: web-item-test/R6-S9 The teacher's results page shows the same rows, with no content language
+- **GIVEN** a student's wrong answer to a test item and the teacher's results page `/courses/<courseId>/students/<studentId>/lessons/<lessonId>` at 1280 and 360 CSS px, UI language `en` and `ru`, with the course read failed so the page has no content language and passes `lang` `''` (a component test over `AnswerResultItem` with `lang` `''`, and a browser test that stubs the course read)
+- **WHEN** the page is shown
+- **THEN** the item shows the same rows as the student's page (marks with hidden words, the question, "Your answer" or "No answer", "Right answer" for a wrong question), the content is `project(payload)` of the stored payload, and no `lang` attribute is set on the texts since the language is `''`
+- **AND** no code of the page changes; a question that no longer lines up draws no rows
+
+## MODIFIED Requirements
+
+### Requirement: R1 The Multiple choice type and its questions editor
+
+The client SHALL register the item type `test` ("Multiple choice", short name "Test") as the fifth registry entry (after Matching), in the picker group "Questions" (before Matching in the picker). Its `Editor` lists 1 to 25 questions, each with a text, the checkbox "Several answers are correct" and 2 to 10 options (a radio or checkbox mark, a text, Remove). It emits `{questions}` on each change, never on mount, and stores texts as typed. A new item opens as a draft.
+
+#### Scenario: web-item-test/R1-S1 The test entry
+- **GIVEN** the application's registry, the UI language `en` and in a second run `ru` (unit tests of the entry)
+- **WHEN** the entry of the code `test` is read and its functions are called
+- **THEN** it is the fifth entry of the registry (index 4), after Theory, gap fill, the list choice and Matching, which stays the fourth entry (web-item-matching R1), and the picker lists it before Matching because the picker takes its order from the catalogue, its names are the keys `items.types.test.short`, `.full` and `.description` of the catalogue ("Test", "Multiple choice", "Questions with one or more right options."; «Тест», «Тест с вариантами», «Вопросы с одним или несколькими верными вариантами.»), and its icon is `tTest`
+- **AND** `initialPayload("en")` and `initialPayload("ru")` return `null`, and `draftPayload("en")` and `draftPayload("ru")` return `{"questions": [{"text": "", "multiple": false, "options": [{"text": "", "correct": false}, {"text": "", "correct": false}]}]}`, a new object on each call
+- **AND** the entry has an `AnswerResult`, no `answerBody` and no `check`: the student's answer and result are the requirements R5 and R6 of this capability (#533)
+
+#### Scenario: web-item-test/R1-S2 The editor is a labelled group of question blocks with named controls
+- **GIVEN** a selected test item with the question 1 "Which word is a verb?" (`multiple` false; options "run" marked, "table", "blue") and the question 2 "Pick the colours" (`multiple` true; options "red" marked, "dog", "blue" marked), UI language `en`, and in a second run a Russian course and the UI language `ru` with the question 1 «Выберите глагол» (options «бежать» marked, «стол», «синий») and the question 2 «Выберите цвета» (`multiple` true; «красный» marked, «собака», «синий» marked) (a component test)
+- **WHEN** the editor is shown
+- **THEN** below the Title field there is a group named "Questions" («Вопросы») with a muted `--text-small` hint above the questions that reads "Add 1 to 25 questions. Each has 2 to 10 options: mark the correct ones. A question is up to 500 characters, an option up to 100." (Russian «Добавьте от 1 до 25 вопросов. В каждом от 2 до 10 вариантов: отметьте верные. Длина вопроса до 500 символов, варианта до 100.»), and the group is described by the hint
+- **AND** the questions are the items of one ordered list in the stored order, each `<li>` holding one inner element with `role="group"` (the `<li>` keeps its list-item role, so the list owns only list items) named by its level-3 heading "Question 1" («Вопрос 1»), "Question 2" (the editor's item title is level 2), with no card and no indent
+- **AND** each question holds a text area named "Question 1, text" («Вопрос 1, текст») with the stored text, two rows, resizable vertically, carrying the content language as `lang`, with no `maxlength`, whose label is visually hidden; the muted word buttons "Up", "Down" and "Remove question" named "Up: Question 1", "Down: Question 1" and "Remove question 1" (Russian «Вверх: Вопрос 1», «Вниз: Вопрос 1», «Удалить вопрос 1»); and the native checkbox "Several answers are correct" («Верно несколько ответов»), unchecked for the question 1 and checked for the question 2
+- **AND** under a muted heading row "Correct" and "Option" («Верный», «Вариант»), hidden from assistive technology, each option is a row of three controls: a native mark named "Question 1, option 1 is correct" («Вопрос 1, вариант 1 верный»), a radio in the question 1 and a checkbox in the question 2, checked as stored; a single-line text input named "Question 1, option 1" holding the stored text and carrying the content language, with no `maxlength`; and the icon button `close` named "Remove option: run" («Удалить вариант: бежать») whose tooltip reads "Remove option" («Удалить вариант»)
+- **AND** an option whose text is empty or blank has the Remove name "Remove option: Question 1, option 2" (Russian «Удалить вариант: Вопрос 1, вариант 2»), the numbers in place of the text
+- **AND** under the options stand the quiet button "Add option" («Добавить вариант») with the `plus` icon, in the question 1 the muted word button "Clear correct option" («Снять отметку») after it (not in the question 2, whose marks are checkboxes), and the counter "Options: 3 of 10" («Вариантов: 3 из 10»); under the last question stand the quiet button "Add question" («Добавить вопрос») with the `plus` icon and the counter "Questions: 2 of 25" («Вопросов: 2 из 25»); the Title field, the footer and the preview area are those of the Theory editor
+
+#### Scenario: web-item-test/R1-S3 An option row stays on one line at every width, and focus rings never touch a neighbour
+- **GIVEN** a test item of two questions in which one option holds a word of 100 letters with no space, in the editor of a single column at 1280 CSS px, in a second run at 360 CSS px, in a third run with the UI language `ru` at 360 CSS px, and in a fourth run at 1600 CSS px on `desktop-chromium` only with the tree shown, where the editor is the two-column one (a browser test); the form column is the one measured for web-item-matching/R1-S3 (its rows list about 296 CSS px at 360, 419.5 at 1600 with the tree shown, 551 at 1280 and 579.5 or more at 1920), so no measured width splits the row
+- **WHEN** the editor is shown
+- **THEN** in every run each option row is one line, in a grid of the mark, the text input and Remove (`auto minmax(0, 1fr) auto`), the input taking the rest of the width and scrolling a long text inside itself, and the heading row "Correct" and "Option" is shown at every width; no container query and no stacked row exist
+- **AND** the heading row and the option rows of a question are rows of one grid (the rows are subgrids of the options list), so the first column is as wide as the wider of the mark and the word "Correct" («Верный» in `ru`) and the second is the input's: in every run the left edge of the heading text "Correct" equals the left edge of the native box of the marks (the input's own box, not its label, which starts half of `--row-action-size` less `--icon-size` further left) and the left edge of "Option" equals the left edge of the typed text of the text inputs (the input's edge plus `--space-group` plus `--border-width`, as matching's headings), each within 1 CSS px, so the headings stand over what they name in `en` and in `ru` at a mouse and at a touch pointer
+- **AND** the mark is a `<label>` of `--row-action-size` that holds the native input as one hit target with no dead zone (a click anywhere on it changes the mark), the input has the box size `--icon-size` and `accent-color` `--color-accent`, "Several answers are correct" is a label of the same kind, and "Up", "Down", "Remove question", "Remove option" and "Clear correct option" are at least `--control-height` high for a touch pointer (`--row-action-size` for the icon button and the mark with a mouse); the native box of a mark or of "Several answers are correct" stands centred on the first text line of its label (one line for a mark, whose label has no text), and the "Questions" group and each question's options list have `min-inline-size: 0`, so a 100-letter word never widens them
+- **AND** the controls do not touch each other: the mark, the input and Remove are `--space-inline` apart, "Add option" and "Clear correct option" are `--space-button-gap` apart and `--space-group` from the counter, "Up", "Down" and "Remove question" of the head are `--space-button-gap` apart (`--space-inline` between wrapped lines), the buttons do not touch the text area or the inputs, the native boxes are inset like text, and the focus ring of each control (2px with the offset of 2px) is complete and stays inside its own label or in the gap, never touching the input or Remove beside it, and the ring of "Clear correct option" never touches "Add option" or the counter
+- **AND** the head of a question (heading and three word buttons) wraps under the heading when it does not fit, questions are separated by a `--color-divider` top edge with `--space-section` of padding, and the page has no horizontal scroll at 360 CSS px
+
+#### Scenario: web-item-test/R1-S4 The counters follow the lists, and the limits are native disabled controls
+- **GIVEN** the editor of R1-S2 over an item with one question of two options, UI language `en` and in a second run `ru` (a component test)
+- **WHEN** the editor is shown (state A), then "Add option" is pressed until the question has 10 options (state B), "Add question" is pressed until 25 questions stand (state C), and then "Remove option" is pressed once and "Remove question" is pressed once and confirmed in its dialog (state D)
+- **THEN** in state A the counters read "Questions: 1 of 25" and "Options: 2 of 10", "Remove question" and both "Remove option" buttons are natively `disabled`, and "Up" and "Down" are `disabled` (one question)
+- **AND** in state B "Add option" is natively `disabled` with the disabled opacity, the counter reads "Options: 10 of 10" (Russian «Вариантов: 10 из 10») in the same look as before, and every "Remove option" is enabled; in state C "Add question" is natively `disabled` and the counter reads "Questions: 25 of 25" («Вопросов: 25 из 25»); "Up" of the first question and "Down" of the last are `disabled` at every moment
+- **AND** in state D "Add option" and "Add question" are enabled again and the counters read one less; a disabled control shows no tooltip, and the counters are in tabular figures, are no live region and have no `role`, so nothing is announced when they change
+- **AND** no key adds a question over 25 or an option over 10, since the controls are disabled
+
+#### Scenario: web-item-test/R1-S5 Typing emits the questions as typed, mounting emits nothing
+- **GIVEN** the editor of R1-S2 over a saved item with no unsaved changes (a component test)
+- **WHEN** it mounts, then the teacher types "s" at the end of the text of option 1 of question 1 and deletes it again, then replaces that option's text with `go ` (a trailing space), types a line break and a second line into the text of question 1, and sets option 2 of question 1 to `go`
+- **THEN** the mount calls no `onChange` and the note reads "Saved" with "Discard" disabled; each typed or deleted character calls `onChange` once with `{"questions": [...]}` holding every question as `{"text", "multiple", "options": [{"text", "correct"}]}` in order, `multiple` and `correct` always booleans, so after the first "s" the note reads "Unsaved changes", and after the deletion the payload equals the saved one, the note reads "Saved" and "Discard" is disabled again
+- **AND** the texts are stored as typed: `go ` with its space, the line break kept, the same text in two options allowed to be typed (R2-S2 marks it at Save), with nothing trimmed, case-folded or normalised, and no question or option is dropped or reordered by typing
+
+#### Scenario: web-item-test/R1-S6 A mark is a radio, or a checkbox when several answers are correct or several marks stand, and the payload stays consistent
+- **GIVEN** the editor of R1-S2 over the item of R1-S2, a component test and, for the keys, a browser test
+- **WHEN** the teacher picks option 3 ("blue") of question 1, then switches "Several answers are correct" of question 1 on, then marks option 2 ("table") and unmarks option 3, and in the browser test presses ArrowDown and Tab inside the radio group of question 1
+- **THEN** after the first pick option 3 is marked and option 1 is not (a radio moves the mark), `onChange` is called once with `correct` true only for "blue", and the radios of question 1 have one `name` that is not the name of the radios of any other question
+- **AND** after "Several" is switched on the three marks of question 1 become checkboxes in place (the same rows, the focus staying on the checkbox "Several answers are correct" and the typed texts kept), the payload has `"multiple": true` and the marks as they were, and two options can then be marked and unmarked on their own, each change one `onChange` with the booleans
+- **AND** in the browser the radio group is one Tab stop (the marked radio, or the first when none is marked) and ArrowDown moves the mark to the next option and changes it once, as native radios do, with no key handler of the page; a checkbox mark is one Tab stop of its own
+- **AND** one rule gives the kind of the marks of a question: checkboxes when `multiple` is true or two or more of its options are marked (only a corrupt stored payload has the second case, R2-S6), radios otherwise; "Clear correct option" is shown only while the marks are radios
+- **AND** the editor never emits a payload with two or more `correct` true and `multiple` not true: every change that would produce one is R1-S8
+
+#### Scenario: web-item-test/R1-S7 "Clear correct option" unmarks a radio question and moves focus to its first option
+- **GIVEN** the editor of R1-S2 over a question of radio marks with "blue" marked, then the same question with nothing marked, in a third run a question with "Several answers are correct" checked, and in a fourth run a question with two options marked and "Several answers are correct" unchecked (the corrupt stored state of R2-S6) (a component test)
+- **WHEN** the teacher presses "Clear correct option" of the question
+- **THEN** with "blue" marked the button is enabled and, once pressed, no option of the question is marked, `onChange` is called once with every `correct` false, and focus is on the text input of the question's first option ("Question 1, option 1"), not on `<body>` and not on the button, which is now natively `disabled`
+- **AND** with nothing marked the button is natively `disabled` from the start with no tooltip, and in the third and fourth runs no "Clear correct option" button is shown (the marks are checkboxes, which the teacher unchecks)
+- **AND** the button stands in the options Add row after "Add option" and before the counter, is a muted word button that does not touch its neighbours with its focus ring (R1-S3), carries its name inside the question's group, and sends no request
+
+#### Scenario: web-item-test/R1-S8 Switching "Several answers are correct" off keeps the first mark and says so
+- **GIVEN** the question 2 of R1-S2 ("Pick the colours": "red" and "blue" marked, "dog" not), and in further runs the same question with one option marked and with none marked, UI language `en` and in a second set of runs `ru` (a component test with fake timers)
+- **WHEN** the teacher unchecks "Several answers are correct" of that question
+- **THEN** "red" (the first marked option) stays marked and "blue" is unmarked, the marks are radios, `onChange` is called once with `"multiple": false` and `correct` true only for "red", and focus stays on the checkbox
+- **AND** under the checkbox a neutral line with the `info` icon and the muted text "Only the first marked option stays marked." (Russian «Отметка осталась только у первого отмеченного варианта.») is shown, not red and not a banner, and the checkbox is described by it (`aria-describedby`); the line is not a live region; one visually hidden polite status of the Editor says "Question 2: only the first marked option stays marked." («Вопрос 2: отметка осталась только у первого отмеченного варианта.») once
+- **AND** the status is reset when the notice goes, so the same notice later is announced again: after the notice, a change of a mark of that question (the notice goes), "Several" switched on, two options marked and "Several" switched off again, the node text of the status differs from what it was just before the switch (it is emptied when the notice goes, or ends with a no-break space on a repeat, as `items/matching/entry.tsx` does), so a screen reader says it a second time
+- **AND** with one option marked or none marked nothing is dropped and neither the line nor the status is shown
+- **AND** the line stays after a minute of fake time and while the teacher types, and goes when a mark of that question changes (a mark, the checkbox, "Add option", "Remove option") and on Save, "Discard" and another item; it is kept with the question, so "Up" and "Down" carry it along and "Remove question" takes it away
+- **AND** no payload with two correct options and `multiple` not true is ever emitted
+
+#### Scenario: web-item-test/R1-S9 A question with no correct option shows a neutral hint and still saves
+- **GIVEN** the draft of R1-S14 (one question, nothing marked), and a saved item with a question whose marks are all cleared, UI language `en` and in a second run `ru` (a component test over a stubbed save)
+- **WHEN** the editor is shown, then an option is marked, then unmarked again, and then "Save" is pressed with nothing marked
+- **THEN** from the first frame, under the question's options Add row, a neutral line with the `info` icon and muted text reads "No option is marked as correct. Students get this question right only by choosing none of the options." (Russian «Верный вариант не отмечен. Ученик ответит на этот вопрос верно, только если не выберет ни один вариант.»), not red, with no live region, and the question's `role="group"` element is described by it (`aria-describedby`; no mark carries the description, so a screen reader says it once on entering the group and not at every mark or arrow press)
+- **AND** the line goes when an option is marked and comes back when no option is marked again, in radio mode and in checkbox mode; it is not shown for a question that has a mark
+- **AND** "Save" is not blocked: the check finds nothing for it (R2-S1), one request is sent with every `correct` false, and no message and no banner is shown for it
+
+#### Scenario: web-item-test/R1-S10 "Add question" and "Add option" append a block and put focus on its first field
+- **GIVEN** the editor of R1-S2 over a saved item with two questions at 1280 CSS px, and in a second run at 360 CSS px with the page scrolled to the end (a component test and a browser test)
+- **WHEN** the teacher presses "Add option" of question 1, and then "Add question"
+- **THEN** a fourth option is appended last in question 1 with an empty input named "Question 1, option 4" and an unmarked mark, `onChange` is called once with the payload plus `{"text": "", "correct": false}`, the counter reads "Options: 4 of 10", and focus is on the new option's input, not on `<body>`
+- **AND** a third question is appended last with the heading "Question 3", an empty text area named "Question 3, text", `multiple` false and two empty unmarked options, the counter reads "Questions: 3 of 25", and focus is on the new question's text area
+- **AND** in the second run the new block is scrolled into view and the focused field is not hidden by the sticky footer or the tab bar, and no request is sent in either run
+
+#### Scenario: web-item-test/R1-S11 "Remove option" removes at once, and "Remove question" asks first and puts focus on a named control
+- **GIVEN** the editor of R1-S2 over a saved item with the questions A, B and C of four options each, UI language `en`, and in a second run `ru` (a component test)
+- **WHEN** the teacher presses "Remove option: <text of option 2 of B>" (B has three options), then "Remove option" of the last option of B (B has two options and both of its "Remove option" buttons are natively `disabled`), then "Remove question 2" (B) and presses "Keep question", then "Remove question 2" again and presses Escape, then "Remove question 2" again and presses the dialog's close button, then "Remove question 2" again and presses "Remove question" in the dialog, then "Remove question 2" (now C, the last) and confirms it, and then tries to press the "Remove question" button at one question
+- **THEN** after the first press focus is on the text input of the option that took the removed option's place ("Question 2, option 2"), after the second (the last option removed) on the input of the option before it ("Question 2, option 2"); the numbers of the remaining options and the counter follow ("Options: 3 of 10", then "Options: 2 of 10"); neither press asks anything (Remove option acts at once, as the "Remove option ×" row action of `design-code.md` and matching's Remove pair do)
+- **AND** each press of "Remove question 2" opens the app's confirmation dialog (the pattern of the item Delete dialog): a modal dialog named "Remove question 2?" («Удалить вопрос 2?»), the text "The question and its options are removed. This cannot be undone." («Вопрос и его варианты будут удалены. Это действие нельзя отменить.»), its buttons in this order, "Keep question" («Оставить вопрос») first, focused and secondary, then the danger "Remove question" («Удалить вопрос»), and the dialog's own close button; nothing is removed, `onChange` is not called and no request is sent while it is open
+- **AND** "Keep question", Escape and the close button close the dialog with the question and its texts unchanged and put focus back on the "Remove question 2" button that opened it (the first, second and third dialogs), and "Remove question" in the dialog removes the question, calls `onChange` once, and moves focus to the text area of the question that took B's place ("Question 2, text", holding C's text), and for the last question removed to the text area of the question before it; the counter reads "Questions: 1 of 25" at the end, and the "Remove question" button at one question is natively `disabled`, so a further press opens nothing, as did the two "Remove option" buttons of B at two options
+- **AND** focus is never on `<body>`, and "Remove question" stays a muted word button (the danger look is the dialog's confirm button only)
+
+#### Scenario: web-item-test/R1-S12 "Up" and "Down" move a question and focus follows it
+- **GIVEN** the editor of R1-S2 over a saved item with the questions A, B and C in that order, UI language `en` and in a second run `ru` (a component test)
+- **WHEN** the teacher presses "Down: Question 1", then "Down: Question 2" (the same question, now second), then "Up: Question 3" (the same question, now last), and in a further run on a fresh list presses "Up: Question 3", then "Up: Question 2"
+- **THEN** after the first press the questions read B, A, C with `onChange` called once and focus on the moved question's own "Down" (now named "Down: Question 2"); "Up" of the first question and "Down" of the last are natively `disabled` at every moment
+- **AND** a move that brings the question to the last position puts focus on its "Up" (after the second press, B, C, A: "Up: Question 3"), a move to the first position on its "Down" (in the further run after the second press, C, A, B: "Down: Question 1"), never on the disabled button and never on `<body>`, as web-content-items R3-S8 and R3-S9 say for items; any other move leaves focus on the same button of the moved question
+- **AND** the texts, the marks, the options, the "kept" line of R1-S8 and the messages of R2-S10 move with their question, the headings and names renumber by position, the radios of a moved question keep their group, and no request is sent
+
+#### Scenario: web-item-test/R1-S13 The blocks are rewritten from the payload only when it no longer matches
+- **GIVEN** the editor of R1-S2 over a saved item in which the teacher has typed "s" at the end of an option's text with the caret in the middle, and a component test over a stubbed save
+- **WHEN** the teacher types another character, then a Save succeeds with the answer's payload equal to what was sent, then in a second run presses "Discard" and confirms "Discard changes", and in a third run the draft is reset by "Load saved version" (web-content-items R8-S17)
+- **THEN** while typing and after the Save the texts, the caret and the focus stay as typed in the same input (the questions and options keep their own identity), and a payload that lacks `multiple` on a question counts as `multiple` false when it is compared with the rows
+- **AND** after "Discard changes" or "Load saved version" the questions show the saved payload, and the messages, the "kept" line and the marks of an earlier Save are gone
+
+#### Scenario: web-item-test/R1-S14 A pick of "Multiple choice" opens the draft and the first Save creates the item, against the real backend
+- **GIVEN** the real backend, a teacher with a course whose target language is `en`, a lesson with a part holding no item, and the picker open, at 1280 CSS px (`desktop-chromium`) and in a second and a third run at 360 CSS px (`phone-chrome` and `phone-safari`)
+- **WHEN** the teacher activates the entry "Multiple choice", types "Which word is a verb?" into the question, `run ` (a trailing space) and `table` into the two options, marks the first option, and presses "Save" once
+- **THEN** after the pick no request of any kind has been sent, the editor shows one question with two empty options, the counters "Questions: 1 of 25" and "Options: 2 of 10", the no-correct line of R1-S9, "Remove question" and both "Remove option" buttons disabled, and the muted preview line "Appears here after you save the item." stands in place of the box (web-content-items R15-S1, R15-S2)
+- **AND** at 1280 CSS px the part holds one row "Test, Not saved yet" with `?item=new`; at 360 CSS px no draft row is shown, since the outline is not shown (R15-S3), and `?item=new` is in the address
+- **AND** after "Save" exactly one `POST` is sent with the body `{"type": "test", "payload": {"questions": [{"text": "Which word is a verb?", "multiple": false, "options": [{"text": "run ", "correct": true}, {"text": "table", "correct": false}]}]}}` and no `title` key (R16-S1), the trailing space of "run " kept
+- **AND** the answer 201 gives the new id in the address, the note "Saved", the preview box with the View, and focus on the editor heading (R16-S2); at 1280 CSS px the part holds exactly one row "Test, Which word is a verb?" with the new id, and at 360 CSS px the editor view stays (R16-S3), and after the title bar's back button the outline shows that one row
+
+#### Scenario: web-item-test/R1-S15 Discarding an edited test draft sends nothing, against the real backend
+- **GIVEN** the draft of R1-S14 open and edited with text in the question, at 1280 CSS px and in two runs at 360 CSS px
+- **WHEN** the teacher presses "Discard", and then "Discard changes"
+- **THEN** "Discard changes?" is asked first (web-content-items R17-S2), and after "Discard changes" focus is on the part's "Add item" and the part holds no item: at 1280 CSS px the draft row is gone, at 360 CSS px the outline is shown (R17-S7) with no draft row
+- **AND** no `POST` and no other request of the item was sent during the run
+
+### Requirement: R3 The interactive view: a fieldset of native radios or checkboxes per question
+
+The `View` of `test` SHALL show the student's shape `{questions}` as one fieldset per question, its legend the question text, a hint "Choose one." or "Choose all that apply." above the options, and full-width option rows with a native radio, or a checkbox when `multiple` is true, in the stored order. Without `onAnswer` it keeps its own picks, with no request and no result; with it, it is controlled (R5). `project` leaves out blank parts and never shuffles.
+
+#### Scenario: web-item-test/R3-S1 The view shows a fieldset per question with the legend, the hint and the option rows
+- **GIVEN** a test content `{"questions": [{"text": "Which word is a verb?", "multiple": false, "options": [{"text": "run"}, {"text": "table"}, {"text": "blue"}]}, {"text": "Pick the colours", "multiple": true, "options": [{"text": "red"}, {"text": "dog"}, {"text": "blue"}]}, {"text": "Say hello", "options": [{"text": "hi"}, {"text": "bye"}]}]}` (a component test of the `View`), UI language `en`, content language `en`; in a second run the UI language `ru` with the content `{"questions": [{"text": "Выберите глагол", "multiple": false, "options": [{"text": "бежать"}, {"text": "стол"}]}]}`; and in a third run the texts `<b>x</b>`, `**a**`, `$$a$$` and `[l](u)` as a question and options, and a question text of two lines
+- **WHEN** the `View` is shown with no `answer`, `onAnswer`, `disabled` or `errors` prop
+- **THEN** three fieldsets stand in the stored order, each with a `<legend>` that holds the question text (in the content language as `lang`, line breaks kept by `white-space: pre-wrap`, wrapping anywhere), and no question number
+- **AND** between the legend and the options a muted `--text-small` line, not a live region, carries the UI language as `lang` and reads "Choose one." for the questions 1 and 3 (the third has no `multiple`, which counts as false) and "Choose all that apply." for the question 2 (Russian «Выберите один вариант.» and «Выберите все подходящие варианты.»), and the fieldset is described by it (`aria-describedby`)
+- **AND** the options are a list of `<label>` rows, each holding a native `<input type="radio">` (questions 1 and 3) or `<input type="checkbox">` (question 2), unchecked, and the option text in the content language, with no key handler of the page
+- **AND** in the third run each text is shown literally: the text nodes hold the characters `<b>x</b>`, `**a**`, `$$a$$` and `[l](u)`, and the markup has no `b`, `strong`, `a` or formula element made from them
+- **AND** the DOM holds no `correct` flag and no `data-*` attribute that tells a right option, and no hidden live region
+
+#### Scenario: web-item-test/R3-S2 A radio question takes one pick, a checkbox question any number
+- **GIVEN** the `View` of R3-S1, UI language `en` (a component test)
+- **WHEN** the teacher presses the row "table", then the row "run" of question 1 (pressing the text of the row, not the input), and in question 2 presses "red", "blue" and then "red" again
+- **THEN** after "table" its radio is checked and the row shows the checked look, after "run" only "run" is checked ("table" is not), and the other questions are unchanged
+- **AND** in question 2 "red" and "blue" are both checked after the second press, and after the third only "blue" remains
+- **AND** no request is sent, no result, mark or check button is shown, the note and the draft do not change, and a press on a row's text changes its native input once (the row is one hit target)
+
+#### Scenario: web-item-test/R3-S3 Radio groups never merge, in one View or between Views on a page
+- **GIVEN** two items of the type `test` on one page (the lesson preview page), each with two radio questions, and the radio `name`s read from the DOM (a component test)
+- **WHEN** the teacher picks "run" in question 1 of the first item, then "walk" in question 1 of the second, then "table" in question 2 of the first
+- **THEN** each of the four radio groups has its own `name` (one `useId()` of its View instance plus the question index), every pick stays checked in its own group, and no pick unchecks another group's radio
+- **AND** the names carry no hint of a right answer, and a re-render does not change them
+
+#### Scenario: web-item-test/R3-S4 `project` gives the student's shape in the stored order and leaves out what students cannot use
+- **GIVEN** the `test` entry (a unit test) and the payload of the questions 1 and 2 of R1-S2 with `correct` flags, and the payloads: a question with a blank (whitespace-only) text between two good ones; a question whose option 2 is blank; a question whose options are `[a, b, a, c]`; a question with `multiple` absent; a question with every option blank; `null`; `{"questions": "x"}`; questions holding a `null`, a question with a non-string text and an option that is `null` or has a non-string text
+- **WHEN** `project` is called with each, twice with the first
+- **THEN** the first result is an object with the key `questions` only: an array of `{"text", "multiple", "options": [{"text"}]}` in the stored order of the questions and of the options, `multiple` a boolean (false when absent), with no `correct` anywhere in its JSON, the same in both calls, and the options never shuffled or rotated
+- **AND** a question with a blank or non-string text, a `null` question, and a question left with no option are left out; in a question a blank or non-string option, a `null` option and an option that repeats an earlier one (exact text) are left out; a question left with one option stays
+- **AND** `null`, a non-array `questions` and a payload with nothing left give `{"questions": []}` without throwing
+
+#### Scenario: web-item-test/R3-S5 The look of an option row: idle, hover, checked and focused
+- **GIVEN** the `View` of R3-S1 in the preview at 1280 CSS px, with one radio checked, one checkbox checked and the others idle (a browser test with computed styles)
+- **WHEN** the rows are measured, one is hovered with a pointer and one input is focused with the keyboard
+- **THEN** an idle row has the `--color-surface` fill, a `--border-width` `--color-control-border` border, the radius `--radius`, `--text-reading`, the text colour `--color-text`, a minimum height of `--control-height`, `--space-group` padding, `touch-action: manipulation`, and a native input inset like text and `--space-inline` from the text, with `accent-color` `--color-accent`
+- **AND** a row whose input is checked (`:has(input:checked)`) has the `--color-accent-subtle` fill and a `--border-width-strong` `--color-accent` border with the padding reduced by one border width (the text does not move), and no 3px bar; the native mark shows the state too, so colour is never the only cue
+- **AND** under a pointer the border of an idle row is `--color-text-muted` (only under `@media (hover: hover)`), and a hovered row whose input is checked keeps its `--color-accent` `--border-width-strong` edge and the text does not move (the hover rule is `:not(:has(input:checked))`, as matching's selected row), the keyboard focus ring on the input (2px with the offset of 2px) is complete, lies inside its row and never touches the row's edge or a neighbouring row, since rows are `--space-inline` apart, and the changes of fill and border colour are not animated under `prefers-reduced-motion`
+
+#### Scenario: web-item-test/R3-S6 The rows are full width and wrap long text at every width
+- **GIVEN** a test item of one question of 500 characters with line breaks and six options, one of 100 letters with no space, in the preview at 360 CSS px, at 1280 CSS px in the single-column editor, at 1600 CSS px on `desktop-chromium` only in the two-column editor with the tree shown (its preview column is about 396 CSS px wide), and on the lesson preview page at 1280 CSS px (a browser test)
+- **WHEN** the `View` is shown
+- **THEN** in every run the options are one column of full-width rows (no container query, no side-by-side layout), each at least `--control-height` high and the whole row a target at least that tall, the rows `--space-inline` apart
+- **AND** the legend and every option text wrap anywhere and are never clamped, the 100-letter word wraps inside its row, in a row whose text wraps to several lines the native box is centred on the first text line (its vertical centre within 1 CSS px of the centre of that line), not on the middle of the row, the lists and the page have no horizontal scroll (at 360 CSS px too, web-client R7), and a focused row is not hidden by the sticky footer or the tab bar
+
+#### Scenario: web-item-test/R3-S7 Keyboard order and native keys
+- **GIVEN** the item of R3-S1 in the editor at 1280 CSS px, and in a second run at 360 CSS px, in `en` and in `ru` (a browser test)
+- **WHEN** the teacher tabs from the Title field through the editor to the View, then presses ArrowDown and Space inside a radio group, and Space on a checkbox
+- **THEN** after the editor's controls ("Add question", "Save", "Discard" when enabled) the Tab goes through the View's fieldsets in order, a radio group being one stop (the checked radio, or the first when none is checked) and each checkbox one stop of its own
+- **AND** ArrowDown moves the checked radio to the next option and changes it once, Space toggles a checkbox, Enter and Escape do nothing of the page's (no dialog, no request, no submit, since the preview is outside the editor form), and the keys are the native input's own, with no key handler of the page
+
+#### Scenario: web-item-test/R3-S8 Picks are local, kept by question and option index, and the controlled props are ignored
+- **GIVEN** the `View` of R3-S1 with "run" picked in question 1 and "red" and "blue" checked in question 2, then rendered again with the content where the text of "run" is changed to "runs", then with the option "blue" of question 2 removed (a checked one), then with an option "blue" added again as the last option of question 2 (at the index of the removed one), then with `answer`, `onAnswer`, `disabled` and `errors` props given (a component test)
+- **WHEN** the content changes as said, and a row is pressed in the last run
+- **THEN** after the retyped text the pick stays on the same option index (the option now reads "runs" and is checked), after the removal the pick for "blue", an option that no longer exists, is dropped, the other picks ("run" and "red") stay and "blue" is gone, and the option added again at that index is shown unchecked, since the dropped pick does not come back
+- **AND** in the last run, with `onAnswer` given, the `View` is controlled (R5): a press calls `onAnswer` with the new picks and the picks shown are `answer`, `disabled` disables the rows and `errors` marks the questions; the local state this scenario describes is the mode without `onAnswer`, which the preview and the lesson preview page use
+
+### Requirement: R4 The preview, the lesson preview, the student page and the outline row
+
+The "How students see it" box and the lesson preview page SHALL show the `View` over its own state: nothing is sent, and the picks are lost on Discard, on "Load saved version" and on another item. A student sees the `View` in the answer form of the frame, with "Send" and the result (R5, R6), the options in the stored order. `outlineText` SHALL return the first line of the first question's text, which the row shows wrapped and never clamped.
+
+#### Scenario: web-item-test/R4-S1 The preview follows the typed questions and keeps the picks by index
+- **GIVEN** a selected test item with the questions of R1-S2, in the editor at 80rem and wider (a component test, the preview delay passed), with "run" picked in question 1 and "red" and "blue" checked in question 2 in the preview
+- **WHEN** the teacher types "s" at the end of the text of the option "run", and in further runs changes the text of question 1, adds a question and fills it, presses "Down: Question 1", removes the option "blue" of question 2 and then adds an option and types "blue" in it again, and clears the text of question 2
+- **THEN** after the preview delay the preview shows the current questions; in the first run the pick stays on the same option index and the option reads "runs"
+- **AND** in the second and third runs the picks stay and the new question appears unpicked; in the fourth run the picks follow their question index, so the pick of index 0 is now on the question that moved there (a pick follows its index, preview only); in the fifth run the pick for the removed option "blue" is dropped, the others stay, and the option typed again at that index is shown unchecked; in the sixth run the question with a blank text is left out of the preview and the others stay
+- **AND** the options are shown in the stored order in every run, never shuffled
+
+#### Scenario: web-item-test/R4-S2 The preview of an empty or incomplete item and the resets
+- **GIVEN** a selected test item whose questions have every text cleared by the teacher, in a second run one complete question and one question whose options are all blank, and in a third run a draft with whatever is typed
+- **WHEN** the preview is shown
+- **THEN** the first run shows the muted line "The text appears here as students will see it." («Здесь появится текст так, как его увидят ученики.») in the box, the second shows the one complete question only, and the preview of a draft shows the muted line of web-content-items R15-S2 and no box, whatever is typed
+- **AND** in further runs with a pick made, the picks are cleared by a confirmed "Discard changes", by "Load saved version" (web-content-items R8-S17) and by opening another item, including another test item: the preview is keyed by the item id and its resets, as the preview of a gap-fill item is (web-content-items R11-S3)
+
+#### Scenario: web-item-test/R4-S3 `outlineText` gives the first line of the first question and never throws
+- **GIVEN** the `test` entry (a unit test), and the payloads: the questions "Which word is a verb?" and "Pick the colours"; a first question with a blank text and a second with "Pick"; a first question whose text is "line one", a newline and "line two"; a first question whose text is a newline, a newline and "late line"; `{"questions": []}`; `null`; `{"questions": "x"}`; `{"questions": [null, {"text": "go", "options": []}]}`; `{"questions": [{"text": 5, "options": []}]}`
+- **WHEN** `outlineText` is called with each
+- **THEN** the results are "Which word is a verb?", "" (the first question is blank, so nothing, with no look at the later ones), "line one", "late line" (the first non-blank line), "", "", "", "go" (a `null` question is skipped) and "" (a non-string text counts as blank)
+- **AND** the result is never clamped or ended with an ellipsis, and the function never throws, since the rows call it for every item, a corrupt one too
+
+#### Scenario: web-item-test/R4-S4 The row shows the icon, the short name and the question, wrapped, and the picker the new group
+- **GIVEN** a part with a theory item "Hello, my name is Anna." and a test item whose first question is "Which of these words is a verb that describes an action done by a person every day in the morning?", at 80rem and wider and at 360 CSS px, UI language `en`, and in a second run `ru` with the first question «Какое из этих слов является глаголом, который описывает действие человека каждое утро?»
+- **WHEN** the teacher opens the lesson page, and chooses the test row
+- **THEN** the row has the muted icon `tTest` and the short name "Test" (Russian «Тест») in the type column, which fits `--type-label-width` without breaking the word, and the whole question text wrapped on as many lines as it needs, never clamped
+- **AND** the accessible name of the row is "Test, " followed by the whole text of the row, the selected row is marked as the other rows are, the editor heading of the item is "Multiple choice" («Тест с вариантами»), and the page has no horizontal scroll at 360 CSS px
+- **AND** the picker shows the group "Questions" («Вопросы») with the entry "Multiple choice" between the groups "Gaps" and "Order and match" (web-content-items R2-S2)
+
+#### Scenario: web-item-test/R4-S5 The lesson preview page shows the questions and sends nothing
+- **GIVEN** a lesson with a test item of two questions (one radio, one checkbox), a theory item and a log of every request the page makes, the lesson preview page (web-content-items R21, R22) at 1280 CSS px and at 360 CSS px, UI language `en`
+- **WHEN** the page is shown and the teacher picks an option in each question and changes the pick
+- **THEN** the item shows its title when it has one, each question as a fieldset with its legend, hint and full-width option rows in the reading column, in the stored order, with the picks as checked radios and checkboxes
+- **AND** no request is sent for the picks, nothing is announced by the View itself, there is no form and no button of the item besides the native inputs, and the DOM holds no `correct` flag and no `data-*` attribute that tells a right option
+
+#### Scenario: web-item-test/R4-S6 Until #533 a student sees the live questions and no Send button
+- **GIVEN** the application's registry and a student's lesson page holding a test item (its `content` the student's shape `{"questions": [...]}` as the backend gives it, with `multiple` absent in one question and the options in their stored order), a theory item and an item of an unregistered type, in a component test over a stubbed lesson, in `en` and in `ru`
+- **WHEN** the page is shown and the student picks an option
+- **THEN** the test item shows its fieldsets with the options in exactly the order received (the `View` never shuffles them), one form in the document holding the fieldsets and exactly one "Send" button, since its entry has an `AnswerResult` (web-student-content R3-S3), the pick is shown as a checked input, and no request is sent for the pick alone
+- **AND** pressing "Send" sends the picks (R5-S3); the preview boxes and the lesson preview page stay local and without "Send" (R4-S5); the unregistered item keeps its muted line and the theory item is shown as usual

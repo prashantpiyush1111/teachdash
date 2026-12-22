@@ -116,3 +116,26 @@
     transition: none;
   }
 }
+
+/* "Clear choice" of a single-choice question: `--space-inline` below the options, at the start
+   of the line, never touching a row or the next question. */
+.clear {
+  margin: var(--space-inline) 0 0;
+}
+
+/* Busy or held (the fieldset is natively disabled): dimmed rows, no hover change, the checked
+   look kept. */
+.question:disabled .row,
+.question:disabled .row > input {
+  cursor: not-allowed;
+}
+
+.question:disabled .row {
+  opacity: var(--opacity-disabled);
+}
+
+@media (hover: hover) {
+  .question:disabled .row:not(:has(input:checked)):hover {
+    border-color: var(--color-control-border);
+  }
+}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../api/client'
 import { listCourses, type Course } from '../api/courses'
+import { useAuth } from '../auth/AuthProvider'
 import { FrameBanner } from '../ui/AppFrame'
 import { Button } from '../ui/Button'
 import { ButtonRow } from '../ui/ButtonRow'
@@ -24,6 +25,8 @@ type Status = { kind: 'created' | 'renamed'; title: string }
 export function CoursesPage() {
   const { t } = useTranslation()
   const title = t('rail.courses')
+  const auth = useAuth().state
+  const userId = auth.status === 'user' ? auth.user.id : undefined
   const columns = [
     {
       header: t('courses.columns.title'),
@@ -162,7 +165,7 @@ export function CoursesPage() {
               name={
                 <TextLink
                   to={`/teacher/courses/${encodeURIComponent(course.id)}`}
-                  state={{ title: course.title }}
+                  state={{ title: course.title, userId }}
                 >
                   {course.title}
                 </TextLink>

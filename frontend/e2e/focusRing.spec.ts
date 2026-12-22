@@ -104,7 +104,7 @@ test('[web-client/R27-S9] The login submit fills the form width on a phone and k
   }
 })
 
-test('[web-content-structure/R9-S10] The lesson tree buttons, the part word buttons and "Show lessons" have the common keyboard focus ring', async ({
+test('[web-client/R30-S1] The lesson tree buttons, the part word buttons and "Show lessons" have the common keyboard focus ring', async ({
   page,
   playwright,
   baseURL,
@@ -187,6 +187,14 @@ test('[web-content-structure/R9-S10] The lesson tree buttons, the part word butt
   await expect(show).toBeVisible()
   await page.evaluate(() => (document.activeElement as HTMLElement)?.blur())
   await expectRingAfterTabbingTo(show)
+
+  // and the not-found page's link to the start page
+  await page.goto('/no-such-page')
+  const homeLink = page
+    .getByRole('main')
+    .getByRole('link', { name: en.notFound.home })
+  await expect(homeLink).toBeVisible()
+  await expectRingAfterTabbingTo(homeLink)
 })
 
 test('[web-content-items/R1-S12] The item rows, "Add item", the picker entries and the editor head buttons have the common keyboard focus ring, and the rows are 8px apart', async ({

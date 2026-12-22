@@ -7,7 +7,13 @@ import {
   waitFor,
   within,
 } from '@testing-library/react'
-import { MemoryRouter, type InitialEntry } from 'react-router'
+import {
+  MemoryRouter,
+  useLocation,
+  type InitialEntry,
+  type Location,
+} from 'react-router'
+import { useLayoutEffect } from 'react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import '../i18n'
 import { App } from '../App'
@@ -214,7 +220,10 @@ test('[web-content-structure/R5-S2] Each lesson is shown in order with its posit
 test('[web-content-structure/R5-S3] The title is shown at once on a deep link', async () => {
   for (const entry of [
     '/teacher/courses/c1',
-    { pathname: '/teacher/courses/c1', state: { title: 'English B1' } },
+    {
+      pathname: '/teacher/courses/c1',
+      state: { title: 'English B1', userId: teacher.id },
+    },
   ]) {
     const courseRequest = held()
     const list = held()
@@ -261,7 +270,7 @@ test('[web-content-structure/R5-S5] A failed load can be retried', async () => {
     {
       entry: {
         pathname: '/teacher/courses/c1',
-        state: { title: 'English B1' },
+        state: { title: 'English B1', userId: teacher.id },
       },
       failing: 'GET teacher/courses/c1',
       heading: 'English B1',
@@ -2202,4 +2211,65 @@ test('[web-auth/R2-S10] A refused lesson move by the same role shows one alert a
   await waitFor(() => expect(document.activeElement).toBe(pressed))
   expect(screen.getAllByRole('alert')).toHaveLength(1)
   expect(pressed.disabled).toBe(false)
+})
+
+let location: Location | undefined
+function LocationProbe() {
+  const current = useLocation()
+  useLayoutEffect(() => {
+    location = current
+  })
+  return null
+}
+
+test('[web-content-structure/R5-S10] A title written for another account is not shown', async () => {
+  // given the state teacher A's activation of the title link wrote
+  backend({
+    'GET teacher/courses?page=0&size=100': () =>
+      json({ items: [course], total: 1 }),
+  })
+  window.history.replaceState(null, '', '/teacher')
+  const list = render(
+    <MemoryRouter initialEntries={['/teacher']}>
+      <App />
+      <LocationProbe />
+    </MemoryRouter>,
+  )
+  fireEvent.click(await screen.findByRole('link', { name: 'English B1' }))
+  await tableLoaded()
+  const written = location?.state as object
+  list.unmount()
+  const otherTeacher = { ...teacher, id: '2', name: 'Boris Petrov' }
+
+  for (const state of [written, { title: 'English B1' }]) {
+    // when teacher B goes Back to it while the course and the lessons are held
+    const courseRequest = held()
+    const lessonsRequest = held()
+    backend({
+      'GET me': () => json(otherTeacher),
+      'GET teacher/courses/c1': () => courseRequest.response,
+      [`GET ${LESSONS}`]: () => lessonsRequest.response,
+    })
+    const view = open({ pathname: '/teacher/courses/c1', state })
+    await screen.findByText(en.ui.loading)
+
+    // then the title is nowhere on the page
+    expect(heading().textContent).toBe(en.lessons.pageTitleFallback)
+    expect(document.body.textContent).not.toContain('English B1')
+
+    // and the 404s give the not-found state
+    courseRequest.release(problem(404, 'NOT_FOUND'))
+    lessonsRequest.release(problem(404, 'NOT_FOUND'))
+    expect(await screen.findByText(en.lessons.courseNotFound)).toBeTruthy()
+    view.unmount()
+  }
+
+  // and teacher A sees it at once on the same entry, by Back or a reload
+  backend({
+    'GET teacher/courses/c1': () => held().response,
+    [`GET ${LESSONS}`]: () => held().response,
+  })
+  open({ pathname: '/teacher/courses/c1', state: written })
+  await screen.findByText(en.ui.loading)
+  expect(heading().textContent).toBe('English B1')
 })
