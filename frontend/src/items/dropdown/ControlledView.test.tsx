@@ -247,7 +247,7 @@ test('[web-item-dropdown/R5-S4] A choice clears the mark of its gap only', () =>
   expect(screen.getByText('Gap 2: choose an option.')).toBeTruthy()
 })
 
-test('[web-item-dropdown/R5-S4] A gap emptied again is marked at the next errors value, in the render that receives it', () => {
+test('[web-item-dropdown/R5-S4] A gap emptied again is marked at the next errors value', () => {
   const first = { 0: ['REQUIRED'] }
   const { rerender } = render(
     <View
@@ -296,12 +296,13 @@ test('[web-item-dropdown/R5-S4] A gap emptied again is marked at the next errors
 })
 
 test('[web-item-dropdown/R5-S4] The reset is derived during render, not in an effect', () => {
-  // a layout effect of the parent runs in the commit that applies the new errors: it must
-  // already find the marked select, as the frame's focus effect does
-  const seen: { found: Element | null } = { found: null }
-  function Frame({ errors }: { errors: Record<number, string[]> | undefined }) {
+  // The parent's ref callback runs in the commit that applies the new errors, before any
+  // effect: the first look after the new value must already find the marked select, as the
+  // frame's focus effect does. The step goes straight from errors A to errors B.
+  const looks: (Element | null)[] = []
+  function Frame({ errors }: { errors: Record<number, string[]> }) {
     const ref = (node: HTMLDivElement | null) => {
-      if (node) seen.found = node.querySelector('[aria-invalid="true"]')
+      if (node) looks.push(node.querySelector('[aria-invalid="true"]'))
     }
     return (
       <div ref={ref}>
@@ -318,10 +319,10 @@ test('[web-item-dropdown/R5-S4] The reset is derived during render, not in an ef
   }
   const { rerender } = render(<Frame errors={{ 0: ['REQUIRED'] }} />)
   fireEvent.change(select('Gap 1'), { target: { value: '2' } })
-  rerender(<Frame errors={undefined} />)
-  seen.found = null
+  expect(select('Gap 1').getAttribute('aria-invalid')).toBeNull()
+  looks.length = 0
   rerender(<Frame errors={{ 0: ['REQUIRED'] }} />)
-  expect(seen.found).not.toBeNull()
+  expect(looks[0]).not.toBeNull()
 })
 
 test('[web-item-dropdown/R5-S1] A pick made before the mount report has run is not reported over', () => {

@@ -589,6 +589,10 @@ test('[web-item-dropdown/R6-S8] The teacher results page shows the dropdown rows
   expect(rows[0].textContent).toBe('Not correctGap 1 wasRight answer: is')
   expect(rows[1].textContent).toBe('CorrectGap 2 dog')
   expect(document.body.textContent).not.toContain('correct":')
+  // no payload `correct` in the markup either (the visible "Not correct" is text, not markup)
+  expect(document.body.innerHTML).not.toMatch(
+    /correct"|data-correct|"correct":/,
+  )
   expect(document.querySelectorAll('main [lang]')).toHaveLength(0)
   cleanup()
 

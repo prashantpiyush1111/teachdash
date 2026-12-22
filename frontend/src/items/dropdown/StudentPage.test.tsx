@@ -146,6 +146,8 @@ test.each([
     expect(
       within(form).getAllByRole('button', { name: bundle.studentLesson.send }),
     ).toHaveLength(1)
+    expect(form.textContent).toContain('The cat')
+    expect(document.querySelectorAll('form')).toHaveLength(1)
 
     // and the pick stays in the select and no request is sent for it
     expect(select.selectedOptions[0].textContent).toBe('was')
