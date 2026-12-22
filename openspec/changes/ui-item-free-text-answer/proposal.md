@@ -37,6 +37,7 @@ Unattended run (orchestrator mode): the engineer delegated every gate and questi
 - **D24 The new test file (decided by the main agent on the engineer's delegation; F13).** The banner tests of R5-S9 go in a new `frontend/src/items/free-text/Answer.test.tsx`, the pattern of the six sibling types.
 - **D25 Draft loss on navigation is out of scope (decided by the main agent on the engineer's delegation; F14).** Commented on #590 (https://github.com/teachdash-org/teachdash/issues/590#issuecomment-7967298677).
 - **D26 The "Sent answer" box stays always shown (decided by the main agent on the engineer's delegation; Q1).** Under the result even when the field text equals it (D3): it also serves the teacher's results page and matches the other types.
+- **D27 The R5-S3 example of TOO_SHORT before INVALID_FORMAT is `abc\u0000` (decided by the main agent on the engineer's delegation; code phase, frontend-implementer-1 report).** The approved text said `abcd\u0000` gives `TOO_SHORT` with the minimum 5, but that text is 5 UTF-16 units, so it is not under the minimum and gives `INVALID_FORMAT`; the example is now `abc\u0000` (4 units). The rule and the order are unchanged. Undo: revert the two words in the R5-S3 scenario.
 
 ## Research
 
