@@ -268,7 +268,6 @@ function SortView({
   const [status, setStatus] = useState('')
   const nodes = useRef(new Map<string, HTMLButtonElement>())
   const target = useRef<Target | null>(null)
-  const view = useRef<HTMLDivElement>(null)
   const bankMessageId = useId()
   // The `answer` without the list of a removed column, until the parent holds another one.
   const [removal, setRemoval] = useState<{
@@ -340,13 +339,6 @@ function SortView({
       )
     : kept
   const pick = unchanged && !(controlled && recounted) ? picked : null
-
-  // WebKit defers the scroll of the frame's focus on a marked word or column while the layout
-  // is dirty, and on Linux sometimes drops it. Reading the layout in this child effect, which
-  // runs before the frame's, settles it first (as matching, until #835).
-  useLayoutEffect(() => {
-    void view.current?.offsetHeight
-  }, [errors])
 
   const latest = useRef({
     answer,
@@ -539,7 +531,7 @@ function SortView({
   const bankMarked = bank.some(wordMarked)
 
   return (
-    <div ref={view} className={styles.view}>
+    <div className={styles.view}>
       <p className={styles.hint}>{t('items.sort.view.hint')}</p>
       <div className={styles.bank}>
         <p className={styles.caption}>{t('items.sort.view.bankName')}</p>
