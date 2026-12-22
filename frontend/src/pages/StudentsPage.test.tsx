@@ -1622,6 +1622,67 @@ test.each(['Keep student', 'Escape', 'Close'])(
   },
 )
 
+test('[web-teacher-students/R5-S3] Cancelling after the row left the list focuses Add student', async () => {
+  // given the reload after a link request is still running
+  const reload = held()
+  let loads = 0
+  backend({
+    [LIST]: () =>
+      loads++ === 0 ? jsonPage([anna(), boris()]) : reload.handler(),
+    [RESET]: () => json({ link: 'https://x.test/set#token=anna' }, 201),
+  })
+  open()
+  fireEvent.click(resetButton(await rowOf('Anna Smith')))
+  await waitFor(() => expect(removeButton('Anna Smith').disabled).toBe(false))
+  await openRemove()
+
+  // when the reload drops her and the teacher cancels
+  reload.release(jsonPage([boris()]))
+  await waitFor(() =>
+    expect(
+      screen.queryByRole('button', { name: removeCopy.name('Anna Smith') }),
+    ).toBeNull(),
+  )
+  fireEvent.click(dialogButton(removeCopy.keep))
+
+  // then
+  await dialogGone()
+  await waitForFocus(() =>
+    screen.getByRole('button', { name: en.students.add }),
+  )
+})
+
+test('[web-teacher-students/R5-S4] An older list load does not bring the removed row back', async () => {
+  // given the reload after a link request is still running
+  const old = held()
+  let loads = 0
+  backend({
+    [LIST]: () => {
+      loads += 1
+      if (loads === 1) return jsonPage([anna(), boris()])
+      return loads === 2 ? old.handler() : jsonPage([boris()])
+    },
+    [RESET]: () => json({ link: 'https://x.test/set#token=anna' }, 201),
+    [DELETE_ANNA]: () => new Response(null, { status: 204 }),
+  })
+  open()
+  fireEvent.click(resetButton(await rowOf('Anna Smith')))
+  await waitFor(() => expect(removeButton('Anna Smith').disabled).toBe(false))
+  await confirmRemove()
+  await dialogGone()
+  expect(calls(LIST)).toHaveLength(3)
+
+  // when the older load answers with her still in the list
+  await act(async () => {
+    old.release(jsonPage([anna(), boris()]))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+  })
+
+  // then
+  expect(screen.queryByText('Anna Smith', { exact: true })).toBeNull()
+  expect(pageHeader().getByText('1', { exact: true })).toBeTruthy()
+})
+
 test.each(['en', 'ru'] as const)(
   '[web-teacher-students/R5-S4] Confirming removes the student (%s)',
   async (code) => {

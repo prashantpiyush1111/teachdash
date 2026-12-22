@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../api/client'
 import { removeStudent, type Student } from '../api/teacherStudents'
@@ -13,12 +13,15 @@ import { useRefocusAfterError, useSubmit } from './useSubmit'
 export function RemoveStudentDialog({
   student,
   opener,
+  fallbackFocus,
   onCancel,
   onRemoved,
   onGone,
 }: {
   student: Student
   opener: HTMLElement
+  // Gets focus if the row left the list while the dialog was open.
+  fallbackFocus: RefObject<HTMLElement | null>
   onCancel: () => void
   onRemoved: () => void
   onGone: () => void
@@ -50,6 +53,7 @@ export function RemoveStudentDialog({
     <Dialog
       title={t('students.remove.title', { name: student.name })}
       returnFocusTo={opener}
+      fallbackFocus={fallbackFocus}
       initialFocus={keep}
       onCancel={() => {
         if (!inFlight.current) {

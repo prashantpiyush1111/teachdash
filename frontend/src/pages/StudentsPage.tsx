@@ -459,6 +459,7 @@ export function StudentsPage() {
         <RemoveStudentDialog
           student={removing.student}
           opener={removing.opener}
+          fallbackFocus={addStudent}
           onCancel={() => setRemoving(undefined)}
           onRemoved={() => onRemoved(removing.student, false)}
           onGone={() => onRemoved(removing.student, true)}

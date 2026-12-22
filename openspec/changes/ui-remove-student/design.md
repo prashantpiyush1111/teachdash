@@ -142,3 +142,4 @@ Desktop 1280x800, `en`, in `frontend/screenshots/ui-remove-student/`.
 6. Crop: the empty list after the last removal.
 7. Crop: a row with both actions disabled while a link request runs (a new state of the changed row, R5-S11).
 8. Crop: the page alert after a 404 (a new state, in the danger tone, R5-S8).
+9. Crop: the success message with the load alert and "Try again" after a failed reload after a removal (two stacked banners, R5-S6).
