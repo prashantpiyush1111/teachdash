@@ -563,6 +563,16 @@ test('[web-item-word-box/R2-S6] Stored extra words with edge spaces stay emitted
   expect(emitted.at(-1)!.extraWords).toEqual(['run', 'walks'])
   expect(extraArea().value).toBe(' run \nwalks')
 
+  // and a failed Save first leaves a line and a mark on each field
+  type('[go')
+  typeExtras('go\ngo')
+  fireEvent.click(saveButton())
+  expect(textArea().getAttribute('aria-invalid')).toBe('true')
+  expect(extraArea().getAttribute('aria-invalid')).toBe('true')
+  expect(
+    pane().querySelectorAll(`.${fieldStyles.error}`).length,
+  ).toBeGreaterThan(0)
+
   fireEvent.click(discardButton())
   fireEvent.click(
     await screen.findByRole('button', { name: en.items.discard.confirm }),
@@ -570,6 +580,10 @@ test('[web-item-word-box/R2-S6] Stored extra words with edge spaces stay emitted
   await waitFor(() => expect(textArea().value).toBe('[go]'))
   expect(extraArea().value).toBe(' run \nwalk')
   expect(countLine().textContent).toBe(`2 of 10${NBSP}extra words`)
+  // and no line and no mark of the edit is left
+  expect(textArea().getAttribute('aria-invalid')).toBeNull()
+  expect(extraArea().getAttribute('aria-invalid')).toBeNull()
+  expect(pane().querySelectorAll(`.${fieldStyles.error}`)).toHaveLength(0)
   expect(writes()).toEqual([])
 })
 
@@ -583,8 +597,12 @@ test('[web-item-word-box/R2-S6] "Load saved version" shows the saved values of b
     [`GET ${itemsPath}`]: () =>
       json([itemOf([text('Other '), gap('x')], ['y', 'z'], 4)]),
   })
-  type('[go] a')
+  // an answer over 100 characters marks its chip; the client does not stop the Save for it
+  type(`[${'a'.repeat(101)}] a`)
   typeExtras('walk\nrun')
+  expect(chipClasses().some((each) => each.includes(styles.chipOver))).toBe(
+    true,
+  )
   fireEvent.click(saveButton())
   fireEvent.click(
     await screen.findByRole('button', { name: en.items.editor.conflict.load }),
@@ -594,6 +612,10 @@ test('[web-item-word-box/R2-S6] "Load saved version" shows the saved values of b
   )
   await waitFor(() => expect(textArea().value).toBe('Other [x]'))
   expect(extraArea().value).toBe('y\nz')
+  expect(chipClasses().some((each) => each.includes(styles.chipOver))).toBe(
+    false,
+  )
+  expect(chipList()!.querySelectorAll('li')).toHaveLength(3)
   expect(patches).toBe(1)
 })
 

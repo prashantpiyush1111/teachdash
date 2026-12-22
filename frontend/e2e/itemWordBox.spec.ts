@@ -1590,6 +1590,74 @@ const clippedInside = async (control: Locator, view: Locator) =>
     (await view.elementHandle())!,
   )
 
+test('[web-item-word-box/R2-S7] A chip has the sunken fill and no control border, and a chip over 100 characters has the danger fill, the danger text and the alert icon on its first line', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  test.skip(phone, 'a desktop run: the look')
+  // given an item with the answer "cat", and a second answer of 101 letters typed in
+  const lesson = await (await setup(page, playwright, baseURL)).fresh(1280, 860)
+  const made = await post(page, lesson.itemsPath, {
+    type: 'gap-fill-word-box',
+    payload: { segments: [t('A '), g('cat'), t('.')], extraWords: [] },
+  })
+  await lesson.open(`?item=${made.id}`)
+  await textArea(page).fill(`A [cat] and [${'a'.repeat(101)}].`)
+  const chips = chipsOf(page)
+  await expect(chips).toHaveCount(2)
+  await settle(page)
+  const [sunken, dangerBackground, dangerText, text] = await Promise.all(
+    [
+      ['background-color', '--color-surface-sunken'],
+      ['background-color', '--color-danger-background'],
+      ['color', '--color-danger-text'],
+      ['color', '--color-text'],
+    ].map(([property, token]) => resolved(page, property, `var(${token})`)),
+  )
+  const radius = `${await px(page, '--radius')}px`
+  const base = `${await px(page, '--text-base')}px`
+  const icon = await px(page, '--icon-size-small')
+
+  // then a chip: the sunken fill, no border, the base size and the radius
+  const plain = chips.nth(0)
+  await expect(plain).toHaveCSS('background-color', sunken)
+  await expect(plain).toHaveCSS('color', text)
+  await expect(plain).toHaveCSS('border-top-width', '0px')
+  await expect(plain).toHaveCSS('border-top-left-radius', radius)
+  await expect(plain).toHaveCSS('font-size', base)
+  await expect(plain.locator('svg')).toHaveCount(0)
+
+  // and the chip over 100 characters: the danger fill and text, the same size, and the alert
+  // icon at its small size on the first line of the text
+  const over = chips.nth(1)
+  await expect(over).toHaveCSS('background-color', dangerBackground)
+  await expect(over).toHaveCSS('color', dangerText)
+  await expect(over).toHaveCSS('border-top-width', '0px')
+  await expect(over).toHaveCSS('border-top-left-radius', radius)
+  await expect(over).toHaveCSS('font-size', base)
+  const mark = over.locator('svg')
+  await expect(mark).toHaveCount(1)
+  const markBox = await rectOf(mark)
+  near(markBox.width, icon, 0.5)
+  near(markBox.height, icon, 0.5)
+  const lineHeight = await over.evaluate((el) => {
+    const style = getComputedStyle(el)
+    return parseFloat(style.lineHeight)
+  })
+  const overBox = await rectOf(over)
+  // the icon's centre is the centre of the first text line, not of the chip
+  const paddingTop = await over.evaluate((el) =>
+    parseFloat(getComputedStyle(el).paddingTop),
+  )
+  near(
+    markBox.y + markBox.height / 2,
+    overBox.y + paddingTop + lineHeight / 2,
+    1,
+  )
+  expect(overBox.height).toBeGreaterThan(lineHeight * 2)
+})
+
 test('[web-item-word-box/R3-S11] The look of the box words, the picked word, the used word, the gaps and "Start again"', async ({
   page,
   playwright,

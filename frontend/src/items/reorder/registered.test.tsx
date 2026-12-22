@@ -77,7 +77,7 @@ test.each([
     expect(buttons[0].querySelector('svg')).not.toBeNull()
 
     // and the other groups are as before, "Questions" with its four entries, and Ordering is
-    // the ninth button of the panel
+    // the tenth button of the panel
     expect(
       within(
         within(list).getByRole('list', { name: texts.items.groups.questions }),

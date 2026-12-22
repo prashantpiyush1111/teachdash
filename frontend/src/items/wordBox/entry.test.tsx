@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -143,6 +144,8 @@ test('[web-item-word-box/R1-S2] `project` gives the student shape, one shuffled 
   })
   expect(same(other.wordBox, ['ran', 'go', 'go', 'swim', 'walk'])).toBe(false)
   expect(sortedOf(other.wordBox)).toEqual(sortedOf(first.wordBox))
+  // and it is the same list as (a) (the shuffle does not follow the written order)
+  expect(other.wordBox).toEqual(first.wordBox)
 })
 
 test('[web-item-word-box/R1-S2] `project` rotates a shuffle that equals the written order, and keeps the one word and two equal words', () => {
@@ -937,14 +940,28 @@ test('[web-item-word-box/R3-S13] The state is kept by slot while the box and the
 
   // and so does one gap fewer with the same list of words (a word moved to the extra words)
   view(base)
+  put(EN, 0, 1)
   put(EN, 2, 2)
+  expect(gapButton('Gap 1: dog')).toBeTruthy()
   expect(gapButton('Gap 2: cat')).toBeTruthy()
+  press(boxButton('bird'))
+  act(() => boxButton('bird').focus())
   view({
     ...base,
     segments: base.segments.slice(0, 3),
   })
   expect(gapButton('Gap 1, empty')).toBeTruthy()
   expect(startAgain().disabled).toBe(true)
+  // the pick is dropped too, and focus that was inside the View goes to the first box word
+  expect(
+    within(boxList())
+      .getAllByRole('button')
+      .map((b) => b.getAttribute('aria-pressed')),
+  ).toEqual(['false', 'false', 'false'])
+  expect(isDisabled(boxButton('dog'))).toBe(false)
+  expect(document.activeElement).toBe(
+    within(boxList()).getAllByRole('button')[0],
+  )
 })
 
 test('[web-item-word-box/R3-S13] The controlled props are ignored: the View works on its own state', () => {
