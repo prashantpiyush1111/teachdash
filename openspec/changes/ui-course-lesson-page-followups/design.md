@@ -17,7 +17,7 @@ See proposal.md for the motivation and the decisions. Line numbers are those of 
 
 ### D1. The lock is released when the newest list request has answered (item 1)
 
-`reloadParts` keeps the promise of the request it starts in a ref (`latestReload`, initially a resolved promise). A helper waits until the newest one has answered:
+A ref (`latestReload`, initially a resolved promise) holds the promise that `reloadParts` itself returns for its newest call, not the `listParts` one: that promise resolves to `'failed'` or `'gone'` and never rejects, so a failed newest reload ends the wait and the lock is still released. A helper waits until the newest one has answered:
 
 ```ts
 let seen
@@ -37,7 +37,7 @@ Interleavings the tests cover: two deletes, the older answering first; the newer
 
 ### D2. The pending tree name is empty (item 2)
 
-`LessonPage` passes `LessonTree` no name (`courseName?: string`, `undefined`) while `course === undefined` and the link gave no course title; otherwise the present `courseName`. `ui/LessonTree.module.css` `.name` gets `min-block-size: 1lh`, so the line keeps its height (precedent `ui/StatusMessage.module.css`). `courseName` itself keeps its "Course" fallback for the header course line, the back button and the phone parent line. Alternative: a non-breaking space in the markup, which puts filler text in the tree.
+`LessonPage` passes `LessonTree` no name (`courseName?: string`, `undefined`) until the first load (course, lessons and parts) has answered, that is while `course === undefined`, if the link gave no course title; otherwise the present `courseName`. When `course` is set does not change. `ui/LessonTree.module.css` `.name` gets `min-block-size: 1lh`, so the line keeps its height (precedent `ui/StatusMessage.module.css`). `courseName` itself keeps its "Course" fallback for the header course line, the back button and the phone parent line. Alternative: a non-breaking space in the markup, which puts filler text in the tree.
 
 ### D3. A test-only run for the loading tree (item 3)
 
@@ -67,7 +67,8 @@ Writers add `userId` beside the titles:
 | Lesson page, the replace after a part pick (R9-S12) | `LessonPage.tsx:2234` |
 | Lesson page, `openLesson` | `LessonPage.tsx:2255` |
 | Lesson page, the replace after a lesson rename | `LessonPage.tsx:2373` |
-| Lesson page, the preview link | `LessonPage.tsx:2507`, `:2519` (the preview page does not check it) |
+
+The lesson page's preview link (`LessonPage.tsx:2507`, `:2519`) keeps its state `{title, courseTitle}`, taken from loaded data, with no `userId` (web-content-items/R21-S4). `LessonPreviewPage` does not check the writer; that reader and writer stay with #853.
 
 Replaces that must keep the user id: the part pick builds a new object, so it names `userId`. The rename replace spreads the old state: it spreads the result of `ownLinkState`, then sets `userId` and the new `title`, so a foreign `courseTitle` or `partId` is never adopted under the new id. Replaces through `withoutMarker` and `latestLocation.current.state` pass the raw object on unchanged, so they keep its `userId`, own or foreign.
 
@@ -81,16 +82,17 @@ None loses an assertion or gets a weaker one.
 
 | Test | Edit | Why not weaker |
 |---|---|---|
-| `pages/pages.test.tsx:566` | tag `web-content-structure/R9-S1` becomes `web-client/R36-S1` | Same assertions, among them exactly one `main`. R9-S1 stays covered by `LessonPage.test.tsx` and `e2e/parts.spec.ts`. |
+| `pages/pages.test.tsx:566` | tag `web-content-structure/R9-S1` becomes `web-client/R36-S1`; added teacher rail assertions: no header, the wordmark, the nav "Main" with "Courses" and "Students", the Profile button | Only adds; it asserted of R36-S1 only the one `main`. R9-S1 stays covered by `LessonPage.test.tsx` and `e2e/parts.spec.ts`. |
 | `e2e/focusRing.spec.ts:107` | tag `web-content-structure/R9-S10` becomes `web-client/R30-S1`; one added step for the not-found home link | Only adds an assertion. R9-S10 stays covered by `LessonPage.test.tsx`, `e2e/parts.spec.ts` and `usePendingFocus.test.tsx`. |
 | `e2e/lessons.spec.ts:396` | comment reworded to "R5-S2: each title is a link to its lesson page; only the link targets are checked here." | Comment only. |
 | `pages/LessonPage.test.tsx` R9-S3 | two assertions on the tree's name | Only adds. |
 | `pages/LessonPage.test.tsx` R9-S10 "focuses Hide" | a second run, lessons held | Only adds. |
 | `pages/LessonPage.test.tsx:270` (`linkState`) | gains `userId` of the test's teacher | Setup data: the tests keep testing the same user's path. |
-| `pages/LessonPage.test.tsx:4826` | exact `toEqual` gains `userId` | Stricter expectation. |
 | `pages/LessonPage.test.tsx:4656` | comment "(D30)" becomes "(D32)" | Comment only; the title at `:4629` stays. |
 | `pages/LessonPageActions.test.tsx:200`, `pages/LessonPageMarker.test.tsx:273`, `pages/PartDialogs.test.tsx:203` | hand-built link state gains `userId` | Setup data, as above. |
 | `pages/CoursePage.test.tsx` (every hand-built state with a title) | gains `userId` | Setup data, as above. |
+
+The step added in `e2e/focusRing.spec.ts` repeats what the R30-S1 test at `focusRing.spec.ts:52` already checks on the home link; it is there so that the retagged test asserts its scenario.
 
 ## Risks / Trade-offs
 
@@ -115,9 +117,9 @@ Unchanged. Desktop: the tree's name line keeps one line while empty, so the rows
 
 ### States per screen (empty, error, loading, disabled, success)
 
-- Loading, typed address, tree shown: muted "Course" label, empty name line, muted "Loading…"; the `h1` reads "Lesson".
+- Loading (until course, lessons and parts have all answered), typed address, tree shown: muted "Course" label, empty name line, muted "Loading…"; the `h1` reads "Lesson".
 - Loading from the course page link: the link's course title, as today.
-- Course request failed: "Course" under the label, as today (R9-S5).
+- Course request failed, once the first load has answered: "Course" under the label, as today (R9-S5).
 - Loading with a state of another user or without a user id: the typed-address look; on the course page the `h1` reads "Course".
 - Empty, error, disabled and success states: unchanged.
 
@@ -165,7 +167,7 @@ Valid for this change only; on a conflict `design-code.md` wins.
 
 - `design-code.md#States`: "Page loading is the text "Loading…" in the page body, with the layout space kept: no spinner or skeleton until lists are real."
 - `design-code.md#Components/Tree (lesson tree)`: "Top: a "Course" label (muted, `--text-small`) above the course name (`--text-large` 600)".
-- `design-code.md#Components/Tree (lesson tree)`: "The tree is never disabled as a whole and nothing in it is greyed out while a request runs."
+- `design-code.md#Components/Builder`: "The tree is never disabled as a whole and nothing in it is greyed out while a request runs."
 - `design-code.md#Components/Builder`: between 64rem and 79.999rem "the course appears as a small muted line above the lesson title."
 - `design-code.md#Components/Rail and phone tab bar`: "Courses on `/teacher` exactly and on `/teacher/courses/*`, Students on `/teacher/students` and below".
 - `design-code.md#Accessibility`: "When the pressed control disappears, focus moves to a named target, never to `<body>`".
