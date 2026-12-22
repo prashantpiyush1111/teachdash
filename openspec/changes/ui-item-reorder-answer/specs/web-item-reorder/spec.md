@@ -15,7 +15,7 @@ On the student page the `View` of `reorder` SHALL be controlled by the answer fr
 - **AND** without `onAnswer` the `View` keeps its own picks as R3-S14 says
 
 #### Scenario: web-item-reorder/R5-S2 Send sends the placed texts of each entry in line order
-- **GIVEN** a lesson with a reorder item of the content of R5-S1 and every unit of both entries placed (a component test over stubbed requests, and Playwright against the real backend), UI language `en` and in a second run `ru`
+- **GIVEN** a lesson with a reorder item of the content of R5-S1 and every unit of both entries placed (a component test over stubbed requests, and Playwright against the real backend), UI language `en` and in a second run `ru`; and, for Tab, Enter and Space, a Playwright keyboard test on the same item that starts with one unit of each entry placed, so that line units, bank units and "Start again" are all there
 - **WHEN** the student presses "Send"
 - **THEN** exactly one `PUT /api/student/courses/<courseId>/lessons/<lessonId>/items/<itemId>/answer` is sent with the body `{"answer": [["I", "like", "green", "apples"], ["She", "reads", "books"]]}` for that order of presses: one list per entry, the texts in line order, never slots or indexes, and the entry has no `answerBody`
 - **AND** the 200 is followed by one `GET .../answers`, no request is sent for another item, and with the real backend the answer is stored and read back as the same value; an item with one entry sends a list of one list
@@ -40,7 +40,7 @@ On the student page the `View` of `reorder` SHALL be controlled by the answer fr
 - **AND** once every entry holds all of its units the next "Send" sends the value (R5-S2)
 
 #### Scenario: web-item-reorder/R5-S5 While busy or held the units are disabled and focus comes back
-- **GIVEN** a reorder item with every unit placed in one entry and, in a further run, a partly emptied bank shown by a component test of the `View` given `disabled`; the `PUT` held, in a second run the re-read held, and in a third run the stored answers failing to load (web-student-content R4-S14)
+- **GIVEN** a reorder item with every unit placed in one entry and, in a further run, a partly emptied bank shown by a component test of the `View` given `onAnswer` and `disabled`; the `PUT` held, in a second run the re-read held, and in a third run the stored answers failing to load (web-student-content R4-S14)
 - **WHEN** the student presses "Send", and a second submit is dispatched in code while the first is in flight
 - **THEN** every unit button of every line and bank and every "Start again" is natively disabled with `--opacity-disabled` and `cursor: not-allowed` and no change of border under a hover (a browser test with computed styles), "Send" reads "Sending…" (Russian «Отправка…») with its width kept, and one `PUT` only is sent
 - **AND** after the re-read the units are enabled again in the same lines, and focus is on "Send", never on `<body>`; the third run shows every unit and "Send" natively disabled and a press sends nothing
@@ -48,7 +48,7 @@ On the student page the `View` of `reorder` SHALL be controlled by the answer fr
 #### Scenario: web-item-reorder/R5-S6 A 400 at an entry is shown at that entry, a 400 at the answer is the changed item
 - **GIVEN** a reorder item with two entries, every unit placed (both banks empty), and a `PUT` answering 400 `VALIDATION_FAILED` with `errors` `[{"field": "answer[0]", "code": "INVALID_FORMAT"}, {"field": "answer[1]", "code": "INVALID_TYPE"}]`, in a second run `[{"field": "answer[1]", "code": "TOO_SHORT"}]`, in a third run `answer[1]` `TOO_LONG`, in a fourth `answer[1]` `NO_SUCH_CODE`, in a fifth `[{"field": "answer", "code": "TOO_SHORT"}, {"field": "answer[0]", "code": "INVALID_FORMAT"}]` (a component test; with the real backend the teacher rewords a unit after the page loaded, which gives INVALID_FORMAT at that `answer[i]`), UI language `en` and `ru`
 - **WHEN** the student sends
-- **THEN** in the first run both answer boxes are marked as R5-S3 says, each with "This order is not valid. Reload the lesson and put them in order again." (Russian «Этот порядок недопустим. Загрузите урок заново и снова расставьте всё по порядку.»), focus is on the first box, and the lines stay
+- **THEN** in the first run both answer boxes are marked as R5-S3 says, each with "This order is not valid. Reload the lesson and place the parts in order again." (Russian «Этот порядок недопустим. Загрузите урок заново и снова расставьте части по порядку.»), focus is on the first box, and the lines stay
 - **AND** the second and third runs show the text of `fieldErrors.TOO_SHORT` and `fieldErrors.TOO_LONG` alone under entry 2, and the fourth shows the not-valid text of the first run, never the raw key
 - **AND** the fifth run shows the frame's danger banner "This item changed. Reload the lesson and answer again." with "Reload" and no entry marked (web-student-content R4-S16), and focus stays on "Send"
 - **AND** the marks and messages are cleared when the next send starts, and an `answer[i]` at or past the entry count marks nothing (web-student-content R4-S17)
@@ -72,6 +72,13 @@ On the student page the `View` of `reorder` SHALL be controlled by the answer fr
 - **THEN** the 25 messages stand in their exercises and wrap, none is clipped, and the page has no horizontal scroll
 - **AND** focus is on the first answer box, its ring whole and not hidden by the tab bar (WCAG 2.4.11), and "Send" is full width and not hidden when focused
 
+#### Scenario: web-item-reorder/R5-S10 With a parent that stores the value, focus, status and "Start again" hold per case
+- **GIVEN** the `View` of the content of R5-S1 with `onAnswer` over a parent that stores what it gives (a component test), exercise 2 holding "She", each case on a fresh copy, UI language `en`
+- **WHEN** in exercise 1 the presses of R3-S3, R3-S4, R3-S5, R3-S6 and R3-S8 (the last also with the bank empty) are made, each from the line that scenario names
+- **THEN** after every press the line, the bank and the focus are those the named scenario gives, and focus is never on `<body>`
+- **AND** the status reads the text of R3-S9 for the action with the prefix "Exercise 1: ", with "All words are placed." after the last bank unit
+- **AND** each press calls `onAnswer` once with a value whose second list is still `["She"]`; "Start again" of exercise 1 gives `[[], ["She"]]`, reporting only its own entry as `[]`, and the line of exercise 2 stays
+
 ### Requirement: R6 The result and the stored answer of a reorder item
 
 After a send and after a reload a reorder item SHALL show its stored order in the lines and its result under "Send": the item result once, then `AnswerResult`, one row per entry with its mark, "Exercise n", "Your answer: <units>" and, for a wrong entry, "Right answer: <units>". It renders nothing when `marks`, `acceptedAnswers` or `answer` do not line up with the entry count. A changed item shows no rows.
@@ -94,7 +101,7 @@ After a send and after a reload a reorder item SHALL show its stored order in th
 #### Scenario: web-item-reorder/R6-S3 Sentences stand one per line in the rows
 - **GIVEN** a reorder item in the mode `sentences` answered in a wrong order, content language `en`, UI language `en`, in a second run `ru` (a component test, and a browser test at 1280 and 360 CSS px)
 - **WHEN** the result is shown
-- **THEN** under "Your answer:" each sentence of the sent order stands on a line of its own, and under "Right answer:" each sentence of the right order, with no number and no bullet, in spans with the content `lang`
+- **THEN** under "Your answer:" each sentence of the sent order stands on a line of its own, and under "Right answer:" each sentence of the right order, with no number and no bullet, in spans with the content `lang`, and a space stands between the spans, so the text of the row never runs two sentences together
 - **AND** a long sentence wraps inside the row and is never clipped, and the next sentence starts on a new line
 - **AND** the sent value holds phrasing content only, so the row's paragraph markup is valid (no list and no `div` inside a `p`), and the rows of the other types are unchanged
 
@@ -297,10 +304,10 @@ The `View` SHALL show each entry's units as native buttons in the order it recei
 - **AND** the last reads its mode as words (the units are buttons of the words look), and no case throws
 
 #### Scenario: web-item-reorder/R3-S17 A focus move after a pointer press does not scroll the page
-- **GIVEN** the `View`, local and in a second run controlled by a parent that stores the value (a component test that records the arguments of each `focus` call), and a student's lesson page on `phone-chrome` and `phone-safari` at 360 CSS px with a reorder item scrolled so that "Start again" is in view and the first unit of its bank after the press is above the window (a browser test against the real backend)
+- **GIVEN** the `View`, local and in a second run controlled by a parent that stores the value (a component test that records the arguments of each `focus` call), and a student's lesson page on `phone-chrome` and `phone-safari` at 360 CSS px with a reorder item taller than the window, some units placed but not the first of the received order (so it is the first of the bank), scrolled so that "Start again" is in view and that first bank unit is wholly above the window (a browser test against the real backend)
 - **WHEN** a unit is placed, taken back and "Start again" is pressed, once by a pointer (a click or a tap) and once by a key press
 - **THEN** after a pointer press the focus call of R3-S3 to R3-S8 carries `preventScroll: true`, and after a key press it does not, so the browser may scroll the target into view
-- **AND** on the phone `window.scrollY` is the same before and after a tap on "Start again", and focus is on the first unit of the bank although it stays above the window
+- **AND** on the phone a tap on "Start again" puts focus on that first unit of the bank, which is still wholly above the window, as it was before the tap: the focus call did not scroll it into view
 
 ### Requirement: R4 The picker, the preview and the pages
 

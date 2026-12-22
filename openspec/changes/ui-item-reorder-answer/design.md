@@ -20,13 +20,13 @@ See proposal.md for the decisions D1 to D16. On `main` the reorder entry (`front
 7. **Disabled.** `disabled` disables every unit button and "Start again" natively. `.unit:disabled` gets `--opacity-disabled` and `cursor: not-allowed`, and the hover rule excludes it (`:not(:disabled)`), or a hovered disabled unit would still react.
 8. **Scroll (D6).** The press records whether it came from a pointer (`event.detail > 0`); the focus call then passes `{ preventScroll: true }`, as `items/sort` does. It holds in the local and the controlled View.
 9. **Rows.** `AnswerResult` renders `ResultRows label={result.perExercise} layout="stacked"` with a `ResultRow` per entry: `label` "Exercise n" (the existing `items.reorder.view.exercise`), also for one entry (D5); `sent` "Your answer: ..." through `withSlot`; `rightAnswer` for a wrong mark only, a `<p>` with "Right answer: ..." over `acceptedAnswers[i]`. It returns `null` unless `marks` (`isMarkList`), `acceptedAnswers` (`isAcceptedList`) and `answer` (an array) line up with the entry count. An `answer` element that is not a list of strings, or is empty, gives a row with no `sent`, as `ResultRow` documents for a missing value.
-10. **Joining (D4).** Words are joined by one space; letters with no separator, as the View's line reads (R3-S10), not by the editor's `joinUnits` rule for letters. Sentences are block-displayed `span`s, one per sentence, under the prefix: phrasing content, since `sent` sits in a `<p>`. Each text goes through `PlainText` with the content `lang` (none for `''`). No CSS of the shared rows is copied or changed; the entry's CSS only lays out the sentence spans.
+10. **Joining (D4).** Words are joined by one space; letters with no separator, as the View's line reads (R3-S10), not by the editor's `joinUnits` rule for letters. Sentences are block-displayed `span`s, one per sentence, under the prefix, with a real space between the spans (as the View's line has between units), so the row's text never runs two sentences together: phrasing content, since `sent` sits in a `<p>`. Each text goes through `PlainText` with the content `lang` (none for `''`). No CSS of the shared rows is copied or changed; the entry's CSS only lays out the sentence spans.
 11. **Not changed (D12).** `AnswerFrame`, `registry.ts`, `ResultRows`, `UnitMessages`.
 
 ## Risks / Trade-offs
 
 - **R-a (equal units).** Deriving slots from texts alone would swap two equal units after a take-back; R5-S7 proves it does not.
-- **R-b (controlled focus).** The focus target is consumed on the next commit; the R3-S3 to R3-S8 behaviour must also hold with a parent that stores the value.
+- **R-b (controlled focus).** The focus target is consumed on the next commit; the R3-S3 to R3-S8 behaviour must also hold with a parent that stores the value; R5-S10 proves it.
 - **R-c (ARIA).** `aria-invalid` on `role="group"` is deprecated in ARIA 1.2; the message is read through `aria-describedby`, and the state is never colour alone; LC7.
 - **R-d (the bank moves).** Removing a message moves the bank up one line under the finger; a fast second tap can hit another unit. Accepted, as matching; LC2.
 - **R-e (indexes).** A corrupt content with an unusable entry would shift the indexes of `check`, `answer` and rows; the server never sends one.
@@ -95,7 +95,7 @@ Neutral tone, sentence case, ru formal; a draft the engineer has not read.
 | key (`items.reorder.`) | en | ru |
 |---|---|---|
 | `unitErrors.REQUIRED` | Place all the parts. | Расставьте все части. |
-| `unitErrors.invalid` | This order is not valid. Reload the lesson and put them in order again. | Этот порядок недопустим. Загрузите урок заново и снова расставьте всё по порядку. |
+| `unitErrors.invalid` | This order is not valid. Reload the lesson and place the parts in order again. | Этот порядок недопустим. Загрузите урок заново и снова расставьте части по порядку. |
 | `result.perExercise` | Result per exercise | Результат по упражнениям |
 | `result.yourAnswer` | Your answer: {{answer}} | Ваш ответ: {{answer}} |
 | `result.rightAnswer` | Right answer: {{answer}} | Правильный ответ: {{answer}} |
@@ -173,13 +173,13 @@ Valid for this change only; on a conflict `design-code.md` wins.
 
 Desktop 1280x800, `scale: css`, en, Student, `/student/courses/<c>/lessons/<l>`, into `frontend/screenshots/ui-item-reorder-answer/`. Full screens (4):
 1. `lesson-unanswered.png`: two entries, one partly placed (states 1, 2).
-2. `lesson-check-error.png`: "Send" by keyboard (Tab, Space) with an incomplete entry: border, message, ring (state 3).
+2. `lesson-check-error.png`: "Send" by keyboard (Tab, Space) with an incomplete entry that has a hint: border, hint, message, ring (state 3).
 3. `lesson-wrong-result.png`: words, one entry wrong and one correct (states 6, 7).
 4. `lesson-sentences-wrong.png`: long sentences in the rows, one per line (the one layout that differs).
 Crops (states of the changed components):
 5. `send-busy.png`: `PUT` held, dimmed units (state 5).
 6. `error-400-bank-empty.png`: stubbed 400 at `answer[0]` with all units placed (state 4).
-7. `result-letters-one-entry.png`: one entry labelled "Exercise 1", letters joined.
+7. `result-letters-one-entry.png`: one entry with a correct result ("Correct", state 6), labelled "Exercise 1", letters joined.
 8. `result-changed.png`: note, no rows, kept line (state 9).
 9. `teacher-results.png` (Teacher, results page): rows with `lang` `''`.
 Before crop: `before/lesson-unanswered.png` from `main` (no "Send"). ru, 360 and the held frame are live check and Playwright.
