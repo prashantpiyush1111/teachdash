@@ -362,6 +362,8 @@ test.describe('Menu fixture', () => {
 
     // the pointer held down on the keyboard-focused item
     await last.hover()
+    await expect(last).toHaveCSS('background-color', sunken)
+    await expect.poll(filled).toEqual([(await items.count()) - 1])
     await page.mouse.down()
     await expect(last).toHaveCSS('background-color', neutral)
     await page.mouse.move(0, 0)

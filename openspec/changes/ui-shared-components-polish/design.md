@@ -198,6 +198,7 @@ Crops:
 8. Login primary button, before and after: the widened idle width outside a dialog.
 9. Busy Log out menu item with keyboard focus, logout held (`teacher-menu-logout-busy-en-1280.png`): its fill now follows `:focus-visible`.
 10. Busy admin row action with its icon, request held (`admin-row-action-busy-en-1280.png`): the icon rule also applies to the busy label.
+11. A part with its shifted "Rename / Up / Down" row shown and the pointer on its "Add item" (`part-actions-hover-en-1280.png`): the hover fill of a shifted quiet button.
 
 ### Design rules in play
 
