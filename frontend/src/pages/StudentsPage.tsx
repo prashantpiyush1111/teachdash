@@ -29,6 +29,7 @@ import { PageHeader } from '../ui/PageHeader'
 import { StatusBadge } from '../ui/StatusBadge'
 import { StatusMessage } from '../ui/StatusMessage'
 import { Text } from '../ui/Text'
+import { TimeZoneCell } from '../ui/TimeZoneCell'
 import { AddStudentDialog, type AddedStudent } from './AddStudentDialog'
 import { JoinLinkPanel } from './JoinLinkPanel'
 
@@ -97,7 +98,7 @@ function StudentRow({
               defaultValue: student.nativeLanguage,
             })
           : '',
-        student.timeZone,
+        <TimeZoneCell key="zone" id={student.timeZone} />,
         <Button
           key="link"
           ref={action}

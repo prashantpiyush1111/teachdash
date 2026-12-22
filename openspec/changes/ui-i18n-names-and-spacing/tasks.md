@@ -19,10 +19,10 @@ is a run decision named in the slice report. The local stack of this clone is co
 
 ## 2. The table rows
 
-- [ ] 2.1 `ui/TimeZoneCell` with its CSS module (design.md decision 5), used in `AdminTeachersPage`, `StudentsPage` and `AdminTeacherPage`. Verify by 2.2.
-- [ ] 2.2 Tests: web-client/R2-S7 (Vitest for the text in en and ru, Playwright for 360 wrapping and no side scroll) and the row parts of R2-S13 and R2-S14 (Vitest, in tests titled with those IDs).
-- [ ] 2.3 Update the cell texts in `AdminTeacherPage.test.tsx`, `StudentsPage.test.tsx` and `AdminTeachersPage.test.tsx` with no fewer assertions.
-- [ ] 2.4 Run lint, format check, unit tests, build, `scripts/check-scenario-coverage.sh` and the targeted Playwright specs (the new one, `adminTeachers`, `adminTeacher`, `students`, `dataTable`).
+- [x] 2.1 `ui/TimeZoneCell` with its CSS module (design.md decision 5), used in `AdminTeachersPage`, `StudentsPage` and `AdminTeacherPage`. Verify by 2.2.
+- [x] 2.2 Tests: web-client/R2-S7 (Vitest for the text in en and ru, Playwright for 360 wrapping and no side scroll) and the row parts of R2-S13 and R2-S14 (Vitest, in tests titled with those IDs).
+- [x] 2.3 Update the cell texts in `AdminTeacherPage.test.tsx`, `StudentsPage.test.tsx` and `AdminTeachersPage.test.tsx` with no fewer assertions.
+- [x] 2.4 Run lint, format check, unit tests, build, `scripts/check-scenario-coverage.sh` and the targeted Playwright specs (the new one, `adminTeachers`, `adminTeacher`, `students`, `dataTable`).
 
 ## 3. One-letter words in Russian
 

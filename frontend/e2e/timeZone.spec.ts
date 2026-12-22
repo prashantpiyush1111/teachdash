@@ -1,11 +1,15 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
+import ru from '../src/i18n/ru.json' with { type: 'json' }
 import {
+  chooseLanguage,
   createTeacherAndLoginInUi,
   createTeacherWithJoinLink,
   goToProfile,
   loginAsAdminInUi,
+  pageOf,
 } from './accounts'
+import { settle } from './layout'
 
 const email = () =>
   `zone-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`
@@ -137,3 +141,130 @@ test('[web-client/R2-S12] The zone found by search is stored by its IANA id', as
 
   await expect(page.getByLabel(en.profile.timeZone)).toHaveValue('Asia/Tokyo')
 })
+
+const rowZones = ['Europe/Moscow', 'America/Argentina/ComodRivadavia']
+
+const rowPeople = rowZones.map((timeZone, index) => ({
+  id: `p${index}`,
+  name: `Person ${index}`,
+  email: `person${index}@example.com`,
+  role: 'TEACHER',
+  timeZone,
+  active: true,
+  hasPassword: true,
+  nativeLanguage: 'en',
+}))
+
+// The computed colour and font size of an element that uses the two tokens.
+function mutedSmall(page: Page) {
+  return page.evaluate(() => {
+    const probe = document.createElement('div')
+    probe.style.color = 'var(--color-text-muted)'
+    probe.style.fontSize = 'var(--text-small)'
+    document.body.append(probe)
+    const { color, fontSize } = getComputedStyle(probe)
+    probe.remove()
+    return { color, fontSize }
+  })
+}
+
+// Every time zone cell of the table (the third one) at 360: two lines, both inside the
+// screen, wrapped and not cut.
+async function zoneCellsWrap(page: Page, table: Locator) {
+  await expect(table.getByRole('row')).toHaveCount(rowZones.length + 1)
+  await settle(page)
+  const muted = await mutedSmall(page)
+  for (const [index, zone] of rowZones.entries()) {
+    const cell = table.locator('tbody tr').nth(index).getByRole('cell').nth(2)
+    const [name, id] = [cell.locator('div').nth(0), cell.locator('div').nth(1)]
+    await expect(name).toContainText('(UTC')
+    await expect(id).toHaveText(zone)
+    await expect(id).toHaveCSS('color', muted.color)
+    await expect(id).toHaveCSS('font-size', muted.fontSize)
+    for (const line of [name, id]) {
+      await expect(line).toBeVisible()
+      const cut = await line.evaluate((node) => {
+        const box = node.getBoundingClientRect()
+        const style = getComputedStyle(node)
+        return {
+          overflows: node.scrollWidth > node.clientWidth,
+          outside: box.left < 0 || box.right > window.innerWidth,
+          truncates:
+            style.textOverflow !== 'clip' ||
+            style.whiteSpace !== 'normal' ||
+            style.overflow !== 'visible',
+        }
+      })
+      expect(cut, `${zone}`).toEqual({
+        overflows: false,
+        outside: false,
+        truncates: false,
+      })
+    }
+  }
+  // The long name does not fit one line of its half of the row.
+  const long = table.locator('tbody tr').nth(1).getByRole('cell').nth(2)
+  const lines = await long
+    .locator('div')
+    .first()
+    .evaluate(
+      (node) =>
+        node.getBoundingClientRect().height /
+        parseFloat(getComputedStyle(node).lineHeight),
+    )
+  expect(Math.round(lines)).toBeGreaterThan(1)
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    ),
+  ).toBeLessThanOrEqual(0)
+}
+
+for (const [code, texts] of [
+  ['en', en],
+  ['ru', ru],
+] as const) {
+  test(`[web-client/R2-S7] The zone lines of the admin's lists wrap at 360 (${code})`, async ({
+    page,
+  }) => {
+    await page.route('**/api/admin/teachers?*', (route) =>
+      route.fulfill({ json: pageOf(rowPeople) }),
+    )
+    await page.route('**/api/admin/teachers/p0/students', (route) =>
+      route.fulfill({ json: rowPeople }),
+    )
+    await page.setViewportSize({ width: 360, height: 800 })
+    await loginAsAdminInUi(page)
+    await chooseLanguage(page, code)
+
+    await page.goto('/admin')
+    await zoneCellsWrap(page, page.getByRole('table'))
+
+    await page.getByRole('link', { name: rowPeople[0].name }).click()
+    await zoneCellsWrap(
+      page,
+      page.getByRole('table', { name: texts.students.table }),
+    )
+  })
+
+  test(`[web-client/R2-S7] The zone lines of the Students page wrap at 360 (${code})`, async ({
+    page,
+    playwright,
+    baseURL,
+  }) => {
+    await createTeacherAndLoginInUi(page, playwright, baseURL, 'Tina')
+    await page.route('**/api/teacher/students?*', (route) =>
+      route.fulfill({ json: pageOf(rowPeople) }),
+    )
+    await chooseLanguage(page, code)
+    await page.setViewportSize({ width: 360, height: 800 })
+    await page.goto('/teacher/students')
+
+    await zoneCellsWrap(
+      page,
+      page.getByRole('table', { name: texts.students.table }),
+    )
+  })
+}

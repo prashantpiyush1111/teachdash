@@ -94,6 +94,16 @@ export function zoneHint({ id, offset }: Zone): string {
   return offset ? `${offset}, ${id}` : id
 }
 
+// A table row's lines: "name (offset)" (the offset alone when there is no name to show) and
+// the id, or the raw id alone.
+export function zoneLines(zone: Zone): [string] | [string, string] {
+  if (!zone.offset) {
+    return [zone.id]
+  }
+  const name = shownName(zone)
+  return [name ? `${name} (${zone.offset})` : zone.offset, zone.id]
+}
+
 function offsetMinutes({ offset }: Zone): number {
   const parts = /^UTC([+-])(\d\d):(\d\d)/.exec(offset ?? '')
   if (!parts) {

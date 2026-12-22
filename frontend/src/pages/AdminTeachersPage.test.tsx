@@ -264,19 +264,29 @@ test('[web-admin-teachers/R1-S1] Each teacher is shown with their status', async
   expect(rows).toHaveLength(3)
   const expected = [
     {
-      details: ['Anna Smith', 'anna@example.com', 'Europe/Berlin'],
+      details: [
+        'Anna Smith',
+        'anna@example.com',
+        /^Central European Time \(UTC\+0[12]:00\)$/,
+        'Europe/Berlin',
+      ],
       label: en.adminTeachers.status.ACTIVE,
       tone: badgeStyles.success,
       path: 'M7 10.2l2 2 4-4.4',
     },
     {
-      details: ['Boris Brown', 'boris@example.com', 'UTC'],
+      details: ['Boris Brown', 'boris@example.com', 'UTC+00:00', 'UTC'],
       label: en.adminTeachers.status.WAITING,
       tone: badgeStyles.neutral,
       path: 'M10 6v4l2.5 2',
     },
     {
-      details: ['Clara Cole', 'clara@example.com', 'Asia/Tokyo'],
+      details: [
+        'Clara Cole',
+        'clara@example.com',
+        'Japan Standard Time (UTC+09:00)',
+        'Asia/Tokyo',
+      ],
       label: en.adminTeachers.status.DEACTIVATED,
       tone: badgeStyles.neutral,
       path: 'M5 15L15 5',

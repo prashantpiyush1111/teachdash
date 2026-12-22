@@ -94,6 +94,16 @@ function page(items: unknown[]) {
   return Response.json({ items, total: items.length })
 }
 
+// The text of a time zone cell of a named zone: the name with the offset, then the id.
+function zoneCell(zone: string) {
+  const part = (locale: string, style: 'longGeneric' | 'longOffset') =>
+    new Intl.DateTimeFormat(locale, { timeZone: zone, timeZoneName: style })
+      .formatToParts(new Date())
+      .find((p) => p.type === 'timeZoneName')!.value
+  const offset = part('en-US', 'longOffset').replace('GMT', 'UTC')
+  return `${part('en', 'longGeneric')} (${offset})${zone}`
+}
+
 function student(over: Record<string, unknown> = {}) {
   return {
     id: 's1',
@@ -309,10 +319,14 @@ test('[web-admin-teachers/R7-S2] The students are shown read-only', async () => 
         .map((cell) => cell.textContent),
     )
     expect(cells).toEqual([
-      ['Anna Smithanna@example.com', 'English', 'Europe/Berlin'],
-      ['Boris Ivanovb@example.com', 'Russian', 'Europe/Moscow'],
-      ['Dora Thirddora@example.com', '', 'UTC'],
-      ['Elsa Fourthelsa@example.com', 'sv', 'Asia/Tokyo'],
+      ['Anna Smithanna@example.com', 'English', zoneCell('Europe/Berlin')],
+      [
+        'Boris Ivanovb@example.com',
+        'Russian',
+        'Moscow Standard Time (UTC+03:00)Europe/Moscow',
+      ],
+      ['Dora Thirddora@example.com', '', 'UTC+00:00UTC'],
+      ['Elsa Fourthelsa@example.com', 'sv', zoneCell('Asia/Tokyo')],
     ])
     expect(within(main()).queryByRole('search')).toBeNull()
     expect(within(main()).queryByRole('searchbox')).toBeNull()

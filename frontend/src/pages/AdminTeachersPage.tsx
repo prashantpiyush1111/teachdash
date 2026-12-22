@@ -39,6 +39,7 @@ import { Page, PageContent } from '../ui/Page'
 import { PageHeader } from '../ui/PageHeader'
 import { Pager } from '../ui/Pager'
 import { SearchField } from '../ui/SearchField'
+import { TimeZoneCell } from '../ui/TimeZoneCell'
 import { TimeZoneSelect } from '../ui/TimeZoneSelect'
 import { StatusBadge } from '../ui/StatusBadge'
 import { StatusMessage, type StatusTone } from '../ui/StatusMessage'
@@ -206,7 +207,7 @@ function TeacherRow({
         <StatusBadge key="status" {...badges[status]} wrapLabelOnNarrow>
           {t(`adminTeachers.status.${status}`)}
         </StatusBadge>,
-        teacher.timeZone,
+        <TimeZoneCell key="zone" id={teacher.timeZone} />,
         actions,
       ]}
       follow={linkBox}
