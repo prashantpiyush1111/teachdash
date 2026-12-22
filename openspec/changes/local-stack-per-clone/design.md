@@ -41,7 +41,7 @@ Three role and capture docs get a minimal wording change (G1). The README sectio
 
 ### Proof output (D9, D10)
 
-No proof prints a full `docker compose config`, any env file or any value from one; only the project name and the published ports are printed (D9). A stack this run did not start is never stopped; a busy default port is reported (D10).
+No proof prints a full `docker compose config`, any env file or any value from one; only the project name and the published ports are printed, plus the one key `TEACHDASH_MAIL_DELIVERY` of the backend in task 1.2 (D9, F12). A stack this run did not start is never stopped; a busy default port is reported (D10).
 
 ### Proof plan (D11)
 
