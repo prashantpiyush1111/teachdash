@@ -46,7 +46,7 @@ test.each([
     ],
   },
 ])(
-  '[web-item-reorder/R1-S1] The reorder entry, its names, its draft and no answer parts, UI language $ui',
+  '[web-item-reorder/R1-S1] The reorder entry, its names, its draft and its answer parts, UI language $ui',
   async ({ ui, names }) => {
     // given the UI language
     await i18next.changeLanguage(ui)
@@ -83,8 +83,9 @@ test.each([
     expect(first.entries).not.toBe(second.entries)
     expect(first.entries[0].units).not.toBe(second.entries[0].units)
 
-    // and it has no AnswerResult and no answerBody
-    expect(entry.AnswerResult).toBeUndefined()
+    // and it has an AnswerResult and a check, and no answerBody
+    expect(typeof entry.AnswerResult).toBe('function')
+    expect(typeof entry.check).toBe('function')
     expect(entry.answerBody).toBeUndefined()
   },
 )
@@ -854,15 +855,13 @@ test('[web-item-reorder/R3-S14] The picks are kept by slot while the units of th
   expect(texts(lines()[1])).toEqual(['books'])
 })
 
-test('[web-item-reorder/R3-S14] The controlled props are ignored', () => {
-  // given the View with `answer`, `onAnswer`, `disabled` and `errors`
-  const onAnswer = vi.fn()
+test('[web-item-reorder/R3-S14] Without `onAnswer` the controlled props are ignored', () => {
+  // given the View with `answer`, `disabled` and `errors` and no `onAnswer`
   render(
     <View
       content={ONE}
       lang="en"
-      answer={{ anything: true }}
-      onAnswer={onAnswer}
+      answer={{ anything: true } as never}
       disabled
       errors={{ 0: ['REQUIRED'] }}
     />,
@@ -871,10 +870,8 @@ test('[web-item-reorder/R3-S14] The controlled props are ignored', () => {
   // when a unit is pressed
   press(banks()[0], 'green')
 
-  // then the press changes the picks, `onAnswer` is not called, the buttons are enabled and
-  // nothing is marked
+  // then the press changes the picks, the buttons are enabled and nothing is marked
   expect(texts(lines()[0])).toEqual(['green'])
-  expect(onAnswer).not.toHaveBeenCalled()
   for (const button of screen.getAllByRole('button')) {
     expect(button.hasAttribute('disabled') && button !== startAgain()).toBe(
       false,
