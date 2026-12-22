@@ -8,8 +8,8 @@
 
 ## 2. Verification
 
-- [ ] 2.1 The `test-runner` runs the full Playwright suite on `desktop-chromium`, `phone-chrome` and `phone-safari`; verify it passes.
-- [ ] 2.2 A fresh `reviewer` checks the diff of the changed existing test against R22-S8; verify its report says the scenario is not weakened, and list the change under "Engineer must look".
+- [x] 2.1 The `test-runner` runs the full Playwright suite on `desktop-chromium`, `phone-chrome` and `phone-safari`; verify it passes. Result on 61b973cb: 2421 passed, 656 skipped, 1 failed (`courses.spec.ts:208`, web-content-structure/R3-S4, on `phone-safari`). That test passed when rerun alone; the cause is not known, this change does not touch that page, and the failure is recorded in #817.
+- [x] 2.2 A fresh `reviewer` checks the diff of the changed existing test against R22-S8; verify its report says the scenario is not weakened, and list the change under "Engineer must look".
 
 No final screenshots are needed: only a DOM attribute changes and the inherited language equals the one stamped today, so nothing looks different. The existing Playwright tests cover the unchanged look.
 
