@@ -14,7 +14,7 @@
 
 ### 1. Scan memo
 
-- A `WeakMap<StateInline, ...>` keeps, per inline state and per kind (`$`, `$$`), the range `[from, to)` already scanned with no valid closer. An opener with `open` inside the range starts the loop at `to`.
+- A `WeakMap<StateInline, ...>` keeps, per inline state and for the single `$` only, the range `[from, to)` already scanned with no valid closer. `$$` needs none: a `$$` opener inside a scanned range would itself have closed that scan. An opener with `open` inside the range starts the loop at `to`.
 - Only positions are stored, never a result: a result depends on `posMax` (smaller inside a link label) and on the cap, not on the position alone. The loop bound (`i < posMax` and the 2000-character cap from the real opener) still gives the answer.
 - On a stop without a closer (end, cap, line break for `$`) the range is stored: `from` stays when the scan resumed, else it is `open`; `to` is the farthest position reached. The two in-loop `return false` of the single-`$` rule become a stop, so they are recorded too. A found closer stores nothing.
 - Resuming is safe: whether a position is a closer depends on `src` only (the `i > open` condition cannot differ, as a later opener only looks after its own `open`), and an opener is never escaped, so backslash pairs line up.
@@ -55,7 +55,7 @@ As R5-S32: the Markdown step only (`renderContentHtml`), a warm-up on a short sa
 
 - F10: in `design.md` "Layout (desktop and 360 px)" and in `proposal.md` (What Changes, and the research-angle line "reference gap is group box to neighbouring box"), the gap is "the larger of `--space-block` and the neighbour's own facing margin".
 - The `--space-adjacent` padding sits on the display placeholder inside the group, with `overflow-y: clip`, not on the group: the visual-plan "Group:" line and the first sentence of decision 4 in `design.md`, and the UI research-angle line in `proposal.md`.
-- `design.md` decision 2: add that a line outdented from the container stops the closing search, that the indent compared is `Math.min(state.blkIndent, state.sCount[startLine])`, and that `$$` lines at column 0 after a list item end the list.
+- `design.md` decision 2: add that a line outdented from the container stops the closing search, that the indent compared is `Math.min(state.blkIndent, state.sCount[startLine])`, and that a closed `$$` block at column 0 after a list item ends the list, while an unclosed one stays text of the item.
 
 ## UI design
 
