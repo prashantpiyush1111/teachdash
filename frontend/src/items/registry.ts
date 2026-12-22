@@ -53,6 +53,9 @@ export type ViewProps<C, A> = {
   errors?: Readonly<Record<number, readonly string[]>>
 }
 
+// `AnswerFrame` draws no `AnswerResult` for a changed item: `marks` and `acceptedAnswers` come
+// from the answered snapshot (answers R8), which need not line up with the current content. The
+// teacher's results page (`AnswerResultItem`) draws that snapshot, so it always draws it.
 export type AnswerResultProps<C, A> = {
   content: C
   answer: A

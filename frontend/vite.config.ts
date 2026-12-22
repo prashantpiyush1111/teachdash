@@ -1,5 +1,6 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
+import { readPort } from './stack-env.ts'
 
 export default defineConfig({
   plugins: [react()],
@@ -12,7 +13,7 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      '^/api/': 'http://localhost:8080',
+      '^/api/': `http://localhost:${readPort('TEACHDASH_BACKEND_PORT', 8080)}`,
     },
   },
   test: {

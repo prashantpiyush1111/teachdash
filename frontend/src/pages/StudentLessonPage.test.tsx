@@ -1295,8 +1295,12 @@ test('[web-student-content/R5-S5] A changed item shows a note', async () => {
     ),
   ).toEqual(['old', ''])
 
-  // and the one-gap item still lines up and shows its rows
-  expect(within(oneGap).getAllByRole('listitem')).toHaveLength(1)
+  // and the one-gap item, whose units still line up, shows the item result and no rows
+  expect(within(oneGap).getByText(en.studentLesson.result.wrong)).toBeTruthy()
+  expect(within(oneGap).queryByRole('list')).toBeNull()
+  expect((within(oneGap).getByRole('textbox') as HTMLInputElement).value).toBe(
+    'old',
+  )
 })
 
 test('[web-student-content/R5-S5] With itemChanged false no note is shown', async () => {
