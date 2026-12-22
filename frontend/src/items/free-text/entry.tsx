@@ -233,7 +233,7 @@ function FreeTextView({
         disabled={controlled ? disabled : undefined}
         limits={state === 'over' || short > 0 ? undefined : counter}
         error={state === 'over' || short > 0 ? counter : undefined}
-        errorIsCounter
+        errorIsCounter={short > 0}
         invalid={message !== undefined}
         describedBy={message === undefined ? undefined : messageId}
       >

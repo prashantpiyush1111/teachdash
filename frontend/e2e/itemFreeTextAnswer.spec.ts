@@ -479,6 +479,8 @@ for (const lang of ['en', 'ru'] as const) {
     const message = shortText(12, 500, 38, lang)
     await expectMarked(page, area(page, lang), message)
     expect(await describedTexts(area(page, lang))).toEqual([message])
+    const [shortCounter] = await describedBy(area(page, lang))
+    await expect(shortCounter).toHaveCSS('font-variant-numeric', /tabular-nums/)
     await expect(area(page, lang)).toBeFocused()
     await noBanner(page, lang)
     await settle(page)
@@ -520,6 +522,12 @@ test('[web-item-free-text/R5-S6] A text over the maximum is stopped, and an unli
 
   // then nothing is sent and focus is on the field
   await expectMarked(page, area(page, 'en', 0), overText(11, 10))
+  // the over line stays the unchanged field error: no tabular figures (D28)
+  const [overCounter] = await describedBy(area(page, 'en', 0))
+  await expect(overCounter).not.toHaveCSS(
+    'font-variant-numeric',
+    /tabular-nums/,
+  )
   await expect(area(page, 'en', 0)).toBeFocused()
   expect(bodies).toEqual([])
 

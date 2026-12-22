@@ -3,6 +3,7 @@ import i18next from 'i18next'
 import { useState } from 'react'
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import '../../i18n'
+import fieldStyles from '../../ui/Field.module.css'
 import en from '../../i18n/en.json'
 import ru from '../../i18n/ru.json'
 import { freeTextEntry, type FreeTextContent } from './entry'
@@ -30,6 +31,12 @@ const described = () =>
     .filter(Boolean)
     .map((id) => document.getElementById(id)?.textContent)
     .join(' | ')
+// The counter paragraph in the description (the first of its parts): tabular figures are the
+// `limits` class of the shared field styles.
+const counterClass = () =>
+  document.getElementById(
+    (area().getAttribute('aria-describedby') ?? '').split(' ')[0],
+  )!.className
 const marked = () => area().getAttribute('aria-invalid') === 'true'
 
 const LIMITS: FreeTextContent = {
@@ -100,6 +107,7 @@ test.each([
     // then the counter slot is the error counter and the text area is marked
     expect(marked()).toBe(true)
     expect(described()).toBe(short)
+    expect(counterClass()).toContain(fieldStyles.limits)
     expect(screen.queryByRole('alert')).toBeNull()
 
     // and at 60 characters the muted counter is back at once
@@ -131,6 +139,7 @@ test.each([
     )
     expect(marked()).toBe(true)
     expect(described()).toBe(expected)
+    expect(counterClass()).toContain(fieldStyles.limits)
   },
 )
 
