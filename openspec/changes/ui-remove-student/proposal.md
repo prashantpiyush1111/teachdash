@@ -35,7 +35,7 @@ Unattended run. Sources: issue #648, `.agents/reports/ui-remove-student/clarify.
 
 ## Research
 
-One angle, agreed by the main agent on the engineer's delegation; no other was needed.
+One angle, chosen by the orchestrator in the unattended run; no other was needed.
 
 - `frontend-researcher-1` (UI, existing patterns, the backend contract as the UI sees it): `DELETE` answers 204, 404 `NOT_FOUND`, 401 or 403, and deletes assignments, lesson access, answers and their files, homework and live participation; the account stays; no counts endpoint. The page needs one dialog file and one API function, no token and no component. No open PR modifies `web-teacher-students`; #863 and #864 modify `web-client` only.
 
