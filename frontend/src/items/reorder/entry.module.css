@@ -84,8 +84,11 @@
 
 /* A marked box (an incomplete entry after a failed send, or one a 400 names): the strong danger
    edge, the padding reduced by one border width, so neither the text nor the height of the box
-   changes. The state is also `aria-invalid` and the message, never colour alone. */
+   changes. The state is also `aria-invalid` and the message, never colour alone.
+   The frame's `scrollIntoView` would set the box flush with the screen edge and cut its focus
+   ring; the scroll margin leaves room for it (web-item-reorder R5-S9). */
 .box[aria-invalid='true'] {
+  scroll-margin-block: var(--space-inline);
   padding: calc(
     var(--space-group) - var(--border-width-strong) + var(--border-width)
   );
