@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ru from '../src/i18n/ru.json' with { type: 'json' }
 import { chooseLanguage, createTeacherAndLoginInUi, tabKey } from './accounts'
+import { expectInert } from './layout'
 
 const longTitle = 'Я'.repeat(200)
 
@@ -451,10 +452,14 @@ test('[web-content-structure/R8-S3] Keyboard order, Escape and focus return', as
       page.getByRole('button', { name: 'Rename: Short' }),
       page.getByRole('button', { name: 'Delete: Short' }),
     ]) {
+      const behind = page.getByRole('button', { name: 'Rename: Greetings' })
+      await behind.focus()
+      await expect(behind).toBeFocused()
       await opener.focus()
       await page.keyboard.press('Enter')
       const dialog = page.getByRole('dialog')
       await expect(dialog).toBeVisible()
+      await expectInert(behind)
       for (let step = 0; step < 12; step++) {
         await page.keyboard.press(tabKey(browserName))
         expect(

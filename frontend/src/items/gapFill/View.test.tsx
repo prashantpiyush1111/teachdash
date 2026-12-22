@@ -7,6 +7,7 @@ import {
   within,
 } from '@testing-library/react'
 import i18next from 'i18next'
+import type { FunctionComponent } from 'react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import '../../i18n'
@@ -14,6 +15,8 @@ import { App } from '../../App'
 import en from '../../i18n/en.json'
 import ru from '../../i18n/ru.json'
 import { setWide } from '../../test-viewport'
+import type { ViewProps } from '../registry'
+import { gapFillEntry, type GapFillContent } from './entry'
 
 // The gap-fill View, the "How students see it" box (web-content-items R11-S1, R11-S2, R11-S3,
 // R11-S5), over the application's registry on the lesson page with `fetch` stubs. The computed
@@ -222,10 +225,29 @@ test.each([
 )
 
 test('[web-content-items/R11-S1] The text keeps its line breaks and spaces and the box has no answer props', async () => {
+  const view = vi.spyOn(
+    gapFillEntry as {
+      View: FunctionComponent<ViewProps<GapFillContent, string[]>>
+    },
+    'View',
+  )
   await openSaved([text('Line one\n  Line two '), gap('a'), text('\nEnd')])
   await waitFor(() => expect(gapInputs()).toHaveLength(1))
   expect(box().textContent).toBe('Line one\n  Line two \nEnd')
   expect(gapInput(1).disabled).toBe(false)
+
+  expect(view).toHaveBeenCalled()
+  for (const [props] of view.mock.calls) {
+    expect(Object.keys(props).sort()).toEqual(['content', 'lang'])
+    expect(props.lang).toBe('en')
+    expect(props.content).toEqual({
+      segments: [
+        { type: 'text', text: 'Line one\n  Line two ' },
+        { type: 'gap' },
+        { type: 'text', text: '\nEnd' },
+      ],
+    })
+  }
 })
 
 test('[web-content-items/R11-S2] An item with no segments shows the muted line, a text with no gap shows no input', async () => {

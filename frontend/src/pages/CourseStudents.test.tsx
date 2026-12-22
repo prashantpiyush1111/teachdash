@@ -343,6 +343,36 @@ test('[web-course-students/R1-S4] A retry that answers under an open lesson dial
   expect(document.activeElement).not.toBe(assignButton())
 })
 
+test.each<[string, unknown]>([
+  ['a list that is not an array', { students: [] }],
+  ['a malformed item', [anna, { id: 's2', name: 'Boris Ivanov' }]],
+])(
+  '[web-course-students/R1-S4] A response with %s is the load error',
+  async (_name, body) => {
+    backend({ [`GET ${STUDENTS}`]: () => json(body) })
+    open()
+
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toBe(c.loadFailed)
+    expect(screen.queryByRole('table', { name: c.tableLabel })).toBeNull()
+    expect(screen.queryByRole('button', { name: c.assign })).toBeNull()
+    expect(screen.queryByText(c.empty)).toBeNull()
+  },
+)
+
+test('[web-course-students/R1-S1] A student with an unreadable date is shown without the date line', async () => {
+  backend({
+    [`GET ${STUDENTS}`]: () => json([{ ...anna, assignedAt: 'soon' }, boris]),
+  })
+  open()
+  await studentsLoaded()
+
+  expect(rowNames()).toEqual([
+    'Anna Smith',
+    'Boris IvanovAssigned December 3, 2026',
+  ])
+})
+
 test('[web-course-students/R1-S5] A 404 on the students request is the not-found state', async () => {
   backend({ [`GET ${STUDENTS}`]: () => problem(404, 'NOT_FOUND') })
   open()

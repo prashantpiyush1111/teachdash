@@ -1838,6 +1838,30 @@ test('[web-profile/R5-S8] Focus the person moved during the request stays', asyn
   expect(document.activeElement).toBe(field(en.profile.name))
 })
 
+test('[web-profile/R5-S8] A field error leaves focus in the password field the person moved to', async () => {
+  // given
+  const request = held()
+  teacherWithSave(() => request.response)
+  await openForm()
+  saveButton().focus()
+  fireEvent.click(saveButton())
+  await waitFor(() => expect(saves()).toHaveLength(1))
+
+  // when
+  expect(field(en.profile.currentPassword).disabled).toBe(false)
+  field(en.profile.currentPassword).focus()
+  request.answer(
+    problem(400, 'VALIDATION_FAILED', [
+      { field: 'timeZone', code: 'INVALID_FORMAT' },
+    ]),
+  )
+
+  // then
+  expect(await screen.findByText(en.fieldErrors.INVALID_FORMAT)).toBeTruthy()
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  expect(document.activeElement).toBe(field(en.profile.currentPassword))
+})
+
 test('[web-profile/R6-S1] An empty submit marks all three fields', async () => {
   for (const [language, texts] of [
     ['en', en],
