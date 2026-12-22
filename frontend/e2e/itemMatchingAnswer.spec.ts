@@ -1286,6 +1286,7 @@ test('[web-item-matching/R6-S6] An item with a pair removed shows the two pairs 
       hasText: en.studentLesson.itemChanged,
     }),
   ).toBeVisible()
+  await expect(resultWord(page, en.studentLesson.result.correct)).toBeVisible()
   await expect(rowsOf(page)).toHaveCount(0)
 })
 

@@ -458,7 +458,7 @@ test('[web-item-matching/R6-S6] A changed item shows the note and drops the pair
   await waitForFocus(item('dog'))
   cleanup()
 
-  // four pairs now: the marks hold three, the item four, no rows
+  // four pairs now
   backend(
     {
       [`${LESSON}/answers`]: () =>
@@ -480,7 +480,7 @@ test('[web-item-matching/R6-S6] A changed item shows the note and drops the pair
   expect(screen.queryByRole('list', { name: 'Result per pair' })).toBeNull()
   cleanup()
 
-  // two pairs now: the answer holds three, no rows, the two pairs stay
+  // two pairs now: they stay paired
   backend(
     {
       [`${LESSON}/answers`]: () =>
@@ -499,5 +499,6 @@ test('[web-item-matching/R6-S6] A changed item shows the note and drops the pair
   await ready()
   expect(screen.getByText(note)).toBeTruthy()
   expect([numberOf('apple'), numberOf('dog')]).toEqual(['1', '2'])
+  expect(screen.getByText('Not correct')).toBeTruthy()
   expect(screen.queryByRole('list', { name: 'Result per pair' })).toBeNull()
 })

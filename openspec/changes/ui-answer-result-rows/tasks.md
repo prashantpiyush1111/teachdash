@@ -4,7 +4,7 @@ This is a frontend-only change: no "Failing tests" section and no test review ta
 
 ## 1. Extraction with no visible change
 
-- [x] 1.1 Before any production-code change, take the "before" set of design.md "Shot list" (1 to 11) from `main` into `frontend/screenshots/ui-answer-result-rows/before/` by `.agents/zshots.md`, with fixed seeded texts.
+- [x] 1.1 Before any production-code change, take the "before" set of design.md "Shot list" (1 to 12) from `main` into `frontend/screenshots/ui-answer-result-rows/before/` by `.agents/zshots.md`, with fixed seeded texts.
 - [x] 1.2 Add the `items/` module (`isMarkList`, `isAcceptedList`, the slot character, `withSlot`) with its Vitest, and use it in the gap-fill, dropdown and matching entries in place of the three copies.
 - [x] 1.3 Add `ui/ResultRows` and `ui/UnitMessages` with their CSS modules and Vitest (design.md decisions 1 to 3, 5 and 7), still with today's mark box width; move the three entries onto them, delete their copied row and message CSS and the `styles.sent` reference.
 - [x] 1.4 Retake crops 4 to 11 of the shot list and pixel-diff them against "before": the diff must be empty (no new dependency for the comparison). Record the result in the slice report.
@@ -27,7 +27,7 @@ This is a frontend-only change: no "Failing tests" section and no test review ta
 ## 4. Full suite, shots, live check, review
 
 - [x] 4.1 Run the full 3-project suite with the `test-runner` role.
-- [x] 4.2 Take the final set of the shot list (1 to 11) into `frontend/screenshots/ui-answer-result-rows/` by `.agents/zshots.md`.
+- [x] 4.2 Take the final set of the shot list (1 to 12) into `frontend/screenshots/ui-answer-result-rows/` by `.agents/zshots.md`.
 - [x] 4.3 Write the live-check items of design.md "UI design" for the PR block and run them as the brief of the code phase says.
 - [ ] 4.4 Run the code review gate with `code-gate-reviewer` and `visual-reviewer` together; fix all their findings in this PR.
 

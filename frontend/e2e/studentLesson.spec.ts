@@ -1439,7 +1439,7 @@ test('[web-student-content/R5-S5] A changed item shows a note above the result b
       }),
     ).toBe(true)
   }
-  // the first item has two gaps and one stored answer: the item result alone, answer fitted
+  // the first item has two gaps and one stored answer: the answer fitted
   const first = form(page, 0)
   await expect(resultWord(page, en.studentLesson.result.wrong, 0)).toBeVisible()
   await expect(
@@ -1452,6 +1452,9 @@ test('[web-student-content/R5-S5] A changed item shows a note above the result b
   await expect(
     form(page, 1).getByRole('list', { name: en.items.gapFill.result.perGap }),
   ).toHaveCount(0)
+  await expect(
+    form(page, 1).getByRole('textbox', { name: 'Gap 1' }),
+  ).toHaveValue('cat')
 })
 
 test('[web-student-content/R5-S10] A changed gap-fill item shows no rows', async ({

@@ -143,4 +143,5 @@ Crops (locator screenshots, before and after):
 7-9. `errors-gapfill.png`, `errors-dropdown.png`, `errors-matching.png`: the form after "Send" with empty units (gap fill: a stubbed 400); messages identical, only Send moves.
 10. `banner-gapfill.png`: the form after "Send" with a stubbed `PUT` 409 `HOMEWORK_LOCKED`; the banner with "Send" under it, the new layout of `AnswerFrame`.
 11. `result-changed.png`: the result block of a changed gap-fill item whose units still line up: "before" has rows, after has the note and the result line only.
+12. `banner-reload-gapfill.png`: the form after "Send" with a stubbed `PUT` 400 `answer` `TOO_SHORT`; the item-changed banner with "Reload" above "Send".
 Extraction proof (not a final-set file): take crops 4-11 once more after the extraction commit and before the visual commits; pixel diff against "before" must be empty.
