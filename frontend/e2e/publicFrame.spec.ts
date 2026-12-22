@@ -467,6 +467,21 @@ test('[web-client/R43-S7] The Russian help line wraps with no lone word at a lin
       expect(lines.at(-1)!.split(/\s+/).length, where).toBeGreaterThan(1)
     }
   }
+
+  // in `en` the words of the help line are unchanged
+  const words =
+    'No password, or forgot it? Ask your teacher or administrator for a new link.'
+  await setLanguage(page, 'en')
+  for (const width of [1280, 360]) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/login')
+    const help = page.getByText(en.login.linkHint)
+    await expect(help).toBeVisible()
+    expect(await help.evaluate((el) => el.textContent)).toBe(words)
+    expect(await help.evaluate((el) => getComputedStyle(el).textWrap)).toMatch(
+      /pretty/,
+    )
+  }
 })
 
 test('[web-client/R20-S10] The select shows while the login page waits or fails to start', async ({
