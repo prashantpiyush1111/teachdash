@@ -197,7 +197,11 @@ function open(path = lessonPath) {
   const entry: InitialEntry = {
     pathname,
     search: query === undefined ? '' : `?${query}`,
-    state: { title: 'Greetings', courseTitle: 'English B1' },
+    state: {
+      title: 'Greetings',
+      courseTitle: 'English B1',
+      userId: teacher.id,
+    },
   }
   return render(
     <MemoryRouter initialEntries={[entry]}>
