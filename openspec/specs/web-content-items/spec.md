@@ -2088,7 +2088,7 @@ The preview page SHALL show the lesson as the student page does (web-student-con
 - **THEN** while held the `h1` (the router-state title, else "Lesson") and the notice are shown with the plain loading text "Loading…" under them, and no part, no item, no empty text and no error text
 - **AND** in the second and third runs an alert "The parts could not be loaded." and a separate secondary "Try again" button are shown under the notice, with no part
 - **AND** while the retry is pending the button keeps its label, is `aria-disabled="true"`, a press sends no second request and focus stays on it; a successful retry shows the lesson and moves focus to the `h1`, a failed retry keeps the alert and focus on "Try again"
-- **AND** in the fourth run the page shows the lesson as in R22-S1 with no alert (a course failure other than 404 is tolerated, as on the lesson page), the phone parent line reads "Course" («Курс»), the `View` of each item receives the UI language and the content carries no `lang` attribute of its own, so it inherits the document's UI language, and the code names no language (constitution section 9)
+- **AND** in the fourth run the page shows the lesson as in R22-S1 with no alert (a course failure other than 404 is tolerated, as on the lesson page), the phone parent line reads "Course" («Курс»), the `View` of each item receives no content language (an empty `lang`), the item's text and inputs carry no `lang` attribute, not even an empty one, so they inherit the document's UI language, and the code names no language (constitution section 9)
 
 #### Scenario: web-content-items/R22-S9 A missing lesson shows the teacher's not-found state
 - **GIVEN** a lesson list that does not hold the lesson `l1`, in a second run the parts request answering 404, in a third run the course request answering 404, in a fourth run a retry that answers 404, and in a fifth run, on the real backend with two teachers, teacher B opening the address of teacher A's course and lesson, and in a sixth run B opening A's lesson id under B's own course id
@@ -2111,7 +2111,7 @@ The preview page SHALL show the lesson as the student page does (web-student-con
 - **WHEN** the preview page is shown with a gap-fill item and a theory item
 - **THEN** in the first run the `View` of each item receives the `lang` `en` and the item's text and inputs carry `lang="en"`, while the notice, the headings and the controls carry the UI language, and in the second run the `lang` is `ru`
 - **AND** the code names no language: the two codes come from the course response (constitution section 9)
-- **AND** when the course request failed with a server error there is no course language: the `View` receives the UI language and the content carries no `lang` attribute of its own (R22-S8)
+- **AND** when the course request failed with a server error there is no course language: the `View` receives no content language (an empty `lang`) and the item's text and inputs carry no `lang` attribute, not even an empty one (R22-S8)
 
 #### Scenario: web-content-items/R22-S12 The preview fits a phone screen in both languages
 - **GIVEN** a lesson with a 200-character title without spaces, a part title of 100 characters, a gap-fill item of 25 gaps and a text segment of 500 letters with no space, a theory item with a formula, a wide table and a long word, in `en` and in `ru`
