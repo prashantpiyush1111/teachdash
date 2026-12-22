@@ -1683,3 +1683,58 @@ test('A second rename with the same resulting title shows its status anew', asyn
   expect(second.closest('[role="status"]')).toBeTruthy()
   expect(calls('PATCH', `${LESSONS}/l1`)).toHaveLength(2)
 })
+
+test('[web-auth/R2-S10] A refused item move by the same role shows one alert and reloads the list', async () => {
+  // given the editor of "Hello", its move answered 403 FORBIDDEN for a user still a teacher
+  const items = `${PARTS}/p1/items`
+  backend({
+    [`PATCH ${items}/v1/position`]: () => problem(403, 'FORBIDDEN'),
+  })
+  open(`${lessonPath}?item=v1`)
+  const editor = await screen.findByRole('region', {
+    name: en.items.editor.label,
+  })
+  const down = await within(editor).findByRole<HTMLButtonElement>('button', {
+    name: /^Down: /,
+  })
+  down.focus()
+
+  // when
+  fireEvent.click(down)
+
+  // then
+  await waitFor(() => expect(calls('GET', items)).toHaveLength(2))
+  await waitFor(() => expect(screen.getAllByRole('alert')).toHaveLength(1))
+  expect(calls('GET', 'me')).toHaveLength(2)
+  await waitFor(() => expect(document.activeElement).toBe(down))
+  expect(down.disabled).toBe(false)
+  expect(screen.getAllByRole('alert')).toHaveLength(1)
+})
+
+test('[web-auth/R2-S14] A role switch drops an unsaved draft without a question', async () => {
+  // given unsaved changes, and the session has meanwhile become a student's
+  let user: unknown = teacher
+  backend({
+    'GET me': () => json(user),
+    [`PATCH ${PARTS}/p1/items/v1`]: () => problem(403, 'FORBIDDEN'),
+    'GET student/courses': () => json([]),
+  })
+  open(`${lessonPath}?item=v1`)
+  const text = await screen.findByRole<HTMLTextAreaElement>('textbox', {
+    name: en.items.theory.textLabel,
+  })
+  fireEvent.change(text, { target: { value: 'Unsaved words' } })
+  user = { ...teacher, id: '2', name: 'Sam Student', role: 'STUDENT' }
+
+  // when
+  fireEvent.click(screen.getByRole('button', { name: en.items.editor.save }))
+
+  // then the student cabinet, with no "Discard changes?" and no draft left
+  await waitFor(() => expect(seen.pathname).toBe('/student'))
+  await waitFor(() => expect(document.activeElement).toBe(heading()))
+  expect(heading().textContent).toBe(en.cabinet.student)
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.queryByRole('textbox')).toBeNull()
+  expect(screen.queryByDisplayValue('Unsaved words')).toBeNull()
+  expect(screen.queryByRole('alert')).toBeNull()
+})

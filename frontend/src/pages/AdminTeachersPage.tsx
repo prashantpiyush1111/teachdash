@@ -20,7 +20,7 @@ import {
   type Teacher,
   type TeacherStatus,
 } from '../api/adminTeachers'
-import { ApiError } from '../api/client'
+import { ApiError, isForbidden } from '../api/client'
 import { timeZoneOptions, defaultTimeZone } from '../timeZones'
 import { FrameBanner, OWN_QUERY_CHANGE } from '../ui/AppFrame'
 import { Button } from '../ui/Button'
@@ -244,6 +244,9 @@ function CreateDialog({
   const emailRef = useRef<HTMLInputElement>(null)
   const timeZoneRef = useRef<HTMLSelectElement>(null)
   const nativeLanguageRef = useRef<HTMLSelectElement>(null)
+  const submitRef = useRef<HTMLButtonElement>(null)
+  // The last failure was a 403 `FORBIDDEN`: nothing in the form is to be corrected.
+  const refused = useRef(false)
   const fieldErrors = useFieldErrors([
     { key: 'name', backend: 'name', ref: nameRef },
     { key: 'email', backend: 'email', ref: emailRef },
@@ -261,12 +264,12 @@ function CreateDialog({
     // back inside only if disabling the submit button moved it out.
     const nameInput = nameRef.current
     const dialog = nameInput?.closest('dialog')
-    if (
-      error &&
-      !submitting &&
-      dialog?.open &&
-      !dialog.contains(document.activeElement)
-    ) {
+    if (!error || submitting || !dialog?.open) {
+      return
+    }
+    if (refused.current) {
+      submitRef.current?.focus()
+    } else if (!dialog.contains(document.activeElement)) {
       nameInput?.focus()
     }
   }, [error, submitting])
@@ -314,6 +317,7 @@ function CreateDialog({
       if (!mounted.current) {
         return
       }
+      refused.current = isForbidden(failure)
       if (failure instanceof ApiError && fieldErrors.place(failure)) {
         return
       }
@@ -400,6 +404,7 @@ function CreateDialog({
             {t('adminTeachers.create.cancel')}
           </Button>
           <Button
+            ref={submitRef}
             type="submit"
             busy={submitting}
             busyLabel={t('adminTeachers.create.submitting')}
@@ -464,6 +469,8 @@ export function AdminTeachersPage() {
   const addTeacher = useRef<HTMLButtonElement>(null)
   const cancelDeactivate = useRef<HTMLButtonElement>(null)
   const linkFocus = useRef<IssuedLinkFocus | null>(null)
+  // The link button whose request was refused: it takes focus back once it is enabled.
+  const refusedIssuer = useRef<HTMLButtonElement | undefined>(undefined)
   const busyRef = useRef(new Map<string, RowAction>())
   const mounted = useRef(false)
   const loadSeq = useRef(0)
@@ -874,8 +881,19 @@ export function AdminTeachersPage() {
 
   const clearRefocus = useCallback(() => setRefocusId(undefined), [])
 
+  useLayoutEffect(() => {
+    const button = refusedIssuer.current
+    if (button && !button.disabled) {
+      refusedIssuer.current = undefined
+      // Only when disabling the button took focus away, not when the admin has moved on.
+      if (document.activeElement === document.body) {
+        button.focus()
+      }
+    }
+  }, [busyActions])
+
   // Runs one request for a row: one busy action per row (the one pressed), reload
-  // afterwards either way.
+  // afterwards, except after a refused link request, which changed nothing.
   async function runRowAction(
     teacher: { id: string; name: string },
     pressed: RowAction,
@@ -890,6 +908,7 @@ export function AdminTeachersPage() {
     setActionError(undefined)
     setRefocusId(undefined)
     let succeeded = false
+    let keepList = false
     try {
       const link = await action()
       succeeded = true
@@ -897,6 +916,11 @@ export function AdminTeachersPage() {
         showLink({ id: teacher.id, name: teacher.name, link, issuer })
       }
     } catch (failure) {
+      // Only the link actions pass their button.
+      keepList = issuer !== undefined && isForbidden(failure)
+      if (keepList) {
+        refusedIssuer.current = issuer
+      }
       if (mounted.current) {
         setActionError(
           failure instanceof ApiError ? failure.message : t('errors.generic'),
@@ -906,7 +930,9 @@ export function AdminTeachersPage() {
       busyRef.current.delete(teacher.id)
       if (mounted.current) {
         setBusyActions(Object.fromEntries(busyRef.current))
-        void load()
+        if (!keepList) {
+          void load()
+        }
       }
     }
     return succeeded

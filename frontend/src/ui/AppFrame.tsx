@@ -10,7 +10,7 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Outlet, useLocation, useNavigationType } from 'react-router'
-import { useAuth } from '../auth/AuthProvider'
+import { useAuth, type Role } from '../auth/AuthProvider'
 import styles from './AppFrame.module.css'
 import { LeaveGuardProvider } from './LeaveGuard'
 import { MAIN_ID } from './Page'
@@ -38,23 +38,35 @@ export const OWN_QUERY_CHANGE = { ownQueryChange: true } as const
 // REPLACE: redirects, signing in and first loads are not a view change the person made.
 // Not either when only the query string changed and that was a Back or Forward or the page's
 // own push; a link to the same path with another query is still a view change.
+// A change from one signed-in role to another (a 403 found it) is the exception to REPLACE:
+// the redirect removed the pressed control, so the new cabinet's h1 gets focus.
 // The last handled key and path (not "first run") keep StrictMode's second effect run quiet.
-function useFocusHeadingOnNavigation(column: RefObject<HTMLElement | null>) {
+function useFocusHeadingOnNavigation(
+  column: RefObject<HTMLElement | null>,
+  role: Role | undefined,
+) {
   const location = useLocation()
   const navigationType = useNavigationType()
   const handledKey = useRef(location.key)
   const handledPath = useRef(location.pathname)
+  const handledRole = useRef(role)
   const ownQuery =
     (location.state as typeof OWN_QUERY_CHANGE | null)?.ownQueryChange === true
   useEffect(() => {
+    // Signing in or out is no switch: take the role as it is.
+    if (handledRole.current === undefined || role === undefined) {
+      handledRole.current = role
+    }
     if (handledKey.current === location.key) return
+    const switched = handledRole.current !== role
+    handledRole.current = role
     handledKey.current = location.key
     const samePath = handledPath.current === location.pathname
     handledPath.current = location.pathname
-    if (navigationType === 'REPLACE') return
+    if (navigationType === 'REPLACE' && !switched) return
     if (samePath && (navigationType === 'POP' || ownQuery)) return
     column.current?.querySelector('h1')?.focus()
-  }, [location.key, location.pathname, navigationType, ownQuery, column])
+  }, [location.key, location.pathname, navigationType, ownQuery, column, role])
 }
 
 export function AppFrame() {
@@ -81,7 +93,10 @@ export function AppFrame() {
   const column = useRef<HTMLDivElement>(null)
   const profileButton = useRef<HTMLButtonElement>(null)
   const { t } = useTranslation()
-  useFocusHeadingOnNavigation(column)
+  useFocusHeadingOnNavigation(
+    column,
+    state.status === 'user' ? state.user.role : undefined,
+  )
 
   // The navigation remounts to close its menu, but the outlet and page controls stay.
   useLayoutEffect(() => {

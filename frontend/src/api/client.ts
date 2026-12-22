@@ -54,6 +54,25 @@ export function setUnauthorizedHandler(
   unauthorizedHandler = handler
 }
 
+type ForbiddenHandler = (sentFrom: SentFrom) => Promise<void>
+
+let forbiddenHandler: ForbiddenHandler | undefined
+
+// Set by AuthProvider; awaited on a 403 `FORBIDDEN` of the current session, so the pressed
+// control stays busy while who is logged in is checked (web-auth R2).
+export function setForbiddenHandler(handler: ForbiddenHandler | undefined) {
+  forbiddenHandler = handler
+}
+
+// Not `CSRF_INVALID` or another 403: the backend refused what this person may do.
+export function isForbidden(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    error.status === 403 &&
+    error.code === 'FORBIDDEN'
+  )
+}
+
 // Moves when the session is replaced: a 401 to a request of an older epoch is that
 // request's failure only, not the end of the current session.
 let sessionEpoch = 0
@@ -246,6 +265,14 @@ export async function apiRequest(
       epoch === sessionEpoch
     ) {
       unauthorizedHandler?.({ pathname, search })
+    }
+    // The check itself reads `me`, so a refused read of it asks for no other one.
+    if (
+      isForbidden(error) &&
+      !(method === 'GET' && path === 'me') &&
+      epoch === sessionEpoch
+    ) {
+      await forbiddenHandler?.({ pathname, search })
     }
     throw error
   }

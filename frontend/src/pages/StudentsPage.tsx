@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ApiError } from '../api/client'
+import { ApiError, isForbidden } from '../api/client'
 import {
   issueResetLink,
   listStudents,
@@ -209,6 +209,8 @@ export function StudentsPage() {
     setBusyId(student.id)
     setActionError(undefined)
     setRefocusId(undefined)
+    // A refused request changed nothing: the list stays as it is.
+    let refused = false
     try {
       const link = await issueResetLink(student.id)
       if (mounted.current && link !== undefined) {
@@ -218,6 +220,7 @@ export function StudentsPage() {
         setShownLink({ id: student.id, name: student.name, link, issuer })
       }
     } catch (failure) {
+      refused = isForbidden(failure)
       if (mounted.current) {
         setActionError(
           failure instanceof ApiError ? failure.message : t('errors.generic'),
@@ -228,7 +231,9 @@ export function StudentsPage() {
       if (mounted.current) {
         setBusyId(undefined)
         setRefocusId(student.id)
-        void load()
+        if (!refused) {
+          void load()
+        }
       }
     }
   }

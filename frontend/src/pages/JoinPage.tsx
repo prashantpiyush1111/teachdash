@@ -115,6 +115,20 @@ export function JoinPage() {
     }
   }, [buttonGone])
 
+  // A refused Join can find that the student's session is now a teacher's or an admin's:
+  // the pressed button is gone, so the heading takes focus.
+  const previousRole = useRef(role)
+  useEffect(() => {
+    if (
+      previousRole.current === 'STUDENT' &&
+      role !== undefined &&
+      role !== 'STUDENT'
+    ) {
+      titleRef.current?.focus()
+    }
+    previousRole.current = role
+  }, [role])
+
   // "Try again" gives way to "Loading…": the heading takes focus, whatever the answer is.
   function retryCheck() {
     titleRef.current?.focus()

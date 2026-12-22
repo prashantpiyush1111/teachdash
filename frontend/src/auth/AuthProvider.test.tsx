@@ -534,3 +534,153 @@ test.each(
     expect(auth.state).toEqual({ status: 'user', user })
   },
 )
+
+const admin = { ...second, role: 'ADMIN' }
+
+function forbidden() {
+  return problem('FORBIDDEN', 403)
+}
+
+// Sends a request that is refused; its failure is kept for the assertion.
+function refusedRequest(path: string) {
+  fetchMock.mockResolvedValueOnce(forbidden())
+  return apiRequest(path).then(
+    () => undefined,
+    (error: unknown) => error,
+  )
+}
+
+function meReads() {
+  return fetchMock.mock.calls.filter(([url]) => url === '/api/me').length
+}
+
+// A refused action of the signed-in teacher whose check of who is logged in is held.
+async function heldCheck() {
+  const action = holdNext()
+  const failure = apiRequest('courses').then(
+    () => undefined,
+    (error: unknown) => error,
+  )
+  const check = holdNext()
+  await act(async () => {
+    action.answer(forbidden())
+    await vi.waitFor(() => expect(meReads()).toBe(2))
+  })
+  return { check, failure }
+}
+
+test('[web-auth/R2-S11] One check for two refusals', async () => {
+  // given two requests answered 403 FORBIDDEN while the check is held
+  await signedInTeacher()
+  const first = holdNext()
+  const other = holdNext()
+  const check = holdNext()
+  let ended = 0
+  const failures = ['courses', 'lessons'].map((path) =>
+    apiRequest(path).catch((error: unknown) => {
+      ended += 1
+      return error
+    }),
+  )
+
+  // when both answers arrive
+  await act(async () => {
+    first.answer(forbidden())
+    other.answer(forbidden())
+    await vi.waitFor(() => expect(meReads()).toBe(2))
+  })
+
+  // then one check serves both, and neither request has ended yet
+  expect(ended).toBe(0)
+  await act(async () => {
+    check.answer(json(user))
+    await Promise.all(failures)
+  })
+  expect(meReads()).toBe(2)
+  expect(ended).toBe(2)
+  expect(auth.state).toEqual({ status: 'user', user })
+})
+
+test('[web-auth/R2-S11] No check for CSRF_INVALID, nor for a visitor', async () => {
+  // given a signed-in teacher
+  await signedInTeacher()
+  fetchMock.mockResolvedValueOnce(problem('CSRF_INVALID', 403))
+  const csrf = await apiRequest('courses').catch((error: unknown) => error)
+  expect(csrf).toMatchObject({ status: 403, code: 'CSRF_INVALID' })
+  expect(meReads()).toBe(1)
+
+  // and after a Log out, a visitor
+  await logOut()
+  const refused = await refusedRequest('courses')
+  expect(refused).toMatchObject({ status: 403, code: 'FORBIDDEN' })
+  expect(meReads()).toBe(1)
+  expect(auth.state).toEqual({ status: 'anonymous', loggedOut: true })
+})
+
+test.each(['a Log out', 'a 401', 'a new sign-in'])(
+  '[web-auth/R6-S10] A late role-check answer does not sign anyone back in (after %s)',
+  async (event) => {
+    // given a refused action whose check is held, and a request still running
+    await signedInTeacher()
+    const oldAction = holdNext()
+    const stale = apiRequest('lessons').catch((error: unknown) => error)
+    const { check, failure } = await heldCheck()
+    if (event === 'a 401') {
+      await heldRequest('students').answer401()
+    } else {
+      await logOut()
+      if (event === 'a new sign-in') {
+        await signIn('a login')
+      }
+    }
+    const before = auth.state
+
+    // when the check answers only now
+    await act(async () => {
+      check.answer(json(admin))
+      await failure
+    })
+
+    // then
+    expect(auth.state).toBe(before)
+    expect(before.status).toBe(event === 'a new sign-in' ? 'user' : 'anonymous')
+    expect(await failure).toMatchObject({ status: 403 })
+
+    // and a refusal of the old session after a new sign-in asks for nothing
+    if (event === 'a new sign-in') {
+      await act(async () => {
+        oldAction.answer(forbidden())
+        await stale
+      })
+      expect(meReads()).toBe(2)
+      expect(auth.state).toBe(before)
+    }
+  },
+)
+
+test('[web-auth/R6-S12] Log out still ends the session after a role switch', async () => {
+  // given a held check, and a Log out chosen meanwhile whose request is held too
+  await signedInTeacher()
+  const { check, failure } = await heldCheck()
+  const held = holdNext()
+  let leaving: Promise<void> = Promise.resolve()
+  act(() => {
+    leaving = auth.logout()
+  })
+
+  // when the check answers with an admin
+  await act(async () => {
+    check.answer(json(admin))
+    await failure
+  })
+  expect(auth.state).toEqual({ status: 'user', user: admin })
+
+  // and then the Log out answers
+  await act(async () => {
+    held.answer(new Response(null, { status: 204 }))
+    await leaving
+  })
+
+  // then
+  expect(auth.state).toEqual({ status: 'anonymous', loggedOut: true })
+})

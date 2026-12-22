@@ -12,8 +12,10 @@ import {
   ApiError,
   apiRequest,
   currentSessionEpoch,
+  setForbiddenHandler,
   setUnauthorizedHandler,
   startSessionEpoch,
+  type SentFrom,
 } from '../api/client'
 import { joinWithToken, type JoinDetails } from '../api/joinLink'
 import { updateProfile as sendProfile } from '../api/profile'
@@ -85,13 +87,13 @@ async function readCurrentUser(request: AbortController): Promise<User> {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
-  const userActive = useRef(false)
+  const userRef = useRef<User>(undefined)
   // Sign-ins made in this tab; Log out compares it with the value at its press.
   const signIns = useRef(0)
 
   // Writes the ref with the state, so a 401 that arrives before the next render sees it.
   const apply = useCallback((next: AuthState) => {
-    userActive.current = next.status === 'user'
+    userRef.current = next.status === 'user' ? next.user : undefined
     setState(next)
   }, [])
 
@@ -130,9 +132,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [attempt, apply])
 
-  useEffect(() => {
-    setUnauthorizedHandler(({ pathname, search }) => {
-      if (!userActive.current) {
+  // Ends the session of the person on screen, remembering the page that sent the request.
+  const endSession = useCallback(
+    ({ pathname, search }: SentFrom) => {
+      if (!userRef.current) {
         return
       }
       // The sending page; its latest query string when it is still open.
@@ -143,9 +146,57 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           path: pathname + (here.pathname === pathname ? here.search : search),
         },
       })
-    })
+    },
+    [apply],
+  )
+
+  useEffect(() => {
+    setUnauthorizedHandler(endSession)
     return () => setUnauthorizedHandler(undefined)
-  }, [apply])
+  }, [endSession])
+
+  useEffect(() => {
+    // Who is logged in after a refusal: another role replaces the person on screen, no
+    // session ends it, anything else leaves the refusal as it is.
+    async function checkRole(sentFrom: SentFrom, epoch: number) {
+      // Dropped after a sign-in, a Log out or a session end that happened meanwhile.
+      const stale = () => epoch !== currentSessionEpoch() || !userRef.current
+      let user: User
+      try {
+        user = await readCurrentUser(new AbortController())
+      } catch (error) {
+        if (!stale() && error instanceof ApiError && error.status === 401) {
+          endSession(sentFrom)
+        }
+        return
+      }
+      if (!stale() && user.role !== userRef.current?.role) {
+        startSessionEpoch()
+        apply({ status: 'user', user })
+      }
+    }
+
+    // One check for the refusals that arrive while it runs.
+    let running: { epoch: number; done: Promise<void> } | undefined
+    setForbiddenHandler((sentFrom) => {
+      if (!userRef.current) {
+        return Promise.resolve()
+      }
+      const epoch = currentSessionEpoch()
+      if (running?.epoch === epoch) {
+        return running.done
+      }
+      const check = { epoch, done: Promise.resolve() }
+      running = check
+      check.done = checkRole(sentFrom, epoch).finally(() => {
+        if (running === check) {
+          running = undefined
+        }
+      })
+      return check.done
+    })
+    return () => setForbiddenHandler(undefined)
+  }, [apply, endSession])
 
   const login = useCallback(
     async (email: string, password: string) => {
@@ -203,14 +254,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const user = await sendProfile({ name, timeZone, nativeLanguage })
       // A late answer must not bring back a user who has logged out meanwhile, also when
       // another person has signed in since.
-      if (epoch === currentSessionEpoch()) {
-        setState((prev) =>
-          prev.status === 'user' ? { status: 'user', user } : prev,
-        )
+      if (epoch === currentSessionEpoch() && userRef.current) {
+        apply({ status: 'user', user })
       }
       return user
     },
-    [],
+    [apply],
   )
 
   const logout = useCallback(async () => {

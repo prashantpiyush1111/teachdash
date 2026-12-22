@@ -54,20 +54,21 @@ which nobody reads; never ports 8080 or 8081).
 
 ## 4. 403 after a role switch (item 6)
 
-- [ ] 4.1 Add the 403 handler to the client and the shared check to `AuthProvider` (epoch bump on
+- [x] 4.1 Add the 403 handler to the client and the shared check to `AuthProvider` (epoch bump on
   a role switch). Vitest for web-auth/R2-S11, R6-S7, R6-S10 and R6-S12 (a role switch does not
   make a Log out answer stale).
-- [ ] 4.2 Skip the list reload on 403 `FORBIDDEN` in the link request of `AdminTeachersPage` and
+- [x] 4.2 Skip the list reload on 403 `FORBIDDEN` in the link request of `AdminTeachersPage` and
   `StudentsPage` only; moves, Deactivate and Reactivate reload as today. Focus the submit button of
   the "Add teacher" dialog after a 403 `FORBIDDEN`. Vitest for web-auth/R2-S10, R2-S12 and
   web-admin-teachers/R5-S7, with a case per site (the two link requests, the lesson move of
   `CoursePage`, the part and item moves of `LessonPage`), each asserting one alert, focus on the
   pressed control and the reload or its absence.
-- [ ] 4.3 Focus the h1 after a role switch in `AppFrame`, and the title on `/join`. Vitest or
+- [x] 4.3 Focus the h1 after a role switch in `AppFrame`, and the title on `/join`. Vitest or
   Playwright for web-auth/R2-S9, R2-S13, R2-S14; Playwright with two tabs for
   web-admin-teachers/R5-S6. `CoursePage.test.tsx`, `ItemDialogs.test.tsx` and
-  `PartDialogs.test.tsx` answer 403 `FORBIDDEN` inside the app and now get a `me` call: add that
-  answer to their mocks. `AdminTeachersPage.test.tsx` R5-S5 (`CSRF_INVALID`) stays unchanged.
+  `PartDialogs.test.tsx` answer 403 `FORBIDDEN`: adding a `me` answer to their mocks is not
+  needed: the app mocks of the first two already answer `me` with the teacher, and
+  `ItemDialogs.test.tsx` renders the dialog without `AuthProvider`, so no `me` is sent. `AdminTeachersPage.test.tsx` R5-S5 (`CSRF_INVALID`) stays unchanged.
 
 ## 5. Log out busy state and banner (items 7, 8, comment 2)
 

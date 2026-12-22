@@ -2256,3 +2256,22 @@ test('[web-content-structure/R15-S5] The session ends during the count read', as
   expect(failedShown).not.toContain(true)
   expect(deleteCalls()).toHaveLength(0)
 })
+
+test('[web-auth/R2-S10] A refused part move by the same role shows one alert and reloads the list', async () => {
+  // given a move answered 403 FORBIDDEN, and the current user still a teacher
+  setStored(vocabulary(), dialogues(), quiz())
+  backend({ [MOVE('p2')]: () => problem(403, 'FORBIDDEN') })
+  open()
+  await outline()
+
+  // when
+  fireEvent.click(button('Down: Dialogues'))
+
+  // then
+  await waitFor(() => expect(calls('GET', PARTS)).toHaveLength(2))
+  await focusIs(() => button('Down: Dialogues'))
+  expect(calls('GET', 'me')).toHaveLength(2)
+  expect(within(main()).getAllByRole('alert')).toHaveLength(1)
+  expect(within(main()).getByRole('alert').textContent).toBe(en.errors.generic)
+  expect(button('Down: Dialogues').disabled).toBe(false)
+})

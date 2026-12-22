@@ -2180,3 +2180,26 @@ test('[web-content-structure/R15-S5] The session ends during the count read', as
   expect(failedShown).not.toContain(true)
   expect(deleteCalls()).toHaveLength(0)
 })
+
+test('[web-auth/R2-S10] A refused lesson move by the same role shows one alert and reloads the list', async () => {
+  // given a move answered 403 FORBIDDEN, and the current user still a teacher
+  backend({
+    [`GET ${LESSONS}`]: () => json(three),
+    [`PATCH ${LESSONS}/l2/position`]: () => problem(403, 'FORBIDDEN'),
+  })
+  open()
+  await tableLoaded()
+  const pressed = rowButtonFor('Down', 'At the market')
+  pressed.focus()
+
+  // when
+  fireEvent.click(pressed)
+
+  // then one alert with the move's error, after one check and one reload
+  await waitFor(() => expect(calls('GET', LESSONS)).toHaveLength(2))
+  expect((await screen.findByRole('alert')).textContent).toBe(en.errors.generic)
+  expect(calls('GET', 'me')).toHaveLength(2)
+  await waitFor(() => expect(document.activeElement).toBe(pressed))
+  expect(screen.getAllByRole('alert')).toHaveLength(1)
+  expect(pressed.disabled).toBe(false)
+})
