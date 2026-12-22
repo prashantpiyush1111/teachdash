@@ -43,8 +43,14 @@ public class WordlistRepository {
 	}
 
 	/** Read after the item row is locked by {@code VocabularyRepository.itemInLesson}. */
-	public Optional<StoredItem> findItem(UUID itemId) {
-		return jdbc.sql("select type, payload::text as payload from items where id = :itemId")
+	public Optional<StoredItem> findItem(UUID lessonId, UUID itemId) {
+		return jdbc.sql("""
+				select i.type, i.payload::text as payload
+				from items i
+				join parts p on p.id = i.part_id and p.lesson_id = :lessonId
+				where i.id = :itemId
+				""")
+				.param("lessonId", lessonId)
 				.param("itemId", itemId)
 				.query((rs, rowNum) -> new StoredItem(rs.getString("type"), rs.getString("payload")))
 				.optional();

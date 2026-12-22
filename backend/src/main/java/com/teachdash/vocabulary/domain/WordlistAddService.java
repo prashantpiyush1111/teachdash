@@ -91,7 +91,7 @@ public class WordlistAddService {
 				|| !entries.itemInLesson(itemId, lessonId)) {
 			throw ApiException.notFound();
 		}
-		StoredItem item = wordlists.findItem(itemId)
+		StoredItem item = wordlists.findItem(lessonId, itemId)
 				.filter(stored -> ITEM_TYPE.equals(stored.type()))
 				.orElseThrow(ApiException::notFound);
 		WordlistPayload payload = payload(item);
