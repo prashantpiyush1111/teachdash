@@ -22,7 +22,7 @@
 
 - [x] 4.1 Drop `toContain('here')` from R4-S17 in `Content.test.tsx`; verify the test passes.
 - [x] 4.2 In `frontend/e2e/contentRender.spec.ts` R6-S4 replace the duplicate `scrollWidth` check with the far-cell assertions of design decision 4; verify R6-S4 passes on desktop-chromium in `en` and `ru` (`--grep "R6-S4"`).
-- [ ] 4.3 A fresh `reviewer` checks the test diff of 1.2, 4.1 and 4.2 against the scenarios (nothing checked less); verify its report has no open finding.
+- [x] 4.3 A fresh `reviewer` checks the test diff of 1.2, 4.1 and 4.2 against the scenarios (nothing checked less); verify its report has no open finding.
 
 ## 5. Archived `ui-formula-block` wording
 
