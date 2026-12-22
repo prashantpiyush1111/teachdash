@@ -177,7 +177,7 @@ The first `main` run after the merge is cold. What cannot be proven before the m
 - first `main` run: `format` logs "Cache not found for input keys: gradle-v1-Linux-..." and "Cache saved with key: ..."; `e2e` passes its jar step;
 - `gh cache list --key gradle-v1-` shows one entry well above 194 MB (estimated 250-280 MB);
 - next `main` run without Gradle changes: every job logs "Cache restored from key: gradle-v1-Linux-<hash>" with that exact hash, `format` runs only `spotlessCheck`, and the resolve and jar steps log no 429;
-- in that run the step times are compared with today's ("Resolve dependencies" median 43 s, jar 23-33 s): an incomplete entry still downloads without any 429, so times that are not at or below these need a look.
+- in that run the step times are at least 25% below today's: "Resolve dependencies" median at most 32 s (today 43 s), jar step median at most 21 s (today 23-33 s). Today's times are (inferred) those of an incomplete entry, which still downloads without any 429, so a time about equal to today's fails this check: then look for what the entry lacks. The 25% is a chosen threshold, not a measured one.
 
 Rollback: revert the PR.
 
