@@ -37,6 +37,14 @@ test.beforeEach(({}, testInfo) => {
 })
 const runWidth = () => (phone ? 360 : 1280)
 
+// A hover must not race a running transition: with reduced motion the item has none. This
+// mirrors withoutTransitions in itemMatchingAnswer.spec.ts of PR #826; deduplicate it when
+// #826 merges.
+const withoutTransitions = async (page: Page, item: Locator) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(item).toHaveCSS('transition-duration', '0s')
+}
+
 const gapSeg = (options: string[], correct: number) => ({
   type: 'gap',
   options,
@@ -444,6 +452,7 @@ for (const [variant, lang, picked] of [
         REQUIRED(lang, number),
       )
       // a hover does not change the border
+      await withoutTransitions(page, field)
       await field.hover()
       await expect(field).toHaveCSS('border-top-color', colour)
     }
@@ -518,6 +527,7 @@ test('[web-item-dropdown/R5-S5] While busy or held the selects are disabled and 
           (el) => getComputedStyle(el.nextElementSibling!).opacity,
         ),
       ).toBe(opacity)
+      await withoutTransitions(page, field)
       await field.hover({ force: true })
       await expect(field).toHaveCSS('border-top-color', border)
     }

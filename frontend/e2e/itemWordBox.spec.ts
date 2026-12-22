@@ -2080,14 +2080,14 @@ for (const lang of ['en', 'ru'] as const) {
     baseURL,
     browserName,
   }) => {
-    // given the lesson page at 1280 x 840 and at 360, an empty part
+    // given the lesson page at 1280 x 910 and at 360, an empty part
     const lesson = await (
       await setup(page, playwright, baseURL, lang)
-    ).fresh(phone ? 360 : 1280, 840)
+    ).fresh(phone ? 360 : 1280, 910)
     const kinds = copy(lang).items
     const names = kinds.types
     for (const width of phone ? [360] : [1280, 360]) {
-      await page.setViewportSize({ width, height: 840 })
+      await page.setViewportSize({ width, height: 910 })
       await lesson.open()
       await expect(page.getByText(kinds.empty)).toBeVisible()
       const sent = recordRequests(page)
@@ -2131,7 +2131,9 @@ for (const lang of ['en', 'ru'] as const) {
       ).toBeVisible()
 
       if (width === 1280) {
-        // the panel does not scroll inside at a viewport height of 840 (the test sets it)
+        // the panel does not scroll inside at a viewport height of 910 (the test sets it); on Linux
+        // the panel is about 839 px (en) and 857 px (ru) and the room is the height - 16, so the
+        // minimum height is 855 (en) and 873 (ru)
         const inner = await picker.evaluate((el) => {
           const found: number[] = []
           for (let node = el.parentElement; node; node = node.parentElement) {
