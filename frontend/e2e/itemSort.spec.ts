@@ -459,7 +459,7 @@ for (const lang of ['en', 'ru'] as const) {
       }
       for (const [key, count] of [
         ['material', 1],
-        ['gaps', 2],
+        ['gaps', 3],
         ['questions', 4],
       ] as const) {
         await expect(

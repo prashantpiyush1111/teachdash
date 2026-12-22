@@ -463,10 +463,11 @@ test('[web-content-items/R2-S19] The Russian picker and its limit banner fit at 
   playwright,
   baseURL,
 }) => {
-  // 940 high, not 800: the ninth and the tenth entry make the panel taller (#766,
+  // 1010 high, not 800: the ninth, the tenth and the eleventh entry make the panel taller (#766,
   // ui-item-reorder: 765.3 px with the limit banner, measured on macOS, 19 px under the 800;
-  // ui-item-sort: the tenth entry, raised by 70 again from 870)
-  await page.setViewportSize({ width: 360, height: 940 })
+  // ui-item-sort: the tenth entry, raised by 70 again from 870; ui-item-word-box: the eleventh
+  // entry, raised by 70 again)
+  await page.setViewportSize({ width: 360, height: 1010 })
   await createTeacherAndLoginInUi(page, playwright, baseURL, 'Анна')
   await useRussian(page)
   await page.route('**/api/teacher/courses/c1/students', (route) =>
@@ -498,7 +499,7 @@ test('[web-content-items/R2-S19] The Russian picker and its limit banner fit at 
   await page.goto('/teacher/courses/c1/lessons/l1')
 
   for (const width of [360, 1280]) {
-    await page.setViewportSize({ width, height: 940 })
+    await page.setViewportSize({ width, height: 1010 })
     const add = page.getByRole('button', { name: ru.items.add })
     await expect(add).toBeVisible()
     await add.click()
@@ -515,30 +516,36 @@ test('[web-content-items/R2-S19] The Russian picker and its limit banner fit at 
     await expect(entries.nth(2)).toContainText(
       ru.items.types.dropdown.description,
     )
-    await expect(entries.nth(3)).toContainText(ru.items.types.test.full)
-    await expect(entries.nth(3)).toContainText(ru.items.types.test.description)
-    await expect(entries.nth(4)).toContainText(ru.items.types.trueFalse.full)
-    await expect(entries.nth(4)).toContainText(
+    await expect(entries.nth(3)).toContainText(
+      ru.items.types.gapFillWordBox.full,
+    )
+    await expect(entries.nth(3)).toContainText(
+      ru.items.types.gapFillWordBox.description,
+    )
+    await expect(entries.nth(4)).toContainText(ru.items.types.test.full)
+    await expect(entries.nth(4)).toContainText(ru.items.types.test.description)
+    await expect(entries.nth(5)).toContainText(ru.items.types.trueFalse.full)
+    await expect(entries.nth(5)).toContainText(
       ru.items.types.trueFalse.description,
     )
-    await expect(entries.nth(5)).toContainText(ru.items.types.numeric.full)
-    await expect(entries.nth(5)).toContainText(
+    await expect(entries.nth(6)).toContainText(ru.items.types.numeric.full)
+    await expect(entries.nth(6)).toContainText(
       ru.items.types.numeric.description,
     )
-    await expect(entries.nth(6)).toContainText(ru.items.types.freeText.full)
-    await expect(entries.nth(6)).toContainText(
+    await expect(entries.nth(7)).toContainText(ru.items.types.freeText.full)
+    await expect(entries.nth(7)).toContainText(
       ru.items.types.freeText.description,
     )
-    await expect(entries.nth(7)).toContainText(ru.items.types.matching.full)
-    await expect(entries.nth(7)).toContainText(
+    await expect(entries.nth(8)).toContainText(ru.items.types.matching.full)
+    await expect(entries.nth(8)).toContainText(
       ru.items.types.matching.description,
     )
-    await expect(entries.nth(8)).toContainText(ru.items.types.reorder.full)
-    await expect(entries.nth(8)).toContainText(
+    await expect(entries.nth(9)).toContainText(ru.items.types.reorder.full)
+    await expect(entries.nth(9)).toContainText(
       ru.items.types.reorder.description,
     )
-    await expect(entries.nth(9)).toContainText(ru.items.types.sort.full)
-    await expect(entries.nth(9)).toContainText(ru.items.types.sort.description)
+    await expect(entries.nth(10)).toContainText(ru.items.types.sort.full)
+    await expect(entries.nth(10)).toContainText(ru.items.types.sort.description)
     // the group labels are there, each naming its list, and are not clipped
     for (const label of [
       ru.items.groups.material,
@@ -576,6 +583,7 @@ test('[web-content-items/R2-S19] The Russian picker and its limit banner fit at 
       entries.nth(7),
       entries.nth(8),
       entries.nth(9),
+      entries.nth(10),
       banner,
     ]) {
       const cut = await cell.evaluate((el) => el.scrollWidth - el.clientWidth)

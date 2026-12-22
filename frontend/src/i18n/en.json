@@ -1035,6 +1035,49 @@
         }
       }
     },
+    "wordBox": {
+      "label": "Text with gaps",
+      "hint": "Write each gap in square brackets with its answer, for example: I have a [cat]. To use [ ] or \\ as plain text, put a backslash before it.",
+      "limits": "Gaps: {{count, number}} of {{max, number}}. An answer is up to {{answer, number}}\u00a0characters. Text between gaps: up to {{text, number}}\u00a0characters.",
+      "extraLabel": "Extra words (optional)",
+      "extraHint": "One word per line, up to {{length, number}}\u00a0characters each. They stay in the box with the answers, so a student cannot tell them apart.",
+      "extraCount": "{{count, number}} of {{max, number}}\u00a0extra words",
+      "boxName": "Word box",
+      "boxNote": "Students see these words in a different order.",
+      "boxEmpty": "Answers and extra words appear here.",
+      "chipTooLong": ", too long",
+      "errors": {
+        "emptyAnswer": "Gap {{number, number}} “{{snippet}}” has no answer. Write the word inside the brackets.",
+        "noGap": "Add at least one gap, for example [cat].",
+        "extraBlank": "An extra word is empty. Remove the empty line.",
+        "extraTooLong_one": "{{count, number}}\u00a0extra word is longer than {{max, number}}\u00a0characters. Shorten it.",
+        "extraTooLong_other": "{{count, number}}\u00a0extra words are longer than {{max, number}}\u00a0characters. Shorten it.",
+        "extraTooMany": "Use at most {{max, number}}\u00a0extra words.",
+        "extraRepeatOne": "“{{word}}” is listed twice in the extra words. List each word once.",
+        "extraRepeat_one": "{{count, number}}\u00a0extra words are listed twice, for example “{{word}}”. List each word once.",
+        "extraRepeat_other": "{{count, number}}\u00a0extra words are listed twice, for example “{{word}}”. List each word once.",
+        "extraIsAnswerOne": "“{{word}}” is the answer in gap {{number, number}}. Remove it from the extra words.",
+        "extraIsAnswer_one": "{{count, number}}\u00a0extra words are answers of gaps, for example “{{word}}” in gap {{number, number}}. Remove them.",
+        "extraIsAnswer_other": "{{count, number}}\u00a0extra words are answers of gaps, for example “{{word}}” in gap {{number, number}}. Remove them."
+      },
+      "view": {
+        "hint": "Select a word, then select the gap it goes in. Select a filled gap to empty it.",
+        "boxName": "Word box",
+        "gapEmpty": "Gap {{number, number}}, empty",
+        "gapFilledPrefix": "Gap {{number, number}}: ",
+        "used": ", used",
+        "startAgain": "Start again",
+        "live": {
+          "selected": "“{{word}}” selected. Select a gap to put it in.",
+          "unselected": "“{{word}}” is no longer selected.",
+          "placed": "“{{word}}” put in gap {{number, number}}. Gaps filled: {{filled, number}} of {{total, number}}.",
+          "allFilled": "All gaps are filled.",
+          "emptied": "Gap {{number, number}} emptied. “{{word}}” is back in the box.",
+          "reset": "Started again. Gaps filled: 0 of {{total, number}}.",
+          "selectFirst": "Select a word first."
+        }
+      }
+    },
     "gapFill": {
       "label": "Text with gaps",
       "hint": "Write each gap in square brackets and separate its accepted answers with a slash, for example: I have a [kitty/cat]. To use [ ] / or \\ as plain text, put a backslash before it.",

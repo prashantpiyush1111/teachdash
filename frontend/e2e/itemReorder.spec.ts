@@ -524,7 +524,7 @@ for (const lang of ['en', 'ru'] as const) {
       // and the other groups hold their entries
       for (const [key, count] of [
         ['material', 1],
-        ['gaps', 2],
+        ['gaps', 3],
         ['questions', 4],
       ] as const) {
         await expect(
