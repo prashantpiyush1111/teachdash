@@ -14,6 +14,12 @@ body {
   overflow-wrap: anywhere;
 }
 
+/* A status region waits empty for its message. Absolute, it takes no flex gap and its margin
+   moves nothing, and unlike `display: none` it stays in the accessibility tree. */
+[role='status']:empty {
+  position: absolute;
+}
+
 :focus-visible {
   outline: var(--border-width-strong) solid var(--color-focus-ring);
   outline-offset: var(--focus-offset);

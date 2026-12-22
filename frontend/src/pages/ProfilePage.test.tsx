@@ -23,6 +23,7 @@ vi.mock('../ui/overlayPosition', async (importActual) => ({
   ...(await importActual<typeof import('../ui/overlayPosition')>()),
   watchOverlayPosition: () => () => {},
 }))
+import { emptyStatuses, statusTexts } from '../test-status'
 
 const fetchMock = vi.fn()
 
@@ -1124,20 +1125,18 @@ test('[web-client/R31-S6] Profile and password report success in their own forms
   pressSave()
 
   // then
-  expect((await details.findByRole('status')).textContent).toBe(
-    en.profile.saved,
-  )
-  expect(password.queryByRole('status')).toBeNull()
+  await details.findByText(en.profile.saved)
+  expect(statusTexts(details)).toEqual([en.profile.saved])
+  expect(statusTexts(password)).toEqual([])
 
   // when
   typePasswords('old-password', 'new-password-1')
   pressChange()
 
   // then
-  expect((await password.findByRole('status')).textContent).toBe(
-    en.profile.passwordChanged,
-  )
-  expect(details.getByRole('status').textContent).toBe(en.profile.saved)
+  await password.findByText(en.profile.passwordChanged)
+  expect(statusTexts(password)).toEqual([en.profile.passwordChanged])
+  expect(statusTexts(details)).toEqual([en.profile.saved])
 })
 
 test('[web-profile/R3-S9] A second press while changing sends nothing', async () => {
@@ -1309,7 +1308,9 @@ test('[web-client/R17-S2] The profile form places a time zone error under the se
   expect(describedBy(en.profile.timeZone)).toBe(en.fieldErrors.INVALID_FORMAT)
   expect(screen.queryByText(en.profile.validationFailed)).toBeNull()
   expect(
-    select.closest('form')?.querySelector('[role="status"], [role="alert"]'),
+    select
+      .closest('form')
+      ?.querySelector('[role="status"]:not(:empty), [role="alert"]'),
   ).toBeNull()
   expect(field(en.profile.name).value).toBe('Anna Typed')
   await waitFor(() => expect(document.activeElement).toBe(select))
@@ -1341,7 +1342,7 @@ test('[web-client/R17-S2] The password form places a current password error', as
   expect(
     field(en.profile.currentPassword)
       .closest('form')
-      ?.querySelector('[role="status"], [role="alert"]'),
+      ?.querySelector('[role="status"]:not(:empty), [role="alert"]'),
   ).toBeNull()
 })
 
@@ -1370,7 +1371,7 @@ test('[web-client/R17-S2] The password form places a new password error', async 
   expect(
     field(en.profile.newPassword)
       .closest('form')
-      ?.querySelector('[role="status"], [role="alert"]'),
+      ?.querySelector('[role="status"]:not(:empty), [role="alert"]'),
   ).toBeNull()
 })
 
@@ -1983,3 +1984,98 @@ test('[web-profile/R6-S5] An empty repeat field and a bad new password in one su
   expect(describedBy(en.profile.newPassword)).toBe(en.password.tooShort)
   expect(describedBy(en.profile.repeatPassword)).toBe(en.fieldErrors.REQUIRED)
 })
+
+test.each(['details', 'password'] as const)(
+  '[web-client/R31-S7] The profile %s form has its status region before the message',
+  async (which) => {
+    // given
+    fetchMock.mockImplementation((url: string) => {
+      if (url === '/api/languages') return languagesResponse()
+      if (url === '/api/me/password') return noContent()
+      return Promise.resolve(userResponse('TEACHER'))
+    })
+    await openForm()
+    const label =
+      which === 'details' ? en.profile.name : en.profile.currentPassword
+    const form = within(field(label).closest('form')!)
+    const before = emptyStatuses(form)
+    expect(before).not.toHaveLength(0)
+
+    // when the user saves or changes
+    if (which === 'details') {
+      pressSave()
+    } else {
+      typePasswords('old-password', 'new-password-1')
+      pressChange()
+    }
+
+    // then an element that was there holds the message
+    const message = await form.findByText(
+      which === 'details' ? en.profile.saved : en.profile.passwordChanged,
+    )
+    expect(before).toContain(message.closest('[role="status"]'))
+  },
+)
+
+test.each(['details', 'password'] as const)(
+  '[web-client/R31-S10] The profile %s form shows an alert or a status message, never both',
+  async (which) => {
+    // given the form showing the alert of a failed request
+    let release: (response: Response) => void = () => undefined
+    const answers = [
+      () => Promise.resolve(problem(500, 'INTERNAL_ERROR')),
+      () =>
+        new Promise<Response>((resolve) => {
+          release = resolve
+        }),
+      () => Promise.resolve(problem(500, 'INTERNAL_ERROR')),
+    ]
+    let sent = 0
+    const next = () => answers[sent++]()
+    if (which === 'details') {
+      teacherWithSave(next)
+    } else {
+      teacherWithPassword(next)
+    }
+    await openForm()
+    const label =
+      which === 'details' ? en.profile.name : en.profile.currentPassword
+    const form = within(field(label).closest('form')!)
+    const submit = () => {
+      if (which === 'details') {
+        pressSave()
+      } else {
+        typePasswords('old-password', 'new-password-1')
+        pressChange()
+      }
+    }
+    submit()
+    await form.findByRole('alert')
+    expect(statusTexts(form)).toEqual([])
+
+    // when the next submit succeeds, its response held
+    submit()
+    await waitFor(() => expect(sent).toBe(2))
+
+    // then there is no alert and there is an empty status element
+    expect(form.queryByRole('alert')).toBeNull()
+    const held = emptyStatuses(form)
+    expect(held).not.toHaveLength(0)
+    release(
+      which === 'details'
+        ? userResponse('TEACHER')
+        : new Response(null, { status: 204 }),
+    )
+
+    // and that element then holds the success message
+    const message = await form.findByText(
+      which === 'details' ? en.profile.saved : en.profile.passwordChanged,
+    )
+    expect(held).toContain(message.closest('[role="status"]'))
+
+    // when a later submit fails, then the alert shows and no status message
+    submit()
+    await form.findByRole('alert')
+    expect(statusTexts(form)).toEqual([])
+  },
+)

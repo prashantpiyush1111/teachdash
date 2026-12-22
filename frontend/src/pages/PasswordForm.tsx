@@ -166,9 +166,9 @@ export function PasswordForm({
         value={repeat}
         onChange={edit('repeat', setRepeat)}
       />
-      {message ? (
-        <StatusMessage tone={message.tone}>{message.text}</StatusMessage>
-      ) : null}
+      <StatusMessage tone={message?.tone ?? 'success'}>
+        {message?.text}
+      </StatusMessage>
       <ButtonRow>
         <Button
           type="submit"

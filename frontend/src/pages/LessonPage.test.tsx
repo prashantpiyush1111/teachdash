@@ -48,6 +48,7 @@ vi.mock('../api/items', async (importActual) => ({
 afterEach(() => {
   itemLimit.value = 50
 })
+import { statusTexts } from '../test-status'
 
 const fetchMock = vi.fn()
 const scrollIntoView = vi.fn()
@@ -911,7 +912,7 @@ test('[web-content-structure/R9-S12] A part that is gone leaves focus on the h1 
   // then focus is on the h1, no message is shown and the state is cleared
   await waitFor(() => expect(document.activeElement).toBe(h1()))
   expect(within(main()).queryByRole('alert')).toBeNull()
-  expect(within(main()).queryByRole('status')).toBeNull()
+  expect(statusTexts(within(main()))).toEqual([])
   await waitFor(() =>
     expect(
       (seen.location?.state as { partId?: string }).partId,

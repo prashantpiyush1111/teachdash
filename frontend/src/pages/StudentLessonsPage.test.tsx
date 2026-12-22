@@ -12,6 +12,7 @@ import '../i18n'
 import { App } from '../App'
 import en from '../i18n/en.json'
 import { setWide } from '../test-viewport'
+import { emptyStatuses, statusTexts } from '../test-status'
 
 const fetchMock = vi.fn()
 
@@ -339,7 +340,7 @@ test('[web-course-students/R3-S5] A course without lessons', async () => {
   const link = screen.getByRole('link', { name: a.toCourse })
   expect(link.getAttribute('href')).toBe('/teacher/courses/c1')
   expect(screen.queryByRole('table')).toBeNull()
-  expect(screen.queryByRole('status')).toBeNull()
+  expect(statusTexts()).toEqual([])
   expect(screen.queryByRole('alert')).toBeNull()
   expect(within(screen.getByRole('main')).queryByRole('button')).toBeNull()
 })
@@ -1012,4 +1013,70 @@ test('[web-course-students/R5-S1] Every row has the link Results before its butt
     }),
   )
   put.release(noContent())
+})
+
+test.each([
+  [
+    'Open lesson: Greetings',
+    PUT_L1,
+    'Opening Greetings…',
+    'Greetings is open.',
+  ],
+  [
+    'Close lesson: At the market',
+    DELETE_L2,
+    'Closing At the market…',
+    'At the market is closed.',
+  ],
+])(
+  '[web-client/R31-S7] Lesson access writes %s progress and result into one region',
+  async (name, request, progress, result) => {
+    // given the page with an empty status region
+    const answer = held()
+    backend({ [request]: () => answer.response })
+    open(linkState)
+    await rowButton(name)
+    const before = emptyStatuses()
+    expect(before).not.toHaveLength(0)
+
+    // when
+    fireEvent.click(await rowButton(name))
+
+    // then the progress status is written into an element that was there
+    const region = screen.getByText(progress).closest('[role="status"]')
+    expect(before).toContain(region)
+
+    // and the result replaces it in that element
+    answer.release(noContent())
+    const message = await screen.findByText(result)
+    expect(message.closest('[role="status"]')).toBe(region)
+  },
+)
+
+test('[web-client/R31-S10] A press after an error replaces the alert with the progress status', async () => {
+  // given a failed open
+  const answer = held()
+  let presses = 0
+  backend({
+    [PUT_L1]: () =>
+      presses++ === 0 ? problem(500, 'INTERNAL_ERROR') : answer.response,
+  })
+  open(linkState)
+  fireEvent.click(await rowButton('Open lesson: Greetings'))
+  await screen.findByRole('alert')
+  expect(statusTexts()).toEqual([])
+
+  // when the button is pressed again
+  fireEvent.click(await rowButton('Open lesson: Greetings'))
+
+  // then the progress status replaces the alert at once
+  expect(screen.queryByRole('alert')).toBeNull()
+  const region = screen
+    .getByText('Opening Greetings…')
+    .closest('[role="status"]')
+
+  // and the success that follows is in that same element
+  answer.release(noContent())
+  const message = await screen.findByText('Greetings is open.')
+  expect(message.closest('[role="status"]')).toBe(region)
 })

@@ -14,6 +14,7 @@ import { App } from '../App'
 import en from '../i18n/en.json'
 import ru from '../i18n/ru.json'
 import { waitForFocus } from '../test-focus'
+import { emptyStatuses, statusTexts } from '../test-status'
 
 const fetchMock = vi.fn()
 
@@ -336,9 +337,8 @@ test('[web-teacher-students/R4-S6] Copy puts the link on the clipboard', async (
   fireEvent.click(screen.getByRole('button', { name: en.issuedLink.copy }))
 
   // then
-  expect((await screen.findByRole('status')).textContent).toBe(
-    en.issuedLink.copied,
-  )
+  await screen.findByText(en.issuedLink.copied)
+  expect(statusTexts()).toEqual([en.issuedLink.copied])
   expect(writeText).toHaveBeenCalledWith(L1.link)
 })
 
@@ -775,3 +775,75 @@ for (const request of ['load', 'create', 'replace', 'off'] as const) {
     expect(calls(GET_LINK)).toHaveLength(1)
   })
 }
+
+test('[web-client/R31-S7] A replaced link is announced in a region that was there', async () => {
+  // given the panel with a link
+  backend({ [GET_LINK]: () => json(L1), [POST_LINK]: () => json(L2) })
+  open()
+  await openPanel()
+  await screen.findByDisplayValue(L1.link)
+  const before = emptyStatuses()
+  expect(before).not.toHaveLength(0)
+
+  // when the link is replaced
+  fireEvent.click(
+    screen.getByRole('button', { name: en.students.joinLink.replace }),
+  )
+
+  // then an element that was there holds the message
+  const message = await screen.findByText(en.students.joinLink.replaced)
+  expect(before).toContain(message.closest('[role="status"]'))
+})
+
+test.each([
+  ['without a link', NO_LINK],
+  ['with a link', L1],
+])(
+  '[web-client/R31-S11] A join-link message arrives with its box (%s)',
+  async (_run, loaded) => {
+    // given
+    backend({
+      [GET_LINK]: () => json(loaded),
+      [POST_LINK]: () => json(L1),
+      [DELETE_LINK]: () => new Response(null, { status: 204 }),
+    })
+    open()
+    await openPanel()
+
+    if (loaded === NO_LINK) {
+      // when the teacher creates a link
+      fireEvent.click(
+        await screen.findByRole('button', {
+          name: en.students.joinLink.create,
+        }),
+      )
+
+      // then the message is a status in the box that appears, and the field has focus
+      const field = await screen.findByDisplayValue(L1.link)
+      const message = screen.getByText(en.students.joinLink.created)
+      expect(message.closest('[role="status"]')).toBeTruthy()
+      expect(field.closest('section')!.contains(message)).toBe(true)
+      await waitForFocus(() => field)
+    } else {
+      // when the teacher turns the link off
+      await screen.findByDisplayValue(L1.link)
+      fireEvent.click(
+        screen.getByRole('button', { name: en.students.joinLink.turnOff }),
+      )
+      fireEvent.click(
+        await screen.findByRole('button', {
+          name: en.students.joinLink.confirm.submit,
+        }),
+      )
+
+      // then the message is a status in the box that appears, and "Create link" has focus
+      const message = await screen.findByText(en.students.joinLink.off)
+      expect(message.closest('[role="status"]')).toBeTruthy()
+      const create = screen.getByRole('button', {
+        name: en.students.joinLink.create,
+      })
+      expect(create.closest('section')!.contains(message)).toBe(true)
+      await waitForFocus(() => create)
+    }
+  },
+)

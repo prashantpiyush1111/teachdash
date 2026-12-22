@@ -17,6 +17,7 @@ import { waitForFocus } from '../test-focus'
 
 // The part outline and its dialogs: create, rename, move and delete against an in-memory
 // list that the routes change, so the reloads that follow each action answer what it did.
+import { emptyStatuses, statusTexts } from '../test-status'
 
 const fetchMock = vi.fn()
 const realMatchMedia = window.matchMedia
@@ -1193,7 +1194,7 @@ test('[web-content-structure/R12-S6] The delete dialog is locked while the reque
   expect(
     within(main())
       .queryAllByRole('status')
-      .filter((status) => !dialog.contains(status)),
+      .filter((status) => !dialog.contains(status) && status.textContent),
   ).toEqual([])
 })
 
@@ -1253,7 +1254,7 @@ test('[web-content-structure/R12-S8] A failed reload after a delete keeps the ro
   // the rows stay and the alert replaces the status
   const alert = await within(main()).findByRole('alert')
   expect(alert.textContent).toBe(en.parts.loadFailed)
-  expect(within(main()).queryByRole('status')).toBeNull()
+  expect(statusTexts(within(main()))).toEqual([])
   expect(titles()).toEqual(['Vocabulary', 'Quiz'])
   expect(screen.queryByText(en.ui.loading)).toBeNull()
   await waitForFocus(() => head('Quiz'))
@@ -2336,7 +2337,7 @@ test('[web-content-structure/R14-S5] A count that answers after the dialog close
 
       expect(screen.queryByRole('dialog')).toBeNull()
       expect(within(main()).queryByRole('alert')).toBeNull()
-      expect(within(main()).queryByRole('status')).toBeNull()
+      expect(statusTexts(within(main()))).toEqual([])
       expect(deleteCalls()).toHaveLength(0)
       expect(calls('GET', PARTS)).toHaveLength(1)
       expect(titles()).toEqual(['Vocabulary', 'Dialogues', 'Quiz'])
@@ -2489,4 +2490,22 @@ test('[web-content-structure/R15-S5] The session ends during the count read', as
   observer.disconnect()
   expect(failedShown).not.toContain(true)
   expect(deleteCalls()).toHaveLength(0)
+})
+
+test('[web-client/R31-S7] The part status is in the page before its message', async () => {
+  // given the outline with an empty status region
+  setStored(vocabulary(), dialogues())
+  backend({ [DELETE('p2')]: removing('p2') })
+  open()
+  await outline()
+  const before = emptyStatuses(within(main()))
+  expect(before).not.toHaveLength(0)
+
+  // when a part is deleted
+  await openDelete('Dialogues')
+  submit(en.parts.delete.confirm)
+
+  // then an element that was there holds the message
+  const message = await within(main()).findByText('Part “Dialogues” deleted.')
+  expect(before).toContain(message.closest('[role="status"]'))
 })

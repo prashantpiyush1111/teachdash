@@ -560,21 +560,23 @@ function CourseView({ courseId }: { courseId: string }) {
       />
       <PageContent ref={content}>
         <FrameBanner />
-        {status && !notFound ? (
-          status.kind === 'gone' || status.kind === 'error' ? (
-            <StatusMessage tone="danger">
-              {status.kind === 'gone'
-                ? t('lessons.errors.gone')
-                : t('errors.generic')}
-            </StatusMessage>
-          ) : (
-            <StatusMessage tone="success">
-              {status.kind === 'moved'
-                ? t('lessons.moved', status)
-                : t(`lessons.${status.kind}`, { title: status.title })}
-            </StatusMessage>
-          )
-        ) : null}
+        <StatusMessage
+          tone={
+            status?.kind === 'gone' || status?.kind === 'error'
+              ? 'danger'
+              : 'success'
+          }
+        >
+          {status && !notFound
+            ? status.kind === 'gone'
+              ? t('lessons.errors.gone')
+              : status.kind === 'error'
+                ? t('errors.generic')
+                : status.kind === 'moved'
+                  ? t('lessons.moved', status)
+                  : t(`lessons.${status.kind}`, { title: status.title })
+            : undefined}
+        </StatusMessage>
         {notFound ? (
           <>
             <StatusMessage tone="danger">
@@ -710,19 +712,17 @@ function CourseView({ courseId }: { courseId: string }) {
               </Button>
             )}
           </Section>
-          {students !== undefined && !studentsError && studentStatus ? (
-            studentStatus.kind === 'notAssigned' ? (
-              <StatusMessage tone="danger">
-                {t('courseStudents.errors.notAssigned')}
-              </StatusMessage>
-            ) : (
-              <StatusMessage tone="success">
-                {t(`courseStudents.${studentStatus.kind}`, {
-                  name: studentStatus.name,
-                })}
-              </StatusMessage>
-            )
-          ) : null}
+          <StatusMessage
+            tone={studentStatus?.kind === 'notAssigned' ? 'danger' : 'success'}
+          >
+            {students !== undefined && !studentsError && studentStatus
+              ? studentStatus.kind === 'notAssigned'
+                ? t('courseStudents.errors.notAssigned')
+                : t(`courseStudents.${studentStatus.kind}`, {
+                    name: studentStatus.name,
+                  })
+              : undefined}
+          </StatusMessage>
           {students?.length === 0 && !studentsError ? (
             <Text>{t('courseStudents.empty')}</Text>
           ) : null}
