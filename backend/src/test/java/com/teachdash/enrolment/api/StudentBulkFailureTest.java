@@ -8,9 +8,12 @@ import static com.teachdash.enrolment.api.StudentBulk.lines;
 import static com.teachdash.enrolment.api.StudentBulk.request;
 import static com.teachdash.enrolment.api.StudentBulk.usersWithEmail;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 
+import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -22,7 +25,10 @@ import org.springframework.test.util.AopTestUtils;
 
 import com.teachdash.accounts.domain.PasswordLinkService;
 import com.teachdash.accounts.support.SmtpModeTest;
+import com.teachdash.mail.support.MailLogCapture;
 import com.teachdash.support.TestClient;
+
+import io.restassured.response.Response;
 
 /** student-enrolment R17-S13: an unexpected failure of one line. The spy is reset by Spring after each test. */
 @TestPropertySource(properties = {
@@ -35,12 +41,12 @@ class StudentBulkFailureTest extends SmtpModeTest {
 	private PasswordLinkService links;
 
 	/** The second call to queue a link mail fails, after the slot of the budget is taken. */
-	private void failTheSecondLinkMail() {
+	private void failTheSecondLinkMail(String address) {
 		PasswordLinkService target = AopTestUtils.<PasswordLinkService>getUltimateTargetObject(links);
 		AtomicInteger calls = new AtomicInteger();
 		doAnswer(invocation -> {
 			if (calls.incrementAndGet() == 2) {
-				throw new IllegalStateException("link mail failure");
+				throw new IllegalStateException("could not queue the link mail for " + address);
 			}
 			return invocation.callRealMethod();
 		}).when(target).queueLinkMail(any(), any(), any(), any(), any());
@@ -49,20 +55,27 @@ class StudentBulkFailureTest extends SmtpModeTest {
 	@Test
 	@DisplayName("[student-enrolment/R17-S13] An unexpected failure of one line fails only that line")
 	void anUnexpectedFailureOfOneLineFailsOnlyThatLine() {
-		// given smtp mode, a teacher budget of 4 per hour, a logged-in teacher and a failure while the set-password
-		// link of the second line is issued
+		// given smtp mode, a teacher budget of 4 per hour, a logged-in teacher and a failure whose message carries the
+		// line's address while the link mail of the second line is queued
 		UUID teacherId = createTeacher("a@example.com", "teacher-pass-1");
 		TestClient teacher = loggedInAs("a@example.com");
 		String first = address("anna.r17s13");
 		String second = address("bea.r17s13");
 		String third = address("cora.r17s13");
-		failTheSecondLinkMail();
+		failTheSecondLinkMail(second);
 
 		// when the teacher adds three lines with new emails, and then registers two students with new addresses
 		// through POST /api/teacher/students
-		var response = teacher.post(PATH, request(lines(first, second, third)));
-		var singleOne = teacher.post("/api/teacher/students", teacherBody(address("dina.r17s13"), "en"));
-		var singleTwo = teacher.post("/api/teacher/students", teacherBody(address("eva.r17s13"), "en"));
+		Response response;
+		Response singleOne;
+		Response singleTwo;
+		List<String> logLines;
+		try (MailLogCapture capture = new MailLogCapture()) {
+			response = teacher.post(PATH, request(lines(first, second, third)));
+			singleOne = teacher.post("/api/teacher/students", teacherBody(address("dina.r17s13"), "en"));
+			singleTwo = teacher.post("/api/teacher/students", teacherBody(address("eva.r17s13"), "en"));
+			logLines = capture.allMessages();
+		}
 
 		// then the bulk response is 200 with created 2 and failed 1
 		assertCounts(response, 2, 1);
@@ -81,5 +94,19 @@ class StudentBulkFailureTest extends SmtpModeTest {
 		// stays spent
 		singleOne.then().statusCode(201);
 		assertMailThrottled(singleTwo);
+		// and no log line written by the calls contains an email address, a link or a student's id
+		List<UUID> ids = jdbc.sql("select id from users where role = 'STUDENT'").query(UUID.class).list();
+		for (String line : logLines) {
+			String lower = line.toLowerCase(Locale.ROOT);
+			for (String email : List.of(first, second, third, "dina.r17s13", "eva.r17s13")) {
+				assertFalse(
+						lower.contains(email.substring(0, email.indexOf('@') < 0 ? email.length() : email.indexOf('@'))
+								.toLowerCase(Locale.ROOT)),
+						line);
+			}
+			assertFalse(lower.contains("token="), line);
+			assertFalse(lower.contains("/set-password"), line);
+			ids.forEach(id -> assertFalse(lower.contains(id.toString().toLowerCase(Locale.ROOT)), line));
+		}
 	}
 }

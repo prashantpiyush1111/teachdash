@@ -14,7 +14,6 @@ import static com.teachdash.enrolment.api.StudentBulk.usersWithEmail;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasSize;
-import static org.hamcrest.Matchers.startsWith;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.ArrayList;
@@ -154,11 +153,7 @@ class StudentBulkRequestTest extends ApiTest {
 		assertRejected(nulled, error("students[1]", "INVALID_TYPE"));
 		assertRejected(string, error("students[1]", "INVALID_TYPE"));
 		assertRejected(number, error("students[1]", "INVALID_TYPE"));
-		unknown.then().statusCode(400)
-				.body("code", equalTo("VALIDATION_FAILED"))
-				.body("errors", hasSize(1))
-				.body("errors[0].code", equalTo("UNKNOWN_FIELD"))
-				.body("errors[0].field", startsWith("students[1]"));
+		assertRejected(unknown, error("students[1]", "UNKNOWN_FIELD"));
 		assertRejected(nameNumber, error("students[1].name", "INVALID_TYPE"));
 		assertRejected(emailObject, error("students[1].email", "INVALID_TYPE"));
 		// and no account is created, not even for the valid line
