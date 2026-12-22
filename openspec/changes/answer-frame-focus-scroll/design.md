@@ -65,7 +65,7 @@ test.beforeEach(async ({ page }) => {
 
 The PR Proofs block repeats it with the results, and D6 is listed in the PR block "Decisions to check".
 
-**Pass criterion** on the final code: no failure at any assertion about the focused marked unit. Every failure's assertion line, expected and received values are captured (the script cuts the error output at 120 lines; keep all of it). Any other failure is explained or rerun, and named; none is counted as D7 without its captured line.
+**Pass criterion** on the final code: no failure at any assertion about the focused marked unit. Every failure's assertion line, expected and received values are captured. Any other failure is explained or rerun, and named; none is counted as D7 without its captured line.
 
 **What it can show.** Only matching R5-S8 is shown to detect the dropped scroll, and only in some runs. The new R4-S10 run detects the clipped field on Linux deterministically (96 of 96 failed with the read only), so it guards the `scrollIntoView` call; it is not shown to detect a missing read. The word-box and dropdown runs show no regression only. The R4-S10 run is also looped once in mode `off`, and the result is recorded.
 
@@ -84,6 +84,8 @@ Playwright image v1.64.1-noble, phone-safari, 4 workers, stack on 8081; an init 
 | code phase, the same, new R4-S10 run | 96 of 96 failed at `toBeInViewport({ ratio: 1 })` of "Gap 2", received ratio 0.754 (`studentLesson.spec.ts:1165`) |
 | code phase, new R4-S10 run, `off` as it was then (read neutralised) | 96 of 96 failed |
 | code phase, probe: the read plus `scrollIntoView` nearest (init script) | 48/48 passed |
+| final code (read and `scrollIntoView`) | matching 480/480, word box, dropdown and R4-S10 96/96 each passed |
+| final code, mode `off` | matching 57 of 192 failed, R4-S10 24 of 24 failed, all at the assertion about the marked unit |
 
 Limits: the experiment tested the read at the focus call, through the init script; at the top of the effect it is measured on the real code (480/480). The `scrollIntoView` call is so far tested through the init script only; the loop is repeated on the final code. The one failure of the 191/192 run was a `toBeLessThanOrEqual` whose detail was not captured; the only such failure captured is D7, on `main`. The 1 of 192 is unexplained. Real iOS behaviour is not known.
 
