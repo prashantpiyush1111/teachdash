@@ -494,15 +494,6 @@ function ReorderView({
   }
   if (seen !== record) setRecord(seen)
 
-  // The frame focuses the first marked box in the commit that applies `errors`, which also
-  // draws the messages and so leaves the layout dirty. Reading the layout here, in the child's
-  // effect that runs before the frame's, settles it first, so the focus scrolls at once (as
-  // the matching View does, issue #835).
-  const view = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => {
-    void view.current?.offsetHeight
-  }, [errors])
-
   const latest = useRef({ answer, onAnswer })
   useEffect(() => {
     latest.current = { answer, onAnswer }
@@ -553,7 +544,7 @@ function ReorderView({
   }
 
   return (
-    <div ref={view} className={styles.view}>
+    <div className={styles.view}>
       <p className={styles.hint}>{t(`items.reorder.view.hint.${mode}`)}</p>
       <div className={styles.exercises}>
         {entries.map((entry, at) => (

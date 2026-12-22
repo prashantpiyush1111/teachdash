@@ -11,7 +11,7 @@ This is a frontend-only change: no "Failing tests" section and no test review ta
 ## 2. The answer form: check, marks, messages, busy and 400
 
 - [x] 2.1 `entry.tsx`: the entry's `check` (design.md decision 3) and an `AnswerResult` that renders nothing yet, both registered in the entry, so the student page has the answer frame and "Send". Cover web-item-reorder/R5-S3 (the `check` unit test).
-- [x] 2.2 `entry.tsx` and `entry.module.css`: the answer box as a focusable group with the mark (design.md decision 4), `UnitMessages` below box and hint, the clearing when an entry's line changes, the `offsetHeight` effect, `.unit:disabled` with the hover rule excluding it, and `disabled` on units and "Start again"; the 400 mapping; the `en` and `ru` keys `items.reorder.unitErrors.*`. Cover web-item-reorder/R5-S2 (component part), R5-S3 (component part), R5-S4, R5-S5 (component part), R5-S6 and R5-S8.
+- [x] 2.2 `entry.tsx` and `entry.module.css`: the answer box as a focusable group with the mark (design.md decision 4), `UnitMessages` below box and hint, the clearing when an entry's line changes, the `offsetHeight` effect (dropped again after #835, design.md decision 6), `.unit:disabled` with the hover rule excluding it, and `disabled` on units and "Start again"; the 400 mapping; the `en` and `ru` keys `items.reorder.unitErrors.*`. Cover web-item-reorder/R5-S2 (component part), R5-S3 (component part), R5-S4, R5-S5 (component part), R5-S6 and R5-S8.
 - [x] 2.3 Edit the existing tests of design.md "Tests" for R1-S1 and R4-S5 (component and `frontend/e2e/itemReorder.spec.ts`), as a run decision named in the slice report. Cover web-item-reorder/R1-S1 and R4-S5.
 - [x] 2.4 Run lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh`.
 
