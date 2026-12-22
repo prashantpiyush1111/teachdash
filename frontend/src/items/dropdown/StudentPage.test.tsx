@@ -116,7 +116,7 @@ test.each([
   { ui: 'en', target: 'en', bundle: en, gap: 'Gap 1' },
   { ui: 'ru', target: 'ru', bundle: ru, gap: 'Пропуск 1' },
 ])(
-  '[web-item-dropdown/R4-S6] A student sees the live selects and no Send button, UI language $ui',
+  '[web-item-dropdown/R4-S6] A student sees the answer form with the selects and Send, UI language $ui',
   async ({ ui, target, bundle, gap }) => {
     // given a student's lesson page with a dropdown, a theory and an unregistered item
     await setUiLanguage(ui)

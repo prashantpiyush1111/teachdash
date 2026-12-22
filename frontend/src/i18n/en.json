@@ -1106,6 +1106,15 @@
           "reset": "Started again. Gaps filled: 0 of {{total, number}}.",
           "selectFirst": "Select a word first."
         }
+      },
+      "result": {
+        "perGap": "Result per gap",
+        "rightAnswer": "Right answer: {{answer}}"
+      },
+      "unitErrors": {
+        "REQUIRED": "Gap {{number, number}}: select a word.",
+        "invalid": "Gap {{number, number}}: this word is not valid. Reload the lesson and select again.",
+        "other": "Gap {{number, number}}: {{message}}"
       }
     },
     "gapFill": {

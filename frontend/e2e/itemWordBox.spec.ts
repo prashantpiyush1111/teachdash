@@ -2298,7 +2298,7 @@ test('[web-item-word-box/R4-S4] The lesson preview page shows the text and the b
 })
 
 for (const lang of ['en', 'ru'] as const) {
-  test(`[web-item-word-box/R4-S5] Until #539 a student sees the live View and no Send button (${lang})`, async ({
+  test(`[web-item-word-box/R4-S5] A student sees the answer form with the View and Send (${lang})`, async ({
     page,
     playwright,
     baseURL,
@@ -2358,18 +2358,32 @@ for (const lang of ['en', 'ru'] as const) {
       await settle(page)
       const sent = recordRequests(page)
 
-      // then the box stands in exactly the order received, the text with its gaps and "Start
-      // again" are shown, no "Send" button and no "cannot be shown" line, the theory item as usual
+      // then the item is one form with the instruction line, the box in exactly the order
+      // received, the text with its gaps, "Start again" and one "Send" button; no "cannot be
+      // shown" line, the theory item as usual
+      const form = page.locator('main form')
+      await expect(form, at).toHaveCount(1)
+      await expect(
+        form.getByText(viewText(lang).hint, { exact: true }),
+      ).toBeVisible()
+      await expect(wordsOf(form), at).toHaveCount(received[0].length)
+      await expect(gapsOf(form), at).toHaveCount(9)
       expect(received.length, at).toBe(1)
       expect(await wordsOf(view).allTextContents(), at).toEqual(received[0])
       await expect(gapsOf(view), at).toHaveCount(9)
       await expect(againOf(view, lang)).toBeVisible()
       await expect(
+        form.getByRole('button', {
+          name: copy(lang).studentLesson.send,
+          exact: true,
+        }),
+      ).toHaveCount(1)
+      await expect(
         page.getByRole('button', {
           name: copy(lang).studentLesson.send,
           exact: true,
         }),
-      ).toHaveCount(0)
+      ).toHaveCount(1)
       await expect(
         page.getByText(copy(lang).studentLesson.unsupported),
       ).toHaveCount(0)
