@@ -144,7 +144,7 @@ the last resort; no tooltip, no truncation.
 Time zone                    | Anna Smith        Active   Moscow Standard Time (UTC+03:00)
 Search zones                 | anna@example.com           Europe/Moscow
 [(o) tokyo___________]       |
-2 time zones                 |
+1 time zone                  |
                              |  (--space-inline)
 [Moscow Standard Time ( v]   |
 UTC+03:00, Europe/Moscow     |
