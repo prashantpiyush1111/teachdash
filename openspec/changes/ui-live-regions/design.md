@@ -254,3 +254,4 @@ Valid for this change only; on a conflict `design-code.md` wins.
 5. Crop: the password form on `/profile` with both hints. Reason: the new hint region must stay hidden and move nothing in the form.
 6. Crop: the part status after a create on `/teacher/courses/:courseId/lessons/:lessonId`. Reason: the converted banner inside `BuilderBody`, a flex column with a gap.
 7. Crop: the assign student dialog's "no students" or "all assigned" note, opened on `/teacher/courses/:id`. Reason: the converted banner inside a dialog's form.
+8. Crop: the issued-link box on `/teacher/students` after Copy with clipboard access refused. Reason: the copy-by-hand state (neutral tone, wrapped text, focused field) of the same region.

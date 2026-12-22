@@ -114,8 +114,10 @@ export function IssuedLink({
       await navigator.clipboard.writeText(link)
     } catch {
       result = 'manual'
-      input.current?.focus()
-      input.current?.select()
+      if (press === presses.current) {
+        input.current?.focus()
+        input.current?.select()
+      }
     }
     if (repeat) await new Promise((resolve) => setTimeout(resolve, 100))
     if (press !== presses.current) return

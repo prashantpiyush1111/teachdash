@@ -201,3 +201,49 @@ test('[web-client/R31-S8] A press within the wait starts the wait again', async 
   await wait(1)
   expect(region.textContent).toBe(en.issuedLink.copied)
 })
+
+test.each([
+  ['the link changes', 'succeeds', { link: `${LINK}2` }],
+  ['the link changes', 'fails', { link: `${LINK}2` }],
+  ['the owner starts a request', 'succeeds', { disabled: true }],
+  ['the owner starts a request', 'fails', { disabled: true }],
+])(
+  '[web-client/R31-S8] A slow first Copy is dropped when %s, and it %s later',
+  async (_run, outcome, change) => {
+    let resolve: () => void = () => undefined
+    let reject: (reason: Error) => void = () => undefined
+    stubClipboard(
+      () =>
+        new Promise<void>((done, fail) => {
+          resolve = done
+          reject = fail
+        }),
+    )
+    const onCopyChange = vi.fn()
+    const box = (props: { link?: string; disabled?: boolean }) => (
+      <>
+        <button type="button">elsewhere</button>
+        <IssuedLink
+          name="Anna Smith"
+          link={LINK}
+          onCopyChange={onCopyChange}
+          {...props}
+        />
+      </>
+    )
+    const { rerender } = render(box({}))
+    await pressCopy()
+    rerender(box(change))
+    const elsewhere = screen.getByRole('button', { name: 'elsewhere' })
+    elsewhere.focus()
+
+    await act(async () => {
+      if (outcome === 'succeeds') resolve()
+      else reject(new Error('denied'))
+    })
+
+    expect(onCopyChange).not.toHaveBeenCalled()
+    expect(statusTexts()).toEqual([])
+    expect(document.activeElement).toBe(elsewhere)
+  },
+)

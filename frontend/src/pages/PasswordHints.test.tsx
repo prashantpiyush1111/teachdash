@@ -620,6 +620,55 @@ describe('new-password hints are announced', () => {
       expect(form.sent()).toHaveLength(0)
     },
   )
+
+  it.each([
+    { form: profile, fill: () => {}, focused: en.profile.currentPassword },
+    {
+      form: join,
+      fill: () => {
+        type(en.join.name, 'Anna Student')
+        type(en.join.email, 'anna@example.com')
+        // A matching repeat: an empty required field would block the submit.
+        type(en.join.confirm, 'abc')
+      },
+      focused: en.join.nativeLanguage,
+    },
+  ])(
+    '[web-client/R14-S16] A submit that focuses a field without a hint does not stop the announcement ($form.name)',
+    async ({ form, fill, focused }) => {
+      // given
+      const region = await openTimed(form)
+      fill()
+      type(form.password, 'abc')
+      await wait(500)
+
+      // when
+      await act(async () => press(form))
+
+      // then
+      expect(document.activeElement).toBe(field(focused))
+      expect(form.sent()).toHaveLength(0)
+      await wait(499)
+      expect(region.textContent).toBe('')
+      await wait(1)
+      expect(region.textContent).toBe(en.password.tooShort)
+    },
+  )
+
+  it('[web-client/R14-S14] A hint that turns into another one is new', async () => {
+    // given
+    const region = await openTimed(setPassword)
+    type(setPassword.password, 'abc')
+    await wait(1000)
+    expect(region.textContent).toBe(en.password.tooShort)
+
+    // when "too short" turns into "too long"
+    type(setPassword.password, 'я'.repeat(40))
+    await wait(1000)
+
+    // then
+    expect(region.textContent).toBe(en.password.tooLong)
+  })
 })
 
 describe('new-password hints that are not announced', () => {
