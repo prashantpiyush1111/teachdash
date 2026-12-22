@@ -17,7 +17,7 @@ No new dependency, no Flyway migration, no new design token.
 
 ## Decisions
 
-The choices and their reasons are D1-D16 in `proposal.md`. The shapes below follow from them.
+The choices and their reasons are D1-D17 in `proposal.md`. The shapes below follow from them.
 
 ### Empty-field check (D1-D3)
 
@@ -105,8 +105,8 @@ component. #868 changes lines of `StudentsPage` near the catch that gets `errorM
 
 ## Risks / Trade-offs
 
-- [The heading of web-profile/R6-S4 still says "keep the browser validation"] → `openspec validate` refuses a
-  renamed heading in a MODIFIED block; the body states the new behaviour and the test title says it.
+- [web-profile/R6-S4 needs a new heading, and `openspec validate` refuses a renamed heading in a MODIFIED
+  block] → the heading line is renamed in `openspec/specs/web-profile/spec.md` in this PR too (D17).
 - [An empty submit on set password focuses the repeat field with no message] → the empty check runs
   before the password rules; web-auth/R5-S13.
 - [A repeat error stays after the person fills the field] → `onChange` calls `clear`;

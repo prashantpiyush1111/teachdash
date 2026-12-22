@@ -113,11 +113,10 @@ The password form SHALL have `noValidate` and a `repeat` key in `useFieldErrors`
 - **WHEN** the teacher types a character into the current password field
 - **THEN** that field's message and `aria-invalid` are gone, the other two fields keep theirs, and the focus stays on the current password field
 
-#### Scenario: web-profile/R6-S4 Login and set-password keep the browser validation
+#### Scenario: web-profile/R6-S4 Login and set-password show the shared required message
 - **GIVEN** the login page and the set-password page with a valid link, each with empty fields
 - **WHEN** each form is submitted
 - **THEN** the browser's own validation message is not shown, the fields keep `required`, each empty field shows `fieldErrors.REQUIRED` under it and no request is sent
-- **AND** this replaces the old behaviour that the title names: since #559 neither form keeps the browser validation
 
 #### Scenario: web-profile/R6-S5 An empty repeat field and a bad new password in one submit
 - **GIVEN** the current password is filled, the new password is too short (for example "abc") and the repeat field is empty

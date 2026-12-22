@@ -96,6 +96,8 @@ All decided by the main agent on the engineer's delegation (the recommended opti
   issue writes one argument) so hook dependencies, and the courses reload on a language switch, stay
   as they are. **Engineer must look** (the two-argument signature).
 - D16. One PR. If it must be split: items 1-3 and the comment first, then 4-7.
+- D17. The heading of `web-profile` R6-S4 is renamed in the main spec and in the delta in one commit
+  (only the heading line of the main spec), because its old text says the opposite of the new behaviour.
 
 ### Research angles
 
