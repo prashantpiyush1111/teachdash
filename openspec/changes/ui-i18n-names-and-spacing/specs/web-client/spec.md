@@ -71,6 +71,7 @@ languages. Zones SHALL show and match name, offset and IANA id.
 - **AND** the time zone field adds no status region until its search input first gets focus; from then on the region stays in the page, and it is there, empty, before its text first changes
 - **AND** the region announces the number of matching zones, a chosen zone that does not match not counted: in each run above "1 time zone" (ru «1 часовой пояс»); other counts read "{{count}} time zones" (Russian plural forms, R16)
 - **AND** clearing the input brings back every zone and empties the announcement, and an input of spaces only counts as empty
+- **AND** in each run above the same count shows as muted text between the search input and the select and describes the input, and that text is gone when the input is cleared or holds only spaces
 
 #### Scenario: web-client/R2-S10 A search with no match
 - **GIVEN** a time zone form with "Europe/Moscow" chosen, in separate runs with the UI language `en` and `ru`

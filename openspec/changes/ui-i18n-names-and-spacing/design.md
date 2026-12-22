@@ -41,18 +41,25 @@ new dependency or token; existing tests keep their assertions.
    off as `SearchField.module.css` does), then the existing `Select` with the same `label`,
    `hideLabel`, `labels`, `hint` and `flush`; the hint and the error stay inside `Select`. The
    fieldset has no border or padding, `min-inline-size: 0`, `--space-block` below it, and
-   `--space-adjacent` under the legend and between its parts (a legend is not a flex item, so
-   its gap is set on it or through an inner wrapper). A fieldset, not `role="group"` with
-   `aria-labelledby`, which `getByLabel("Time zone")` would also match. `SearchField` itself
-   is not reused: it renders its own `<form>`, and
-   these fields are inside a form. `Select` gets an optional `id` so the input can point to it
-   with `aria-controls`. Enter in the input calls `preventDefault`. The query is local state:
-   typing does not clear errors or messages. The status region is the existing `LiveStatus`,
-   mounted when the search input first gets focus and kept mounted: it is in the page, empty,
-   before its text changes, and a form where nobody searches keeps its single status region.
-   Alternatives: see proposal.md, Clarifications 7.
+   `--space-adjacent` under the legend (a legend is not a flex item, so its gap is set on it or
+   through an inner wrapper). It has two parts, `--space-inline` apart: the search part (label,
+   input, muted line, `--space-adjacent` between them) and the select. The muted line exists only
+   while the query is not empty or spaces: the `timeZone.matches` count, the same text as the
+   announcement, or `timeZone.noMatches`. The input has the inset search icon of `SearchField`
+   (`selectWrap`, `selectWithIcon`, `selectIcon` of `Field.module.css`, `SearchIcon`,
+   `aria-hidden`), dimmed when the input is disabled (the existing
+   `.select:disabled ~ .selectIcon` rule does not match an input). A fieldset,
+   not `role="group"` with `aria-labelledby`, which `getByLabel("Time zone")` would
+   also match. `SearchField` itself is not reused: it renders its own `<form>`, and these
+   fields are inside a form; only its icon look is. `Select` gets an optional `id` so the input
+   can point to it with `aria-controls`. Enter in the input calls `preventDefault`. The query
+   is local state: typing does not clear errors or messages. The status region is the existing
+   `LiveStatus`, mounted when the search input first gets focus and kept mounted: it is in the
+   page, empty, before its text changes, and a form where nobody searches keeps its single
+   status region. Alternatives: see proposal.md, Clarifications 7.
 5. **Zone cell.** `ui/TimeZoneCell` with its own CSS module renders the two lines inside the
-   existing cell; `DataTable` and its tracks are unchanged.
+   existing cell; `DataTable` and its tracks are unchanged. A `<wbr>` follows each "/" of the id,
+   on the id line and on a raw id alone, so the id breaks between its parts; it adds no text.
 6. **One-letter words.** In `ru.json` the space after each of the 225 one-letter words becomes
    U+00A0 (written `\u00a0` or as the character, as the file already does), except inside
    «ст о л» in `items.reorder.mode.hint.letters`: `items/reorder/split.ts` treats a no-break
@@ -75,14 +82,17 @@ Levels: R2-S11 (implicit submission is a browser behaviour) and the 360 part of 
 Playwright; R2-S12 reload is Playwright against the real backend; R43-S7 stays in
 `e2e/publicFrame.spec.ts`; the rest of R2-S6 to R2-S16 and R15-S5 are Vitest. Each title starts
 with its ID. Literals: only zones without DST (Europe/Moscow, Asia/Tokyo, Africa/Nairobi,
-Asia/Riyadh, Europe/Minsk, `Etc/GMT+3`, `Etc/GMT+10`, `Etc/GMT-13`, Asia/Kolkata) and the names measured equal in the three engines
-(Moscow in en and ru); elsewhere compare with what the runtime's `Intl` returns, or assert ids
-and their order. R2-S8's order was checked in Node 25; the first letters that decide it are the
-same in the WebKit names measured for Moscow, but CI's Node 26 was not measured. A test that
-searches America/New_York (DST) fixes the clock in January; R2-S6 fixes it in July for the
-America/New_York offset. R2-S9 sets the browser's zone to Europe/Moscow. A new test focuses
-the search input before it types, or the status region is not mounted. Tests that do not read the
-zone list use `test-timezones.fewTimeZones` (a zone form mount is about 0.4 s slower in jsdom).
+Asia/Riyadh, Europe/Minsk, `Etc/GMT+3`, `Etc/GMT+10`, `Etc/GMT-13`, Asia/Kolkata) and the names
+measured equal in the three engines (Moscow in en and ru); elsewhere compare with what the
+runtime's `Intl` returns, or assert ids and their order. R2-S8's order was checked in Node 25;
+the first letters that decide it are the same in the WebKit names measured for Moscow, but CI's
+Node 26 was not measured. A test that searches America/New_York (DST) fixes the clock in
+January; R2-S6 fixes it in July for the America/New_York offset. R2-S9 sets the browser's zone
+to Europe/Moscow. A new test focuses the search input before it types, or the status region is
+not mounted. While a query is typed the count or no-match text is on the page twice (the muted
+line and the status region), so a test reads the one it means. The first R2-S6 test also
+asserts that the legend is not visually hidden. Tests that do not read the zone list use
+`test-timezones.fewTimeZones` (a zone form mount is about 0.4 s slower in jsdom).
 
 Existing tests that change, none with fewer assertions:
 
@@ -122,18 +132,22 @@ the line breaks of other Russian screens.
 
 ### Layout (desktop and 360 px)
 
-One column in the field's width at both widths: "Time zone" legend, search label and input,
-select (its label visually hidden), hint, error; `--space-adjacent` inside the field,
-`--space-block` to the next field; full width at 360. In tables the zone column keeps its place
-and track; the two lines wrap, the id with `overflow-wrap: anywhere`; no tooltip, no
-truncation.
+One column in the field's width at both widths: "Time zone" legend, search label, input (inset
+search icon) and, while a query is typed, the muted line, then the select (its label visually
+hidden), hint, error; `--space-inline` between the muted line or input and the select,
+`--space-adjacent` elsewhere inside the field, `--space-block` to the next field; full width at
+360. In tables the zone column keeps its place
+and track; the two lines wrap, the id after a "/" (`<wbr>`), with `overflow-wrap: anywhere` as
+the last resort; no tooltip, no truncation.
 
 ```
 Time zone                    | Anna Smith        Active   Moscow Standard Time (UTC+03:00)
 Search zones                 | anna@example.com           Europe/Moscow
-[____________________]       |
-[Moscow Standard Time ( v]
-UTC+03:00, Europe/Moscow
+[(o) tokyo___________]       |
+2 time zones                 |
+                             |  (--space-inline)
+[Moscow Standard Time ( v]   |
+UTC+03:00, Europe/Moscow     |
 ```
 
 ### States per screen
@@ -141,11 +155,11 @@ UTC+03:00, Europe/Moscow
 | State | Time zone field | Zone cell |
 |---|---|---|
 | Default | chosen zone selected, hint for it, search empty | two lines |
-| Filtered | matches plus the chosen zone; count announced only | - |
-| No match (empty) | muted text between the input and the select; select keeps the chosen zone | tables' empty states unchanged |
+| Filtered | matches plus the chosen zone; muted count between the input and the select, also announced | - |
+| No match (empty) | muted no-match text in the count's place, also announced; select keeps the chosen zone | tables' empty states unchanged |
 | Error | on the select (`aria-invalid`, message under the hint) | tables' error states unchanged |
 | Loading | none: the list is local | unchanged |
-| Disabled | profile saving: input and select natively disabled | - |
+| Disabled | profile saving: input and select natively disabled, the search icon dimmed | - |
 | Success | unchanged per form | unchanged |
 | Unknown stored id | option and hint show the raw id | raw id on one line |
 
@@ -170,7 +184,8 @@ In the bundle `{{count}}` and the noun are joined by U+00A0, as other counts are
 The fieldset's legend "Time zone" names the group of both controls; the select's accessible
 name stays "Time zone" (hidden label), the input's is "Search zones". Tab order: search input,
 select. A dialog's first focus is unchanged; focus after a field error stays on the select. The input has
-`aria-controls` to the select; while there is no match it has `aria-describedby` to that text.
+`aria-controls` to the select; while a query is typed it has `aria-describedby` to the muted line
+(count or no match). The search icon is `aria-hidden`.
 The count and the no-match text go to the `LiveStatus` region (mounted on the input's first
 focus, decision 4) without moving focus. The hint is
 the select's description; with an error the select is described by both. No key handler but
@@ -178,16 +193,17 @@ Enter on the input.
 
 ### Components and tokens
 
-Reused: `Select`, `LiveStatus`, the input, select and hint looks of `Field.module.css`,
-`DataTable`. New: `TimeZoneSelect`, `TimeZoneCell`. Tokens used: `--color-text`,
+Reused: `Select`, `LiveStatus`, `SearchIcon`, the input, select, inset icon and hint looks of
+`Field.module.css`, `DataTable`. New: `TimeZoneSelect`, `TimeZoneCell`. Tokens used: `--color-text`,
 `--color-text-muted`, `--text-small`, `--line-height-small`, `--space-adjacent`,
-`--space-block`, and those of the existing field styles. New tokens: none.
+`--space-inline`, `--space-block`, and those of the existing field styles. New tokens: none.
 
 ### Visual plan
 
 - **Time zone field** (four forms). Hierarchy: the "Time zone" legend (600) primary, the select
-  value next, the search input and the hint secondary. No new primary action. Hint
-  `--text-small`, muted. Density: one field's gaps.
+  value next, the search input (inset search icon), the count or no-match line and the hint
+  secondary. No new primary action. The line and the hint are `--text-small`, muted. Density:
+  one field's gaps, with `--space-inline` between the search part and the select.
 - **Zone cell** (three tables). Hierarchy: the person's name primary; zone name and offset
   regular text; the id tertiary (muted, `--text-small`, own line), the pattern of the email
   under the name.
@@ -238,9 +254,9 @@ valid for this change only; on a conflict `design-code.md` wins
 1. Full `/admin`, ru, rows with a short, a long and a UTC zone, before and after: the main table
    changes.
 2. Full `/teacher/students`, ru, after only: the same cell as 1.
-3. Full Add teacher dialog, en, closed state with the legend, search and hint, before and
-   after: the new field.
-4. Crop: the field with "+3" typed: the filtered state.
+3. Full Add teacher dialog, en, closed state with the legend, search (with its icon) and hint,
+   before and after: the new field.
+4. Crop: the field with "+3" typed: the filtered state with its count line.
 5. Crop: the field with no match: the empty state.
 6. Crop: the `/profile` field, ru, a long name in the closed select with its hint: truncation.
 7. Crop: the `/login` help line, ru, before and after: the line break.

@@ -35,6 +35,14 @@ During the code phase, decided by the main agent on the engineer's delegation:
 24. (M) #850, #858 and #862 are merged and their `ru` strings have U+00A0 on this branch; the merge-order notes (decision 17, design.md "Risks") now apply only to other open PRs that add `ru` strings.
 25. (M) `e2e/selectArrow.spec.ts` R13-S4, not named in design.md, compares the arrow's position in the document, not in the viewport, with the same tolerance and assertions: on `phone-safari` the taller form puts Save under the tab bar, so the click scrolls the page by 13 px while the field itself does not move.
 
+After review round 1 of the code gate:
+
+26. (M) `visual-reviewer` F1, accepted: the gap between the search part (label, input, muted line) and the select is `--space-inline`; the muted line sits inside the search part, `--space-adjacent` under the input. This replaces that part of design.md decision 4 and "Layout".
+27. (M) `visual-reviewer` F2, accepted: while a query is typed, the muted line between the input and the select shows the number of matching zones, with the same text as the announcement (`timeZone.matches`), or "No time zones match"; it describes the input in both cases. There is no line with an empty or spaces-only query. The status region is unchanged. This supersedes the "count is announced only" part of decision 12.
+28. (M) `visual-reviewer` F3, accepted: the search input has the inset search icon with the look of `SearchField` (`aria-hidden`), dimmed when the input is disabled. The rendered form of `SearchField` is still not reused.
+29. (M) `visual-reviewer` F4, accepted: a `<wbr>` follows each "/" of an id in the zone cell, on the raw-id line too; `overflow-wrap: anywhere` stays as the last resort.
+30. (M) `code-gate-reviewer` F1, accepted: the R2-S6 test also asserts that the legend is not visually hidden (a test fix).
+
 ### Research
 
 One angle, agreed by the main agent on the engineer's delegation (`frontend-researcher`): where
@@ -58,8 +66,8 @@ width). Issue #560 replaces #213 and #307.
 ## What Changes
 
 - Every time zone select shows each zone as its name in the UI language, its UTC offset and its
-  IANA id, ordered by offset then name, with a search input above it over all three and a hint
-  for the chosen zone. The stored and sent value stays the IANA id.
+  IANA id, ordered by offset then name, with a search input above it over all three, a visible
+  match count while a query is typed, and a hint for the chosen zone. The stored and sent value stays the IANA id.
 - The three tables with a time zone column show name and offset, with the id on a second line.
 - Every one-letter word in `ru.json` is followed by U+00A0; a unit test enforces it; one line in
   `design-code.md` states the rule.
