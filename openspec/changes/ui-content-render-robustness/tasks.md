@@ -15,8 +15,8 @@
 
 ## 3. Archived `ui-content-render` documents (issue items 3 and 4)
 
-- [ ] 3.1 Edit the archived `design.md` items 4 and 5 and the A11y bullet as design decision 5 lists; verify by reading each against `contentMarkdown.ts`.
-- [ ] 3.2 Copy the R4 paragraph that is on `main` today (`git show origin/main:openspec/specs/web-content-items/spec.md`) into the archived delta copy; verify the two paragraphs are identical. Issue item 4 itself is already met on `main` (c4f8a7ac): tick it on that basis.
+- [x] 3.1 Edit the archived `design.md` items 4 and 5 and the A11y bullet as design decision 5 lists; verify by reading each against `contentMarkdown.ts`.
+- [x] 3.2 Copy the R4 paragraph that is on `main` today (`git show origin/main:openspec/specs/web-content-items/spec.md`) into the archived delta copy; verify the two paragraphs are identical. Issue item 4 itself is already met on `main` (c4f8a7ac): tick it on that basis.
 
 ## 4. Test tidying (frontend, issue item 5)
 
@@ -26,7 +26,7 @@
 
 ## 5. Archived `ui-formula-block` wording
 
-- [ ] 5.1 Apply the F10 and 03:13 edits of design decision 5 to the archived `design.md` and `proposal.md`; verify with `grep -n "space-block\|space-adjacent"` in both files that no line still says the old thing, and check the decision 2 additions against `mathBlockRule`.
+- [x] 5.1 Apply the F10 and 03:13 edits of design decision 5 to the archived `design.md` and `proposal.md`; verify with `grep -n "space-block\|space-adjacent"` in both files that no line still says the old thing, and check the decision 2 additions against `mathBlockRule`.
 
 ## 6. Slice checks
 
