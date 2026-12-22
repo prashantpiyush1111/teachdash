@@ -9,7 +9,7 @@ import {
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ru from '../src/i18n/ru.json' with { type: 'json' }
 import { ACCEPT } from '../src/api/headers'
-import { chooseLanguage, csrfHeaders, loginContext } from './accounts'
+import { chooseLanguage, csrfHeaders, loginContext, tabKey } from './accounts'
 import { settle } from './layout'
 import {
   expectNoSideScroll,
@@ -346,11 +346,9 @@ test('[web-item-dropdown/R5-S2] Enter in a select sends nothing and the select w
   await expect(select(page, 1)).toHaveValue('1')
   await expect(select(page, 2)).toHaveValue('0')
 
-  // and Tab from the last select goes to "Send" (WebKit skips buttons in the tab order)
-  if (browserName !== 'webkit') {
-    await page.keyboard.press('Tab')
-    await expect(sendButton(page)).toBeFocused()
-  }
+  // and Tab from the last select goes to "Send" (Alt+Tab in WebKit on macOS)
+  await page.keyboard.press(tabKey(browserName))
+  await expect(sendButton(page)).toBeFocused()
 
   // and Space, then Enter, on "Send" each send
   await sendButton(page).focus()
