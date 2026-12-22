@@ -44,7 +44,9 @@ export function ProfilePage() {
         <Text wrap>{t('profile.email', { email: user.email })}</Text>
       </PageIntro>
       <Section title={t('profile.profileHeading')}>
+        {/* Keyed: a role check can replace the user while the page stays open. */}
         <ProfileForm
+          key={user.id}
           user={user}
           disabled={sending === 'password'}
           onSendingChange={(value) => setSending(value ? 'profile' : undefined)}
@@ -52,6 +54,7 @@ export function ProfilePage() {
       </Section>
       <Section title={t('profile.passwordHeading')}>
         <PasswordForm
+          key={user.id}
           disabled={sending === 'profile'}
           onSendingChange={(value) =>
             setSending(value ? 'password' : undefined)

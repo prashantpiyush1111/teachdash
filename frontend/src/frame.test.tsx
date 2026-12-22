@@ -1680,6 +1680,78 @@ test.each([
   },
 )
 
+const outsideTheFrame = [
+  ['/join', en.join.title],
+  ['/set-password', en.setPassword.title],
+] as const
+
+test.each(
+  outsideTheFrame.flatMap(([path, title]) => [
+    [path, title, false] as const,
+    [path, title, true] as const,
+  ]),
+)(
+  '[web-client/R36-S30] A held Log out is still busy after leaving the frame and returning (%s "%s", wide=%s)',
+  async (path, title, wide) => {
+    // given: the request is held and the teacher left for a page outside the frame
+    const logout = heldLogout()
+    open('/teacher', wide)
+    await heading(en.rail.courses)
+    fireEvent.click(await openMenuItem(en.header.logout))
+    act(() => navigateTo(path))
+    await heading(title)
+    expect(screen.queryByRole('button', { name: en.header.profile })).toBeNull()
+
+    // when they return and press the item
+    act(() => navigateTo(-1))
+    await heading(en.rail.courses)
+    await openMenu()
+    const busy = logoutItem(en.header.loggingOut)
+    fireEvent.click(busy)
+
+    // then it is busy and no second request is sent
+    expect(busy.getAttribute('aria-busy')).toBe('true')
+    expect(calls('auth/logout')).toHaveLength(1)
+
+    // when the request fails, with another language active by now
+    await act(() => setUiLanguage('ru'))
+    await logout.fail()
+
+    // then the banner is on the open view, in that language, and the item is idle
+    expect(screen.getByRole('alert').textContent).toBe(ru.header.logoutError)
+    expect(
+      logoutItem(ru.header.logout).hasAttribute('aria-disabled'),
+    ).toBeFalsy()
+  },
+)
+
+test.each(outsideTheFrame)(
+  '[web-client/R36-S30] A Log out that failed outside the frame leaves the item idle and no banner (%s)',
+  async (path, title) => {
+    // given: the request is held and the teacher left the frame
+    const logout = heldLogout()
+    open('/teacher', true)
+    await heading(en.rail.courses)
+    fireEvent.click(await openMenuItem(en.header.logout))
+    act(() => navigateTo(path))
+    await heading(title)
+
+    // when it fails there and the teacher returns
+    await logout.fail()
+    act(() => navigateTo(-1))
+    await heading(en.rail.courses)
+    await openMenu()
+
+    // then
+    expect(screen.queryByRole('alert')).toBeNull()
+    const item = logoutItem(en.header.logout)
+    expect(item.hasAttribute('aria-disabled')).toBe(false)
+    expect(item.hasAttribute('aria-busy')).toBe(false)
+    fireEvent.click(item)
+    expect(calls('auth/logout')).toHaveLength(2)
+  },
+)
+
 // The routes of the lesson preview and of one student's results.
 const teacherPages: Record<string, Handler> = {
   'teacher/courses/c1': () =>

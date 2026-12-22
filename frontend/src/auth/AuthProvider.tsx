@@ -44,7 +44,12 @@ export type AuthState =
 export type AuthContextValue = {
   state: AuthState
   login: (email: string, password: string) => Promise<User>
+  // While a Log out runs, a second call sends nothing and gets the same promise.
   logout: () => Promise<void>
+  loggingOut: boolean
+  // Calls the listener when a Log out fails, only while it is subscribed; returns the
+  // unsubscribe.
+  watchLogoutFailure: (listener: () => void) => () => void
   clearLoggedOut: () => void
   setPasswordWithLink: (token: string, password: string) => Promise<User>
   // Joins a teacher by a link, then loads the person; resolves with the user, or with
@@ -90,6 +95,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const userRef = useRef<User>(undefined)
   // Sign-ins made in this tab; Log out compares it with the value at its press.
   const signIns = useRef(0)
+  // Kept here: the frame, and with it the menu, is remounted while a Log out runs.
+  const [loggingOut, setLoggingOut] = useState(false)
+  const leaving = useRef<Promise<void>>(undefined)
+  const logoutFailureListeners = useRef(new Set<() => void>())
 
   // Writes the ref with the state, so a 401 that arrives before the next render sees it.
   const apply = useCallback((next: AuthState) => {
@@ -101,6 +110,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signedIn = useCallback(() => {
     startSessionEpoch()
     signIns.current += 1
+    // The new session starts idle, whatever the Log out of the old one is doing.
+    leaving.current = undefined
+    setLoggingOut(false)
   }, [])
 
   useEffect(() => {
@@ -262,7 +274,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [apply],
   )
 
-  const logout = useCallback(async () => {
+  const sendLogout = useCallback(async () => {
     const signInsAtPress = signIns.current
     // After a newer sign-in in this tab the answer, whatever it is, is about a session
     // that was already replaced.
@@ -280,6 +292,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     startSessionEpoch()
     apply({ status: 'anonymous', loggedOut: true })
   }, [apply])
+
+  const logout = useCallback(() => {
+    if (leaving.current) {
+      return leaving.current
+    }
+    const request: Promise<void> = sendLogout()
+      .catch((error: unknown) => {
+        logoutFailureListeners.current.forEach((listener) => listener())
+        throw error
+      })
+      .finally(() => {
+        // A newer sign-in may have a Log out of its own running by now.
+        if (leaving.current === request) {
+          leaving.current = undefined
+          setLoggingOut(false)
+        }
+      })
+    leaving.current = request
+    setLoggingOut(true)
+    return request
+  }, [sendLogout])
+
+  const watchLogoutFailure = useCallback((listener: () => void) => {
+    const listeners = logoutFailureListeners.current
+    listeners.add(listener)
+    return () => {
+      listeners.delete(listener)
+    }
+  }, [])
 
   const clearLoggedOut = useCallback(() => {
     setState((prev) =>
@@ -299,6 +340,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       state,
       login,
       logout,
+      loggingOut,
+      watchLogoutFailure,
       clearLoggedOut,
       setPasswordWithLink,
       joinWithLink,
@@ -309,6 +352,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       state,
       login,
       logout,
+      loggingOut,
+      watchLogoutFailure,
       clearLoggedOut,
       setPasswordWithLink,
       joinWithLink,

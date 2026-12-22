@@ -70,7 +70,7 @@ function useFocusHeadingOnNavigation(
 }
 
 export function AppFrame() {
-  const { state, logout } = useAuth()
+  const { state, logout, loggingOut, watchLogoutFailure } = useAuth()
   const departingControlHadFocus = useRef(false)
   const captureFocus = useCallback(() => {
     // Read focus before React can remove the old navigation or Back button.
@@ -89,10 +89,6 @@ export function AppFrame() {
     setShownView(view)
     setLogoutMessage(undefined)
   }
-  // Kept here, not in the menu: a layout switch remounts it. The ref stops a second press
-  // that arrives before the render.
-  const [loggingOut, setLoggingOut] = useState(false)
-  const loggingOutRef = useRef(false)
   const column = useRef<HTMLDivElement>(null)
   const profileButton = useRef<HTMLButtonElement>(null)
   const { t, i18n } = useTranslation()
@@ -109,18 +105,19 @@ export function AppFrame() {
     }
   }, [wide])
 
+  // Subscribed, not read from the press: the request can outlive this frame, and a
+  // failure that arrives while no frame is open is not shown later.
+  useEffect(
+    () =>
+      watchLogoutFailure(() => setLogoutMessage(i18n.t('header.logoutError'))),
+    [watchLogoutFailure, i18n],
+  )
+
   const onLogout = useCallback(() => {
-    if (loggingOutRef.current) return
-    loggingOutRef.current = true
-    setLoggingOut(true)
     setLogoutMessage(undefined)
-    logout()
-      .catch(() => setLogoutMessage(i18n.t('header.logoutError')))
-      .finally(() => {
-        loggingOutRef.current = false
-        setLoggingOut(false)
-      })
-  }, [logout, i18n])
+    // The failure reaches the banner through the subscription above.
+    logout().catch(() => undefined)
+  }, [logout])
 
   const user = state.status === 'user' ? state.user : undefined
   const navigation = user ? (

@@ -469,6 +469,45 @@ test.each(
   },
 )
 
+test.each(signInWays)(
+  '[web-auth/R6-S11] A newer sign-in starts with an idle Log out (%s)',
+  async (way) => {
+    // given a held Log out, a 401 of another request and a sign-in in the same tab
+    await signedInTeacher()
+    const other = heldRequest('courses')
+    const old = holdNext()
+    let leaving: Promise<void> = Promise.resolve()
+    act(() => {
+      leaving = auth.logout()
+    })
+    expect(auth.loggingOut).toBe(true)
+    await other.answer401()
+
+    // when
+    await signIn(way)
+
+    // then the item is idle and the new person's Log out is sent
+    expect(auth.loggingOut).toBe(false)
+    const next = holdNext()
+    const sent = fetchMock.mock.calls.length
+    act(() => {
+      void auth.logout()
+    })
+    expect(fetchMock.mock.calls).toHaveLength(sent + 1)
+
+    // and the old answer does not end the busy state of the new request
+    await act(async () => {
+      old.answer(new Response(null, { status: 204 }))
+      await leaving
+    })
+    expect(auth.loggingOut).toBe(true)
+    await act(async () => {
+      next.answer(new Response(null, { status: 204 }))
+    })
+    expect(auth.loggingOut).toBe(false)
+  },
+)
+
 test('a 401 of the new session right after login ends the session', async () => {
   // given an anonymous visitor
   fetchMock.mockResolvedValueOnce(problem('UNAUTHENTICATED', 401))
@@ -674,6 +713,7 @@ test('[web-auth/R6-S12] Log out still ends the session after a role switch', asy
     await failure
   })
   expect(auth.state).toEqual({ status: 'user', user: admin })
+  expect(auth.loggingOut).toBe(true)
 
   // and then the Log out answers
   await act(async () => {

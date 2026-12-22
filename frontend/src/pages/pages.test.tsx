@@ -23,6 +23,7 @@ vi.mock('../auth/AuthProvider', () => ({
     state: auth.state,
     login: vi.fn(),
     logout: vi.fn(),
+    watchLogoutFailure: () => () => {},
   }),
 }))
 

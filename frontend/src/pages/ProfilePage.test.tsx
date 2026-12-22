@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -8,6 +9,7 @@ import {
 } from '@testing-library/react'
 import { BrowserRouter, MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { apiRequest } from '../api/client'
 import { App } from '../App'
 import { setUiLanguage } from '../i18n'
 import en from '../i18n/en.json'
@@ -1982,4 +1984,40 @@ test('[web-profile/R6-S5] An empty repeat field and a bad new password in one su
   expect(describedBy(en.profile.currentPassword)).toBe(en.fieldErrors.REQUIRED)
   expect(describedBy(en.profile.newPassword)).toBe(en.password.tooShort)
   expect(describedBy(en.profile.repeatPassword)).toBe(en.fieldErrors.REQUIRED)
+})
+
+test("a user replaced in place on /profile gets forms with the new user's data", async () => {
+  // given an admin on /profile with a typed current password
+  let me = userResponse('ADMIN', 'Ada Admin', 'UTC')
+  fetchMock.mockImplementation((url: string) => {
+    if (url === '/api/languages') return languagesResponse()
+    if (url === '/api/me') return Promise.resolve(me.clone())
+    return Promise.resolve(problem(403, 'FORBIDDEN'))
+  })
+  open('/profile', true)
+  const name = () =>
+    screen.getByLabelText<HTMLInputElement>(en.profile.name).value
+  const password = () =>
+    screen.getByLabelText<HTMLInputElement>(en.profile.currentPassword)
+  await waitFor(() => expect(name()).toBe('Ada Admin'))
+  fireEvent.change(password(), { target: { value: 'secret-of-the-admin' } })
+
+  // when a refused request finds that the session is another person's
+  const body = JSON.stringify({
+    id: '2',
+    name: 'Tom Teacher',
+    email: 'tom@example.com',
+    role: 'TEACHER',
+    timeZone: 'Europe/Berlin',
+    nativeLanguage: 'de',
+  })
+  me = new Response(body, { headers: { 'Content-Type': 'application/json' } })
+  await act(() => apiRequest('admin/teachers').catch(() => undefined))
+
+  // then both forms start again
+  await waitFor(() => expect(name()).toBe('Tom Teacher'))
+  expect(
+    screen.getByLabelText<HTMLSelectElement>(en.profile.timeZone).value,
+  ).toBe('Europe/Berlin')
+  expect(password().value).toBe('')
 })
