@@ -29,6 +29,7 @@ import {
 } from '../items/registry'
 import { theoryEntry } from '../items/theory/entry'
 import { waitForFocus } from '../test-focus'
+import { statusTexts } from '../test-status'
 
 // jsdom has no layout: the profile menu's placement would find its opener off screen and close
 // it at once (as in frame.test.tsx); R17-S5 opens that menu.
@@ -911,7 +912,7 @@ test('[web-content-structure/R9-S12] A part that is gone leaves focus on the h1 
   // then focus is on the h1, no message is shown and the state is cleared
   await waitFor(() => expect(document.activeElement).toBe(h1()))
   expect(within(main()).queryByRole('alert')).toBeNull()
-  expect(within(main()).queryByRole('status')).toBeNull()
+  expect(statusTexts(within(main()))).toEqual([])
   await waitFor(() =>
     expect(
       (seen.location?.state as { partId?: string }).partId,

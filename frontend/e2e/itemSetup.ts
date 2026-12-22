@@ -6,7 +6,7 @@ import { createTeacherAndLoginInUi } from './accounts'
 // A lesson made through the real backend for the item specs: a teacher, a course, a lesson
 // and its parts, then the lesson page open at 1280 px.
 
-async function csrf(page: Page) {
+export async function csrf(page: Page) {
   const cookie = (await page.context().cookies()).find(
     (item) => item.name === 'XSRF-TOKEN',
   )
