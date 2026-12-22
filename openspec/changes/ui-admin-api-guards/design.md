@@ -16,9 +16,9 @@ No new dependency and no Flyway migration.
 
 1. **Item guard like `toCourse`** (`courses.ts`): `typeof` checks of `id` (non-empty string or number), `name`, `email`, `timeZone`, `active`, `hasPassword`; anything else throws `Error('Response is not a teacher')`. `role` stays lenient. One bad item fails the answer, so the existing callers need no new code: the list shows `errors.generic` with "Try again", the pin lookup catches it (no pin), the teacher page's lookup keeps the fallback title. Alternative, dropping the bad item: rejected, the count and the page would silently lie. The `hasPassword` comment on the `Teacher` type goes.
 2. **`createTeacher` returns `{id?: string; link?: string}`.** `id` is a non-empty string or a number, `link` a non-empty string; otherwise the field is left out. It catches only the unreadable body (`response.json()` after `apiRequest` has resolved), never an `ApiError` or a network failure from `apiRequest`, so R2-S3, R2-S4, R2-S6 and R2-S12 are unchanged. Alternative, a typed error thrown to the dialog: rejected, it needs more dialog logic for the same result.
-3. **Edit places that avoid PR #851:** the type of the `onCreated` prop of `CreateDialog` (about lines 226-231), the page's `onCreated` (about lines 932-951), `adminTeachers.ts` and `adminTeachers.create.noLink` in the two translation files. The `try` block of `onSubmit` stays textually unchanged. New page tests go beside the R2-S6 test, not at the file end.
+3. **Edit places that avoid PR #851:** the type of the `onCreated` prop of `CreateDialog` (about lines 226-231), the page's `onCreated` (about lines 932-951), `adminTeachers.ts` and `adminTeachers.create.noLink` in the two translation files. The `try` block of `onSubmit` stays textually unchanged. New page tests go beside the R2-S6 test, not at the file end. The unmount test's `import { apiRequest } from '../api/client'` goes right after `import { App } from '../App'`, where PR #851 adds the same line. No new module-level test helper is called `heldAnswer`, `refusing`, `teacherSelf` or `onTeacherCabinet` (main's `held()` can be reused).
 4. **The page's `onCreated`:** `showLink` only with a link (a link without an id gets an id that matches no row, so it stands above the list); `pinCreated` only with an id; without a link `setActionError(t('adminTeachers.create.noLink', { email }))` with the trimmed email. The list reload and closing the dialog are as today. A link already on the page stays (R3: only "Close" or a new link removes it).
-5. **The unmount proof** is a plain Vitest without a scenario ID: hold the create POST, end the session with another request that answers 401, release a 201, and assert that the number of list requests did not grow and the login page says the session ended. It fails without the `onCreated` mounted guard. `inFlight` is already proven by R2-S5. The mounted ref of `CreateDialog` only skips state updates and focus on detached elements; React 19 is silent about them, so no test can prove it (from reading the code, not from a mutation run). The PR says so.
+5. **The unmount proof** is a plain Vitest without a scenario ID: hold the create POST, end the session with another request that answers 401, release a 201, and assert that the number of list requests did not grow and the login page says the session ended. The other request is sent with `apiRequest`, imported as decision 3 says. It fails without the `onCreated` mounted guard. `inFlight` is already proven by R2-S5. The mounted ref of `CreateDialog` only skips state updates and focus on detached elements; React 19 is silent about them, so no test can prove it (from reading the code, not from a mutation run). The PR says so.
 6. The extra `GET /admin/teachers` on a 401 comes from a row action's reload before the page unmounts, not from create. It is harmless and stays.
 
 ## Risks / Trade-offs
@@ -48,7 +48,7 @@ No layout change. The banner is in the action-error slot under the page header, 
 ### States per screen
 
 - Empty: unchanged; a malformed answer is never shown as empty.
-- Error: a malformed list answer (load, search, page, reload) shows the existing error with "Try again"; a failed refresh of the same view keeps its rows (R1-S8). A create without a link shows the danger banner.
+- Error: a malformed list answer (load, search, page, reload) shows the existing error with "Try again"; a failed refresh of the same view keeps its rows (R1-S8). A create without a link shows the danger banner; a link box already shown stays.
 - Loading and disabled: unchanged.
 - Success: a create with a link and an id as today; with a link and no id, the link box above the list, no badge.
 
@@ -75,7 +75,7 @@ Reused only: `StatusMessage`, `IssuedLink`, `ErrorWithRetry`, with the existing 
 
 ### Live-check items
 
-- `http://localhost:18081/admin`, admin, ru, 360 px: the no-link banner with a long email (about 60 characters) wraps, no horizontal scroll. Reason: needs a faked answer; phone and Russian are not shot.
+- `http://localhost:8081/admin`, admin, ru, 360 px: the no-link banner with a long email (about 60 characters) wraps, no horizontal scroll. Reason: needs a faked answer; phone and Russian are not shot.
 - Same route, admin, en, 1280: keyboard create with the faked answer: focus lands on "Add teacher", Tab reaches the pinned row's "New invite link". Reason: focus order.
 - Same route, admin, with a screen reader if at hand: the banner is read once. Reason: not visible in a shot.
 

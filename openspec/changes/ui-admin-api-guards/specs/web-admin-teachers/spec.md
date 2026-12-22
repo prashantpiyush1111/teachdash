@@ -86,7 +86,7 @@ The admin page SHALL show one localized Teachers heading, the count from the las
 - **WHEN** the admin opens `/admin`
 - **THEN** the list area shows a translated generic error alert with "Try again", with no table row and no "No teachers yet" message
 - **AND** pressing "Try again", answered with a well-formed page, shows the list
-- **AND** an item without `role` is not malformed
+- **AND** a list whose item has no `role` is shown with its row
 
 ### Requirement: R2 Create a teacher
 
@@ -97,7 +97,7 @@ be a required select with no language preselected, whose options are the codes r
 by `GET /api/languages`, shown with names from the translation resources (a code with no name is shown as the code itself). Nothing SHALL
 be sent until a language is chosen; if the list cannot be loaded, the dialog SHALL show a
 translated error with a "Try again" button. On success (any 2xx answer, never treated as a failed create) the dialog SHALL close, a received
-link SHALL be shown (R3), and, when a new id was received, the page SHALL send one lookup of the new teacher with `q` set to their email, `page=0` and `size=100`, pin the item whose `id` equals the created id first in the view that was current (the `q` and page in the URL) when the lookup was sent, whatever that `q` and page are and without changing them, with a translated Just added badge; the page SHALL load the list again with that `q` and page; the pinned row appears once and the view may then hold one row more than the page size. The lookup matches a substring of name or email, so other teachers may come back; only the item with the created id is pinned. The lookup has its own request sequence and never cancels, or is cancelled by, the list load. If the lookup is not sent (no id received, or an email longer than 200 characters, counted as the backend counts them, in UTF-16 units), fails (a malformed answer included, R1-S13), answers without the created id, or answers after the view changed, there SHALL be no pin, no badge and no error for it, and a received link is shown above the list (R3); a 401 is the exception and ends the session as for any request (R1). If the success answer has no usable link, the page SHALL show no link box and SHALL show an error alert naming the email (R2-S24). While the pin lasts, each reload of the view, Try again included, repeats the lookup, so the pinned row shows current data and actions; if a repeated lookup fails or no longer finds the created id while the pin lasts, the pin and the badge end, with no error, and focus that was on the pinned row, or would otherwise be lost, goes to "Add teacher". The pin SHALL end, and the badge with it, at the next search or page change. On failure of the create the dialog SHALL stay open with the entered values.
+link SHALL be shown (R3), and, when a new id was received, the page SHALL send one lookup of the new teacher with `q` set to their email, `page=0` and `size=100`, pin the item whose `id` equals the created id first in the view that was current (the `q` and page in the URL) when the lookup was sent, whatever that `q` and page are and without changing them, with a translated Just added badge; the page SHALL load the list again with that `q` and page; the pinned row appears once and the view may then hold one row more than the page size. The lookup matches a substring of name or email, so other teachers may come back; only the item with the created id is pinned. The lookup has its own request sequence and never cancels, or is cancelled by, the list load. If the lookup is not sent (no id received, or an email longer than 200 characters, counted as the backend counts them, in UTF-16 units), fails (a malformed answer included, R1-S13), answers without the created id, or answers after the view changed, there SHALL be no pin, no badge and no error for it, and a received link is shown above the list (R3), as is always a link received without an id, even when the view holds the new teacher (R2-S23); a 401 is the exception and ends the session as for any request (R1). If the success answer has no usable link (until #489 this includes the mail mode answer `{id, mailedTo}`), the page SHALL show no link box for the new teacher, a link already shown stays (R3), and SHALL show an error alert naming the email (R2-S24). While the pin lasts, each reload of the view, Try again included, repeats the lookup, so the pinned row shows current data and actions; if a repeated lookup fails or no longer finds the created id while the pin lasts, the pin and the badge end, with no error, and focus that was on the pinned row, or would otherwise be lost, goes to "Add teacher". The pin SHALL end, and the badge with it, at the next search or page change. On failure of the create the dialog SHALL stay open with the entered values.
 
 #### Scenario: web-admin-teachers/R2-S1 Admin creates a teacher
 - **GIVEN** a logged-in admin on `/admin`
@@ -219,14 +219,15 @@ link SHALL be shown (R3), and, when a new id was received, the page SHALL send o
 - **AND** her issued link, if shown, is above the list (R3-S9)
 
 #### Scenario: web-admin-teachers/R2-S23 A link without a usable id is still shown
-- **GIVEN** the create request is answered 201 with a set-password link and no usable `id` (absent, an empty string, or neither a string nor a number)
+- **GIVEN** the create request is answered 201 with a set-password link and no usable `id` (absent, an empty string, or neither a string nor a number), and the reloaded list holds the new teacher
 - **WHEN** the admin submits the dialog
-- **THEN** the dialog closes, the link is shown above the list with the teacher's name and its note, and the list loads again
+- **THEN** the dialog closes, the link is shown above the list with the teacher's name and its note, not after her row, and the list loads again
 - **AND** no lookup request is sent, no row carries the Just added badge and no error alert is shown
 
 #### Scenario: web-admin-teachers/R2-S24 A success answer without a link is reported
-- **GIVEN** the create request is answered 2xx with no usable `setPasswordLink` (absent, an empty string or not a string), in one of: with a usable `id`; without one; with a body that is not JSON
+- **GIVEN** the create request is answered 2xx with no usable `setPasswordLink` (absent, an empty string or not a string), in one of: with a usable `id`; without one; with a body that is not JSON; with mail mode's `{id, mailedTo}`; with a usable `id` while the link box of another teacher is shown
 - **WHEN** the admin submits the dialog with the email "zoe@example.com"
-- **THEN** the dialog closes, the list loads again, no link box is shown, and focus is on "Add teacher"
+- **THEN** the dialog closes, the list loads again, no link box is shown for the new teacher, and focus is on "Add teacher"
+- **AND** the link box of another teacher that was already shown stays
 - **AND** a translated error alert above the list reads "No set-password link was received for zoe@example.com. Search for this address: if the teacher is listed, use “New invite link”."
 - **AND** with a usable `id` the teacher is looked up and pinned first as after any create; without one no lookup is sent
