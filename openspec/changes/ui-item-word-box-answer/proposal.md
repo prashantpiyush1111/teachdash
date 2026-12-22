@@ -30,6 +30,7 @@ Brief decisions:
 - **W10 Rows [Q7].** `ui/ResultRows` line layout, "Gap n", the stored word (`null` or blank: the label alone), "Right answer: <text>" under a wrong gap; no rows when the item changed (#825). Options: decided by the shared components. Undo: local.
 - **W11 After a result [Q8].** Editing stays possible and a new send replaces the result, as the other types. Options: lock the View. Undo: local.
 - **W12 No `answerBody`.** The default `{answer: value}`; the entry gets `AnswerResult` and `check`. Options: an own body (not needed). Undo: none needed.
+- **W13 Implementation choices.** A marked gap's word takes the wider border from its own box (negative `margin-block`), so a wrapped gap keeps its height; browser tests and the shot of a filled marked gap use a stubbed 400, because no real edit gives a per-gap code for a word of the box. Undo: local.
 
 ## Research
 

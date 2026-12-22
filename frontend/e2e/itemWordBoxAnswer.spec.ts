@@ -472,6 +472,14 @@ for (const [variant, lang, filled] of [
       await expect(line).not.toHaveAttribute('tabindex', /.*/)
     }
     expect(places).toEqual(empty.map((_, at) => at))
+    // the block is under the text and above "Start again"
+    const box = async (target: Locator) => (await target.boundingBox())!
+    const textBox = await box(form(page).locator('p:has(> button)'))
+    const firstLine = await box(message(page, required(lang, empty[0])))
+    const lastLine = await box(message(page, required(lang, empty.at(-1)!)))
+    const restart = await box(startAgain(page, lang))
+    expect(firstLine.y).toBeGreaterThanOrEqual(textBox.y + textBox.height)
+    expect(lastLine.y + lastLine.height).toBeLessThanOrEqual(restart.y)
     await expect(form(page).getByRole('alert')).toHaveCount(0)
 
     // and focus is on the first empty gap, "Send" stays as it was, no banner, no request

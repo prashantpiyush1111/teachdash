@@ -127,7 +127,7 @@ Desktop 1280x800, en, Student A, `frontend/screenshots/ui-item-word-box-answer/`
 
 Crops (beyond the full screens, for states they cannot hold at once):
 5. `gap-states.png` set: idle empty and filled, marked, marked hovered, marked with focus (separate crops where one pointer or focus is needed). Reason: the new looks of the changed gap button.
-6. `send-busy.png`: held `PUT`: disabled box, gaps, "Sending…". Reason: the new disabled look of word and gap.
+6. `send-busy.png`: held `PUT`: disabled box, gaps, "Sending…", the picked word "swim". Reason: the new disabled look of word and gap.
 7. `result-correct.png`. Reason: rows with no "Right answer" line.
 8. `unit-errors-400.png`: a filled gap marked with the "not valid" text (stubbed 400). Reason: the marked look on a filled gap and the longest message.
 9. `teacher-results.png`: rows on the teacher's page. Reason: the rows there stand with no View above.

@@ -137,15 +137,36 @@ test('[web-item-word-box/R5-S1] With the reports passed back the placements, foc
   expect(document.activeElement).toBe(gapButtons()[0])
   expect(status()).toBe('Gap 1 emptied. “dog” is back in the box.')
 
+  // a pending pick survives emptying a gap
+  pick(0)
+  gap(0)
+  pick(1)
+  gap(0)
+  expect(words()).toEqual(['', ''])
+  expect(boxButtons()[1].getAttribute('aria-pressed')).toBe('true')
+  pick(1)
+
   pick(2)
   gap(1)
   pick(0)
   gap(0)
   expect(status()).toContain('All gaps are filled.')
+  // the word left in the box takes focus
+  expect(document.activeElement).toBe(boxButtons()[1])
   press(startAgain())
+  expect(status()).toBe('Started again. Gaps filled: 0 of 2.')
   expect(words()).toEqual(['', ''])
   expect(used()).toEqual([false, false, false])
   expect(document.activeElement).toBe(boxButtons()[0])
+
+  // with no word left, focus stays on the last filled gap
+  cleanup()
+  render(<Parent content={three} />)
+  for (const at of [0, 1, 2]) {
+    pick(at)
+    gap(at)
+  }
+  expect(document.activeElement).toBe(gapButtons()[2])
 })
 
 test.each([{ answer: undefined }, { answer: [] }])(

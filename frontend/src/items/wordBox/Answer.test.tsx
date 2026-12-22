@@ -417,6 +417,15 @@ test.each([
     await screen.findByText(message)
     expect(invalid()).toEqual([null, 'true', null])
     expect(document.body.textContent).not.toContain('fieldErrors.')
+
+    // the next send of the unchanged gap clears the mark and the message while it is held
+    const held = pending()
+    backend({ [PUT]: () => held.promise })
+    press(send())
+    await waitFor(() => expect(screen.queryByText(message)).toBeNull())
+    expect(invalid()).toEqual([null, null, null])
+    held.finish(Response.json({ itemId: 'i2', result: 'wrong' }))
+    await waitFor(() => expect(send().textContent).toBe(en.studentLesson.send))
   },
 )
 
