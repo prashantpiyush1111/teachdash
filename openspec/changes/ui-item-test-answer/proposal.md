@@ -44,6 +44,8 @@ Each decided by the main agent on the engineer's delegation.
 - **D2 (Engineer must look, a changed existing test):** `entry.test.tsx` R1-S1 asserts `AnswerResult` is a function, no `answerBody` and no `check` (the MODIFIED R1-S1).
 - **D3 (Engineer must look, a changed existing test):** `StudentPage.test.tsx` R4-S6, title kept (F7): the "no Send button" assertion is replaced by one form holding all fieldsets and exactly one "Send" inside it; the no-request assertions are kept. `ui/AnswerResultItem.test.tsx` gets `testEntry` in its local registry for the new R6-S9 test; no existing assertion changed.
 - **D4 (Routine):** a WebKit layout read on `errors` in the test `View` (as matching has), found by R5-S9 on phone-safari: without it the focused marked fieldset was not scrolled into view.
+- **D5 (Routine):** visual-reviewer-1 F2 (the inset message text 5 px left of the option text, in `ui/UnitMessages`, which this PR must not change) is follow-up issue #855.
+- **D6 (Engineer must look, an approved scenario reworded):** code-gate-reviewer-1 F7 and F8: web-item-test R5-S1 is reworded to the approved design rule (the View reports the fitted array on mount and on a question-count change, only when `answer` does not already fit), and design.md decision 7, visual plan 8, LC10 and the R6-S9 GIVEN say the teacher's results page passes the course language and has no content language only when the course read failed. No behaviour change.
 
 ## Research
 

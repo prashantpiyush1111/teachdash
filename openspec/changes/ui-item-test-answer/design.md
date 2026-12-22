@@ -19,7 +19,7 @@ See proposal.md for the decisions (T1 to T13 and the spec critique round 1 decis
 4. **The 400 (T7, T8).** A question with an error code gets `aria-invalid="true"`, `tabindex="-1"` and `aria-describedby` naming the hint and its message on its fieldset; the message stands inside the fieldset under the options through `UnitMessages inset`, with no number. Every code at `answer[i]` gives `items.test.unitErrors.invalid` (the backend gives only INVALID_TYPE and INVALID_FORMAT there; there is no per-code branch, section 7 of the constitution). The View keeps a record of the questions whose picks changed since `errors` last changed and hides their mark and message; it resets the record in the render that receives a new `errors` value (its identity), derived during render and never in an effect, since the frame's layout effect reads `[aria-invalid="true"]` in the commit that applies the errors. The option rows get no border change; the message is the visible cue (F3): the frame's script focus shows no `:focus-visible` ring after a mouse press, so no ring is relied on or asserted. A 400 at `answer` is the frame's banner.
 5. **Enter (T10).** The options are native radios and checkboxes; Enter submits the form as "Send" does. No key handler.
 6. **The result (T9, T12).** `AnswerResult` renders `ResultRows layout="stacked"` named by `items.test.result.perQuestion` with a `ResultRow` per question from `content`, `answer`, `marks`, `acceptedAnswers` and `lang`; it returns `null` when `marks` and `acceptedAnswers` do not line up with the current question count (`isMarkList`, `isAcceptedList`) or `answer` is not an array of that length; an `answer[i]` that is not an array reads "No answer". `label` is the question text; `sent` is "Your answer: <options>" or "No answer"; for a wrong mark `rightAnswer` is "Right answer: <texts of acceptedAnswers[i]>", or "Right answer: no option" when that list is empty. The lists are joined by a local helper with `Intl.ListFormat(lang, {type: 'conjunction'})` (the UI language when `lang` is `''` or a `RangeError` is thrown); every text goes through `PlainText` with the content `lang`. An option index that no longer exists in the content, or an element that is not an integer, is no pick; a question with no valid pick left reads "No answer".
-7. **itemChanged (T12).** The frame shows the neutral note and draws no rows (#845); the View drops stored indexes that no longer exist, silently. The teacher's results page shows the rows through `AnswerResultItem` (`lang` `''`), no page change.
+7. **itemChanged (T12).** The frame shows the neutral note and draws no rows (#845); the View drops stored indexes that no longer exist, silently. The teacher's results page shows the rows through `AnswerResultItem`, no page change; it passes the course language, and `lang` `''` (no `lang` attribute) only when the course read failed (`StudentResultsPage.tsx`).
 8. **Parallel work.** PR #845 changes `registry.ts` (a comment), `AnswerFrame.tsx`, the dropdown, matching and gap-fill entries and the `en` and `ru` bundles; it does not touch `frontend/src/items/test/`. A merge conflict in the bundles is possible and trivial.
 
 ## Risks / Trade-offs
@@ -115,7 +115,7 @@ Hierarchy in every state: primary the questions and their options (the task); se
 5. Result wrong: as 4 plus `wrong` marks (danger text) and, only for a wrong question, "Right answer: ..." muted at `--text-base` in the `rightAnswer` slot; "No answer" for an empty list; a no-correct question: correct with "No answer", wrong with "Right answer: no option". Rows `--space-group` apart, wrapping anywhere, never clamped.
 6. Reload with a stored answer: picks drawn checked, no message, no announcement; result block as stored; the View stays editable.
 7. `itemChanged`: the note and the item line only, no rows (frame, #845); the View drops picks of vanished options silently.
-8. Teacher's results page: rows through `AnswerResultItem` (`lang` `''` = no `lang` attribute), the same look as the student's.
+8. Teacher's results page: rows through `AnswerResultItem`, the same look as the student's; `lang` is the course language, and `''` (no `lang` attribute) only when the course read failed.
 9. Preview pages (editor preview, lesson preview page): no Send, no form, no marks, no "Clear choice"; unchanged look (local state, `onAnswer` absent).
 360 px: one column, rows full width, "Send" full width below 64rem, row text starts under the result word; Russian wraps, nothing truncated.
 
@@ -131,7 +131,7 @@ Route `L` = `/student/courses/<c>/lessons/<l>` as Student A unless noted; a test
 - LC7. `L`, 1280 and 360: a question with no correct option: nothing picked then Send (correct), a pick then Send (wrong, "no option"), a pick then "Clear choice" then Send (correct) (a state not in the shot set).
 - LC8. `L`, en and ru, 1280 and 360, after the teacher rewords or removes an option: the note and the item line, no rows (two sessions).
 - LC9. `L`, 25 questions wrong, 360: rows and messages wrap, no overflow (extreme content).
-- LC10. Teacher results `/teacher/courses/<c>/students/<s>/lessons/<l>`, en and ru, 1280 and 360: rows read as on the student's page, no `lang` attribute (width and locale).
+- LC10. Teacher results `/teacher/courses/<c>/students/<s>/lessons/<l>`, en and ru, 1280 and 360: rows read as on the student's page (width and locale); the texts carry the course `lang`, and none only when the course read failed.
 - LC11. `L`, reduced motion, Windows high contrast, 200% zoom and a touch device: checked, disabled and marked cues stay, no sticky hover border, rows and "Clear choice" at least `--control-height` (system settings, input device).
 - LC12. The editor preview (an item selected) and `/teacher/courses/<c>/lessons/<l>/preview`, Teacher, en, 1280 and 360: no Send, no "Clear choice", picks local (unchanged screens).
 
@@ -165,14 +165,15 @@ New keys under `items.test` (en and ru; Russian is a draft the engineer has not 
 
 ### Shot list
 
-Desktop 1280x800, en, `scale: css`, route `L` as Student A, into `frontend/screenshots/ui-item-test-answer/`. Full screens (4):
+Desktop 1280x800, en, `scale: css`, route `L` as Student A, into `frontend/screenshots/ui-item-test-answer/`. Full screens (4), crops (5), 9 shots in all:
 1. `lesson-idle.png`: a radio question with a pick ("Clear choice" enabled), a checkbox question with two picks, a no-correct question, "Send" (the item changes from a live list to an answer form). Before: `before/lesson-idle.png` from `main` ("Send" and "Clear choice" are added).
 2. `lesson-wrong-result.png`: after a wrong send: item line, rows with right and wrong marks, "No answer", the no-correct question, "Right answer" lines, picks still editable.
 3. `lesson-question-error.png`: a 400 at a question (a real backend, "Send" pressed with the mouse so no ring shows) with the message under the options.
-4. `teacher-results.png`: the teacher's results page rows (`lang` `''`).
+4. `teacher-results.png`: the teacher's results page rows.
 Crops (`locator.screenshot()`):
 5. `send-busy.png`: the item while the `PUT` is held: disabled rows, "Sending…".
 6. `result-correct.png`: the result block, all right (no right-answer lines).
 7. `result-changed.png`: the note and the item line without rows (the frame's changed-item look, #845).
 8. `clear-choice.png`: a radio question in two states stacked, "Clear choice" enabled with a pick and disabled with none (the new button states).
+9. `question-error-clear.png`: a marked single-choice question with its message and "Clear choice" together (R5-S10, Layout: "Clear choice" `--space-inline` below the options and the message).
 More shots: none; ru, 360 and the 25-question case are in the live check and the phone Playwright assertions.
