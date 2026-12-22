@@ -6,7 +6,7 @@ import { Button } from '../ui/Button'
 import { ButtonRow } from '../ui/ButtonRow'
 import { Form } from '../ui/Form'
 import { LanguageSelect } from '../ui/LanguageSelect'
-import { Select } from '../ui/Select'
+import { TimeZoneSelect } from '../ui/TimeZoneSelect'
 import { StatusMessage } from '../ui/StatusMessage'
 import { TextInput } from '../ui/TextInput'
 import { timeZoneOptions } from '../timeZones'
@@ -131,14 +131,14 @@ export function ProfileForm({
           setName(value)
         }}
       />
-      <Select
+      <TimeZoneSelect
         label={t('profile.timeZone')}
         required
         disabled={submitting}
         inputRef={timeZoneRef}
         error={errors.timeZone}
         value={timeZone}
-        options={zones}
+        zones={zones}
         onChange={(value) => {
           setMessage(undefined)
           fieldErrors.clear('timeZone')

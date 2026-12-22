@@ -7,7 +7,7 @@ import { Button } from '../ui/Button'
 import { Dialog, DialogActions } from '../ui/Dialog'
 import { Form } from '../ui/Form'
 import { LanguageSelect } from '../ui/LanguageSelect'
-import { Select } from '../ui/Select'
+import { TimeZoneSelect } from '../ui/TimeZoneSelect'
 import { StatusMessage } from '../ui/StatusMessage'
 import { TextInput } from '../ui/TextInput'
 import { useFieldErrors } from '../ui/useFieldErrors'
@@ -112,7 +112,7 @@ export function AddStudentDialog({
           error={errors.email}
           inputRef={emailRef}
         />
-        <Select
+        <TimeZoneSelect
           label={t('students.create.timeZone')}
           required
           value={timeZone}
@@ -122,7 +122,7 @@ export function AddStudentDialog({
           }}
           error={errors.timeZone}
           inputRef={timeZoneRef}
-          options={zones}
+          zones={zones}
         />
         <LanguageSelect
           label={t('students.create.nativeLanguage')}

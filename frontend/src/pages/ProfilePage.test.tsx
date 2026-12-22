@@ -1306,7 +1306,13 @@ test('[web-client/R17-S2] The profile form places a time zone error under the se
   expect(await screen.findByText(en.fieldErrors.INVALID_FORMAT)).toBeTruthy()
   const select = screen.getByLabelText(en.profile.timeZone)
   expect(select.getAttribute('aria-invalid')).toBe('true')
-  expect(describedBy(en.profile.timeZone)).toBe(en.fieldErrors.INVALID_FORMAT)
+  // the error and the hint of the chosen zone
+  expect(
+    select
+      .getAttribute('aria-describedby')
+      ?.split(' ')
+      .map((id) => document.getElementById(id)?.textContent),
+  ).toEqual([en.fieldErrors.INVALID_FORMAT, 'UTC+00:00, UTC'])
   expect(screen.queryByText(en.profile.validationFailed)).toBeNull()
   expect(
     select.closest('form')?.querySelector('[role="status"], [role="alert"]'),

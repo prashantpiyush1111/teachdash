@@ -440,8 +440,9 @@ test('[web-admin-teachers/R2-S2] The time zone of the browser is preselected', a
   const options = within(select)
     .getAllByRole('option')
     .map((option) => option.textContent)
-  expect(options).toContain('UTC')
-  expect(options).toContain('Europe/Moscow')
+  // each option's text ends with the zone's id, after its name and offset
+  expect(options).toContainEqual(expect.stringMatching(/(^|, )UTC$/))
+  expect(options).toContainEqual(expect.stringMatching(/(^|, )Europe\/Moscow$/))
 })
 
 test('[web-admin-teachers/R2-S3] Email already in use', async () => {

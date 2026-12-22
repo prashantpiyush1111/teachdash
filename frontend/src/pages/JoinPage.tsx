@@ -21,7 +21,7 @@ import { Form } from '../ui/Form'
 import { LanguageSelect } from '../ui/LanguageSelect'
 import { Page } from '../ui/Page'
 import { PasswordInput } from '../ui/PasswordInput'
-import { Select } from '../ui/Select'
+import { TimeZoneSelect } from '../ui/TimeZoneSelect'
 import { StatusMessage } from '../ui/StatusMessage'
 import { Text } from '../ui/Text'
 import { TextInput } from '../ui/TextInput'
@@ -451,7 +451,7 @@ function JoinForm({
             fieldErrors.clear('email')
           }}
         />
-        <Select
+        <TimeZoneSelect
           label={t('join.timeZone')}
           required
           value={timeZone}
@@ -461,7 +461,7 @@ function JoinForm({
           }}
           error={errors.timeZone}
           inputRef={timeZoneRef}
-          options={zones}
+          zones={zones}
         />
         <LanguageSelect
           label={t('join.nativeLanguage')}

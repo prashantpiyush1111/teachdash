@@ -47,6 +47,14 @@
     "closeDialog": "Закрыть диалог",
     "loading": "Загрузка…"
   },
+  "timeZone": {
+    "search": "Поиск часового пояса",
+    "noMatches": "Подходящих часовых поясов нет",
+    "matches_one": "{{count, number}}\u00a0часовой пояс",
+    "matches_few": "{{count, number}}\u00a0часовых пояса",
+    "matches_many": "{{count, number}}\u00a0часовых поясов",
+    "matches_other": "{{count, number}}\u00a0часового пояса"
+  },
   "languages": {
     "choose": "Выберите язык",
     "required": "Выберите родной язык.",
