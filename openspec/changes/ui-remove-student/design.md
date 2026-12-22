@@ -17,7 +17,7 @@ See proposal.md. `pages/StudentsPage.tsx` has one quiet row action ("Password re
 3. **On 204 or 404 the page** filters the student out of its list, clears `shownLink` and `pinnedId` when they are the removed id, sets the message, closes the dialog and calls `load()` (which outdates any load already running). Alternative, reload only: see proposal.md decision 18.
 4. **Focus** follows `CoursePage.tsx` `onUnassigned`: the next row's "Remove", else the previous row's, else "Add student". "Next" and "previous" are rows as displayed (`shown`, where a just-added student is first), not indexes of the `students` state array, which `CoursePage` can use because it does not reorder. Focus moves through `usePendingFocus`, because the opener is removed. Cancel uses the dialog's `returnFocusTo`.
 5. **The message** is one page state (removed with a name, or already gone), shown in `PageContent` beside `actionError`: a success `StatusMessage`, or a danger one for 404. Opening the dialog, pressing a link action and a successful add clear it and `actionError`.
-6. **#864.** It is open and would require neutral and success messages to use a status region already there. If it is on `main` first, follow its pattern. If not, render the `StatusMessage` conditionally, and the PR notes that the second to merge converts it. Either way the tests find the message by its text (`findByText`), not by `findByRole('status')`.
+6. **#864.** It merged first (2026-12-22, `d1933db2`), so the success message uses a status region already on the page (web-client R31, the `ui-live-regions` pattern); the danger message for 404 stays an alert. The tests find the message by its text (`findByText`), not by `findByRole('status')`.
 7. **One-letter Russian words** in the new strings are followed by U+00A0 (#863 asks for it; valid in both merge orders).
 8. No new dependency and no Flyway migration.
 
@@ -33,9 +33,8 @@ Two existing tests change, both in `frontend/e2e/students.spec.ts`: `[web-teache
 - [A removed student rejoins through the active join link] → not said in the dialog; the teacher can turn the link off.
 - [A student with a password, removed by mistake, can come back only through the join link: "Add student" answers 409 `STUDENT_EXISTS`] → accepted; the dialog does not say it (proposal.md decision 6).
 - [The answer to a successful `DELETE` is lost and the teacher presses "Keep student"] → the row stays until a reload; a retry ends in the 404 path.
-- [Merging after #864 without converting the status leaves a message that may not be announced] → decision 6.
 - [The dialog, like #121's, does not name homework] → revisit when homework gets teacher screens.
-- [Merge conflicts with #863 and #864 in `StudentsPage.tsx`, `en.json`, `ru.json`, `StudentsPage.test.tsx`] → resolve by merging `main`.
+- [Merge conflicts with #863 in `StudentsPage.tsx`, `en.json`, `ru.json`, `StudentsPage.test.tsx`] → resolve by merging `main`.
 
 ## UI design
 
