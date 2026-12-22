@@ -14,8 +14,8 @@ See proposal.md. `pages/StudentsPage.tsx` has one quiet row action ("Password re
 
 1. **A new `pages/RemoveStudentDialog.tsx`, modelled on `UnassignStudentDialog.tsx`**: `useSubmit`, `useRefocusAfterError` on the confirm button, `initialFocus` on the safe button, `returnFocusTo` the row's "Remove", `onCancel` ignored while in flight, 404 calls `onGone`. Alternative, one generic confirm component for both: more change for no behaviour.
 2. **`removeStudent(id)` in `api/teacherStudents.ts`**, a `DELETE` through `apiRequest`. 401 goes to the session-ended flow (web-teacher-students R1-S9, web-auth R6) and 403 `FORBIDDEN` to the role check inside `apiRequest`; the dialog adds nothing for them.
-3. **On 204 or 404 the page** filters the student out of its list, clears `shownLink` and `pinnedId` when they are the removed id, sets the message, closes the dialog and calls `load()` (which outdates any load already running). Alternative, reload only: see proposal.md decision 16.
-4. **Focus** follows `CoursePage.tsx` `onUnassigned`: the next row's "Remove", else the previous row's, else "Add student", through `usePendingFocus`, because the opener is removed. Cancel uses the dialog's `returnFocusTo`.
+3. **On 204 or 404 the page** filters the student out of its list, clears `shownLink` and `pinnedId` when they are the removed id, sets the message, closes the dialog and calls `load()` (which outdates any load already running). Alternative, reload only: see proposal.md decision 18.
+4. **Focus** follows `CoursePage.tsx` `onUnassigned`: the next row's "Remove", else the previous row's, else "Add student". "Next" and "previous" are rows as displayed (`shown`, where a just-added student is first), not indexes of the `students` state array, which `CoursePage` can use because it does not reorder. Focus moves through `usePendingFocus`, because the opener is removed. Cancel uses the dialog's `returnFocusTo`.
 5. **The message** is one page state (removed with a name, or already gone), shown in `PageContent` beside `actionError`: a success `StatusMessage`, or a danger one for 404. Opening the dialog, pressing a link action and a successful add clear it and `actionError`.
 6. **#864.** It is open and would require neutral and success messages to use a status region already there. If it is on `main` first, follow its pattern. If not, render the `StatusMessage` conditionally, and the PR notes that the second to merge converts it. Either way the tests find the message by its text (`findByText`), not by `findByRole('status')`.
 7. **One-letter Russian words** in the new strings are followed by U+00A0 (#863 asks for it; valid in both merge orders).
@@ -23,12 +23,15 @@ See proposal.md. `pages/StudentsPage.tsx` has one quiet row action ("Password re
 
 ## Tests
 
-Each scenario R5-S1 to R5-S12 has a Vitest test in `StudentsPage.test.tsx`; R5-S13 is a Playwright test in `e2e/students.spec.ts`, which also proves focus (R5-S3, R5-S4, R5-S5) and the second Escape (R5-S10) in a real browser. No existing test is expected to change (by reading, not by a run).
+Each scenario R5-S1 to R5-S12 has a Vitest test in `StudentsPage.test.tsx`; R5-S13 is a Playwright test in `e2e/students.spec.ts`, which also proves focus (R5-S3, R5-S4, R5-S5) and the second Escape (R5-S10) in a real browser.
+
+Two existing tests change, both in `frontend/e2e/students.spec.ts`: `[web-teacher-students/R2-S1]` and `[web-teacher-students/R3-S2]`. Each gets one step, Tab to the row's "Remove", between "Password reset link" and the link box's field, and keeps every other assertion. In the code phase a fresh `reviewer` checks the diff of these two tests against the scenarios. No other existing test is expected to change (by reading, not by a run).
 
 ## Risks / Trade-offs
 
-- [A removal by mistake of a student who has not signed up voids the sent link] → the teacher adds the student again and gets a new link; the dialog does not say so (proposal.md decision 8).
+- [A removal by mistake of a student who has not signed up voids the sent link] → the teacher adds the student again and gets a new link; the dialog does not say so (proposal.md decision 10).
 - [A removed student rejoins through the active join link] → not said in the dialog; the teacher can turn the link off.
+- [A student with a password, removed by mistake, can come back only through the join link: "Add student" answers 409 `STUDENT_EXISTS`] → accepted; the dialog does not say it (proposal.md decision 6).
 - [The answer to a successful `DELETE` is lost and the teacher presses "Keep student"] → the row stays until a reload; a retry ends in the 404 path.
 - [Merging after #864 without converting the status leaves a message that may not be announced] → decision 6.
 - [The dialog, like #121's, does not name homework] → revisit when homework gets teacher screens.
@@ -71,7 +74,7 @@ A draft the engineer has not read. In `ru.json` a U+00A0 follows every one-lette
 ### A11y (focus order, keyboard, aria-*)
 
 - The row button's name "Remove: {{name}}" starts with the visible word; the icon is decorative.
-- Row order: name, "Password reset link", "Remove".
+- Row order: name, "Password reset link", "Remove"; with a link box shown, Tab goes from the row's link action to its "Remove", then to the box's field and Copy (R2-S1, R3-S2).
 - The dialog is a native `<dialog>` named by its heading; Tab order Close, "Keep student", "Remove student"; first focus on "Keep student".
 - Cancel, Escape and Close return focus to the row's "Remove"; success and 404 move it as in decision 4; a failure moves it back to "Remove student". Escape is ignored while busy.
 - No `aria-describedby` and no alert role on the warning.
@@ -94,7 +97,7 @@ Reused: `Button` (quiet `rowAction`, secondary, danger), `ButtonRow`, `Dialog`, 
 ### Live-check items
 
 1. `/teacher/students`, teacher, `ru`, 360x800: rows with both actions wrap, no horizontal scroll.
-2. Same, `ru`, 1280x800 and 1152 wide: the actions are on their own line under the name.
+2. Same, `ru`: at 1280x800 the actions are beside the name (the main container is 75rem, above the 72rem of web-client R40); at 1152 wide they are on their own line under the name.
 3. Same, `en`, 1024x768: two actions beside the name without squeezing it.
 4. Remove dialog, `en` and `ru`, 360x800 and 640x360, a name of 100+ characters and one long unbroken word: wraps, scrolls inside, buttons reachable.
 5. Same page, `en`, VoiceOver: after confirm, the message or at least the next "Remove: …" is read.
@@ -108,7 +111,7 @@ valid for this change only; on a conflict `design-code.md` wins
 - `design-code.md#Components/Dialog`: "foot: buttons right-aligned, `--space-button-gap` apart, stacked in a column when narrow. The safe choice comes first ... First focus skips the head close button and goes to the first field, or to the safe choice when there are no fields. Padding is `--space-block`."
 - `design-code.md#Buttons, icons and tooltips/Button roles`: "Quiet: transparent, text colour, hover fill. Danger: `--color-danger-action` fill and on-accent text, only for the destructive confirmation inside a dialog. Danger text: `--color-danger-text`, only for admin account actions such as Deactivate."
 - `design-code.md#Buttons, icons and tooltips/Button roles`: "Both always open a confirmation dialog ..., and the danger button appears only for the destructive confirmation inside that dialog."
-- `design-code.md#Buttons, icons and tooltips/Icons`: "Decorative icons carry `aria-hidden="true"` and `focusable="false"`." and "Meanings are fixed: ... `user-off`, `user-check`, `link` are admin row actions" (`trash` has no fixed meaning there; this change uses it, proposal.md decision 5)
+- `design-code.md#Buttons, icons and tooltips/Icons`: "Decorative icons carry `aria-hidden="true"` and `focusable="false"`." and "Meanings are fixed: ... `user-off`, `user-check`, `link` are admin row actions" (`trash` has no fixed meaning there; this change uses it, proposal.md decision 7)
 - `design-code.md#Buttons, icons and tooltips`: "Form buttons, primary buttons, dialog footer buttons ... keep their text."
 - `design-code.md#Components/Data table`: rows: "name with the email under it, native language, time zone, row actions"; narrow: "the actions below"
 - `design-code.md#Space and shape`: "Buttons never touch fields, cards or each other (`--space-button-gap` between buttons ...)."
@@ -138,3 +141,5 @@ Desktop 1280x800, `en`, in `frontend/screenshots/ui-remove-student/`.
 4. Crop: the dialog busy ("Removing…").
 5. Crop: the dialog with the error alert.
 6. Crop: the empty list after the last removal.
+7. Crop: a row with both actions disabled while a link request runs (a new state of the changed row, R5-S11).
+8. Crop: the page alert after a 404 (a new state, in the danger tone, R5-S8).

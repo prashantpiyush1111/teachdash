@@ -4,7 +4,7 @@
 
 ### Requirement: R5 Remove a student
 
-Each student row SHALL also have a quiet "Remove" action, after "Password reset link", whose accessible name includes the student's name. It SHALL open a confirmation dialog that says what is deleted. Only a confirmed removal SHALL send `DELETE /api/teacher/students/{id}`, then drop the row and the student's link box, report the result and keep keyboard focus on the page. A 404 SHALL count as already removed; any other failure SHALL stay in the dialog.
+Each student row SHALL also have a quiet "Remove" action, after "Password reset link", whose accessible name includes the student's name. It SHALL open a confirmation dialog that says what is deleted. Only a confirmed removal SHALL send `DELETE /api/teacher/students/{id}`, then drop the row and the student's link box, report the result and keep keyboard focus on the page. A 404 SHALL count as already removed; any other failure except a 401 (web-auth R6) SHALL stay in the dialog.
 
 #### Scenario: web-teacher-students/R5-S1 The row action names the student
 - **GIVEN** "Anna Smith" (with a password) and "Boris Ivanov" (without one) in the list
@@ -35,8 +35,9 @@ Each student row SHALL also have a quiet "Remove" action, after "Password reset 
 #### Scenario: web-teacher-students/R5-S5 Focus after a removal
 - **GIVEN** the students "Anna Smith", "Boris Ivanov" and "Carol White", in this order, and `DELETE` answers 204
 - **WHEN** the teacher removes "Boris Ivanov", then "Carol White" (now the last row), then "Anna Smith" (the only student)
-- **THEN** after the first removal focus is on the "Remove" of "Carol White", after the second on the "Remove" of "Anna Smith"
+- **THEN** after the first removal focus is on the "Remove" of "Carol White" (the next row as displayed), after the second on the "Remove" of "Anna Smith" (the previous row, there being no next one)
 - **AND** after the third the count is 0, the "no students yet" message is shown under the success message, there is no table and focus is on "Add student"
+- **AND** in a second run "Zoe Young", just added and therefore shown first although the backend lists her last, is removed: focus is on the "Remove" of the row shown second, "Anna Smith"
 - **AND** focus is never left on the page body
 
 #### Scenario: web-teacher-students/R5-S6 The list fails to reload after a removal
@@ -61,6 +62,7 @@ Each student row SHALL also have a quiet "Remove" action, after "Password reset 
 - **WHEN** the teacher presses "Remove student"
 - **THEN** the dialog stays open with the translated message of the failure as an alert inside it, focus is on "Remove student", all its buttons are enabled and her row stays
 - **AND** pressing "Remove student" again sends one more `DELETE`: a 204 ends as R5-S4, and a 404 (the first request had removed her) as R5-S8
+- **AND** in a fourth run, where the first `DELETE` answers 401, instead the login page is shown with the translated "your session has ended" message and no error is shown in the dialog
 
 #### Scenario: web-teacher-students/R5-S10 The request is sent once and the dialog stays while it runs
 - **GIVEN** the dialog is open, in English and in Russian, and the answer to `DELETE` is held
@@ -137,3 +139,118 @@ Each student row SHALL also have a quiet "Remove" action, after "Password reset 
 - **GIVEN** a link is shown on `/teacher/students`
 - **WHEN** the teacher presses "Password reset link" on a row and the request gets 401
 - **THEN** the login page is shown with the translated "your session has ended" message, and after logging in again the page is shown without the old link
+
+### Requirement: R2 Add a student
+
+"Add student" SHALL open a modal dialog with name, email, time zone (the browser's zone preselected) and a required native language select, empty at first, with a hint under it. Nothing SHALL be sent until a language is chosen. On success the dialog SHALL close, the new student SHALL be first with a "Just added" badge and the link SHALL be shown (R3). On failure it SHALL stay open with the values; 409 `EMAIL_TAKEN`, `ALREADY_ENROLLED` and `STUDENT_EXISTS` each show their own banner.
+
+#### Scenario: web-teacher-students/R2-S1 The teacher adds a student
+- **GIVEN** a logged-in teacher on `/teacher/students`
+- **WHEN** the teacher presses "Add student", enters a name, a new email, a time zone and a native language, and submits
+- **THEN** `POST /api/teacher/students` carries name, email, `timeZone` and `nativeLanguage` (for example "de" for "German"), the dialog closes and the new student is the first row with a "Just added" badge beside the name
+- **AND** the set-password link is shown in a full-span row immediately after that student
+- **AND** focus is on the "Add student" button, and Tab from there reaches the new student's "Password reset link" button, then its "Remove" button, then the link box's field and then its Copy
+
+#### Scenario: web-teacher-students/R2-S2 The dialog's starting state
+- **GIVEN** the browser's time zone is "Europe/Moscow" and the backend lists the languages "de", "en" and "ru"
+- **WHEN** the teacher opens the "Add student" dialog
+- **THEN** the fields are Name, Email, Time zone and Native language in that order, the time zone select shows "Europe/Moscow" and offers "UTC", and the language select has no language selected and offers exactly "German", "English" and "Russian"
+- **AND** the hint is shown under the language select and is part of its accessible description
+- **AND** the Name and Email inputs have no `autocomplete` attribute and keyboard focus is on Name
+
+#### Scenario: web-teacher-students/R2-S3 No language, no request
+- **GIVEN** the dialog with a name, an email and a time zone filled in and no language chosen
+- **WHEN** the teacher submits
+- **THEN** no request is sent, the translated `languages.required` message is shown at the language select, the hint stays in the select's `aria-describedby` next to the error, and focus is on the select
+
+#### Scenario: web-teacher-students/R2-S4 The language list does not load
+- **GIVEN** loading the languages fails with a server error, and then succeeds
+- **WHEN** the teacher opens the dialog, fills in the other fields and submits, and then presses "Try again"
+- **THEN** a translated error with a "Try again" button is shown and no request is sent on submit, and after "Try again" the error is gone, the other values stay and the select offers the languages
+
+#### Scenario: web-teacher-students/R2-S5 The backend rejects fields
+- **GIVEN** the backend answers the add request with 400 `VALIDATION_FAILED` and `errors` `[{field: "nativeLanguage", code: "INVALID_FORMAT"}, {field: "email", code: "INVALID_FORMAT"}]`
+- **WHEN** the teacher submits
+- **THEN** the dialog stays open with the translated message under each named field, the entered values stay and focus is on the topmost invalid field
+
+#### Scenario: web-teacher-students/R2-S6 Enrolment conflicts
+- **GIVEN** the backend answers the add request, in separate runs, with 409 `EMAIL_TAKEN`, 409 `ALREADY_ENROLLED` and 409 `STUDENT_EXISTS`
+- **WHEN** the teacher submits
+- **THEN** the dialog stays open with an alert banner holding the translated message of that code, the entered values stay and focus is on the Name field, the first field (the refocus after the disabled submit button lost focus, `useRefocusAfterError` given the Name input's ref)
+- **AND** the `ALREADY_ENROLLED` message says the student is already in the teacher's list, the `STUDENT_EXISTS` message says the email already belongs to a student with a password or another teacher and that they cannot be added here, and neither mentions a join link
+
+#### Scenario: web-teacher-students/R2-S7 The form is not sent twice
+- **GIVEN** an add request is in progress
+- **WHEN** the teacher presses the submit button again (found by its busy label, `students.create.submitting`, web-client R29)
+- **THEN** no second request is sent, the submit button and "Cancel" are disabled, the submit button has `aria-busy="true"` and Escape does not close the dialog
+
+#### Scenario: web-teacher-students/R2-S8 Network failure on add
+- **GIVEN** the add request fails without reaching the backend
+- **WHEN** the teacher submits
+- **THEN** the dialog stays open with the translated generic error, the entered values stay and the submit button works again
+
+#### Scenario: web-teacher-students/R2-S9 Cancelling the dialog
+- **GIVEN** the teacher opened the dialog and typed a name
+- **WHEN** the teacher presses "Cancel", or presses Escape
+- **THEN** the dialog closes, no request is sent and focus returns to "Add student"
+- **AND** opening the dialog again shows an empty form
+
+#### Scenario: web-teacher-students/R2-S10 The new student stays first until a reload
+- **GIVEN** the backend returns the list sorted by name, with the new student "Zoe Young" last
+- **WHEN** the teacher adds "Zoe Young"
+- **THEN** "Zoe Young" is the first row with a neutral "Just added" badge (decorative check icon, Russian «Только что добавлен») in the name cell
+- **AND** after the page is reloaded the list is in the backend's order without the badge
+
+#### Scenario: web-teacher-students/R2-S11 An existing student without a teacher is assigned
+- **GIVEN** the backend answers the add request with 201 and a link for an existing account whose stored name differs from the entered one, and the refreshed list holds the stored name
+- **WHEN** the teacher submits
+- **THEN** the dialog closes, the row with the stored name is shown first with the "Just added" badge and the link row, and no other message is shown
+
+### Requirement: R3 Password link
+
+Each student row SHALL have a quiet "Password reset link" action, for students with or without a password, whose accessible name includes the student's name and which requests a link once. A link, from this action or from adding a student, SHALL be shown once as plain text in a full-span row after its student, with Copy, Close and a role-neutral note. Only one link SHALL be shown; Close SHALL restore focus to the issuing action or "Add student".
+
+#### Scenario: web-teacher-students/R3-S1 The row action names the student
+- **GIVEN** students "Anna Smith" and "Boris Ivanov" in the list
+- **WHEN** `/teacher/students` is rendered in English and in Russian
+- **THEN** each row has a button with the `link` icon and the visible text "Password reset link" (Russian «Ссылка для сброса пароля»), with the accessible names "Password reset link: Anna Smith" and "Password reset link: Boris Ivanov", and the same label for students with and without a password
+
+#### Scenario: web-teacher-students/R3-S2 Issuing a link for an existing student
+- **GIVEN** the backend answers `POST /api/teacher/students/{id}/reset-link` with 201 and a link
+- **WHEN** the teacher presses the row action of "Anna Smith"
+- **THEN** exactly one request is sent and the link is shown in a full-span row immediately after her row, without a "Just added" badge
+- **AND** after the link appears focus is still on that row's "Password reset link" button, and the next Tabs reach that row's "Remove" button, then the link box's field and then its Copy
+- **AND** while the request runs the button shows its busy label (`students.resetLink.busy`, web-client R29) with `aria-busy="true"` and every row action is disabled
+
+#### Scenario: web-teacher-students/R3-S3 The link is text with a role-neutral note
+- **GIVEN** a link for "Anna Smith" is shown, on this page and for a teacher on the admin page
+- **WHEN** the link box is rendered
+- **THEN** the link text is in a labelled, selectable read-only field, no element with role `link` holds it, Copy is the primary action and Close is secondary
+- **AND** the note says that the link is shown only now, works once within 7 days, replaces any earlier unused link and that opening it in this browser ends "your session", with no mention of an admin session on either page
+
+#### Scenario: web-teacher-students/R3-S4 Copy puts the link on the clipboard
+- **GIVEN** a link is shown
+- **WHEN** the teacher presses "Copy"
+- **THEN** the clipboard holds the full link and a translated "Copied." success status is shown below the actions
+- **AND** if the browser refuses clipboard access, a neutral status asks the teacher to copy by hand and the field has focus with the whole text selected
+
+#### Scenario: web-teacher-students/R3-S5 Closing the link box
+- **GIVEN** a link was issued from a row action that is still available
+- **WHEN** the teacher presses "Close"
+- **THEN** the link is gone and focus returns to the issuing action
+- **AND** for a link issued by adding a student, or when the issuing action is absent or disabled, focus goes to "Add student"
+
+#### Scenario: web-teacher-students/R3-S6 A new link replaces the old one
+- **GIVEN** a link for "Anna Smith" is shown after her row
+- **WHEN** the teacher presses the row action of "Boris Ivanov" and gets a link
+- **THEN** the link for "Boris Ivanov" is shown after his row and nothing is left after "Anna Smith"
+
+#### Scenario: web-teacher-students/R3-S7 A refused link request is reported
+- **GIVEN** the backend answers the request with 404 `NOT_FOUND`, in a separate run with 409 `TARGET_ACCOUNT_DEACTIVATED`
+- **WHEN** the teacher presses the row action
+- **THEN** the translated message of that code is shown as an alert, no link is shown, the list loads again and the row's actions work again
+
+#### Scenario: web-teacher-students/R3-S8 A just-added link stays when the list fails to reload
+- **GIVEN** the add request succeeds with a link
+- **WHEN** loading the list again fails
+- **THEN** the link is still shown with the student's name above the list, together with the list's error and "Try again", and after a successful retry it moves to the new student's row
