@@ -1,6 +1,18 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { mountMenu } from './fixtures/mountMenu'
 import { settle, stableBox } from './layout'
+
+// A colour token as the computed value of a probe.
+function tokenColour(page: Page, token: string) {
+  return page.evaluate((name) => {
+    const probe = document.createElement('div')
+    probe.style.setProperty('background-color', `var(${name})`)
+    document.body.append(probe)
+    const value = getComputedStyle(probe).backgroundColor
+    probe.remove()
+    return value
+  }, token)
+}
 
 test.describe('Menu fixture', () => {
   test.beforeEach(async ({ page }) => {
@@ -295,6 +307,74 @@ test.describe('Menu fixture', () => {
 
     await page.clock.runFor(401)
     await expect(tooltip).toBeHidden()
+  })
+  test('[web-client/R35-S7] One item is filled after a pointer open, keyboard moves and with a resting pointer', async ({
+    page,
+  }) => {
+    test.skip(
+      !(await page.evaluate(() => matchMedia('(hover: hover)').matches)),
+      'Requires mouse hover',
+    )
+    const opener = page.getByRole('button', { name: 'Menu', exact: true })
+    const menu = page.getByRole('menu')
+    const items = menu.locator('[role^="menuitem"]')
+    const first = items.first()
+    const second = items.nth(1)
+    const last = items.last()
+    const sunken = await tokenColour(page, '--color-surface-sunken')
+    const neutral = await tokenColour(page, '--color-neutral-background')
+    const none = 'rgba(0, 0, 0, 0)'
+    const filled = () =>
+      items.evaluateAll((nodes, clear) => {
+        return nodes.flatMap((node, index) =>
+          getComputedStyle(node).backgroundColor === clear ? [] : [index],
+        )
+      }, none)
+
+    // a pointer open: the script-focused first item has no fill
+    await opener.click()
+    await expect(first).toBeFocused()
+    await expect.poll(filled).toEqual([])
+    await second.hover()
+    await expect(second).toHaveCSS('background-color', sunken)
+    await expect.poll(filled).toEqual([1])
+    await page.keyboard.press('Escape')
+
+    // a keyboard open and arrows, the pointer away
+    await page.mouse.move(0, 0)
+    await opener.press('Enter')
+    await expect(first).toBeFocused()
+    await expect.poll(filled).toEqual([0])
+    await page.keyboard.press('ArrowDown')
+    await expect(second).toBeFocused()
+    await expect(second).toHaveCSS('background-color', sunken)
+    await expect(second).toHaveCSS('outline-style', 'solid')
+    await expect.poll(filled).toEqual([1])
+
+    // the pointer rests on one item while the arrows move focus to another
+    await first.hover()
+    await page.keyboard.press('End')
+    await expect(last).toBeFocused()
+    await expect(last).toHaveCSS('outline-style', 'solid')
+    await expect(last).toHaveCSS('background-color', none)
+    await expect(first).toHaveCSS('background-color', sunken)
+    await expect.poll(filled).toEqual([0])
+
+    // the pointer held down on the keyboard-focused item
+    await last.hover()
+    await page.mouse.down()
+    await expect(last).toHaveCSS('background-color', neutral)
+    await page.mouse.move(0, 0)
+    await page.mouse.up()
+
+    // Space held on the focused item while the pointer rests on another one
+    await first.hover()
+    await page.keyboard.press('Home')
+    await page.keyboard.press('ArrowDown')
+    await expect(second).toBeFocused()
+    await page.keyboard.down('Space')
+    await expect(second).toHaveCSS('background-color', neutral)
+    await page.keyboard.up('Space')
   })
 })
 

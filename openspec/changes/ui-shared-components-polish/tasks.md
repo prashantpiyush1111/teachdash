@@ -17,12 +17,12 @@ A frontend-only change: no "Failing tests" section and no test review task. Each
 
 ## 3. Menu, dialog, link, long names, design code
 
-- [ ] 3.1 `ui/Menu.module.css` (decision 4) with the R35-S7 tests (on projects whose input hovers): in `menu.spec.ts` the pointer, keyboard and resting-pointer runs and the pressed fill of a keyboard-focused item held down by the pointer; in `rail.spec.ts` the held-logout run on the real Profile menu. Verify `menu.spec.ts` and `rail.spec.ts` (R36-S30) pass on all 3 projects.
-- [ ] 3.2 `ui/Dialog.tsx` (decision 5) with a Vitest case in `Dialog.test.tsx` (Escape is default-prevented while busy and not when idle, also from `<body>`), and extend the R32-S3 test of `adminDialogs.spec.ts`: three presses, also with focus on `<body>`, no `cancel` or `close` event, then the scripted close, and a failed create after which one Escape closes. Verify both pass (`adminDialogs.spec.ts` on `desktop-chromium`).
-- [ ] 3.3 If `main` with the R1-S18 test of PR #865 is on this branch, give its single Escape the further presses (D8); else record the note for the PR. Verify by `git log` and, if changed, that test.
-- [ ] 3.4 `text-underline-offset` in `TextLink.module.css` with a rule test in `cssRules.test.ts`; verify it passes.
-- [ ] 3.5 In `join.spec.ts`, a regression test of the real `/join` page at 360, signed in as a student, with an 80-letter teacher name without spaces: the "Join" button wraps and the page has no horizontal scroll (D5; if it fails, fix it in this change). Verify it passes on `desktop-chromium`.
-- [ ] 3.6 The three wording edits of `.agents/design/design-code.md` (decision 7); verify by the diff that only those three places change. Then the type check, lint, format check, the whole Vitest suite, `openspec validate ui-shared-components-polish --strict` and `scripts/check-scenario-coverage.sh`.
+- [x] 3.1 `ui/Menu.module.css` (decision 4) with the R35-S7 tests (on projects whose input hovers): in `menu.spec.ts` the pointer, keyboard and resting-pointer runs and the pressed fill of a keyboard-focused item held down by the pointer; in `rail.spec.ts` the held-logout run on the real Profile menu. Verify `menu.spec.ts` and `rail.spec.ts` (R36-S30) pass on all 3 projects.
+- [x] 3.2 `ui/Dialog.tsx` (decision 5) with a Vitest case in `Dialog.test.tsx` (Escape is default-prevented while busy and not when idle, also from `<body>`), and extend the R32-S3 test of `adminDialogs.spec.ts`: three presses, also with focus on `<body>`, no `cancel` or `close` event, then the scripted close, and a failed create after which one Escape closes. Verify both pass (`adminDialogs.spec.ts` on `desktop-chromium`).
+- [x] 3.3 not needed now: PR #865 is not on this branch; this change's R32-S3 test is the proof. The D8 note goes on the PR.
+- [x] 3.4 `text-underline-offset` in `TextLink.module.css` with a rule test in `cssRules.test.ts`; verify it passes.
+- [x] 3.5 In `join.spec.ts`, a regression test of the real `/join` page at 360, signed in as a student, with an 80-letter teacher name without spaces: the "Join" button wraps and the page has no horizontal scroll (D5; if it fails, fix it in this change). Verify it passes on `desktop-chromium`.
+- [x] 3.6 The three wording edits of `.agents/design/design-code.md` (decision 7); verify by the diff that only those three places change. Then the type check, lint, format check, the whole Vitest suite, `openspec validate ui-shared-components-polish --strict` and `scripts/check-scenario-coverage.sh`.
 
 ## 4. Checks and shots
 

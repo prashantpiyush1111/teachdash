@@ -93,3 +93,32 @@ test('StrictMode does not close the dialog by itself', async () => {
     HTMLDialogElement.prototype.close = close
   }
 })
+
+test('[web-client/R32-S3] Escape is default-prevented only while busy, also from the body', () => {
+  const heard = vi.fn()
+  const view = render(dialogWith(vi.fn()))
+  document.addEventListener('keydown', heard)
+  // fireEvent returns false when a handler called preventDefault()
+  const escape = (target: Element) =>
+    fireEvent.keyDown(target, { key: 'Escape' })
+  const button = screen.getByRole('button', { name: 'Ok' })
+
+  expect(escape(document.body)).toBe(true)
+  expect(escape(button)).toBe(true)
+
+  view.rerender(dialogWith(vi.fn(), true))
+  heard.mockClear()
+  expect(escape(document.body)).toBe(false)
+  expect(escape(button)).toBe(false)
+  // propagation is not stopped, and other keys keep their default
+  expect(heard).toHaveBeenCalledTimes(2)
+  expect(fireEvent.keyDown(document.body, { key: 'Enter' })).toBe(true)
+
+  view.rerender(dialogWith(vi.fn()))
+  expect(escape(document.body)).toBe(true)
+
+  view.rerender(dialogWith(vi.fn(), true))
+  view.unmount()
+  expect(escape(document.body)).toBe(true)
+  document.removeEventListener('keydown', heard)
+})

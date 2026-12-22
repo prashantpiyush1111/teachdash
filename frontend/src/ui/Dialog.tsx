@@ -15,8 +15,8 @@ function openModal(dialog: HTMLDialogElement, target?: HTMLElement | null) {
 }
 
 // A modal dialog on the native <dialog>. Mount it to open it, unmount it to close it.
-// Escape (the native "cancel") calls onCancel. If the browser closes the <dialog> by itself
-// anyway (a second Escape without user activation cannot be prevented in Chrome), the native
+// Escape (the native "cancel") calls onCancel; while `busy` it is stopped at keydown. If the
+// browser closes the <dialog> by itself anyway (Android back, a script), the native
 // "close" calls onClose so the owner can unmount it, or, while `busy`, opens it again. A "close"
 // from the component's own unmount or remount (StrictMode) is ignored: that dialog is detached
 // or open again. Focus starts at the owning screen's first field or safe action
@@ -49,6 +49,17 @@ export function Dialog({
   const contentRef = useRef<HTMLDivElement>(null)
   const titleId = useId()
   const lastFocused = useRef<HTMLElement | null>(null)
+
+  // Stops Escape before the browser turns it into a close request. On the document, because
+  // focus is on <body> once the dialog's controls are disabled.
+  useEffect(() => {
+    if (!busy) return
+    function stopEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') event.preventDefault()
+    }
+    document.addEventListener('keydown', stopEscape, true)
+    return () => document.removeEventListener('keydown', stopEscape, true)
+  }, [busy])
 
   useEffect(() => {
     const dialog = ref.current
