@@ -94,6 +94,12 @@ class TeacherStudentController {
 								request.nativeLanguage())));
 	}
 
+	// STUB: returns 501 until pass 2 of students-bulk-invite (task 3.2) replaces it.
+	@PostMapping("/api/teacher/students/bulk")
+	ResponseEntity<Void> registerStudents() {
+		return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+	}
+
 	@GetMapping("/api/teacher/students")
 	PagedResponse<UserSummaryResponse> listStudents(
 			@RequestParam(defaultValue = "0") @Min(0) int page,
