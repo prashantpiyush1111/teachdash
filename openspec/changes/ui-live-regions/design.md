@@ -81,14 +81,15 @@ New `ui/useHintAnnouncement.ts`, used with one `<LiveStatus message={announcemen
 ```ts
 useHintAnnouncement(password: string, repeat: string): {
   announcement: string   // for LiveStatus
-  cancel: () => void     // the focus is moving to a field that shows a hint
+  // called with the field, showing a hint, that a submit is about to focus; returns it
+  beforeFocus: (field: HTMLElement | null) => HTMLElement | null
 }
 ```
 
 - **State:** the announced hint keys, and in refs the hints already heard per field, the timer and the UI language last seen. The hook reads `passwordHints` only, so REQUIRED and backend errors never enter it.
 - **Timer:** restarted on every change of either value, 1000 ms (effect cleanup). At the timeout only the hints that differ from the heard ones are put in the text, the new password's first, joined with a space (the strings end with a period). When no hint is new, the text is not touched.
 - **Gone hint:** forgotten at once, so it is announced if it comes back; if the shown text names it, the text is emptied (silent). A change from "too short" to "too long" is a new hint.
-- **Submit:** `cancel()` stops the timer and marks all current hints heard, the repeat's too: the next submit focuses the repeat field and reads it. A caller calls it only when the field it is about to focus shows a hint and is not already focused: that field's description then reads the hint. Enter inside that field moves nothing, so the timer runs on; otherwise nothing would be said. Focus going to a field without a hint (REQUIRED, the native language on join) does not cancel.
+- **Submit:** `beforeFocus(field)` stops the timer and marks all current hints heard, the repeat's too: the next submit focuses the repeat field and reads it. A caller calls it only when the field it is about to focus shows a hint: that field's description then reads the hint. It does nothing when the field is already focused. Enter inside that field moves nothing, so the timer runs on; otherwise nothing would be said. Focus going to a field without a hint (REQUIRED, the native language on join) does not cancel.
 - **Language:** a change of the UI language clears the stored announcement and any pending timer, and the current hints count as heard. A switch, and a switch back, announce nothing; no timer is left to pick a language.
 - **Success and unmount:** success empties the fields, the hints go and the timer is cleared; unmount clears it.
 
@@ -112,7 +113,7 @@ One test per new scenario, with `[web-client/R<n>-S<m>]` at the start of its tit
 | R31-S9 | Vitest in `styles/cssRules.test.ts` (both rules, no `display: none`) and Playwright geometry on every screen of the scenario, Lesson parts and Lesson access too: the count of empty status elements is above 0, the boxes of the screen's elements are equal before and after removing them, and their computed `display` and `visibility` |
 | R31-S10 | Vitest in `pages/ProfilePage.test.tsx` (both forms, held response) and `pages/StudentLessonsPage.test.tsx` |
 | R31-S11 | Vitest in `pages/StudentsJoinLink.test.tsx` |
-| R14-S13 to S17 | Vitest with fake timers on the three forms (`ProfilePage.test.tsx`, `SetPasswordPage.test.tsx`, the join page test); "text changes no further" by the region's text over time or a `MutationObserver`; the hook alone may add cases in `ui/useHintAnnouncement.test.tsx`, among them the language switch there and back |
+| R14-S13 to S17 | Vitest with fake timers on the three forms, in `pages/PasswordHints.test.tsx`; "text changes no further" by the region's text over time or a `MutationObserver`; the hook alone may add cases in `ui/useHintAnnouncement.test.tsx`, among them the language switch there and back |
 
 R31-S3 keeps its tests; "no status message" becomes an assertion on non-empty status texts. Speech itself cannot be tested; it is a live check.
 
@@ -213,14 +214,14 @@ Reused: `StatusMessage` (changed inside), `LiveStatus`, `IssuedLink`, `PageConte
 
 Each needs a person with VoiceOver (Safari, macOS); a second pass with NVDA if someone has Windows.
 
-- `/teacher/courses`, teacher, en: create and rename a course; the success text is spoken after the dialog closes (speech is not testable; inert-dialog risk).
+- `/teacher`, teacher, en: create and rename a course; the success text is spoken after the dialog closes (speech is not testable; inert-dialog risk).
 - `/teacher/courses/:id`, teacher, en: move and delete a lesson, assign a student (focus moves at the same time).
 - `/teacher/students`, teacher, en: press Copy twice, spoken both times; with clipboard access blocked, "copy by hand" is spoken.
 - `/teacher/students`, teacher, en: create and turn off the join link (box swap, D-D).
 - `/profile`, teacher, ru: save the profile and change the password; type a short password and a different repeat, pause: each hint spoken once, in Russian.
 - `/set-password#token=...`, signed out, en: the same hints; Enter at once in the repeat field: spoken once; switch language: nothing spoken.
 - `/join#...`, signed out, en: the hints once.
-- `/teacher/courses` and `/profile` at 360 CSS px: no empty gap (phone width is not shot).
+- `/teacher` and `/profile` at 360 CSS px: no empty gap (phone width is not shot).
 - `/teacher/courses/:courseId/students/:studentId`, teacher, en: open and close a lesson; "opening" or "closing" and then the result are spoken from the one region.
 - `/teacher/courses/:courseId/lessons/:lessonId`, teacher, en: create or move a part; the status is spoken.
 - `/teacher/courses/:id`, teacher with no students (or all assigned), en: open the assign student dialog; the note that follows "Loading…" is spoken.
@@ -246,7 +247,7 @@ Valid for this change only; on a conflict `design-code.md` wins.
 
 ### Shot list (desktop 1280x800)
 
-1. Full: `/teacher/courses` with a course, no status; with a "before" shot. Reason: proves no gap under the header; the look must not change, so comparison is the only proof.
+1. Full: `/teacher` with a course, no status; with a "before" shot. Reason: proves no gap under the header; the look must not change, so comparison is the only proof.
 2. Full: `/teacher/courses/:id` with lessons and students, no status; with a "before" shot. Reason: two empty regions on one screen must take no space.
 3. Full: `/profile` after "Save". Reason: the success banner now sits inside a wrapper; its place, width and spacing must be as before.
 4. Crop: the issued-link box on `/teacher/students` after Copy. Reason: the box's child rules now match the wrapper.
