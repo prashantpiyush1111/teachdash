@@ -228,11 +228,22 @@ function mathBlockRule(
 
 const isSpace = (c: string) => c === ' ' || c === '\t' || c === '\n'
 
+/** The positions `[from, to)` of one inline source already searched with no closer. */
+type Searched = { from: number; to: number }
+
+/** Keyed by the inline state, one map per delimiter: `state.env` is shared by all sources of
+ * a render, so their positions would collide. Only positions are kept, never a result: that
+ * depends on `posMax` (smaller inside a link label) and on the cap. */
+const searchedSingle = new WeakMap<StateInline, Searched>()
+const searchedDouble = new WeakMap<StateInline, Searched>()
+
 /** `$$...$$` (may span soft line breaks) and `$...$` (one line), both drawn inline, with the
  * pandoc rules: the opening `$` is not followed by a space or `$`, the closing `$` is not
  * preceded by a space or a backslash and not followed by a digit; `\$` is a literal `$`
  * (the escape rule takes it first); a source over MAX_FORMULA_LENGTH stays text. A `$$`
- * formula that stands as a block of its own is taken by `mathBlockRule` first. */
+ * formula that stands as a block of its own is taken by `mathBlockRule` first.
+ * The search skips what an earlier opener searched in vain, so it stays linear: whether a
+ * position closes a formula does not depend on the opener. */
 function mathRule(state: StateInline, silent: boolean): boolean {
   const { src, posMax: max, pos: start } = state
   if (src[start] !== '$') return false
@@ -243,14 +254,18 @@ function mathRule(state: StateInline, silent: boolean): boolean {
   if (open >= max) return false
   if (!double && (isSpace(src[open]) || src[open] === '$')) return false
 
+  const searched = double ? searchedDouble : searchedSingle
+  const known = searched.get(state)
+  const resumed = known && open >= known.from && open < known.to ? known : null
   let end = -1
-  for (let i = open; i < max && i - open <= MAX_FORMULA_LENGTH; i++) {
+  let i = resumed ? resumed.to : open
+  for (; i < max && i - open <= MAX_FORMULA_LENGTH; i++) {
     const c = src[i]
     if (c === '\\') {
-      if (!double && src[i + 1] === '\n') return false
+      if (!double && src[i + 1] === '\n') break
       i++
     } else if (c === '\n' && !double) {
-      return false
+      break
     } else if (c === '$') {
       if (double) {
         if (src[i + 1] === '$') {
@@ -268,7 +283,13 @@ function mathRule(state: StateInline, silent: boolean): boolean {
       }
     }
   }
-  if (end < 0) return false
+  if (end < 0) {
+    searched.set(state, {
+      from: resumed ? resumed.from : open,
+      to: resumed ? Math.max(resumed.to, i) : i,
+    })
+    return false
+  }
   const content = src.slice(open, end)
   if (content.trim() === '') return false
   if (!silent) {

@@ -2,9 +2,9 @@
 
 ## 1. Linear closing-`$` scan (frontend, issue item 1)
 
-- [ ] 1.1 In `frontend/src/ui/contentMarkdown.ts` add the scan memo of design decision 1 to `mathRule`; verify the existing tests of `contentMarkdown.test.ts` and `Content.test.tsx` pass unchanged.
-- [ ] 1.2 In `contentMarkdown.test.ts` move `timed` to file scope (R5-S32 bounds unchanged) and add the timing tests of design decision 3: `[web-content-items/R4-S15]` for `[$1` and `[web-content-items/R5-S15]` for `$1`, 100000 characters, no `data-formula`; verify both fail on the old rule and pass with the memo.
-- [ ] 1.3 In the same file add three regression cases titled `[web-content-items/R5-S3]`, each with its exact output (attributes of the formula `span` other than `data-formula` left out here); verify they pass before and after 1.1.
+- [x] 1.1 In `frontend/src/ui/contentMarkdown.ts` add the scan memo of design decision 1 to `mathRule`; verify the existing tests of `contentMarkdown.test.ts` and `Content.test.tsx` pass unchanged.
+- [x] 1.2 In `contentMarkdown.test.ts` move `timed` to file scope (R5-S32 bounds unchanged) and add the timing tests of design decision 3: `[web-content-items/R4-S15]` for `[$1` and `[web-content-items/R5-S15]` for `$1`, 100000 characters, no `data-formula`; verify both fail on the old rule and pass with the memo.
+- [x] 1.3 In the same file add three regression cases titled `[web-content-items/R5-S3]`, each with its exact output (attributes of the formula `span` other than `data-formula` left out here); verify they pass before and after 1.1.
   - `[$a](https://x.y) b$` (a formula runs from the `$` in the label over the address, so there is no link): `<p>[<span data-formula="inline">a](https://x.y) b</span></p>`.
   - `'$1'.repeat(1200) + ' ' + 'a'.repeat(2000) + ' $x$'` (a formula after a long run of failed openers): `'<p>' + '$1'.repeat(1200) + ' ' + 'a'.repeat(2000) + ' <span data-formula="inline">x</span></p>'`.
   - `'$1'.repeat(1200) + '\n\n$x$'` (the memo of one paragraph does not reach the next): `'<p>' + '$1'.repeat(1200) + '</p>\n<p><span data-formula="inline">x</span></p>'`.
