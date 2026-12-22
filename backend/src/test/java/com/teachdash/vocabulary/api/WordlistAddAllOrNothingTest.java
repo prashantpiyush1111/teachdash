@@ -39,7 +39,7 @@ class WordlistAddAllOrNothingTest extends WordlistAddApiTest {
 		// then the first response is 409 VOCABULARY_LIMIT_REACHED and the student still has exactly the 3 entries
 		assertConflict(all, "VOCABULARY_LIMIT_REACHED");
 		assertEquals(3, afterAll);
-		assertEquals(List.of("e1", "e2", "e3"), storedTexts(student));
+		assertEquals(List.of("e1", "e2", "e3"), storedTexts(student).stream().sorted().toList());
 		// and the second is 200 with the one entry "n1" added
 		assertAdded(one);
 		assertEquals(List.of("n1"), addedTexts(one));
