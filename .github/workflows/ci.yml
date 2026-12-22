@@ -37,18 +37,23 @@ jobs:
           java-version: '25'
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
-          cache-provider: basic
+          cache-provider: external
+      - name: Restore the Gradle cache
+        id: gradle-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-v1-${{ runner.os }}-${{ hashFiles('backend/**/*.gradle.kts', 'backend/**/gradle-wrapper.properties', 'backend/**/gradle.properties', 'backend/gradle/*.versions.toml') }}
+          restore-keys: |
+            gradle-v1-${{ runner.os }}-
       - name: Resolve dependencies
         working-directory: backend
         run: |
-          # Maven Central answers 429 now and then when the Gradle cache misses: compile the tests,
-          # download the test runtime and configure the test task (no test runs) with retries, so the Test step fails only on tests.
-          for attempt in 1 2 3; do
-            ./gradlew testClasses resolveTestDependencies && ./gradlew test --dry-run && exit 0
-            echo "dependency resolution failed (attempt $attempt)"
-            sleep 30
-          done
-          exit 1
+          # Compile the tests, download the test runtime and configure the test task (no test runs),
+          # retrying download errors, so the Test step fails only on tests.
+          "$GITHUB_WORKSPACE/scripts/ci-retry-download" bash -c './gradlew testClasses resolveTestDependencies && ./gradlew test --dry-run'
       - name: Test
         working-directory: backend
         env:
@@ -90,7 +95,7 @@ jobs:
 
   format:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -101,10 +106,44 @@ jobs:
           java-version: '25'
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
-          cache-provider: basic
+          cache-provider: external
+      - name: Restore the Gradle cache
+        id: gradle-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-v1-${{ runner.os }}-${{ hashFiles('backend/**/*.gradle.kts', 'backend/**/gradle-wrapper.properties', 'backend/**/gradle.properties', 'backend/gradle/*.versions.toml') }}
+          restore-keys: |
+            gradle-v1-${{ runner.os }}-
       - name: Check formatting
         working-directory: backend
-        run: ./gradlew spotlessCheck
+        env:
+          CACHE_HIT: ${{ steps.gradle-cache.outputs.cache-hit }}
+        run: |
+          # This job is the only writer of the Gradle cache: without an exact hit it resolves what backend, e2e
+          # and format need. A configuration that no task here resolves is downloaded on every run until added here.
+          # A change of this command or of another job's Gradle command does not change the cache key: raise
+          # gradle-v1 to gradle-v2 in the same pull request.
+          if [ "$CACHE_HIT" = true ]; then
+            "$GITHUB_WORKSPACE/scripts/ci-retry-download" ./gradlew spotlessCheck
+          else
+            "$GITHUB_WORKSPACE/scripts/ci-retry-download" bash -c './gradlew testClasses resolveTestDependencies bootJar spotlessCheck && ./gradlew test --dry-run'
+          fi
+      # A running daemon holds locks that can break the packing of the cache.
+      - name: Stop the Gradle daemon
+        if: github.ref == 'refs/heads/main' && steps.gradle-cache.outputs.cache-hit != 'true'
+        working-directory: backend
+        run: ./gradlew --stop
+      - name: Save the Gradle cache
+        if: github.ref == 'refs/heads/main' && steps.gradle-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
 
   frontend:
     runs-on: ubuntu-latest
@@ -148,6 +187,7 @@ jobs:
           COVERAGE_STRICT: ${{ (github.event_name == 'pull_request' && github.event.pull_request.draft) && '0' || '1' }}
         run: scripts/check-scenario-coverage.sh
       - run: scripts/test-scenario-coverage.sh
+      - run: scripts/test-ci-retry-download.sh
       - name: Migration order
         run: |
           git fetch --depth=1 origin +refs/heads/main:refs/remotes/origin/main
@@ -160,6 +200,7 @@ jobs:
             | xargs -0 shellcheck -x -P SCRIPTDIR scripts/setup-agents \
             scripts/check-scenario-coverage.sh scripts/test-scenario-coverage.sh \
             scripts/check-migration-order.sh scripts/test-check-migration-order.sh \
+            scripts/ci-retry-download scripts/test-ci-retry-download.sh \
             .claude/hooks/gate-approve-guard
           scripts/setup-agents
           roles=$(find .agents/roles -maxdepth 1 -name '*.md' | wc -l)
@@ -226,17 +267,21 @@ jobs:
           java-version: '25'
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
-          cache-provider: basic
+          cache-provider: external
+      - name: Restore the Gradle cache
+        id: gradle-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-v1-${{ runner.os }}-${{ hashFiles('backend/**/*.gradle.kts', 'backend/**/gradle-wrapper.properties', 'backend/**/gradle.properties', 'backend/gradle/*.versions.toml') }}
+          restore-keys: |
+            gradle-v1-${{ runner.os }}-
       - name: Build the backend jar
         working-directory: backend
         run: |
-          # Maven Central answers 429 now and then when the Gradle cache misses: try again.
-          for attempt in 1 2 3; do
-            ./gradlew bootJar -x test && exit 0
-            echo "bootJar failed (attempt $attempt)"
-            sleep 30
-          done
-          exit 1
+          "$GITHUB_WORKSPACE/scripts/ci-retry-download" ./gradlew bootJar -x test
       - name: Start the stack
         run: docker compose -f compose.yaml -f infra/docker-compose.ci.yml up --build --wait
       - name: Install frontend dependencies
