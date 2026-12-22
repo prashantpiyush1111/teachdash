@@ -99,11 +99,11 @@ Live-check items:
 
 - `/student/courses/<c>/lessons/<l>`, student, a real iPhone (Safari), en: a matching item with many pairs, "Send" with nothing paired: the page scrolls so the first item is in view above the tab bar. Reason: CI is Linux WebKit, not iOS.
 - Same route: dropdown and word box with a long text, "Send" empty from below the first gap: the first gap is in view and its ring complete (where the engine first showed only the caret line, the gap is flush at the edge and its ring may be cut); with the gap already in view the page does not jump. Reason: not shot, engine behaviour.
+- Same route: a gap fill with a long text and more than 200 characters in the first gap, "Send" from below it (the server answers 400): the whole field is in view; its ring may be cut at the edge of the window. Reason: the only type where the clipped field was seen, on Linux WebKit.
 
 ## Risks / Trade-offs
 
 - The fix depends on engine behaviour: a WebKit update could drop the scroll despite the read. -> The `scrollIntoView` call scrolls the marked unit anyway; no test is shown to detect a failing read behind it.
-- The final shape, read and call together, is not yet measured on the real code. -> The Linux loop on the final code, with a control run.
 - Without its own read, the word-box R5-S8 depends on the frame. -> It is in the loop, which shows no regression only.
 - #847 adds a copy of the workaround to `items/test/entry.tsx` and #850 to `items/reorder/entry.tsx`; neither edits `AnswerFrame.tsx`, and their marked units are focusable groups that the frame's read and call are expected to cover (not tested). -> A copy merged later is redundant code, not a failure; the note on #835 is posted in the code phase (task 2.2).
 
