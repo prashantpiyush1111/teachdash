@@ -270,7 +270,6 @@ The "How students see it" box and the lesson preview page SHALL show the `View` 
 - **GIVEN** the application's registry and a student's lesson page holding a matching item (its `content` the student's shape `{"left": [...], "right": [...]}` as the backend gives it, the right list in its own order), a theory item and an item of an unregistered type, in a component test over a stubbed lesson, in `en` and in `ru`
 - **WHEN** the page is shown and the student makes a pair
 - **THEN** the matching item is one form holding its two lists with the right items in exactly the order received (the `View` does not shuffle them again) and one "Send" button (web-student-content R4-S1), since its entry has an `AnswerResult`; the pair is shown with its badge, and no request is sent for the pair alone
-- **AND** the title of this scenario is kept as on main so that its ID matches; since #532 the student sees the answer form with Send
 - **AND** the preview boxes and the lesson preview page keep their local `View` with no Send (R4-S5); the unregistered item keeps its muted line and the theory item is shown as usual
 
 ### Requirement: R5 The student sends a matching answer
