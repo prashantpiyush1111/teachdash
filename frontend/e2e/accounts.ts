@@ -1,4 +1,3 @@
-import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import {
   expect,
@@ -11,34 +10,19 @@ import {
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ru from '../src/i18n/ru.json' with { type: 'json' }
 import { ACCEPT } from '../src/api/headers'
+import { parseEnvFile, repoRoot } from '../stack-env.ts'
 
 const REQUIRED = ['ADMIN_EMAIL', 'ADMIN_PASSWORD', 'ADMIN_NAME'] as const
 
-function parseEnvFile(path: string): Record<string, string> {
-  const values: Record<string, string> = {}
-  if (!existsSync(path)) {
-    return values
-  }
-  for (const line of readFileSync(path, 'utf8').split(/\r?\n/)) {
-    const match = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/.exec(line)
-    if (!match || line.trimStart().startsWith('#')) {
-      continue
-    }
-    values[match[1]] = match[2].replace(/^(["'])(.*)\1$/, '$2')
-  }
-  return values
-}
-
 /**
  * Admin credentials the way compose resolves them: the environment first, then a root
- * `.env`, then `infra/dev.env`. Playwright runs from `frontend/`.
+ * `.env`, then `infra/dev.env`.
  */
 export function adminCredentials() {
-  const root = resolve(process.cwd(), '..')
   const sources = [
     process.env,
-    parseEnvFile(resolve(root, '.env')),
-    parseEnvFile(resolve(root, 'infra/dev.env')),
+    parseEnvFile(resolve(repoRoot, '.env')),
+    parseEnvFile(resolve(repoRoot, 'infra/dev.env')),
   ]
   const value = (name: string) =>
     sources.map((source) => source[name]).find((v) => v) ?? ''

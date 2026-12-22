@@ -2,11 +2,11 @@
 services:
   postgres:
     ports:
-      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:${TEACHDASH_DB_PORT:-5432}:5432"
 
   backend:
     ports:
-      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:${TEACHDASH_BACKEND_PORT:-8080}:8080"
     # The e2e suite signs in many times from one address.
     environment:
       TEACHDASH_RATE_LIMIT_LOGIN_IP_MAX: "1000000"
@@ -17,13 +17,13 @@ services:
       TEACHDASH_RATE_LIMIT_PASSWORD_LINK_IP_MAX: "1000000"
       TEACHDASH_MAIL_DELIVERY: ${TEACHDASH_MAIL_DELIVERY:-response}
 
-  # Catches outgoing mail: SMTP on 1025, web UI on http://localhost:8025. See docs/deployment.md, Mail.
+  # Catches outgoing mail: SMTP on 1025, web UI on http://localhost:8025 by default. See docs/deployment.md, Mail.
   mailpit:
     image: axllent/mailpit:v1.35
     ports:
-      - "127.0.0.1:1025:1025"
-      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:${TEACHDASH_SMTP_PORT:-1025}:1025"
+      - "127.0.0.1:${TEACHDASH_MAIL_UI_PORT:-8025}:8025"
 
   frontend:
     ports:
-      - "127.0.0.1:8081:8081"
+      - "127.0.0.1:${TEACHDASH_WEB_PORT:-8081}:8081"

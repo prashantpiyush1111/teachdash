@@ -1,7 +1,7 @@
 import type { FullConfig } from '@playwright/test'
 
 const hint =
-  'Start the stack with `docker compose up --build --wait` from the repo root, then run the tests again.'
+  'Start the stack with `docker compose up --build --wait` from the repo root, then run the tests again (the web port is `TEACHDASH_WEB_PORT`, default 8081).'
 
 async function probe(url: string) {
   return fetch(url, { signal: AbortSignal.timeout(5000) }).catch(() => null)
@@ -22,7 +22,8 @@ export default async function globalSetup(config: FullConfig) {
   if (!me?.headers.get('content-type')?.includes('application/problem+json')) {
     throw new Error(
       `The web container is up, but the backend does not answer at ${baseURL}/api/me. ` +
-        'Start it with `docker compose up -d --wait` from the repo root, then run the tests again.',
+        'Start it with `docker compose up -d --wait` from the repo root, then run the tests again ' +
+        '(the web port is `TEACHDASH_WEB_PORT`, default 8081).',
     )
   }
 }
