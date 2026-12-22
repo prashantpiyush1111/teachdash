@@ -28,6 +28,12 @@ state after a successful response: login, set-password, visitor join (with `deta
 session), a profile save, the startup `me`, or a session ended by 401. A failed request bumps
 nothing. `updateProfile` applies its answer only if the epoch is unchanged.
 
+A Log out answer needs a narrower guard (D19): the epoch also moves on a role switch, after which
+a real Log out must still end the session. `AuthProvider` keeps a second counter of sign-ins in
+this tab (login, set-password, visitor join), read at the press. If it moved when the answer
+arrives, success or failure, `logout` changes no state, bumps nothing and resolves, so no banner is
+stored.
+
 Alternatives: a ref passed through every request (changes every caller); bumping at request start
 (a failed login or logout would make real 401s ignored).
 
@@ -47,7 +53,9 @@ One helper "read the current user with a 10 s limit" (`setTimeout` and
 Safari 17.4), used by the startup effect and by the 403 check. The limit covers
 `response.json()`. The effect's cleanup is told apart from a timeout by a separate flag: today's
 `controller.signal.aborted` early return would swallow the timeout. The startup effect also
-remembers the epoch and ignores its answer if it moved.
+remembers the epoch and ignores its answer if it moved. No screen lets a person sign in while the
+startup request is unanswered (`/login`, `/join` and `/set-password` wait), so this rule has no
+scenario; task 2.1 proves it at provider level.
 
 `SetPasswordPage` branches on the auth status inside the page (it must stay mounted: the token is
 in its state and the fragment is already removed): `loading` shows the title and `ui.loading`;
@@ -70,11 +78,17 @@ role, bump the epoch and set the user (the role guard redirects); 401, end the s
 request's path; network error, 5xx or timeout, nothing. The answer is dropped if the epoch moved
 or the user is gone. The original error is always rethrown.
 
-Callers that reload a list after a failed action skip the reload when the failure is 403
-`FORBIDDEN`, so one message shows: the row actions of `AdminTeachersPage` and `StudentsPage`, the
-lesson move of `CoursePage`, the part and item moves of `LessonPage`. The "Add teacher" dialog
-reloads nothing. Alternative: `flushSync` the role change so the old page unmounts before the
-caller's `catch` (unusual, harder to reason about).
+The list reload after a refused action is skipped on 403 `FORBIDDEN` only where no main spec
+statement requires it (D20): the link request of `AdminTeachersPage` and of `StudentsPage`. The
+lesson, part and item moves (web-content-structure R7 and R11, web-content-items R3) and
+Deactivate and Reactivate (web-admin-teachers R4) reload as today; the reload succeeds for an
+unchanged role, so one message shows. The "Add teacher" dialog reloads nothing. Alternative:
+`flushSync` the role change so the old page unmounts before the caller's `catch` (unusual, harder
+to reason about).
+
+With an unchanged role focus ends on the pressed control (D21). In the "Add teacher" dialog that is
+the submit button: after a 403 `FORBIDDEN` it takes focus instead of the name field, which stays
+the fallback for other form-level errors.
 
 The guard redirect is a replace, which the frame's focus hook skips. `AppFrame` notes a change of
 role from one signed-in user to another and focuses the h1 of the next location; first load and
@@ -84,7 +98,7 @@ the title because the pressed button is gone.
 
 An unsaved draft cannot block the replace and is dropped, as on a 401 today (D17).
 
-### Log out (D1, D3, D4, D5)
+### Log out (D1, D3, D4, D5, D19)
 
 The busy flag and a ref for the same-tick double press live in `AppFrame`, not in `Menu` or
 `Rail`: a layout switch remounts the menu. `Rail` checks busy before `guard.leave`, so a press on
@@ -97,17 +111,24 @@ instance in the `catch`, and the stored banner is cleared when the pathname or t
 and when a new attempt starts, not on `location.key`. `FrameBanner` is added to
 `LessonPreviewPage` and `StudentResultsPage`, first in the page intro.
 
+### Departure from the design code (D22)
+
+The busy "Log out" item uses `aria-disabled` and `aria-busy`, not the native `disabled` attribute.
+`design-code.md#Space and shape` names the pending retry as the one exception; this item is a
+second one, because a natively disabled item would break the menu's arrow keys.
+`.agents/design/` is not edited by this change; the departure is noted on #816.
+
 ## Item to scenario
 
 | Issue item | Scenarios, or proof |
 |---|---|
-| 1 late 401 | web-auth/R6-S5 (a Vitest test, as the issue asks), R6-S8 |
+| 1 late 401 | web-auth/R6-S5 (a Vitest test, as the issue asks), R6-S8, R6-S9; a late role-check answer: R6-S10 |
 | 2 handler and return path | web-auth/R6-S6. The ref written with the state cannot be a scenario: task 1.3 |
-| 3 set-password waits | web-auth/R5-S11, R5-S12, R5-S13 |
+| 3 set-password waits | web-auth/R5-S11, R5-S12. A late startup answer has no visible path: task 2.1 |
 | 4 startup timeout | web-auth/R2-S8, R5-S12 |
 | 5 duplicate `me` | web-client/R12-S5, R12-S2, R12-S3, R12-S4 |
 | 6 403 after a role switch | web-auth/R2-S9 to R2-S14, R6-S7; web-admin-teachers/R5-S6, R5-S7 |
-| 7 Log out busy | web-client/R36-S30, R29 statement |
+| 7 Log out busy | web-client/R36-S30, R29 statement; a late answer: web-auth/R6-S11, R6-S12 |
 | 8 banner language and view | web-client/R36-S11, R36-S31, R36-S33 (each at both widths) |
 | Comment 1 (e2e flake, early submit) | web-auth/R5-S11; the existing e2e web-client/R36-S10, task 2.3 |
 | Comment 2 (banner lost on replace) | web-client/R36-S32 |
@@ -131,8 +152,10 @@ Frontend only; rollback is reverting the PR.
 ### Screens touched
 
 Profile menu (rail and phone tab bar); every signed-in framed page (the banner), newly lesson
-preview and student results; `/set-password`; `/login` (only when the warning appears); `/admin`
-and the "Add teacher" dialog after a 403.
+preview and student results; `/set-password`; `/join` (focus moves to the title after a role
+switch); the startup error on `/`, `/login`, `/join` and the cabinets, now also reached by the
+timeout; `/login` (only when the warning appears); `/admin`, `/teacher/students`, the course and
+lesson pages and the "Add teacher" dialog after a 403.
 
 ### Layout (desktop and 360 px)
 
@@ -149,6 +172,7 @@ is first in `PageIntro` (keeps `--space-block` below, phone title bar above) and
   errors as today.
 - `/login`: no warning on load; warning after a visibility or online check fails.
 - `/admin`, "Add teacher": busy during the 403 check; one alert; or the other role's cabinet.
+- `/join`: the staff message after a role switch, with focus on the title.
 - Empty, disabled and success states of these screens are unchanged.
 
 ### Copy (i18n keys and text)
@@ -165,6 +189,7 @@ One new key, `header.loggingOut`: en "Logging out…", ru «Выход…». Exi
 - `/set-password`: no autofocus and no focus move when the form appears; after "Try again" the h1
   (`tabIndex={-1}`) takes focus.
 - 403 with another role: focus on the new h1. `/join`: focus on the title.
+- 403 with the same role: focus on the pressed control.
 
 ### Components and tokens
 
@@ -204,7 +229,7 @@ look.
 
 **/admin and "Add teacher" dialog, 403 with the same role**
 - One danger alert: under the page header (row action) or above the dialog footer (create). Rows,
-  toolbar and pager stay.
+  toolbar and pager stay. Focus is on the pressed control.
 
 **403 with another role:** the new role's cabinet as on any visit; no banner; h1 focused.
 
@@ -215,6 +240,7 @@ look.
 | `/student`, student, en and ru, 360 px | menu reopened while logout is held: «Выход…» above the tab bar, a second tap sends nothing | phone, locale |
 | `/teacher`, teacher, ru, 1280 | rail menu busy label | locale |
 | `/teacher/courses/:id/lessons/:lid/preview`, teacher, 360 px, ru | logout failure banner under the title bar, no horizontal scroll | phone, locale |
+| `/teacher/courses/:courseId/students/:studentId/lessons/:lessonId`, teacher, 360 px, ru | logout failure banner under the title bar, no horizontal scroll | phone, locale |
 | `/teacher` to `/teacher/students` during a held, then failing logout, both widths | banner on the new view, spoken once | timing, screen reader |
 | lesson page, teacher, 1280 | banner stays after selecting an item and renaming the lesson | interaction |
 | `/set-password#token=…`, anonymous, 360 px and ru | loading, then error with "Try again" (backend stopped or held), focus after retry | phone, locale |

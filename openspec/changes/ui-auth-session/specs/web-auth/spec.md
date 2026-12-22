@@ -61,10 +61,11 @@ rules, else one message shows.
 - **AND** a 401 that later answers a request sent before the switch changes nothing
 
 #### Scenario: web-auth/R2-S10 A 403 with an unchanged role shows one message
-- **GIVEN** a teacher's action is answered with 403 `FORBIDDEN` (a student's reset link, or a move of a lesson, part or item)
+- **GIVEN** a teacher's action is answered with 403 `FORBIDDEN`: a student's reset link, and in separate runs a move of a lesson, part or item
 - **WHEN** the check of who is logged in answers with a teacher, and in separate runs fails with a network error, a 500, or gets no answer in 10 seconds
-- **THEN** the teacher stays on the page and exactly one alert with the translated message is shown, at the action
-- **AND** the list keeps its rows and is not reloaded because of this answer, and the controls work again
+- **THEN** the teacher stays on the page, exactly one alert is shown at the action (the translated `FORBIDDEN` message for the link, the move's error for a move), focus is on the pressed control and the controls work again
+- **AND** for the link the list keeps its rows and is not reloaded
+- **AND** for a move the list is requested again, as web-content-structure/R7-S5 and R11-S11 and web-content-items/R3-S11 say, and when that succeeds no second alert appears
 
 #### Scenario: web-auth/R2-S11 One check for several refusals, and none for other errors
 - **GIVEN** a signed-in teacher whose page sends two requests that are both answered with 403 `FORBIDDEN` while the check of who is logged in is held
@@ -76,7 +77,7 @@ rules, else one message shows.
 - **GIVEN** an admin has the "Add teacher" dialog filled in, and the create request is answered with 403 `FORBIDDEN`
 - **WHEN** the check answers with a teacher, and in a second run with an admin
 - **THEN** in the first run `/teacher` is shown with no dialog and no error, and focus is on its h1
-- **AND** in the second run the dialog stays open with the entered values and exactly one alert with the translated message
+- **AND** in the second run the dialog stays open with the entered values, exactly one alert with the translated message and focus on its submit button
 
 #### Scenario: web-auth/R2-S13 A join page whose signed-in student became staff
 - **GIVEN** a signed-in student on `/join#token=abc`, and the session has meanwhile become a teacher's
@@ -158,19 +159,14 @@ link account's cabinet, replacing any session.
 - **THEN** the page title and the startup error with a "Try again" button (R2-S7) are shown, with no form
 - **AND** after the backend recovers, pressing "Try again" moves focus to the page title and then shows the form, which still sends the token "abc"
 
-#### Scenario: web-auth/R5-S13 A late current-user answer does not replace a new session
-- **GIVEN** the current-user request of the start is still unanswered
-- **WHEN** a password is set with a teacher's link, and in a second run a login succeeds, and only then the held request answers 401, with a network error, or with an admin
-- **THEN** the new user stays signed in on their own cabinet: no login page, no startup error and no redirect to another cabinet
-
 ### Requirement: R6 Session ended during use
 
 When any API request made by a logged-in page gets 401, the web client SHALL show the
-login page with a translated "your session has ended" message. A late 401 or profile
-answer of a replaced session SHALL NOT change who is logged in. After a new login
-without a reload it SHALL return to the page that sent the request if that page belongs
-to the user's role or is the profile page (web-profile R4); otherwise, and after a
-reload, it SHALL open their own cabinet.
+login page with a translated "your session has ended" message. A late 401, profile or
+role-check answer of a replaced session SHALL NOT change who is logged in; nor a Log out
+answer after a newer sign-in (no banner). After a new login without a
+reload it SHALL return to the sending page if the user's role has it or it is the profile
+page (web-profile R4); else, and after a reload, to their own cabinet.
 
 #### Scenario: web-auth/R6-S1 Session end sends the user to login
 - **GIVEN** a teacher on `/teacher`
@@ -212,3 +208,25 @@ reload, it SHALL open their own cabinet.
 - **GIVEN** a teacher's profile save is held, the teacher logs out and another person signs in
 - **WHEN** the held save answers 200 with the first teacher
 - **THEN** the Profile menu head still shows the new person's name, and their cabinet is not left
+
+#### Scenario: web-auth/R6-S9 A late 401 is ignored after signing in again without a Log out
+- **GIVEN** two requests of a signed-in teacher are held
+- **WHEN** the first answers 401, a person signs in (by a login, a set-password link or a visitor join, one run each), and only then the second answers 401
+- **THEN** the new person stays on their page, with no "your session has ended" message
+- **AND** the same holds when, with one request held, a password is set with another account's link while the teacher is still signed in
+
+#### Scenario: web-auth/R6-S10 A late role-check answer does not sign anyone back in
+- **GIVEN** a teacher's action is answered with 403 `FORBIDDEN` and the check of who is logged in is held
+- **WHEN** the teacher logs out, in a second run another request gets 401, and in a third run another person then signs in, and only then the check answers with a teacher or an admin
+- **THEN** the login page stays with nobody signed in, and in the third run the new person stays on their page
+- **AND** a 403 `FORBIDDEN` that answers a request of the old session after the new sign-in sends no current-user request
+
+#### Scenario: web-auth/R6-S11 A late Log out answer does not end a newer sign-in
+- **GIVEN** a teacher's Log out request is held, another request gets 401, and a person signs in in the same tab (by a login, a set-password link or a visitor join, one run each)
+- **WHEN** the held Log out request answers 204, and in separate runs 401, 500 or with a network error
+- **THEN** the new person stays signed in on their page: no login page, no "Could not log out" banner and no "your session has ended" message
+
+#### Scenario: web-auth/R6-S12 Log out still ends the session after a role switch
+- **GIVEN** a teacher's action is answered with 403 `FORBIDDEN`, the check of who is logged in is held, and the teacher chooses "Log out", whose request is held too
+- **WHEN** the check answers with an admin, and then the Log out request answers 204
+- **THEN** `/admin` is shown after the check, and the login page without a "your session has ended" message after the Log out answer

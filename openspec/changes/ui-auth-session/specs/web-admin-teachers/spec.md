@@ -43,5 +43,5 @@ for a row is in progress, none of that row's buttons SHALL send another.
 #### Scenario: web-admin-teachers/R5-S7 A refused link request shows one message
 - **GIVEN** the link request is answered with 403 `FORBIDDEN` and the current user is still an admin
 - **WHEN** the admin presses the row's link button
-- **THEN** exactly one alert with the translated `FORBIDDEN` message is shown, no link is shown and the row's buttons work again
+- **THEN** exactly one alert with the translated `FORBIDDEN` message is shown, no link is shown, the row's buttons work again and focus is on the pressed button
 - **AND** the rows stay and the list is not reloaded

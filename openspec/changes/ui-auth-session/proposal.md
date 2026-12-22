@@ -11,7 +11,7 @@ twice. The fault behind item 3 also makes an e2e test flake.
 ## Clarifications
 
 The engineer was not asked in a dialogue: the run is unattended. Decisions 1-6 come from the
-engineer or from the main agent on his delegation; D1-D18 are all decided by the main agent on the
+engineer or from the main agent on his delegation; D1-D22 are all decided by the main agent on the
 engineer's delegation.
 
 1. Scope is the 8 checklist items of the issue and its two comments; no new requirement.
@@ -44,7 +44,8 @@ Decided by the main agent on the engineer's delegation:
   Log out attempt. It is kept on a same-path replace and on query-only changes.
 - D6. `/set-password` while `me` is pending: title and "Loading…"; on error or timeout: title,
   `startup.error`, primary "Try again"; an incomplete link shows its message at once.
-- D7. 403 with the same role: one alert at the action, no second one from a list reload. 403 with
+- D7. 403 with the same role: one alert at the action, no second one from a list reload (D20 says
+  which lists still reload). 403 with
   another role: no alert, the control stays busy during the check, the own cabinet opens and its
   h1 is focused.
 - **D8.** The web-client R29 sentence "busy covers ... not Log out" is modified to match D1.
@@ -66,6 +67,16 @@ Decided by the main agent on the engineer's delegation:
 - D16. `updateProfile` is guarded by the epoch too.
 - D17. An unsaved draft is discarded on a role switch, as on a 401 today.
 - D18. One PR; five slices.
+- D19. A late Log out answer (success or failure) is ignored, with no banner, only when a newer
+  sign-in in this tab (login, set-password, visitor join) happened after the press. A role switch
+  found by the 403 check does not make it stale: a real Log out still ends the session on screen.
+- D20. The reload after a lesson, part or item move stays as web-content-structure R7 and R11 and
+  web-content-items R3 say; those requirements are not modified. "Not reloaded after a 403" applies
+  only where no main spec statement requires the reload. After a refused move the list reloads and
+  exactly one alert shows.
+- D21. After a 403 with an unchanged role focus is on the pressed control.
+- D22. No `.agents/design/` edit: the busy Log out item's use of `aria-disabled` is a departure
+  recorded in design.md and commented on #816.
 
 ## Research angles
 
@@ -80,9 +91,11 @@ Decided by the main agent on the engineer's delegation:
 
 ## What Changes
 
-- A 401 (or a profile answer) of a replaced session no longer changes who is logged in, and the
-  remembered page is the one that sent the request.
-- `/set-password` waits for the current-user check; a late answer does not replace a new session.
+- A 401, profile answer or role-check answer of a replaced session no longer changes who is logged
+  in, and the remembered page is the one that sent the request.
+- A Log out answer that arrives after a newer sign-in in the tab changes nothing and shows no
+  banner.
+- `/set-password` waits for the current-user check.
 - The current-user request gives up after 10 s and ends in the startup error.
 - `/login` sends no second current-user request on load.
 - After 403 `FORBIDDEN` the client checks who is logged in: another role is sent to its cabinet,
@@ -109,8 +122,8 @@ None.
 ## Impact
 
 - `frontend/src`: `api/client.ts`, `auth/AuthProvider.tsx`, `api/useReachability.ts`,
-  `pages/SetPasswordPage.tsx`, `ui/AppFrame.tsx`, `ui/Rail.tsx`, `ui/Menu.tsx`, the four pages
-  whose row or move actions reload a list, lesson preview and student results, `en.json`,
+  `pages/SetPasswordPage.tsx`, `pages/JoinPage.tsx`, `ui/AppFrame.tsx`, `ui/Rail.tsx`,
+  `ui/Menu.tsx`, `AdminTeachersPage` and `StudentsPage`, lesson preview and student results, `en.json`,
   `ru.json`; tests in Vitest and Playwright.
 - No backend, API, database, dependency or token change.
 

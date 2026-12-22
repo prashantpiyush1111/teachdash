@@ -12,7 +12,9 @@ which nobody reads; never ports 8080 or 8081).
 - [ ] 1.1 Add the session epoch to `src/api/client.ts` and bump it in `src/auth/AuthProvider.tsx` on
   login, set-password, visitor join and logout; guard `updateProfile`. Vitest for web-auth/R6-S5
   (the late 401, all bump cases; the ignored request
-  still rejects with its 401) and R6-S8; the 401-exempt sets are unchanged (diff review).
+  still rejects with its 401), R6-S8 and R6-S9; the 401-exempt sets are unchanged (diff review).
+  Keep a sign-in counter for Log out and ignore a late Log out answer after a newer sign-in; Vitest
+  for web-auth/R6-S11.
 - [ ] 1.2 Pass the path at request start to the session-end handler. Vitest for web-auth/R6-S6.
   `src/api/client.test.ts`: the handler tests change because the handler gains an argument.
 - [ ] 1.3 Write the handler's ref in the same call as `setState`. No scenario can express it: prove
@@ -23,13 +25,18 @@ which nobody reads; never ports 8080 or 8081).
 ## 2. Startup request and set-password (items 3, 4, comment 1)
 
 - [ ] 2.1 Add the 10 s current-user helper and use it at startup; ignore an answer of a moved
-  epoch. Vitest with fake timers for web-auth/R2-S8 and R5-S13.
+  epoch. Vitest with fake timers for web-auth/R2-S8. The late startup answer has no visible path:
+  prove it with a Vitest case in `src/auth/AuthProvider.test.tsx` where `setPassword`, and in a
+  second run `login`, resolves through the auth context while the startup `me` is held, which then
+  answers 401, a network error or an admin, and the new user stays.
 - [ ] 2.2 Make `SetPasswordPage` wait (loading, error with retry, focus). Vitest for web-auth/R5-S11
   and R5-S12.
 - [ ] 2.3 Tighten `src/ruPages.test.tsx` R15-S3 (set-password): it waits only for the h1, which now
   also heads the loading screen, so it must wait for the password field before "no English". Check
   that the set-password rows of `languageSwitch.test.tsx` and `frame.test.tsx` need no field, and
-  make those that do wait for it. Playwright: `e2e/auth.spec.ts` set-password tests pass, including
+  make those that do wait for it. In `e2e/skeleton.spec.ts` `expectFitsPhoneScreen` for
+  `/set-password#token=abc` waits for any heading: make that row wait for the password field, so it
+  measures the form. Playwright: `e2e/auth.spec.ts` set-password tests pass, including
   web-client/R36-S10, with no change to their assertions.
 
 ## 3. No duplicate current-user request on /login (item 5)
@@ -38,18 +45,24 @@ which nobody reads; never ports 8080 or 8081).
   and the new trigger of R12-S2 and R12-S4.
 - [ ] 3.2 Give the tests that relied on the on-load check an `online` (or visibility) trigger, with
   the same assertions: `src/pages/pages.test.tsx` (R12-S2, R12-S4 and the hook tests),
-  `src/ruPages.test.tsx` (the login messages), `e2e/skeleton.spec.ts` (R12-S3, which waits for two
+  `src/ruPages.test.tsx` (the login messages), `e2e/skeleton.spec.ts` (R12-S1, and R12-S3, which waits for two
   `me` requests), `e2e/publicFrame.spec.ts` (both R43-S6 runs) and `e2e/russianFit.spec.ts`
-  ("first `me` 401, second aborts" no longer produces the warning). Targeted Playwright of the
-  three specs passes.
+  ("first `me` 401, second aborts" no longer produces the warning). The "no warning" checks would
+  pass with no request sent: give web-client/R12-S1 and the negative test of `pages.test.tsx` (no
+  request after unmount, and its reachable check before it) an `online` or visibility trigger.
+  Targeted Playwright of the three specs passes.
 
 ## 4. 403 after a role switch (item 6)
 
 - [ ] 4.1 Add the 403 handler to the client and the shared check to `AuthProvider` (epoch bump on
-  a role switch). Vitest for web-auth/R2-S11 and R6-S7.
-- [ ] 4.2 Skip the list reload on 403 `FORBIDDEN` in the row actions of `AdminTeachersPage` and
-  `StudentsPage`, the lesson move of `CoursePage` and the part and item moves of `LessonPage`, with a
-  Vitest case per site. Vitest for web-auth/R2-S10, R2-S12, web-admin-teachers/R5-S7.
+  a role switch). Vitest for web-auth/R2-S11, R6-S7, R6-S10 and R6-S12 (a role switch does not
+  make a Log out answer stale).
+- [ ] 4.2 Skip the list reload on 403 `FORBIDDEN` in the link request of `AdminTeachersPage` and
+  `StudentsPage` only; moves, Deactivate and Reactivate reload as today. Focus the submit button of
+  the "Add teacher" dialog after a 403 `FORBIDDEN`. Vitest for web-auth/R2-S10, R2-S12 and
+  web-admin-teachers/R5-S7, with a case per site (the two link requests, the lesson move of
+  `CoursePage`, the part and item moves of `LessonPage`), each asserting one alert, focus on the
+  pressed control and the reload or its absence.
 - [ ] 4.3 Focus the h1 after a role switch in `AppFrame`, and the title on `/join`. Vitest or
   Playwright for web-auth/R2-S9, R2-S13, R2-S14; Playwright with two tabs for
   web-admin-teachers/R5-S6. `CoursePage.test.tsx`, `ItemDialogs.test.tsx` and
