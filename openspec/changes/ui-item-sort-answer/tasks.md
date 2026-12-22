@@ -12,14 +12,14 @@ A frontend-only change: no "Failing tests" section and no test review task. Each
 
 ## 2. The result and the form on the page
 
-- [ ] 2.1 `AnswerResult` (decision 11) with the `result.*` keys, registered on the entry. Vitest (`AnswerResult.test.tsx`) passes for R6-S1, R6-S2, R6-S5 and R6-S9.
+- [ ] 2.1 `AnswerResult` (decision 11) with the `result.*` keys, registered on the entry. Vitest (`AnswerResult.test.tsx`) passes for R6-S1, R6-S2, R6-S5 (component parts; the R6-S5 lists sized per case as the scenario says) and R6-S9.
 - [ ] 2.2 Page tests over stubbed requests: vitest passes for R6-S3, R6-S4, R6-S6 and R6-S7 (component parts).
 - [ ] 2.3 Edit `entry.test.tsx` R1-S1, `registered.test.tsx` R1-S1 and `StudentPage.test.tsx` R4-S5 as design.md "Tests" says; vitest passes.
 - [ ] 2.4 Lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh` pass.
 
 ## 3. Real-backend Playwright
 
-- [ ] 3.1 `frontend/e2e/itemSortAnswer.spec.ts`: R5-S3 (body, stored answer, Enter, Space and Tab order), R5-S4 (borders, focus), R5-S6 (held `PUT`, disabled look), R5-S10 (360, 320, `ru`, stubbed 400), R6-S6 (reload), R6-S7 (the teacher edits through the API), R6-S8.
+- [ ] 3.1 `frontend/e2e/itemSortAnswer.spec.ts`: R5-S3 (body, stored answer, Enter, Space and Tab order), R5-S4 (borders, focus), R5-S5 (picked marked word), R5-S6 (held `PUT`, disabled look), R5-S7 (column border and size, stubbed 400, 360), R5-S10 (360, 320, `ru`, stubbed 400), R6-S1 (row on one line, 1280), R6-S6 (its own all-placed "Send", then reload), R6-S7 (its own all-placed "Send", then the teacher edits through the API), R6-S8.
 - [ ] 3.2 Edit `frontend/e2e/itemSort.spec.ts` R4-S5 as design.md "Tests" says.
 - [ ] 3.3 Lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh --strict` pass; run the new spec and `itemSort` on `desktop-chromium`, then the new spec on `phone-chrome` and `phone-safari` once.
 

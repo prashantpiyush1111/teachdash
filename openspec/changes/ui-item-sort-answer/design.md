@@ -24,6 +24,16 @@ See proposal.md for the decisions (1 to 12). On `main` the answer frame (`ui/Ans
 11. **Rows.** `AnswerResult` renders `ResultRows layout="line"` with a `ResultRow` per placed word: `label` the word, `sent` "Your column: <title>" (a blank title reads "Column n"), `rightAnswer` for a wrong mark "Right answer: <title>" from `acceptedAnswers[k]`, both through `withSlot` and `PlainText`, no `lang` when `lang` is `''`. It returns `null` unless `answer` is a list of at most as many columns as titles, each `null` or a list of strings, and `marks` (`isMarkList`) and `acceptedAnswers` (`isAcceptedList`) are as long as the FLATTENED answer, not the content; also `null` when that length is 0. The frontend never compares answers itself.
 12. **CSS.** In `items/sort/entry.module.css`: `.word[aria-invalid='true']` after `[aria-pressed]` (a picked marked word keeps the accent fill with the danger border), the marked column, `.word:disabled`; hover excludes marked and disabled. Tokens only; no row or message CSS.
 
+## Places a typed text appears
+
+New in this change, all in the result rows (student page and teacher results page), each plain text through `PlainText`, never markup or a formula:
+
+- the row's word;
+- the column title in "Your column: <title>" (a blank one reads "Column n");
+- the column title in "Right answer: <title>".
+
+The bank, the placed words, the column titles, the "Put here: <title>" name and the View's status are today's places, unchanged. R6-S2 (second run) proves the three new ones with markup.
+
 ## Scenario titles
 
 The titles of R3-S14 and R4-S5 become false. `openspec validate --strict` and `archive` match a scenario by its full title, so, as the word box did (its W6), the two title lines are edited directly in `openspec/specs/web-item-sort/spec.md` in the spec commit, IDs kept, and the MODIFIED blocks are written from the edited text. Old and new:
@@ -39,6 +49,8 @@ The titles of R3-S14 and R4-S5 become false. `openspec validate --strict` and `a
 - `aria-invalid` on a button or group is deprecated in ARIA 1.2: some readers may not say "invalid"; the described message carries it (live check L7).
 - A per-column message in the two-across grid makes the neighbour box taller than the marked one (live check L4).
 - An answer sent past the UI with loose words has no row for them (decision 9 of the proposal).
+
+- A long bank (50 words) is taller than a phone screen: the one message stands under the whole bank while focus goes to the first loose word, so the message may be out of view. The word keeps its border and `aria-describedby`; Q1 (one shared message) stays.
 
 ## Migration Plan
 
@@ -135,7 +147,7 @@ Hierarchy: primary the bank and columns; secondary "Send" and the result line; t
 
 Route `/student/courses/<c>/lessons/<l>`, Student, real backend, `en` unless noted; one item with 2 columns, one with 10 columns, 50 words and 100-character words and titles.
 - L1. 360 en and ru: unanswered, partly placed, "Send" full width, no side scroll (phone width, not shot).
-- L2. 360 and 320: "Send" with loose words while scrolled to "Send": the page scrolls to the first loose word, ring and message visible, not under the tab bar; also WebKit.
+- L2. 360 and 320: "Send" with loose words while scrolled to "Send": the page scrolls to the first loose word, ring visible and not under the tab bar; message visible too when the bank fits the screen (not with the 50-word item); also WebKit.
 - L3. 360: 400 at a column (edit the item in a second session after load): message under the column, then a browser reload shows the current item.
 - L4. 1280: 400 at one column in the two-across grid: the neighbour's height looks acceptable.
 - L5. 360, ru, and 50 long words: rows and marked words wrap, «Отправка…» keeps width, plural counts intact.
@@ -146,14 +158,14 @@ Route `/student/courses/<c>/lessons/<l>`, Student, real backend, `en` unless not
 - L10. Held frame (answers read failing): all View buttons and "Send" disabled.
 - L11. High contrast, 200% zoom, reduced motion: picked, marked and disabled looks stay distinct.
 - L12. Teacher results `/teacher/courses/<c>/students/<s>/lessons/<l>`, Teacher, en and ru, 1280 and 360.
-- L13. Lesson preview page and editor preview, Teacher: unchanged, no "Send".
+- L13. Teacher, `en`: the lesson preview page `/teacher/courses/<c>/lessons/<l>/preview` of a lesson with a saved sort item, and the editor preview on `/teacher/courses/<c>/lessons/<l>` with that item open in the editor (the "Preview" box): the View as on `main`, no "Send", no result rows.
 
 ### Shot list
 
 Desktop 1280x800, `en`, Student, `/student/courses/<c>/lessons/<l>`, into `frontend/screenshots/ui-item-sort-answer/`.
 Full screens (4):
 1. `lesson-partly-placed.png`: one word in a column, the rest in the bank, "Send". The main screen.
-2. `lesson-check-error.png`: "Send" by keyboard (Tab, Space) with several loose words: every word bordered, one message, ring on the first. The error state.
+2. `lesson-check-error.png`: "Send" by keyboard (Tab, Space) with several loose words: every word bordered, one message, ring on the first; then Space on that word, so it is picked and marked (accent fill under the danger border) while the others are marked only. The error state.
 3. `lesson-wrong-result.png`: taken after a page reload: stored placement, "All words are placed.", mixed rows. Reach: place with one swap, Send, reload.
 4. `lesson-item-changed.png`: note, no rows, kept words, one in the bank. Reach: the teacher edits the item (remove one word, add one), the student reloads.
 Crops (states of the changed components):

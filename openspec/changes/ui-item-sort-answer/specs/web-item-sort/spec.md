@@ -9,7 +9,7 @@ On the student page the `View` of `sort` SHALL be controlled by the answer frame
 - **WHEN** it is shown, the student picks "dog" and presses "Put here: Fruit", presses "cat" in "Animals", presses "Start again", picks "pear", and then `disabled` becomes true
 - **THEN** "cat" stands in "Animals" and "pear", "apple", "dog" in the bank, from `answer` alone: with `answer` static the placing calls `onAnswer` with `[["cat"], ["dog"]]`, the take-back with `[[], []]` and "Start again" with `[[], []]` (one list per column, the words as text, in the order of the placing), the `View` keeps showing `answer` until the parent changes it, and a pick alone calls nothing
 - **AND** once `disabled` is true every button is natively disabled and the pick of "pear" stays shown
-- **AND** with the parent passing each report back, the placements, the focus target and the status of every action are those of R3-S2 to R3-S9 and R3-S16
+- **AND** with the parent passing each report back, the placements, the focus target and the status of every action are those of R3-S2 to R3-S6, R3-S8, R3-S9 and R3-S16
 - **AND** `answer` missing shows every word in the bank, and the `View` reports `[[], []]` when it mounts, so a first Send never posts `{answer: undefined}`; an `answer` that already fits causes no report; a press made before that report is not overwritten by it, and a report writes no status and moves no focus
 - **AND** without `onAnswer` it keeps its own state as R3 says, whatever the other props
 
@@ -39,7 +39,7 @@ On the student page the `View` of `sort` SHALL be controlled by the answer frame
 #### Scenario: web-item-sort/R5-S5 A word's mark clears when it is placed, and no mark returns before the next Send
 - **GIVEN** the refused send of R5-S4 with the four words marked (a component test)
 - **WHEN** the student picks "pear", places it in "Animals", presses "Start again", places the four words, takes "dog" back, and presses "Send"
-- **THEN** the pick clears no mark, and the picked marked word keeps the accent fill under the danger border; placing "pear" removes its mark only and the message stays for the other three; "Start again" returns "pear" to the bank unmarked while the other three stay marked
+- **THEN** the pick clears no mark, and the picked marked word keeps the accent fill under the danger border (in a browser test: its background is that of a picked unmarked word and its border the strong danger border); placing "pear" removes its mark only and the message stays for the other three; "Start again" returns "pear" to the bank unmarked while the other three stay marked
 - **AND** when the last marked word is placed the message is gone, and "dog" taken back is not marked again
 - **AND** the next "Send" marks "dog" only, shows the message and focuses "dog", also when the same codes repeat, with no request and no banner
 
@@ -54,6 +54,7 @@ On the student page the `View` of `sort` SHALL be controlled by the answer frame
 - **GIVEN** a sort item with every word placed and a `PUT` answering 400 `VALIDATION_FAILED` with `errors` `[{"field": "answer[0]", "code": "INVALID_FORMAT"}, {"field": "answer[1]", "code": "INVALID_TYPE"}]` (a component test), in a second run `[{"field": "answer[1]", "code": "NO_SUCH_CODE"}]` and in a third `[{"field": "answer[1]", "code": "TOO_LONG"}]`
 - **WHEN** the student sends, and in the first run then picks nothing, takes a word out of "Animals" and presses "Start again"
 - **THEN** each column named by the errors has `tabindex="-1"`, `aria-invalid="true"`, `aria-describedby` naming its message and the strong danger border (its size unchanged), with the message below its box: "These words are not valid here. Reload the lesson and place the words again." (Russian «Эти слова здесь недопустимы. Загрузите урок заново и снова разложите слова.»), with the alert icon and no `role="alert"`; focus is on the first marked column, no banner is shown, and no word is marked, although index 0 is also a word's index
+- **AND** in a browser test at 360 CSS px with a stubbed 400 as in the first run, the border of each named column's box is `--border-width-strong` `--color-danger-text` and the box keeps the width and height it had before the send
 - **AND** the second run shows the same text on "Fruit", never the raw key, and the third shows the text of `fieldErrors.TOO_LONG`
 - **AND** a column's mark and message clear when its list of words changes and only then: the take-back clears "Animals" and keeps "Fruit", and "Start again" clears "Fruit"
 
@@ -82,13 +83,14 @@ After a send and after a reload the sort item SHALL show its stored words in the
 - **GIVEN** a sort item of R3-S1's first content answered `[["cat", "dog"], ["apple", "pear"]]` with `marks` of four `correct` and `acceptedAnswers` `[["Animals"], ["Animals"], ["Fruit"], ["Fruit"]]`, `itemChanged` false, content language `en`, UI language `en`, in a second run `ru` (a component test of the `AnswerResult`, and the page over stubbed requests)
 - **WHEN** the result is shown
 - **THEN** under the item result "Correct" (Russian «Верно») an ordered list named "Result per word" («Результат по словам») has one row per placed word, column by column in the answer's order: the `right` icon (`aria-hidden`), the visually hidden word "Correct", the word "cat" and "Your column: Animals" («Ваш столбец: Animals») on one line, the word and the title each in a span with the content language as `lang`
+- **AND** in a browser test at 1280 CSS px the icon, the word "cat" and "Your column: Animals" of its row stand on one line
 - **AND** a correct row has no "Right answer" line, the item result word is the only visible word of the result, and no row is a tab stop
 
 #### Scenario: web-item-sort/R6-S2 A wrong word is marked and the right column is named
-- **GIVEN** the same item answered `[["cat", "apple"], ["dog", "pear"]]` with the result `wrong`, `marks` `["correct", "wrong", "wrong", "correct"]` and `acceptedAnswers` `[["Animals"], ["Fruit"], ["Animals"], ["Fruit"]]`, and in a second run a content whose first title is blank and whose words hold `<b>x</b>`
+- **GIVEN** the same item answered `[["cat", "apple"], ["dog", "pear"]]` with the result `wrong`, `marks` `["correct", "wrong", "wrong", "correct"]` and `acceptedAnswers` `[["Animals"], ["Fruit"], ["Animals"], ["Fruit"]]`, and in a second run a content whose first title is blank, whose second title is `<b>y</b> $$z$$` and which has the word `<b>x</b>` in place of "cat", answered `[["<b>x</b>", "apple"], ["dog", "pear"]]` with `marks` `["correct", "wrong", "correct", "correct"]` and the right column of "apple" the second
 - **WHEN** the result is shown, in `en` and in `ru`
 - **THEN** under "Not correct" («Неверно») the rows of "apple" and "dog" have the `wrong` icon, the hidden word and the lines "Right answer: Fruit" and "Right answer: Animals" («Правильный ответ: …»), and the rows of "cat" and "pear" have the `right` icon and no such line
-- **AND** in the second run the blank title reads "Column 1" («Столбец 1») in "Your column: …", and `<b>x</b>` stands as those characters with no `b` element; words and titles are plain text, never clamped
+- **AND** in the second run the blank title reads "Column 1" («Столбец 1») in "Your column: …"; the word `<b>x</b>` and the title `<b>y</b> $$z$$`, in "Your column: …" of "dog" and "pear" and in "Right answer: …" of "apple", stand as those characters with no `b` element and no formula; words and titles are plain text, never clamped (in a browser: R6-S8)
 - **AND** the strings are the keys `items.sort.result.perWord`, `items.sort.result.yourColumn` and `items.sort.result.rightAnswer`
 
 #### Scenario: web-item-sort/R6-S3 A partly placed stored answer has rows for the placed words only
@@ -104,23 +106,25 @@ After a send and after a reload the sort item SHALL show its stored words in the
 - **AND** the `PUT` carries `[["cat", "dog"], ["pear", "apple"]]`, the old result block stays with `aria-busy="true"` while it is held, and when the re-read returns, the result and the rows are replaced together and the result word is announced again
 
 #### Scenario: web-item-sort/R6-S5 Rows that do not line up are not drawn
-- **GIVEN** the `AnswerResult` of `sort` over the content of R3-S1 and the answer `[["cat"], ["apple"]]` (a unit test, one case per row): `marks` null; `marks` of one element; `marks` `["correct", 5]`; `acceptedAnswers` of three lists; `acceptedAnswers` `[["Animals"], "Fruit"]`; `answer` null; `answer` `"cat"`; `answer` `[["cat"], 5]`; `answer` `[["cat", 5], ["apple"]]`; an answer of three columns over two titles; all of them null
+- **GIVEN** the `AnswerResult` of `sort` over the content of R3-S1 and the answer `[["cat"], ["apple"]]`, `marks` of two `correct` and `acceptedAnswers` of two lists, each case changing only what it names (a unit test, one case per row): `marks` null; `marks` of one element; `marks` `["correct", 5]`; `acceptedAnswers` of three lists; `acceptedAnswers` `[["Animals"], "Fruit"]`; `answer` null; `answer` `"cat"` with `marks` and `acceptedAnswers` of three; `answer` `[["cat"], 5]` with two of each; `answer` `[["cat", 5], ["apple"]]` with three of each; `answer` `[["cat"], ["apple"], ["pear"]]`, three columns over two titles, with three of each; `answer`, `marks` and `acceptedAnswers` all null
 - **WHEN** it is rendered for each case
 - **THEN** it renders nothing and never throws, so the page shows the item result line alone
 - **AND** with lists that line up it renders the rows, a `null` column counting no word
 
 #### Scenario: web-item-sort/R6-S6 A reload shows the stored words in their columns and the result
-- **GIVEN** a lesson with a sort item of R3-S1's content whose `GET .../answers` entry holds `answer` `[["dog"], ["cat", "apple"]]` with the result `wrong`, a second sort item with no entry, and `[]` in a second run (a component test, and Playwright against the real backend after a "Send" with every word placed)
+- **GIVEN** a lesson with a sort item of R3-S1's content whose `GET .../answers` entry holds `answer` `[["dog"], ["cat", "apple"]]` with the result `wrong`, a second sort item with no entry, and `[]` in a second run (a component test); and in a browser test against the real backend the same lesson where the student has placed "dog" in "Animals" and "cat", "apple", "pear" in "Fruit" and pressed "Send"
 - **WHEN** the page is shown
 - **THEN** the first item shows "dog" in "Animals" and "cat" then "apple" in "Fruit", found by their text, "pear" in the bank, "Start again" enabled and its result block with the rows; nothing is announced and focus does not move
 - **AND** the second item and the second run show every word in the bank and no result, and with the stored answers failing to load the View and "Send" are held as web-student-content R4-S14 says
+- **AND** in the browser test, after a reload, the first item shows "dog" in "Animals", "cat", "apple", "pear" in "Fruit" in that order, "All words are placed.", "Start again" enabled and its result block with four rows, and the second item no result
 
 #### Scenario: web-item-sort/R6-S7 A changed item shows the note, the words that still exist and no rows
-- **GIVEN** a sort item answered `[["cat", "apple"], ["dog"]]` with `itemChanged` true, while the teacher has since removed "apple" and added "fig" (a component test; with the real backend the teacher edits the item through the API), and in a second run an item answered over three columns `[["cat"], ["dog"], ["pear"]]` that now has two
+- **GIVEN** a sort item answered `[["cat", "apple"], ["dog"]]` with `itemChanged` true, while the teacher has since removed "apple" and added "fig" (a component test), and in a second run an item answered over three columns `[["cat"], ["dog"], ["pear"]]` that now has two; and in a browser test against the real backend an item of R3-S1's content answered by "Send" as `[["cat", "apple"], ["dog", "pear"]]`, after which the teacher removes "apple" and adds "fig" through the API
 - **WHEN** the page is shown, and in the first run the student places the loose words and sends
 - **THEN** the neutral note "The teacher changed this item after your answer." (Russian «Учитель изменил этот элемент после вашего ответа.») stands above the item result line, with no rows; "cat" is in "Animals", "dog" in "Fruit", "apple" is shown nowhere and "fig" is in the bank with the other loose words
 - **AND** the second run keeps "cat" and "dog" in the first two columns (matched by index) and has "pear" in the bank
 - **AND** after the new send of the current item the rows are shown again
+- **AND** the browser test shows the note and no rows, "cat" in "Animals", "dog" and "pear" in "Fruit", "fig" in the bank and "apple" nowhere
 
 #### Scenario: web-item-sort/R6-S8 The rows fit a phone screen in English and Russian
 - **GIVEN** a sort item of 10 columns and 50 words with a 100-letter word and a 100-letter title, every word sent in a wrong column, in `en` and in `ru` (a browser test against the real backend)
