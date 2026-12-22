@@ -869,6 +869,9 @@
         "REQUIRED": "Enter your answer.",
         "INVALID_FORMAT": "The text has a hidden character that cannot be sent. Delete the pasted part and type it again."
       },
+      "result": {
+        "sent": "Sent answer"
+      },
       "view": {
         "answerLabel": "Your answer"
       },

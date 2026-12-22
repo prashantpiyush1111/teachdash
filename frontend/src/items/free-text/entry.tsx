@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ComponentType } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import i18n from '../../i18n'
 import { Content } from '../../ui/Content'
@@ -286,12 +286,39 @@ export function freeTextCheck(
   return undefined
 }
 
-// The sent text under the item's result line. The box and its label are task 3.1 (web-item-free-text
-// R6); until then the entry has an `AnswerResult` that draws nothing, so the frame draws the
-// answer form (web-student-content R3-S3) and the item shows its result line alone.
-const FreeTextAnswerResult: ComponentType<
-  AnswerResultProps<FreeTextContent, unknown>
-> = () => null
+// The sent text under the item's result line (web-item-free-text R6): a group named by the
+// visible label "Sent answer" over a box that shows the text as plain text with its spaces and
+// line breaks. A non-string answer is no answer and draws nothing; any string, a blank one too,
+// draws the box (D15). `marks` and `acceptedAnswers` are `null` for this type and are not read.
+// An empty `lang` means "no content language": no `lang` attribute.
+function FreeTextAnswerResult({
+  answer,
+  lang,
+}: AnswerResultProps<FreeTextContent, unknown>) {
+  const { t } = useTranslation()
+  const labelId = useId()
+  if (typeof answer !== 'string') return null
+  const own = lang === '' ? undefined : lang
+  return (
+    <div
+      role="group"
+      aria-labelledby={labelId}
+      lang={own}
+      className={styles.sent}
+    >
+      <span
+        id={labelId}
+        className={styles.sentLabel}
+        lang={i18n.resolvedLanguage}
+      >
+        {t('items.freeText.result.sent')}
+      </span>
+      <div className={styles.sentBox} lang={own}>
+        {answer}
+      </div>
+    </div>
+  )
+}
 
 const FREE_TEXT = catalogueRowOf('free-text')
 

@@ -10,6 +10,7 @@ import {
   type AnyItemTypeEntry,
   type ItemTypeEntry,
 } from '../items/registry'
+import { freeTextEntry } from '../items/free-text/entry'
 import { gapFillEntry } from '../items/gapFill/entry'
 import { matchingEntry } from '../items/matching/entry'
 import { testEntry } from '../items/test/entry'
@@ -54,6 +55,7 @@ const noResult: ItemTypeEntry = {
 }
 const registry: readonly AnyItemTypeEntry[] = [
   gapFillEntry,
+  freeTextEntry,
   testEntry,
   projectThrows,
   resultThrows,
@@ -159,7 +161,7 @@ test('[web-course-students/R6-S4] An empty or null title takes the catalogue nam
   // given titles that are null, empty, and a title that is not
   show([
     { type: 'voice-recording', title: null, result: 'unchecked' },
-    { type: 'free-text', title: '', result: 'unchecked' },
+    { type: 'free-text', title: '', result: 'unchecked', answer: 'A text' },
     { type: 'x-unknown', title: null, result: 'unchecked' },
     { type: 'x-unknown', title: 'Kept as is', result: 'unchecked' },
   ])
@@ -168,6 +170,12 @@ test('[web-course-students/R6-S4] An empty or null title takes the catalogue nam
   expect(
     screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent),
   ).toEqual(['Voice recording', 'Written answer', 'Other item', 'Kept as is'])
+  // and the written answer, a string, shows the label and the box (the others show neither)
+  expect(
+    screen.getByRole('group', { name: en.items.freeText.result.sent })
+      .textContent,
+  ).toBe(`${en.items.freeText.result.sent}A text`)
+  expect(screen.getAllByRole('group')).toHaveLength(1)
 })
 
 test('[web-course-students/R6-S4] The untitled headings read in Russian', async () => {
@@ -175,7 +183,7 @@ test('[web-course-students/R6-S4] The untitled headings read in Russian', async 
   await i18n.changeLanguage('ru')
   show([
     { type: 'voice-recording', title: null, result: 'unchecked' },
-    { type: 'free-text', title: '', result: 'unchecked' },
+    { type: 'free-text', title: '', result: 'unchecked', answer: 'A text' },
     { type: 'x-unknown', title: null, result: 'unchecked' },
   ])
 
@@ -187,6 +195,10 @@ test('[web-course-students/R6-S4] The untitled headings read in Russian', async 
     ru.items.types.freeText.full,
     ru.items.types.other.full,
   ])
+  // and the label of the box
+  expect(
+    screen.getByRole('group', { name: ru.items.freeText.result.sent }),
+  ).toBeTruthy()
 })
 
 const failing: [string, Item][] = [
