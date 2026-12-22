@@ -16,6 +16,7 @@ All answers below are decided by the main agent on the engineer's delegation (un
 6. How is the unmount during create proven? A plain Vitest without a scenario ID (nothing visible changes): it proves the page's `onCreated` guard (no list or lookup request after unmount). The dialog's in-flight ref is proven by R2-S5. The dialog's mounted ref has no observable effect in React 19, so no test can prove it; the PR says so. The harmless extra GET on a 401 is noted in design.md. Decided by the main agent on the engineer's delegation.
 7. Is `toTeacherStudent` (the same cast) in scope? No: it belongs to R7 and the issue does not name it. Decided by the main agent on the engineer's delegation.
 8. What about mail mode, which answers `{id, mailedTo}` with no link? `mailedTo` stays with #489; until then the banner shows in mail mode, which is better than today's generic error and `EMAIL_TAKEN` on retry. The alternative, no banner when `mailedTo` is a string, is rejected: the admin would then get no feedback at all until #489. Decided by the main agent on the engineer's delegation.
+9. Which existing test changes? Only the R2-S18 `test.each` in `AdminTeachersPage.test.tsx`: it gets one more case, "a malformed answer". Nothing is removed or weakened; a fresh `reviewer` checked the test diff. Decided by the main agent on the engineer's delegation.
 
 ## Research
 
