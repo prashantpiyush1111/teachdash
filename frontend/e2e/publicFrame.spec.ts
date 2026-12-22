@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ru from '../src/i18n/ru.json' with { type: 'json' }
 import { adminCredentials } from './accounts'
+import { fieldMessage } from './layout'
 
 const STORAGE_KEY = 'teachdash.lang'
 const REM = 16
@@ -297,10 +298,11 @@ test('[web-client/R43-S5] Set-password uses the same frame and offset', async ({
       login,
     )
     // a hint, then a form-level error from the server
-    await page
-      .getByLabel(en.setPassword.password, { exact: true })
-      .fill('short')
-    await expect(page.getByText(en.password.tooShort)).toBeVisible()
+    const password = page.getByLabel(en.setPassword.password, { exact: true })
+    await password.fill('short')
+    const hint = await fieldMessage(password)
+    await expect(hint).toHaveText(en.password.tooShort)
+    await expect(hint).toBeVisible()
     await page
       .getByLabel(en.setPassword.password, { exact: true })
       .fill('long-enough-1')

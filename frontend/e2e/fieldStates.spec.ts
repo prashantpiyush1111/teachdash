@@ -7,7 +7,7 @@ import {
   goToProfile,
   loginAsAdminInUi,
 } from './accounts'
-import { settle } from './layout'
+import { fieldMessage, settle } from './layout'
 
 const STORAGE_KEY = 'teachdash.lang'
 
@@ -65,7 +65,9 @@ test('[web-client/R30-S2] A focused invalid field shows the red border and the r
   await page.goto('/set-password#token=abc')
   const field = page.getByLabel(en.setPassword.password, { exact: true })
   await field.fill('abc')
-  await expect(page.getByText(en.password.tooShort)).toBeVisible()
+  const hint = await fieldMessage(field)
+  await expect(hint).toHaveText(en.password.tooShort)
+  await expect(hint).toBeVisible()
 
   // when the computed style is read, then the border is 2px red and the ring is 2px accent
   await expectBorderAndRing(page, field)
@@ -106,7 +108,8 @@ async function expectHintLooksLikeError(
     'border-top-color',
     await colourOf(page, '--color-danger-text'),
   )
-  const message = page.getByText(hint, { exact: true })
+  const message = await fieldMessage(field)
+  await expect(message).toHaveText(hint)
   await expect(message.locator('svg')).toHaveCount(1)
   await expect(message).not.toHaveAttribute('role', /.+/)
 }
@@ -185,8 +188,10 @@ test('[web-client/R30-S4] The error icon is aligned with the first text line', a
 }) => {
   // given the set-password page with a hint under the new password field
   await page.goto('/set-password#token=abc')
-  await page.getByLabel(en.setPassword.password, { exact: true }).fill('abc')
-  const message = page.getByText(en.password.tooShort)
+  const field = page.getByLabel(en.setPassword.password, { exact: true })
+  await field.fill('abc')
+  const message = await fieldMessage(field)
+  await expect(message).toHaveText(en.password.tooShort)
   await expect(message).toBeVisible()
 
   // when the icon and the first line are measured

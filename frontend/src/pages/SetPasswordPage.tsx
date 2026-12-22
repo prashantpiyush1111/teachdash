@@ -8,11 +8,13 @@ import { readToken } from '../auth/linkToken'
 import { passwordHints, passwordProblem } from '../passwordRules'
 import { Button } from '../ui/Button'
 import { Form } from '../ui/Form'
+import { LiveStatus } from '../ui/LiveStatus'
 import { Page } from '../ui/Page'
 import { PasswordInput } from '../ui/PasswordInput'
 import { StatusMessage } from '../ui/StatusMessage'
 import { Title } from '../ui/Title'
 import { useFieldErrors } from '../ui/useFieldErrors'
+import { useHintAnnouncement } from '../ui/useHintAnnouncement'
 
 // The fragment is removed in a layout effect, after `readToken` has read it in the initialiser.
 function removeFragment() {
@@ -45,6 +47,7 @@ export function SetPasswordPage() {
   const { errors } = fieldErrors
 
   const hints = passwordHints(password, confirm)
+  const announcer = useHintAnnouncement(password, confirm)
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
@@ -55,7 +58,9 @@ export function SetPasswordPage() {
     fieldErrors.clearAll()
     if (passwordProblem(password, confirm)) {
       // The hint is the message: focusing its field makes assistive technology read it.
-      ;(hints.password ? passwordInput : confirmInput).current?.focus()
+      announcer
+        .beforeFocus((hints.password ? passwordInput : confirmInput).current)
+        ?.focus()
       return
     }
     inFlight.current = true
@@ -113,6 +118,7 @@ export function SetPasswordPage() {
               setError(undefined)
             }}
           />
+          <LiveStatus message={announcer.announcement} />
           {error ? <StatusMessage tone="danger">{error}</StatusMessage> : null}
           <Button
             type="submit"

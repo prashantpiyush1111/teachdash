@@ -12,10 +12,10 @@ A frontend-only change: no "Failing tests" section and no test review task. Each
 
 ## 2. Password hints
 
-- [ ] 2.1 New `ui/useHintAnnouncement.ts` (design.md decision 5); verify with its tests or the form tests of 2.2 (timer, only new hints, gone hint, `cancel`, language).
-- [ ] 2.2 Use it in `PasswordForm.tsx`, `SetPasswordPage.tsx` (only the hook line, the submit line and one `LiveStatus` line, plus imports; decision 6) and `JoinPage.tsx`, with tests for R14-S13 to R14-S17 on the forms each scenario names. Verify those tests pass.
-- [ ] 2.3 Update `SetPasswordPage.test.tsx:264`. Verify with the type check, lint, format check, the whole Vitest suite and `scripts/check-scenario-coverage.sh`.
-- [ ] 2.4 Update `fieldStates.spec.ts` (`:68,109,189`), `russianFit.spec.ts` and `publicFrame.spec.ts` as design.md "Existing tests to change" says. Verify these specs pass on `desktop-chromium` with `--grep-invert zshots`.
+- [x] 2.1 New `ui/useHintAnnouncement.ts` (design.md decision 5); verify with its tests or the form tests of 2.2 (timer, only new hints, gone hint, `cancel`, language).
+- [x] 2.2 Use it in `PasswordForm.tsx`, `SetPasswordPage.tsx` (only the hook line, the submit line and one `LiveStatus` line, plus imports; decision 6) and `JoinPage.tsx`, with tests for R14-S13 to R14-S17 on the forms each scenario names. Verify those tests pass.
+- [x] 2.3 Update `SetPasswordPage.test.tsx:264`. Verify with the type check, lint, format check, the whole Vitest suite and `scripts/check-scenario-coverage.sh`.
+- [x] 2.4 Update `fieldStates.spec.ts` (`:68,109,189`), `russianFit.spec.ts` and `publicFrame.spec.ts` as design.md "Existing tests to change" says. Verify these specs pass on `desktop-chromium` with `--grep-invert zshots`.
 
 ## 3. Checks and shots
 
