@@ -185,9 +185,11 @@ export function JoinLinkPanel({
     }
   }
 
-  const statusMessage = message ? (
-    <StatusMessage tone={message.tone}>{message.text}</StatusMessage>
-  ) : null
+  const statusMessage = (
+    <StatusMessage tone={message?.tone ?? 'success'}>
+      {message?.text}
+    </StatusMessage>
+  )
 
   let content
   if (link === undefined && loadFailed) {

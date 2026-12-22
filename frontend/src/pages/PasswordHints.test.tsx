@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -9,14 +10,27 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import '../i18n'
 import { App } from '../App'
+import { setUiLanguage } from '../i18n'
 import en from '../i18n/en.json'
+import liveStyles from '../ui/LiveStatus.module.css'
 
 const fetchMock = vi.fn()
 
-function problem(status: number, code: string) {
-  return new Response(JSON.stringify({ status, code }), {
+function problem(
+  status: number,
+  code: string,
+  errors?: { field: string; code: string }[],
+) {
+  return new Response(JSON.stringify({ status, code, errors }), {
     status,
     headers: { 'Content-Type': 'application/problem+json' },
+  })
+}
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
   })
 }
 
@@ -106,15 +120,64 @@ const setPassword: Form = {
 
 const forms = [profile, setPassword]
 
+const join: Form = {
+  name: 'join form',
+  async open(answer = () => json({ id: '1' }, 201)) {
+    window.history.replaceState(null, '', '/join#token=abc')
+    fetchMock.mockImplementation((url: string) => {
+      const path = String(url)
+      if (path.endsWith('/languages')) {
+        return Promise.resolve(json([{ code: 'en', content: false }]))
+      }
+      if (path.endsWith('/join-links/preview')) {
+        return Promise.resolve(json({ teacherName: 'Tina Teacher' }))
+      }
+      return Promise.resolve(
+        path.endsWith('/join-links/join')
+          ? answer()
+          : problem(401, 'UNAUTHENTICATED'),
+      )
+    })
+    render(
+      <MemoryRouter initialEntries={['/join']}>
+        <App />
+      </MemoryRouter>,
+    )
+    await screen.findByLabelText(en.join.name)
+    await waitFor(() =>
+      expect(
+        (screen.getByLabelText(en.join.nativeLanguage) as HTMLSelectElement)
+          .options.length,
+      ).toBeGreaterThan(1),
+    )
+  },
+  password: en.join.password,
+  repeat: en.join.confirm,
+  button: en.join.submit,
+  fillOthers() {
+    type(en.join.name, 'Anna Student')
+    type(en.join.email, 'anna@example.com')
+    type(en.join.nativeLanguage, 'en')
+  },
+  sent: () =>
+    fetchMock.mock.calls.filter(([url]) =>
+      String(url).endsWith('/join-links/join'),
+    ),
+}
+
+const allForms = [profile, setPassword, join]
+
 beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock)
 })
 
-afterEach(() => {
+afterEach(async () => {
   cleanup()
+  vi.useRealTimers()
   fetchMock.mockReset()
   vi.unstubAllGlobals()
   window.history.replaceState(null, '', '/')
+  await setUiLanguage('en')
 })
 
 function field(label: string) {
@@ -389,4 +452,328 @@ it('[web-client/R14-S11] A hint replaces an old backend error', async () => {
   expect(hintOf(en.setPassword.confirm)).toBe(en.password.mismatch)
   expect(screen.queryByText(en.errors.LINK_CONFLICT)).toBeNull()
   expect(setPassword.sent()).toHaveLength(1)
+})
+
+// The visually hidden status region of the form that holds the new password field.
+function hintRegion(form: Form) {
+  const region = field(form.password)
+    .closest('form')!
+    .querySelector(`[role="status"].${liveStyles.status}`)
+  expect(region, 'hint region').not.toBeNull()
+  return region as HTMLElement
+}
+
+async function openTimed(form: Form, answer?: () => Response) {
+  await form.open(answer)
+  const region = hintRegion(form)
+  vi.useFakeTimers()
+  return region
+}
+
+function wait(ms: number) {
+  return act(() => vi.advanceTimersByTimeAsync(ms))
+}
+
+// Counts the changes of the region's content from now on.
+function watch(region: HTMLElement) {
+  const changes: MutationRecord[] = []
+  const observer = new MutationObserver((records) => changes.push(...records))
+  observer.observe(region, {
+    childList: true,
+    characterData: true,
+    subtree: true,
+  })
+  return () => [...changes, ...observer.takeRecords()].length
+}
+
+async function switchLanguage(language: 'en' | 'ru') {
+  await act(async () => {
+    await setUiLanguage(language)
+  })
+}
+
+describe('new-password hints are announced', () => {
+  it.each(allForms)(
+    '[web-client/R14-S13] A hint is announced once after a pause ($name)',
+    async (form) => {
+      // given
+      const region = await openTimed(form)
+      expect(region.textContent).toBe('')
+
+      // when
+      for (const value of ['a', 'ab', 'abc']) {
+        await wait(400)
+        type(form.password, value)
+        expect(region.textContent).toBe('')
+      }
+
+      // then
+      await wait(999)
+      expect(region.textContent).toBe('')
+      await wait(1)
+      expect(region.textContent).toBe(en.password.tooShort)
+      const changes = watch(region)
+      await wait(5000)
+      expect(changes()).toBe(0)
+      expect(hintOf(form.password)).toBe(en.password.tooShort)
+    },
+  )
+
+  it('[web-client/R14-S14] A gone or unchanged hint is not announced', async () => {
+    // given
+    const region = await openTimed(setPassword)
+    type(setPassword.password, 'abc')
+    await wait(1000)
+    expect(region.textContent).toBe(en.password.tooShort)
+
+    // when
+    const changes = watch(region)
+    type(setPassword.password, 'abcd')
+    await wait(2000)
+
+    // then
+    expect(changes()).toBe(0)
+    type(setPassword.password, 'abcdefgh')
+    expect(region.textContent).toBe('')
+    await wait(2000)
+    expect(region.textContent).toBe('')
+    type(setPassword.password, 'abcdefg')
+    await wait(1000)
+    expect(region.textContent).toBe(en.password.tooShort)
+  })
+
+  it.each(forms)(
+    '[web-client/R14-S15] Two hints at once ($name)',
+    async (form) => {
+      // given
+      let region = await openTimed(form)
+
+      // when
+      type(form.password, 'abc')
+      await wait(500)
+      type(form.repeat, 'abd')
+      await wait(1000)
+
+      // then
+      expect(region.textContent).toBe(
+        `${en.password.tooShort} ${en.password.mismatch}`,
+      )
+
+      // when the first hint was announced before the repeat was typed
+      cleanup()
+      vi.useRealTimers()
+      region = await openTimed(form)
+      type(form.password, 'abc')
+      await wait(1000)
+      expect(region.textContent).toBe(en.password.tooShort)
+      type(form.repeat, 'abd')
+      await wait(1000)
+
+      // then
+      expect(region.textContent).toBe(en.password.mismatch)
+    },
+  )
+
+  it.each(allForms)(
+    '[web-client/R14-S16] A submit does not announce a hint a second time ($name)',
+    async (form) => {
+      // given
+      let region = await openTimed(form)
+      form.fillOthers()
+      type(form.password, 'abc')
+      type(form.repeat, 'abd')
+      await wait(500)
+
+      // when
+      await act(async () => press(form))
+
+      // then
+      expect(document.activeElement).toBe(field(form.password))
+      await wait(2000)
+      expect(region.textContent).toBe('')
+
+      // and the repeat's hint counts as heard: the next submit reads it
+      type(form.password, 'teacher-pass-2')
+      await wait(1000)
+      expect(region.textContent).toBe('')
+
+      // when Enter is pressed in the repeat field, which keeps the focus
+      cleanup()
+      vi.useRealTimers()
+      region = await openTimed(form)
+      form.fillOthers()
+      type(form.password, 'teacher-pass-2')
+      type(form.repeat, 'teacher-pass-3')
+      field(form.repeat).focus()
+      await act(async () => {
+        fireEvent.submit(field(form.repeat).closest('form')!)
+      })
+
+      // then
+      expect(document.activeElement).toBe(field(form.repeat))
+      await wait(1000)
+      expect(region.textContent).toBe(en.password.mismatch)
+      const changes = watch(region)
+      await act(async () => press(form))
+      await wait(2000)
+      expect(changes()).toBe(0)
+      expect(form.sent()).toHaveLength(0)
+    },
+  )
+
+  it.each([
+    { form: profile, fill: () => {}, focused: en.profile.currentPassword },
+    {
+      form: join,
+      fill: () => {
+        type(en.join.name, 'Anna Student')
+        type(en.join.email, 'anna@example.com')
+        // A matching repeat: an empty required field would block the submit.
+        type(en.join.confirm, 'abc')
+      },
+      focused: en.join.nativeLanguage,
+    },
+  ])(
+    '[web-client/R14-S16] A submit that focuses a field without a hint does not stop the announcement ($form.name)',
+    async ({ form, fill, focused }) => {
+      // given
+      const region = await openTimed(form)
+      fill()
+      type(form.password, 'abc')
+      await wait(500)
+
+      // when
+      await act(async () => press(form))
+
+      // then
+      expect(document.activeElement).toBe(field(focused))
+      expect(form.sent()).toHaveLength(0)
+      await wait(499)
+      expect(region.textContent).toBe('')
+      await wait(1)
+      expect(region.textContent).toBe(en.password.tooShort)
+    },
+  )
+
+  it('[web-client/R14-S14] A hint that turns into another one is new', async () => {
+    // given
+    const region = await openTimed(setPassword)
+    type(setPassword.password, 'abc')
+    await wait(1000)
+    expect(region.textContent).toBe(en.password.tooShort)
+
+    // when "too short" turns into "too long"
+    type(setPassword.password, 'я'.repeat(40))
+    await wait(1000)
+
+    // then
+    expect(region.textContent).toBe(en.password.tooLong)
+  })
+})
+
+describe('new-password hints that are not announced', () => {
+  it('[web-client/R14-S17] A language switch after an announced hint, and back', async () => {
+    // given
+    const region = await openTimed(setPassword)
+    type(setPassword.password, 'abc')
+    await wait(1000)
+    expect(region.textContent).toBe(en.password.tooShort)
+
+    for (const language of ['ru', 'en'] as const) {
+      // when
+      await switchLanguage(language)
+
+      // then
+      expect(region.textContent).toBe('')
+      await wait(2000)
+      expect(region.textContent).toBe('')
+    }
+  })
+
+  it('[web-client/R14-S17] A language switch before a hint was announced', async () => {
+    // given
+    const region = await openTimed(setPassword)
+    type(setPassword.password, 'abc')
+    await wait(500)
+
+    for (const language of ['ru', 'en'] as const) {
+      // when
+      await switchLanguage(language)
+      await wait(2000)
+
+      // then
+      expect(region.textContent).toBe('')
+    }
+  })
+
+  it('[web-client/R14-S17] A successful password change', async () => {
+    // given an announced hint, then a valid pair
+    const region = await openTimed(profile)
+    profile.fillOthers()
+    type(profile.password, 'abc')
+    await wait(1000)
+    type(profile.password, 'teacher-pass-2')
+    type(profile.repeat, 'teacher-pass-2')
+
+    // when
+    await act(async () => press(profile))
+    await wait(2000)
+
+    // then
+    expect(screen.getByText(en.profile.passwordChanged)).toBeTruthy()
+    expect(region.textContent).toBe('')
+  })
+
+  it('[web-client/R14-S17] Leaving the page and coming back', async () => {
+    // given
+    await openTimed(setPassword)
+    type(setPassword.password, 'abc')
+    await wait(500)
+
+    // when
+    cleanup()
+    await wait(2000)
+    vi.useRealTimers()
+    const region = await openTimed(setPassword)
+    await wait(2000)
+
+    // then
+    expect(region.textContent).toBe('')
+  })
+
+  it.each(allForms)(
+    '[web-client/R14-S17] A submit of empty fields ($name)',
+    async (form) => {
+      // given
+      const region = await openTimed(form)
+
+      // when
+      await act(async () => {
+        fireEvent.submit(field(form.password).closest('form')!)
+      })
+      await wait(2000)
+
+      // then
+      expect(region.textContent).toBe('')
+    },
+  )
+
+  it('[web-client/R14-S17] A backend error under the new password field', async () => {
+    // given
+    const region = await openTimed(setPassword, () =>
+      problem(400, 'VALIDATION_FAILED', [
+        { field: 'password', code: 'TOO_SHORT' },
+      ]),
+    )
+    type(setPassword.password, 'teacher-pass-2')
+    type(setPassword.repeat, 'teacher-pass-2')
+
+    // when
+    await act(async () => press(setPassword))
+    await wait(2000)
+
+    // then
+    expect(hintOf(setPassword.password)).toBe(en.fieldErrors.TOO_SHORT)
+    expect(region.textContent).toBe('')
+  })
 })

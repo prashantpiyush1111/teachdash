@@ -37,3 +37,11 @@ export async function stableBox(locator: Locator): Promise<Box> {
     .toBe(true)
   return stable!
 }
+
+// The message that describes the field. A password hint's text is also in the form's hidden
+// announcement region, so a locator by text would find both.
+export async function fieldMessage(field: Locator) {
+  await expect(field).toHaveAttribute('aria-describedby', /\S/)
+  const id = await field.getAttribute('aria-describedby')
+  return field.page().locator(`[id="${id}"]`)
+}

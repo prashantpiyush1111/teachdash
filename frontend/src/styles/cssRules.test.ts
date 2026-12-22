@@ -608,3 +608,26 @@ test('[web-client/R43-S7] The shared Text rule wraps lines prettily', () => {
   // when the .text rule is read, then it has text-wrap: pretty
   expect(rule(ui('Text'), '.text')).toContain('text-wrap: pretty;')
 })
+
+test('[web-client/R31-S9] An empty status region is taken out of the layout, not hidden', () => {
+  // given base.css and Page.module.css
+  const basic = squash(read(join(srcDir, 'styles', 'base.css')))
+  const page = squash(ui('Page'))
+
+  // when the empty-region rules are read
+  // then an empty status is absolute, and a page content holding only empty ones has no margin
+  expect(basic).toContain("[role='status']:empty { position: absolute; }")
+  expect(page).toContain(
+    ".content:not(:has(> :not([role='status']:empty))) { margin-block-end: 0; }",
+  )
+  // and neither rule hides the region from assistive technology
+  for (const css of [basic, page]) {
+    const rules = css
+      .replace(/\/\*.*?\*\//g, '')
+      .match(/[^{}]*role='status'\]:empty[^{]*\{[^}]*\}/g)
+    expect(rules).not.toBeNull()
+    for (const found of rules!) {
+      expect(found).not.toMatch(/display:\s*none|visibility:\s*hidden/)
+    }
+  }
+})

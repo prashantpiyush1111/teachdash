@@ -2549,9 +2549,13 @@ function pause(ms = 400) {
   return act(() => new Promise<void>((resolve) => setTimeout(resolve, ms)))
 }
 
-// The page's own status region (the frame has others).
+// The page's own status region (the frame and the issued-link box have others).
 function statusRegion() {
-  return within(screen.getByRole('main')).getByRole('status')
+  const regions = within(screen.getByRole('main'))
+    .getAllByRole('status')
+    .filter((status) => !status.closest('section'))
+  expect(regions).toHaveLength(1)
+  return regions[0]
 }
 
 function listArea() {

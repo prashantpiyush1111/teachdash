@@ -9,7 +9,7 @@ import {
   tabKey,
 } from './accounts'
 import { holdRequest } from './hold'
-import { settle, stableBox } from './layout'
+import { fieldMessage, settle, stableBox } from './layout'
 import {
   expectNoSideScroll,
   expectTabbedInputsClearOfTabBar,
@@ -76,8 +76,11 @@ test('[web-client/R15-S6] Russian pages fit a phone screen: login, set-password,
   await expect(
     page.getByRole('heading', { name: ru.setPassword.title }),
   ).toBeVisible()
-  await page.getByLabel(ru.setPassword.password, { exact: true }).fill('short')
-  await expect(page.getByText(ru.password.tooShort)).toBeVisible()
+  const password = page.getByLabel(ru.setPassword.password, { exact: true })
+  await password.fill('short')
+  const hint = await fieldMessage(password)
+  await expect(hint).toHaveText(ru.password.tooShort)
+  await expect(hint).toBeVisible()
   await expectFits(page, 'set-password with a hint')
 
   await page.goto('/set-password')
