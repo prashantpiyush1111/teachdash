@@ -125,10 +125,10 @@ States not changed: idle, hover, focus, disabled, loading, success, result rows,
 ### Live-check items
 
 - `/student/courses/:courseId/lessons/:lessonId`, student, `en` and `ru`, 360 and 320 px: test item marked by a 400 (teacher turns "Several answers are correct" off after the page loaded); message wraps, text on the option text edge, no side scroll. Phone widths are not shot.
-- Same route, student, `en`, 1280 and 360 px: radio question marked (teacher removes a picked option after load). Shot shows the checkbox case; the geometry is shared.
-- Same route, student, `ru`, 360 px: matching unpaired and 400 marks; long message wraps. Other width and locale.
+- Same route, student, `en`, 1280 and 360 px: radio question marked (the student picks the last of 3 or more options; the teacher then removes one option). Shot shows the checkbox case; the geometry is shared.
+- Same route, student, `ru`, 360 px: matching unpaired and 400 marks (for the 400, the teacher changes a right text after the page loaded); long message wraps. Other width and locale.
 - Same route, student, WebKit (Safari, iOS): native radio and checkbox width, message alignment. Engine not shot.
-- Same route, student: matching with 10 or more pairs and a 400, to see the accepted small offset. Overflow beyond the shot list.
+- Same route, student: matching with 10 or more pairs and a 400 (the teacher changes a right text after the page loaded), to see the accepted small offset. Overflow beyond the shot list.
 - Same route, student, numeric item, only once #860 is on the branch base: invalid field message under the input. Not yet on this branch.
 
 ### Design rules in play
@@ -160,4 +160,6 @@ Desktop 1280x800, `en`, student, lesson page. One change in two item types, so t
 3. Crop "before": the marked test question with a checked and an idle row (the look changes).
 4. Crop "after": the same crop.
 5. Crop "after": a matching item marked by a 400, with its badge (the second alignment case).
-6. Only if #860 is on the base when shooting: crop of an invalid numeric field with its message.
+6. Crop "before": a matching item with a marked unpaired item (its icon moves, Clarifications 8).
+7. Crop "after": the same crop.
+8. Only if #860 is on the base when shooting: crop of an invalid numeric field with its message.

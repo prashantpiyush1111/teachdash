@@ -43,6 +43,7 @@ means: decided by the orchestrator in the unattended run.
    (Orchestrator)
 10. What about a two-digit badge in matching? It leaves a few px of offset, which depends on
     the font; it is left as it is. (Orchestrator)
+11. Spec critic round 1: F1 to F3 are fixed as suggested. (Orchestrator)
 
 ## Research
 
