@@ -975,7 +975,7 @@ In `smtp` mode a teacher's call mailing a link (R1 register or assign, R17 bulk 
 - **THEN** the response is 429 with code `RATE_LIMITED` and a `Retry-After` between 1 and the window in seconds, the student is not assigned to the teacher, no new link is stored, and no mail is queued or sent
 
 ### Requirement: R17 A teacher adds students in bulk, line by line
-`POST /api/teacher/students/bulk` SHALL add each line of `students` as R1 does, each on its own. It answers 200 `{created, failed, results}`, one entry per line in order (`index`, stripped `email`, `status`). A created line has `id` and `mailedTo` (`smtp`) or `setPasswordLink` (`response`). A failed line stores nothing and has `code` (R1's, `RATE_LIMITED`, `EMAIL_NOT_DELIVERABLE`, `INTERNAL_ERROR`) and `errors` or `retryAfterSeconds`; in `smtp` mode a slot it took stays spent.
+`POST /api/teacher/students/bulk` SHALL add each line of `students` as R1 does, each on its own. It answers 200 `{created, failed, results}`, one entry per line in order (`index`, stripped `email`, `status`). A created line has `id` and `mailedTo` (`smtp`) or `setPasswordLink` (`response`). A failed line stores nothing and has `code` (that of the single path's client error, as R1's; `INTERNAL_ERROR` if unexpected) and `errors` or `retryAfterSeconds`; in `smtp` mode a slot it took stays spent.
 
 #### Scenario: student-enrolment/R17-S1 Lines are created and mailed in smtp mode
 - **GIVEN** `smtp` mode, a logged-in teacher and a budget that covers the lines
@@ -1052,8 +1052,13 @@ In `smtp` mode a teacher's call mailing a link (R1 register or assign, R17 bulk 
 - **WHEN** the teacher adds lines that are created and lines that fail, in `response` mode and in `smtp` mode
 - **THEN** no log line written by the calls contains an email address, a link or a student's id
 
+#### Scenario: student-enrolment/R17-S16 A line refused with another client error keeps its code
+- **GIVEN** `response` mode, a logged-in teacher, and the single-student path refusing line 1 with a 409 client error whose code is not among the codes above (for example `STUDENT_LIMIT_REACHED`) and failing line 2 with a 500 server error
+- **WHEN** the teacher adds three lines with new emails
+- **THEN** the response is 200 with `created` 1 and `failed` 2, line 1 fails with that code and not `INTERNAL_ERROR`, line 2 fails with `INTERNAL_ERROR`, nothing is stored for lines 1 and 2, and line 0 is `created`
+
 ### Requirement: R18 The bulk request has one body and teacher-only access
-The bulk body SHALL be `{timeZone, nativeLanguage, students: [{name, email}]}`, 1 to 50 lines, one time zone and language for all. A bad `timeZone`, `nativeLanguage`, `students` (missing, not an array, empty, over 50) or line (`null`, not an object, an unknown property, a non-string `name` or `email`) MUST be 400 `VALIDATION_FAILED`, nothing created; a missing or invalid string `name` or `email` fails only its line (R17). Only a teacher, with CSRF, may call it; its students are the caller's.
+The bulk body SHALL be `{timeZone, nativeLanguage, students: [{name, email}]}`, 1 to 30 lines, one time zone and language for all. A bad `timeZone`, `nativeLanguage`, `students` (missing, not an array, empty, over 30) or line (`null`, not an object, an unknown property, a non-string `name` or `email`) MUST be 400 `VALIDATION_FAILED`, nothing created; a missing or invalid string `name` or `email` fails only its line (R17). Only a teacher, with CSRF, may call it; its students are the caller's.
 
 #### Scenario: student-enrolment/R18-S1 The batch time zone and native language apply to every line
 - **GIVEN** a logged-in teacher
@@ -1067,7 +1072,7 @@ The bulk body SHALL be `{timeZone, nativeLanguage, students: [{name, email}]}`, 
 
 #### Scenario: student-enrolment/R18-S3 A bad students value rejects the whole request
 - **GIVEN** a logged-in teacher
-- **WHEN** the teacher sends no `students`, `null`, a string, an object, an empty array, and an array of 51 valid lines
+- **WHEN** the teacher sends no `students`, `null`, a string, an object, an empty array, and an array of 31 valid lines
 - **THEN** the responses are 400 with code `VALIDATION_FAILED` and `errors` with the field `students` and the code `REQUIRED`, `INVALID_TYPE`, `TOO_SHORT` or `TOO_LONG`, and no account is created
 
 #### Scenario: student-enrolment/R18-S11 A bad line shape rejects the whole request
@@ -1075,10 +1080,10 @@ The bulk body SHALL be `{timeZone, nativeLanguage, students: [{name, email}]}`, 
 - **WHEN** the teacher sends, in turn, requests of a valid line followed by `null`, by a string, by a number, by an object with an unknown property, by an object with `name` as a number, and by an object with `email` as an object
 - **THEN** the responses are 400 with code `VALIDATION_FAILED` and `errors` naming `students[1]`, `students[1].name` or `students[1].email` with `INVALID_TYPE` (every case but the unknown property) or `UNKNOWN_FIELD`, and no account is created, not even for the valid line
 
-#### Scenario: student-enrolment/R18-S4 Fifty lines are accepted
+#### Scenario: student-enrolment/R18-S4 Thirty lines are accepted
 - **GIVEN** `response` mode and a logged-in teacher
-- **WHEN** the teacher adds 50 lines with new emails
-- **THEN** the response is 200 with `created` 50 and `results` of 50 entries with `index` 0 to 49
+- **WHEN** the teacher adds 30 lines with new emails
+- **THEN** the response is 200 with `created` 30 and `results` of 30 entries with `index` 0 to 29
 
 #### Scenario: student-enrolment/R18-S5 Every line failing still answers 200
 - **GIVEN** a logged-in teacher and a student already assigned to the teacher
