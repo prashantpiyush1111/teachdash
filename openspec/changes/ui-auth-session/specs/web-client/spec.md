@@ -95,7 +95,7 @@ bar and an in-flow title bar, both with the role's links and one Profile menu, a
 `main` size container. A view change the user makes SHALL focus the destination h1. Log
 out SHALL focus the Profile button while pending, then the login h1 once the session
 ends; while pending it SHALL NOT be sent again. A failure SHALL show an alert under the
-current h1, except as web-auth R6 says.
+h1 of the signed-in page then open, if any, except as web-auth R6 says.
 
 #### Scenario: web-client/R36-S1 The rail shows the wordmark, the role's item and the Profile button
 - **GIVEN** a logged-in admin, teacher and student, one at a time, at 64rem and wider
@@ -315,10 +315,11 @@ current h1, except as web-auth R6 says.
 - **AND** the press sends no second logout request, keeps the menu open and asks no "Discard changes?" question; two presses in quick succession also send one request
 - **AND** Escape, Tab or a press outside close the menu without cancelling the request, and the other menu items work
 - **AND** when the request then fails with the menu open, the item reads "Log out" again, the menu and focus stay, and the failure banner is shown
+- **AND** when the user goes to `/join` or `/set-password` during the request and comes back without a reload, the item is still busy; if the request failed while that page was open, the item reads "Log out" and no failure banner is shown
 
 #### Scenario: web-client/R36-S31 A failure after the view changed is shown where the user is
 - **GIVEN** a teacher's logout request is held, in separate runs below 64rem and at 64rem and wider
-- **WHEN** the teacher moves to another page (including lesson preview and student results), or the viewport crosses 64rem, and then the request fails
+- **WHEN** the teacher moves to another signed-in page (including lesson preview and student results), or the viewport crosses 64rem, and then the request fails
 - **THEN** the failure banner is shown under the h1 of the page now open, and focus is not moved
 
 #### Scenario: web-client/R36-S32 A change that keeps the path keeps the failure banner

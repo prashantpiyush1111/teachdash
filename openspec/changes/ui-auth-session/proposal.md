@@ -11,7 +11,7 @@ twice. The fault behind item 3 also makes an e2e test flake.
 ## Clarifications
 
 The engineer was not asked in a dialogue: the run is unattended. Decisions 1-6 come from the
-engineer or from the main agent on his delegation; D1-D26 are all decided by the main agent on the
+engineer or from the main agent on his delegation; D1-D27 are all decided by the main agent on the
 engineer's delegation.
 
 1. Scope is the 8 checklist items of the issue and its two comments; no new requirement.
@@ -89,7 +89,10 @@ Decided by the main agent on the engineer's delegation:
   open then (D4). A failure that arrives while a page outside the frame is open is not shown on
   return: the item is idle again, as D5 drops a banner on a view change. The alternative, showing
   it on return, needs a second rule for when it ends.
-- D26. After a role switch in place on `/profile` the forms start again with the new user's data.
+- D26. After a role switch in place on `/profile` the forms start again with the new user's data and
+  focus goes to the h1.
+- D27 (engineer must look). D25 is written into web-client R36, R36-S30 and R36-S31 after the spec
+  approval, because the main spec would otherwise contradict the code.
 
 ## Research angles
 
