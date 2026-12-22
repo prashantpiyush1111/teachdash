@@ -4,11 +4,11 @@ A frontend-only change: no "Failing tests" section and no test review task. Each
 
 ## 1. Button: width, type, row icon
 
-- [ ] 1.1 Before any production change, take the "before" shots of design.md shot list items 1, 2, 3, 4, 6 and 8 into `frontend/screenshots/ui-shared-components-polish/before/` by `.agents/zshots.md`; verify the files exist.
-- [ ] 1.2 `ui/Button.tsx` reserves `busyLabel` while idle (decision 1); drop the `reserveLabel` of `EditorFooter.tsx` and `AnswerFrame.tsx`; update the R29-S1 idle test in `Button.test.tsx` (reserved label, not in `textContent` or name). Verify `Button.test.tsx` passes.
-- [ ] 1.3 Tighten `busyButton.spec.ts` to equal width for R29-S2. Verify it passes on `desktop-chromium`.
-- [ ] 1.4 Type `ariaDisabled` (decision 3), `ErrorWithRetry.tsx` with its spread, `variant="muted"` in the `ariaDisabled` cases of `Button.test.tsx`. Verify with the type check, and that `cssRules.test.ts` R27-S2 passes.
-- [ ] 1.5 The row icon rule (decision 6), with a new Playwright test that the icon and label centres of an admin row action differ by at most 1 CSS px, idle, busy, on "Deactivate" and on a wrapped `ru` label at 360 (there the icon is centred on the label's block within 2 CSS px), and the label stays on the name's baseline on the wide screen. Verify that test passes on `desktop-chromium`, then the type check, lint, format check and the whole Vitest suite.
+- [x] 1.1 Before any production change, take the "before" shots of design.md shot list items 1, 2, 3, 4, 6 and 8 into `frontend/screenshots/ui-shared-components-polish/before/` by `.agents/zshots.md`; verify the files exist.
+- [x] 1.2 `ui/Button.tsx` reserves `busyLabel` while idle (decision 1); drop the `reserveLabel` of `EditorFooter.tsx` and `AnswerFrame.tsx`; update the R29-S1 idle test in `Button.test.tsx` (reserved label, not in `textContent` or name). Verify `Button.test.tsx` passes.
+- [x] 1.3 Tighten `busyButton.spec.ts` to equal width for R29-S2. Verify it passes on `desktop-chromium`.
+- [x] 1.4 Type `ariaDisabled` (decision 3), `ErrorWithRetry.tsx` with its spread, `variant="muted"` in the `ariaDisabled` cases of `Button.test.tsx`. Verify with the type check, and that `cssRules.test.ts` R27-S2 passes.
+- [x] 1.5 The row icon rule (decision 6), with a new Playwright test that the icon and label centres of an admin row action differ by at most 1 CSS px, idle, busy, on "Deactivate" and on a wrapped `ru` label at 360 (there the icon is centred on the label's block within 2 CSS px), and the label stays on the name's baseline on the wide screen. Verify that test passes on `desktop-chromium`, then the type check, lint, format check and the whole Vitest suite.
 
 ## 2. Start edge
 

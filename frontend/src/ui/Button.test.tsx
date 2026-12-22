@@ -92,7 +92,16 @@ test('[web-client/R29-S1] idle, a button is found by its idle label, enabled and
   expect(button.getAttribute('aria-busy')).toBeNull()
   expect(screen.queryByRole('button', { name: 'Saving…' })).toBeNull()
   expect(button.textContent).toBe('Save')
-  expect(button.querySelector('span')).toBeNull()
+  // the busy label is reserved as hidden generated text, so it is in neither
+  const reserve = button.querySelector('[data-label]')
+  expect(reserve?.getAttribute('data-label')).toBe('Saving…')
+  expect(reserve?.getAttribute('aria-hidden')).toBe('true')
+  expect(reserve?.className).toContain('reserve')
+  expect(button.hasAttribute('style')).toBe(false)
+  const css = readFileSync(`${import.meta.dirname}/Button.module.css`, 'utf8')
+  expect(css).toMatch(/\.reserve\s*\{[^}]*grid-area:\s*1\s*\/\s*1/)
+  expect(css).toMatch(/\.reserve\s*\{[^}]*visibility:\s*hidden/)
+  expect(css).toMatch(/\.reserve::before\s*\{[^}]*content: attr\(data-label\)/)
 })
 
 test('[web-client/R29-S1] busy, it is found by its busy label, disabled and aria-busy, and the idle label is hidden from its name', () => {
@@ -221,7 +230,7 @@ test('[web-course-students/R3-S6] with ariaDisabled the rowAction and reserveLab
   ]
   for (const extra of cases) {
     const { unmount } = render(
-      <Button ariaDisabled {...extra}>
+      <Button variant="muted" ariaDisabled {...extra}>
         Open
       </Button>,
     )
@@ -233,7 +242,11 @@ test('[web-course-students/R3-S6] with ariaDisabled the rowAction and reserveLab
       .find((span) => span.textContent === 'Open')
     expect(label?.className).toContain('dimmed')
     unmount()
-    render(<Button {...extra}>Open</Button>)
+    render(
+      <Button variant="muted" {...extra}>
+        Open
+      </Button>,
+    )
     const idle = screen.getByRole('button', { name: 'Open' })
     expect(idle.getAttribute('aria-disabled')).toBeNull()
     expect(idle.querySelector('.dimmed, [class*="dimmed"]')).toBeNull()
