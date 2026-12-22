@@ -9,7 +9,7 @@ On the student page the `View` of `dropdown` SHALL be controlled by the answer f
 #### Scenario: web-item-dropdown/R5-S1 The controlled View shows the answer by option index
 - **GIVEN** the `View` of a dropdown content with two gaps, "is", "was", "are" and "dog", "cat" (a component test), with `answer` `[2, 0]`, `onAnswer`, `disabled` false and `errors` `{}`, UI language `en`, in a second run `ru`
 - **WHEN** it is shown, the student picks "was" in "Gap 1" and then "Choose" in "Gap 2", then `disabled` becomes true
-- **THEN** "Gap 1" shows "are" and "Gap 2" shows "dog" from `answer`, and they keep no value of their own: a pick calls `onAnswer` once with `[1, null]` (an index, never an option text) and the select keeps showing what `answer` says until the parent changes it; with `disabled` both selects are natively disabled
+- **THEN** "Gap 1" shows "are" and "Gap 2" shows "dog" from `answer`, and they keep no value of their own: with `answer` static, the first pick calls `onAnswer` with `[1, 0]` and the second with `[2, null]` (each report is the fitted `answer` with that one gap replaced, an index or `null`, never an option text; the report on mount is not counted) and the selects keep showing `[2, 0]` until the parent changes `answer`; with `disabled` both selects are natively disabled
 - **AND** `answer` missing, `[]` or `[2]` shows "Choose" in the gaps it does not cover, `[2, 0, 1]` ignores the extra, and an index with no option (`[7, -1]`, `[1.5, null]`) shows "Choose"; the `View` reports the fitted array of one value per gap, `null` where nothing is chosen, through `onAnswer` when it mounts and when the gap count changes
 - **AND** without `onAnswer` it keeps its own state as R3-S2 says, whatever the other props, and the markup holds no `correct`
 
@@ -22,8 +22,8 @@ On the student page the `View` of `dropdown` SHALL be controlled by the answer f
 
 #### Scenario: web-item-dropdown/R5-S3 Empty gaps stop the send and every empty gap is marked
 - **GIVEN** a dropdown item of three gaps with "Gap 2" chosen and "Gap 1" and "Gap 3" left on "Choose", a log of every request, UI language `en`, in a second run `ru`, and in a third run all three gaps empty
-- **WHEN** the student presses "Send"
-- **THEN** no request is sent, "Gap 1" and "Gap 3" have the strong danger border (`--border-width-strong`, `--color-danger-text`, the padding reduced by one border width, the chevron not moving), `aria-invalid="true"` and `aria-describedby` naming their message, and "Gap 2" is not marked
+- **WHEN** the student presses "Send" from the keyboard (Tab to it, then Space; with a mouse click the danger border and the messages carry the state, and no focus ring is drawn)
+- **THEN** no request is sent, "Gap 1" and "Gap 3" have the strong danger border (`--border-width-strong`, `--color-danger-text`, the padding reduced by one border width, the chevron not moving) that a hover does not change, `aria-invalid="true"` and `aria-describedby` naming their message, and "Gap 2" is not marked
 - **AND** under the text, in one block, stand the messages "Gap 1: choose an option." and "Gap 3: choose an option." (Russian «Пропуск 1: выберите вариант.» and «Пропуск 3: выберите вариант.»), each with the alert icon and no `role="alert"`, and focus is on "Gap 1", the first empty gap in document order, with its focus ring
 - **AND** "Send" stays enabled with its label, no banner is shown, the live region is not written, the chosen answers stay, and the third run marks all three gaps
 
@@ -34,11 +34,12 @@ On the student page the `View` of `dropdown` SHALL be controlled by the answer f
 - **AND** the second send finds "Gap 3" empty, sends nothing, marks it again and moves focus to it; a pick in "Gap 3" and a third send then sends the body of R5-S2
 - **AND** the same holds for a message that came from a 400 (R5-S6): it goes as soon as the choice of its gap changes
 - **AND** a gap picked so its message is hidden, then emptied again ("Choose"), then "Send": `check` returns the same errors again, the frame gives the `View` a new `errors` value, the `View` resets its changed-set on that new value (not on different content), so "Gap 1" is marked again with its message and focus goes to it; a 400 repeating the same codes does the same
+- **AND** the reset happens in the render that receives the new `errors` (derived from the identity, not in an effect), so in an item of one gap, marked, picked (mark hidden), emptied again and sent, the first commit after the check already draws the marked select: focus goes to it, and no banner "The answer could not be sent. Try again." is shown and no request is sent; with two gaps focus goes to the first marked one, not to the other
 
 #### Scenario: web-item-dropdown/R5-S5 While busy or held the selects are disabled and focus comes back
 - **GIVEN** a dropdown item with every gap chosen, the `PUT` held, and in a second run the `PUT` answered and the re-read `GET .../answers` held, and in a third run the stored answers failing to load (web-student-content R4-S14)
 - **WHEN** the student presses "Send", and in the first runs a second submit of the form is dispatched in code while the first is in flight
-- **THEN** every select is natively disabled with `--opacity-disabled` and `cursor: not-allowed`, its chevron dimmed with it, "Send" reads "Sending…" (Russian «Отправка…») with its width kept (web-student-content R4-S5), and one `PUT` only is sent
+- **THEN** every select is natively disabled with `--opacity-disabled` and `cursor: not-allowed`, its chevron dimmed with it and its border unchanged by a hover, "Send" reads "Sending…" (Russian «Отправка…») with its width kept (web-student-content R4-S5), and one `PUT` only is sent
 - **AND** after the re-read the selects are enabled again and focus is on "Send" when it had it at the send, and on the select that had it at the send when the submit came from a select (the frame restores it once the select is enabled); the third run shows every select and "Send" natively disabled and a press sends nothing
 - **AND** a select picked while the item shows its result is enabled and editable (R6-S3)
 
@@ -46,7 +47,7 @@ On the student page the `View` of `dropdown` SHALL be controlled by the answer f
 - **GIVEN** a dropdown item of three gaps and a `PUT` answering 400 `VALIDATION_FAILED` with `errors` `[{"field": "answer[0]", "code": "INVALID_FORMAT"}, {"field": "answer[2]", "code": "INVALID_TYPE"}]` (a component test; with the real backend, a teacher having removed an option the student picked after the page loaded), in a second run `[{"field": "answer[1]", "code": "TOO_LONG"}]`, and in a third run `[{"field": "answer", "code": "TOO_SHORT"}]` after the teacher added a gap
 - **WHEN** the student sends
 - **THEN** in the first run "Gap 1" and "Gap 3" are marked as R5-S3 says, with the messages "Gap 1: this option is not valid. Reload the lesson and choose again." and "Gap 3: this option is not valid. Reload the lesson and choose again." (Russian «Пропуск 1: этот вариант недопустим. Загрузите урок заново и выберите снова.» and «Пропуск 3: …»), focus is on "Gap 1", and the picks stay
-- **AND** in the second run any other code reads "Gap 2: " followed by the text of `fieldErrors.<code>`
+- **AND** in the second run any other code reads "Gap 2: " followed by the text of `fieldErrors.<code>`, and a code with no `fieldErrors` key (a fourth run, `answer[1]` with `NO_SUCH_CODE`) reads "Gap 2: " followed by the tailored not-valid text of the first run, never the raw key
 - **AND** the third run shows the danger banner "This item changed. Reload the lesson and answer again." with "Reload" and no select marked (web-student-content R4-S11 and R4-S16), focus stays on "Send", and "Reload" shows the lesson with the new content and the stored answers
 - **AND** the marks and messages are cleared when the next send starts, and an `answer[i]` at or past the current gap count marks nothing (web-student-content R4-S17)
 
@@ -73,9 +74,9 @@ After a send and after a reload the dropdown item SHALL show its stored answer i
 - **AND** a correct row has no "Right answer" line, the item result word is the only visible word of the result, and no row is a tab stop
 
 #### Scenario: web-item-dropdown/R6-S2 A wrong result marks each gap and gives the right answer under a wrong gap
-- **GIVEN** a dropdown item of three gaps answered `[0, null, 1]` with the result `wrong`, `marks` `["correct", "wrong", "wrong"]` and `acceptedAnswers` `[["is"], ["dog"], ["was"]]`
+- **GIVEN** a dropdown item of three gaps with the options "is", "was", "are"; "dog", "cat"; "was", "were", answered `[0, null, 1]` with the result `wrong`, `marks` `["correct", "wrong", "wrong"]` and `acceptedAnswers` `[["is"], ["dog"], ["was"]]`
 - **WHEN** the result is shown, in `en` and in `ru`
-- **THEN** under the item result "Not correct" («Неверно») the first row has the `right` icon and the option sent, the second row has the `wrong` icon, the hidden word "Not correct", the label "Gap 2" alone (nothing was chosen) and the muted line "Right answer: dog" (Russian «Правильный ответ: dog»), and the third row has the `wrong` icon, "Gap 3", the option sent and "Right answer: was"
+- **THEN** under the item result "Not correct" («Неверно») the first row has the `right` icon and the option sent "is", the second row has the `wrong` icon, the hidden word "Not correct", the label "Gap 2" alone (nothing was chosen) and the muted line "Right answer: dog" (Russian «Правильный ответ: dog»), and the third row has the `wrong` icon, "Gap 3", the option sent "were" and "Right answer: was"
 - **AND** the right answer is in a span with the content `lang`, is never clipped or ended with an ellipsis, and a correct row shows none
 - **AND** the strings are the keys `items.dropdown.result.perGap` and `items.dropdown.result.rightAnswer`, not the keys of gap fill
 
@@ -111,9 +112,9 @@ After a send and after a reload the dropdown item SHALL show its stored answer i
 - **AND** the selects, the rows and the messages keep the spacing of R5-S8, and no row is a tab stop
 
 #### Scenario: web-item-dropdown/R6-S8 The teacher's results page shows the same rows, with no content language
-- **GIVEN** a teacher's results page (web-course-students R6) over an answers payload with a dropdown item answered `[1, 0]` with `marks` `["wrong", "correct"]` and `acceptedAnswers` `[["is"], ["dog"]]`, the item's payload snapshot holding `correct`, a course whose content language cannot be read (`lang` is `''`) and in a second run a content language `en`, UI language `en`
+- **GIVEN** a teacher's results page (web-course-students R6) over an answers payload with a dropdown item with the options "is", "was"; "dog", "cat", answered `[1, 0]` with `marks` `["wrong", "correct"]` and `acceptedAnswers` `[["is"], ["dog"]]`, the item's payload snapshot holding `correct`, a course whose content language cannot be read (`lang` is `''`) and in a second run a content language `en`, UI language `en`
 - **WHEN** the page is shown
-- **THEN** the item shows its `h2`, the result line "Not correct" and the rows of R6-S2 through `AnswerResultItem`, the options looked up in the projected content, with no `correct` in the DOM
+- **THEN** the item shows its `h2`, the result line "Not correct" and the rows of R6-S2 through `AnswerResultItem`, the options ("was" and "dog") looked up in the projected content, with no `correct` in the DOM
 - **AND** with `lang` `''` no span carries a `lang` attribute and the rows use the UI language for formatting, and in the second run the spans carry `en`
 
 ## MODIFIED Requirements
