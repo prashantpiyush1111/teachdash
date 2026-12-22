@@ -36,6 +36,11 @@ import com.teachdash.vocabulary.domain.VocabularyService.NewEntry;
 
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.exc.InputCoercionException;
+import tools.jackson.databind.DatabindException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * The student is resolved first and the body is checked by hand after it, so another teacher's student id never
@@ -49,18 +54,24 @@ class TeacherVocabularyController {
 	private final VocabularyService vocabulary;
 	private final EnrolmentQueryService students;
 	private final Validator validator;
+	private final JsonMapper mapper;
 
-	TeacherVocabularyController(VocabularyService vocabulary, EnrolmentQueryService students, Validator validator) {
+	TeacherVocabularyController(
+			VocabularyService vocabulary,
+			EnrolmentQueryService students,
+			Validator validator,
+			JsonMapper mapper) {
 		this.vocabulary = vocabulary;
 		this.students = students;
 		this.validator = validator;
+		this.mapper = mapper;
 	}
 
 	@GetMapping(BASE)
 	ResponseEntity<PagedResponse<VocabularyEntryResponse>> list(
 			@PathVariable UUID studentId,
-			@RequestParam(defaultValue = "0") int page,
-			@RequestParam(defaultValue = "20") int size,
+			@RequestParam(defaultValue = "0") String page,
+			@RequestParam(defaultValue = "20") String size,
 			@RequestParam(required = false) String q,
 			@RequestParam(required = false) String courseId,
 			@RequestParam(required = false) String lessonId,
@@ -68,10 +79,12 @@ class TeacherVocabularyController {
 		UUID teacherId = teacherId(principal);
 		students.studentOfTeacher(teacherId, studentId);
 		List<FieldErrorDetail> errors = new ArrayList<>();
-		if (page < 0) {
+		Integer pageNumber = optionalInt("page", page, errors);
+		if (pageNumber != null && pageNumber < 0) {
 			errors.add(new FieldErrorDetail("page", FieldErrorCodes.INVALID_FORMAT));
 		}
-		if (size < 1 || size > 100) {
+		Integer pageSize = optionalInt("size", size, errors);
+		if (pageSize != null && (pageSize < 1 || pageSize > 100)) {
 			errors.add(new FieldErrorDetail("size", FieldErrorCodes.INVALID_FORMAT));
 		}
 		if (q != null && q.length() > 200) {
@@ -83,7 +96,7 @@ class TeacherVocabularyController {
 			throw ApiException.fields(errors);
 		}
 		PagedResponse<VocabularyEntry> result = vocabulary.listForTeacher(teacherId, studentId, q, course, lesson,
-				page, size);
+				pageNumber, pageSize);
 		return ResponseEntity.ok()
 				.cacheControl(CacheControl.noStore())
 				.body(new PagedResponse<>(
@@ -105,11 +118,11 @@ class TeacherVocabularyController {
 	@PostMapping(BASE)
 	ResponseEntity<VocabularyEntryResponse> create(
 			@PathVariable UUID studentId,
-			@RequestBody(required = false) TeacherCreateVocabularyRequest request,
+			@RequestBody(required = false) byte[] body,
 			Principal principal) {
 		UUID teacherId = teacherId(principal);
 		students.studentOfTeacher(teacherId, studentId);
-		requireBody(request);
+		TeacherCreateVocabularyRequest request = parseBody(body, TeacherCreateVocabularyRequest.class);
 		Set<ConstraintViolation<TeacherCreateVocabularyRequest>> violations = validator.validate(request);
 		if (!violations.isEmpty()) {
 			throw ApiException.validation(violations);
@@ -130,11 +143,11 @@ class TeacherVocabularyController {
 	ResponseEntity<VocabularyEntryResponse> edit(
 			@PathVariable UUID studentId,
 			@PathVariable UUID id,
-			@RequestBody(required = false) UpdateVocabularyRequest request,
+			@RequestBody(required = false) byte[] body,
 			Principal principal) {
 		UUID teacherId = teacherId(principal);
 		students.studentOfTeacher(teacherId, studentId);
-		requireBody(request);
+		UpdateVocabularyRequest request = parseBody(body, UpdateVocabularyRequest.class);
 		VocabularyEntry entry = vocabulary.editByTeacher(
 				teacherId,
 				studentId,
@@ -170,9 +183,38 @@ class TeacherVocabularyController {
 		}
 	}
 
-	private static void requireBody(Object request) {
-		if (request == null) {
+	private static Integer optionalInt(String field, String value, List<FieldErrorDetail> errors) {
+		try {
+			return Integer.valueOf(value);
+		}
+		catch (NumberFormatException e) {
+			errors.add(new FieldErrorDetail(field, FieldErrorCodes.INVALID_TYPE));
+			return null;
+		}
+	}
+
+	private <T> T parseBody(byte[] body, Class<T> type) {
+		if (body == null || body.length == 0) {
 			throw ApiException.required("body");
+		}
+		JsonNode tree;
+		try {
+			tree = mapper.readTree(body);
+		}
+		catch (JacksonException e) {
+			throw ApiException.malformed();
+		}
+		if (tree == null || tree.isNull() || tree.isMissingNode()) {
+			throw ApiException.required("body");
+		}
+		try {
+			return mapper.treeToValue(tree, type);
+		}
+		catch (DatabindException | InputCoercionException e) {
+			if (e.getPath().isEmpty()) {
+				throw ApiException.malformed();
+			}
+			throw ApiException.fromJackson(e, "");
 		}
 	}
 }

@@ -124,7 +124,10 @@ public class VocabularyService {
 				|| !access.lockAssignment(studentId, courseId)) {
 			throw ApiException.notFound();
 		}
-		return insertChecked(studentId, course, courseId, request, student.nativeLanguage(), "TEACHER", teacherId);
+		NewEntry teacherEntry = new NewEntry(courseId, null, null, request.text(), request.translation(),
+				request.context());
+		return insertChecked(studentId, course, courseId, teacherEntry, student.nativeLanguage(), "TEACHER",
+				teacherId);
 	}
 
 	private VocabularyEntry insertChecked(
