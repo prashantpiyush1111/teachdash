@@ -181,6 +181,12 @@ test('[web-teacher-students/R2-S1] After adding, focus is on Add student and Tab
     }),
   ).toBeFocused()
   await page.keyboard.press(tab)
+  await expect(
+    page.getByRole('button', {
+      name: en.students.remove.actionFor.replace('{{name}}', 'Zoe Young'),
+    }),
+  ).toBeFocused()
+  await page.keyboard.press(tab)
   await expect(field).toBeFocused()
   await page.keyboard.press(tab)
   await expect(
@@ -288,6 +294,12 @@ test('[web-teacher-students/R3-S2] After a link is issued, focus stays on the ro
   // macOS WebKit needs Option+Tab to visit all controls (same as R2-S1).
   const isMacWebKit = browserName === 'webkit' && process.platform === 'darwin'
   const tab = isMacWebKit ? 'Alt+Tab' : 'Tab'
+  await page.keyboard.press(tab)
+  await expect(
+    page.getByRole('button', {
+      name: en.students.remove.actionFor.replace('{{name}}', 'Anna Smith'),
+    }),
+  ).toBeFocused()
   await page.keyboard.press(tab)
   await expect(field).toBeFocused()
   await page.keyboard.press(tab)
