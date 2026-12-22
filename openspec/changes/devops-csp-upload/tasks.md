@@ -6,7 +6,7 @@ Tooling change (`skip_specs: true`): no failing tests section and no test review
 
 - [x] 1.1 In `(static)`, extend the CSP line and add the `Permissions-Policy` comment, as design "CSP line" and "`Permissions-Policy` comment" say. Proven by: the diff equals the design text; tasks 2.2 and 2.3.
 - [x] 1.2 Add `/api/student/media` to the `@upload` path, as design "`@upload` matcher" says. Proven by: the diff equals the design text; tasks 2.4 and 2.5.
-- [ ] 1.3 Add `frame-src`, `media-src` and `img-src` to `POLICY_DIRECTIVES` in `frontend/e2e/contentRender.spec.ts`; change nothing else in the test (proposal D8). Proven by: `[web-client/R8-S2]` passing on the 3 projects and the report of a fresh `reviewer` on the test diff.
+- [x] 1.3 Add `frame-src`, `media-src` and `img-src` to `POLICY_DIRECTIVES` in `frontend/e2e/contentRender.spec.ts`; change nothing else in the test (proposal D8). Proven by: `[web-client/R8-S2]` passing on the 3 projects and the report of a fresh `reviewer` on the test diff.
 
 ## 2. Proofs on the local stack
 
@@ -19,11 +19,11 @@ Tooling change (`skip_specs: true`): no failing tests section and no test review
 
 ## 3. Full suite
 
-- [ ] 3.1 The `test-runner` runs the full Playwright suite on the 3 projects (`desktop-chromium`, `phone-chrome`, `phone-safari`) on the final code. Proven by: its summary with the counts.
+- [x] 3.1 The `test-runner` runs the full Playwright suite on the 3 projects (`desktop-chromium`, `phone-chrome`, `phone-safari`) on the final code. Proven by: its summary with the counts.
 
 ## 4. Proofs block
 
-- [ ] 4.1 Write the PR block "Proofs" (`scripts/flow/pr-block proofs <file>`) with the results of sections 2 and 3, and that the `curl` results are from this machine only. Proven by: the block in the PR.
+- [x] 4.1 Write the PR block "Proofs" (`scripts/flow/pr-block proofs <file>`) with the results of sections 2 and 3, and that the `curl` results are from this machine only. Proven by: the block in the PR.
 
 ## Workflow follow-up
 
