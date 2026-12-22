@@ -275,6 +275,10 @@ test('[web-content-items/R4-S11] The root carries the content language', async (
   expect(show('text', 'en').getAttribute('lang')).toBe('en')
 })
 
+test('[web-content-items/R22-S8] With no content language the root has no `lang` attribute', () => {
+  expect(show('text', '').hasAttribute('lang')).toBe(false)
+})
+
 test.each([
   ['en', 'en', '(opens in a new tab)'],
   ['ru', 'ru', '(откроется в новой вкладке)'],

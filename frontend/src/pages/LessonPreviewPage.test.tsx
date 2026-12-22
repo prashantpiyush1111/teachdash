@@ -659,21 +659,35 @@ test('[web-content-items/R22-S8] A failed or malformed load shows the alert and 
   }
 })
 
-test('[web-content-items/R22-S8] A course request failing with a server error is tolerated: no alert, the UI language reaches the views, no content lang', async () => {
+test("[web-content-items/R22-S8] A course request failing with a server error is tolerated: no alert, the item's text and inputs carry no lang", async () => {
+  const freeText = item('i3', 'free-text', null, {
+    prompt: 'Describe your day.',
+  })
   for (const language of ['en', 'ru'] as const) {
+    const copy = language === 'en' ? en : ru
     await setUiLanguage(language)
-    backend({ [paths.course]: failing })
+    backend({
+      [paths.course]: failing,
+      [paths.items('p1')]: () => Response.json([theory, freeText]),
+    })
     const view = open(ADDRESS)
 
     await screen.findByText('Warm-up')
     expect(screen.queryByRole('alert')).toBeNull()
     expect(screen.getByText('hello')).toBeTruthy()
-    await screen.findByRole('textbox')
-    // the code names no language: the views get the UI language, whichever it is
-    expect(screen.getByRole('textbox').getAttribute('lang')).toBe(language)
-    expect(
-      screen.getByText('hello').closest('[lang]')?.getAttribute('lang'),
-    ).toBe(language)
+    const gapInput = await screen.findByRole('textbox', {
+      name: copy.items.gapFill.gapLabel.replace('{{number}}', '1'),
+    })
+    const answerField = await screen.findByRole('textbox', {
+      name: copy.items.freeText.view.answerLabel,
+    })
+    // no content language: neither the element nor an ancestor below <html> has a `lang`
+    const noLang = '[lang]:not(html)'
+    expect(screen.getByText('hello').closest(noLang)).toBeNull()
+    expect(screen.getByText('Describe your day.').closest(noLang)).toBeNull()
+    expect(answerField.closest(noLang)).toBeNull()
+    expect(screen.getByText(/I have a/).closest(noLang)).toBeNull()
+    expect(gapInput.closest(noLang)).toBeNull()
     view.unmount()
     fetchMock.mockReset()
   }

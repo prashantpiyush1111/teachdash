@@ -12,7 +12,8 @@ import {
 type ContentProps = {
   /** The teacher's Markdown text. */
   text: string
-  /** The language of the text; set as `lang` on the root. Required, never inferred. */
+  /** The language of the text; set as `lang` on the root. `''` means there is no content
+   * language, and the root then has no `lang`. Required, never inferred. */
   lang: string
   /** The level of the first heading the text may hold; the host's own heading is above it. */
   headingLevel: HeadingLevel
@@ -98,5 +99,5 @@ export function Content({ text, lang, headingLevel }: ContentProps) {
       }
     }
   }, [html, t])
-  return <div ref={root} lang={lang} className={styles.content} />
+  return <div ref={root} lang={lang || undefined} className={styles.content} />
 }
