@@ -72,8 +72,26 @@ class TeacherMailLimitSmtpModeTest extends SmtpModeTest {
 				.single();
 	}
 
-	private long assignmentCount() {
-		return jdbc.sql("select count(*) from teacher_students").query(Long.class).single();
+	private long assignmentsOfTeacher(UUID teacher) {
+		return jdbc.sql("select count(*) from teacher_students where teacher_id = :teacher")
+				.param("teacher", teacher)
+				.query(Long.class)
+				.single();
+	}
+
+	private long assignmentsOfPair(UUID teacher, UUID student) {
+		return jdbc.sql("select count(*) from teacher_students where teacher_id = :teacher and student_id = :student")
+				.param("teacher", teacher)
+				.param("student", student)
+				.query(Long.class)
+				.single();
+	}
+
+	private long tokensIssuedBy(UUID teacher) {
+		return jdbc.sql("select count(*) from one_time_tokens where issued_by = :teacher")
+				.param("teacher", teacher)
+				.query(Long.class)
+				.single();
 	}
 
 	@Test
@@ -83,24 +101,25 @@ class TeacherMailLimitSmtpModeTest extends SmtpModeTest {
 		TestClient teacher = teacher();
 		spend(teacher, 2);
 		String email = address("anna.r16s1");
-		int jobsBefore = mailJobs().size();
-		long assignmentsBefore = assignmentCount();
-		long tokensBefore = jdbc.sql("select count(*) from one_time_tokens").query(Long.class).single();
+		assertEquals(0, jobsFor(email).size());
+		long assignmentsBefore = assignmentsOfTeacher(teacherId);
+		long tokensBefore = tokensIssuedBy(teacherId);
 
 		// when the teacher registers a student with a new email and the worker runs due jobs
 		var response = register(teacher, email);
+		assertEquals(0, jobsFor(email).size());
 		worker.runDue();
 
 		// then the response is 429 with code RATE_LIMITED and a Retry-After between 1 and the window in seconds
 		assertMailThrottled(response);
 		// and no student with that email exists, no assignment and no link are stored
 		assertEquals(0, usersWithEmail(email));
-		assertEquals(assignmentsBefore, assignmentCount());
-		assertEquals(tokensBefore, jdbc.sql("select count(*) from one_time_tokens").query(Long.class).single());
+		assertEquals(assignmentsBefore, assignmentsOfTeacher(teacherId));
+		assertEquals(tokensBefore, tokensIssuedBy(teacherId));
 		// and no mail is queued or sent
-		assertEquals(jobsBefore, mailJobs().size());
-		assertTrue(jobsFor(email).isEmpty());
+		assertEquals(0, jobsFor(email).size());
 		assertTrue(sender.sentTo(email).isEmpty());
+		assertEquals(0, sender.callsTo(email));
 	}
 
 	@Test
@@ -113,10 +132,11 @@ class TeacherMailLimitSmtpModeTest extends SmtpModeTest {
 		UUID student = ownStudent(email);
 		String older = createToken(student, "RESET_PASSWORD", false, teacherId);
 		spend(teacher, 2);
-		int jobsBefore = mailJobs().size();
+		assertEquals(0, jobsFor(email).size());
 
 		// when the teacher requests a reset link for the student and the worker runs due jobs
 		var response = teacher.post(resetLink(student));
+		assertEquals(0, jobsFor(email).size());
 		worker.runDue();
 
 		// then the response is 429 with code RATE_LIMITED and a Retry-After between 1 and the window in seconds
@@ -124,9 +144,9 @@ class TeacherMailLimitSmtpModeTest extends SmtpModeTest {
 		// and no new link is stored
 		assertEquals(1, tokenCount(student));
 		// and no mail is queued or sent
-		assertEquals(jobsBefore, mailJobs().size());
-		assertTrue(jobsFor(email).isEmpty());
+		assertEquals(0, jobsFor(email).size());
 		assertTrue(sender.sentTo(email).isEmpty());
+		assertEquals(0, sender.callsTo(email));
 		// and the older link still sets the password
 		setPassword(SET_PASSWORD_PREFIX + older, "older-password-1").then().statusCode(200);
 	}
@@ -291,22 +311,23 @@ class TeacherMailLimitSmtpModeTest extends SmtpModeTest {
 		spend(teacher, 2);
 		String email = address("existing.r16s10");
 		UUID student = createStudent(email, null);
-		int jobsBefore = mailJobs().size();
-		long assignmentsBefore = assignmentCount();
+		assertEquals(0, jobsFor(email).size());
+		assertEquals(0, assignmentsOfPair(teacherId, student));
 
 		// when the teacher registers the student's email and the worker runs due jobs
 		var response = register(teacher, email);
+		assertEquals(0, jobsFor(email).size());
 		worker.runDue();
 
 		// then the response is 429 with code RATE_LIMITED and a Retry-After between 1 and the window in seconds
 		assertMailThrottled(response);
 		// and the student is not assigned to the teacher
-		assertEquals(assignmentsBefore, assignmentCount());
+		assertEquals(0, assignmentsOfPair(teacherId, student));
 		// and no new link is stored
 		assertEquals(0, tokenCount(student));
 		// and no mail is queued or sent
-		assertEquals(jobsBefore, mailJobs().size());
-		assertTrue(jobsFor(email).isEmpty());
+		assertEquals(0, jobsFor(email).size());
 		assertTrue(sender.sentTo(email).isEmpty());
+		assertEquals(0, sender.callsTo(email));
 	}
 }
