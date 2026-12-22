@@ -14,10 +14,10 @@ import '../i18n'
 import { App } from '../App'
 import en from '../i18n/en.json'
 import { waitForFocus } from '../test-focus'
+import { emptyStatuses, statusTexts } from '../test-status'
 
 // The part outline and its dialogs: create, rename, move and delete against an in-memory
 // list that the routes change, so the reloads that follow each action answer what it did.
-import { emptyStatuses, statusTexts } from '../test-status'
 
 const fetchMock = vi.fn()
 const realMatchMedia = window.matchMedia
@@ -901,7 +901,9 @@ test('[web-content-structure/R11-S10] Repeated presses while a move runs are ign
   await waitFor(() =>
     expect(titles()).toEqual(['Vocabulary', 'Quiz', 'Dialogues']),
   )
-  expect(within(main()).getAllByRole('status')).toHaveLength(1)
+  expect(statusTexts(within(main()))).toEqual([
+    '“Dialogues” moved to position 3 of 3.',
+  ])
   await focusIs(() => button('Up: Dialogues'))
   fireEvent.click(add())
   expect(await screen.findByRole('dialog')).toBeTruthy()

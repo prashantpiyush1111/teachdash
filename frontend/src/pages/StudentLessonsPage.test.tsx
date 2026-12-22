@@ -722,7 +722,7 @@ test('[web-course-students/R3-S8] Only one request runs at a time and the next p
   }
   expect(calls(PUT_L3)).toHaveLength(0)
   expect(calls(DELETE_L2)).toHaveLength(0)
-  expect(screen.getAllByRole('status')).toHaveLength(1)
+  expect(statusTexts()).toEqual(['Opening Greetings…'])
 
   // and after the 204 only the row "Greetings" has changed and no button is aria-disabled
   put.release(noContent())
@@ -743,9 +743,8 @@ test('[web-course-students/R3-S8] Only one request runs at a time and the next p
   })
   open(linkState)
   fireEvent.click(await rowButton('Open lesson: Greetings'))
-  expect((await screen.findByRole('status')).textContent).toBe(
-    'Greetings is open.',
-  )
+  await screen.findByText('Greetings is open.')
+  expect(statusTexts()).toEqual(['Greetings is open.'])
 
   // when another row is pressed, the earlier status is cleared and the pending one shows
   fireEvent.click(
@@ -1021,19 +1020,29 @@ test.each([
     PUT_L1,
     'Opening Greetings…',
     'Greetings is open.',
+    'Close lesson: Greetings',
+    'DELETE teacher/courses/c1/students/s1/lessons/l1/access',
+    'Closing Greetings…',
   ],
   [
     'Close lesson: At the market',
     DELETE_L2,
     'Closing At the market…',
     'At the market is closed.',
+    'Open lesson: At the market',
+    'PUT teacher/courses/c1/students/s1/lessons/l2/access',
+    'Opening At the market…',
   ],
 ])(
   '[web-client/R31-S7] Lesson access writes %s progress and result into one region',
-  async (name, request, progress, result) => {
+  async (name, request, progress, result, next, nextRequest, nextProgress) => {
     // given the page with an empty status region
     const answer = held()
-    backend({ [request]: () => answer.response })
+    const second = held()
+    backend({
+      [request]: () => answer.response,
+      [nextRequest]: () => second.response,
+    })
     open(linkState)
     await rowButton(name)
     const before = emptyStatuses()
@@ -1050,6 +1059,13 @@ test.each([
     answer.release(noContent())
     const message = await screen.findByText(result)
     expect(message.closest('[role="status"]')).toBe(region)
+
+    // and the next progress status is written over that result, in the same element
+    fireEvent.click(await rowButton(next))
+    const written = screen.getByText(nextProgress)
+    expect(written.closest('[role="status"]')).toBe(region)
+    expect(screen.queryByText(result)).toBeNull()
+    second.release(noContent())
   },
 )
 
@@ -1074,6 +1090,7 @@ test('[web-client/R31-S10] A press after an error replaces the alert with the pr
   const region = screen
     .getByText('Opening Greetings…')
     .closest('[role="status"]')
+  expect(region).not.toBeNull()
 
   // and the success that follows is in that same element
   answer.release(noContent())

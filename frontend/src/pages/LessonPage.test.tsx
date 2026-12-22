@@ -29,6 +29,7 @@ import {
 } from '../items/registry'
 import { theoryEntry } from '../items/theory/entry'
 import { waitForFocus } from '../test-focus'
+import { statusTexts } from '../test-status'
 
 // jsdom has no layout: the profile menu's placement would find its opener off screen and close
 // it at once (as in frame.test.tsx); R17-S5 opens that menu.
@@ -48,7 +49,6 @@ vi.mock('../api/items', async (importActual) => ({
 afterEach(() => {
   itemLimit.value = 50
 })
-import { statusTexts } from '../test-status'
 
 const fetchMock = vi.fn()
 const scrollIntoView = vi.fn()

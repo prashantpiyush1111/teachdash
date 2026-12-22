@@ -15,6 +15,7 @@ import ru from '../i18n/ru.json'
 import buttonStyles from '../ui/Button.module.css'
 import { setWide } from '../test-viewport'
 import { waitForFocus } from '../test-focus'
+import { emptyStatuses, statusTexts } from '../test-status'
 import { fewTimeZones as pickFewTimeZones } from '../test-timezones'
 
 // jsdom has no layout: the menu's placement would find its opener off screen. Placement
@@ -23,7 +24,6 @@ vi.mock('../ui/overlayPosition', async (importActual) => ({
   ...(await importActual<typeof import('../ui/overlayPosition')>()),
   watchOverlayPosition: () => () => {},
 }))
-import { emptyStatuses, statusTexts } from '../test-status'
 
 const fetchMock = vi.fn()
 

@@ -134,11 +134,17 @@ test.each([
     await pressCopy()
     const region = screen.getByText(text).closest('[role="status"]')!
     screen.getByRole('button', { name: en.issuedLink.copy }).focus()
+    const field = screen.getByDisplayValue<HTMLInputElement>(LINK)
+    field.setSelectionRange(0, 0)
 
     await pressCopy()
     expect(region.textContent).toBe('')
     if (text === en.issuedLink.copyByHand) {
-      expect(document.activeElement).toBe(screen.getByDisplayValue(LINK))
+      expect(document.activeElement).toBe(field)
+      expect([field.selectionStart, field.selectionEnd]).toEqual([
+        0,
+        LINK.length,
+      ])
     }
     await wait(99)
     expect(region.textContent).toBe('')
