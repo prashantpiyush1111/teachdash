@@ -7,9 +7,9 @@
 On the student page the `View` of `dropdown` SHALL be controlled by the answer frame (`answer`, `onAnswer`, `disabled`, `errors`) over `(number | null)[]`: per gap the 0-based option index in the stored order, `null` for "Choose". "Send" sends `{answer: value}` once every gap is chosen; else each empty gap is marked and the first takes focus, with no request. A 400 at `answer[i]` shows at gap `i`.
 
 #### Scenario: web-item-dropdown/R5-S1 The controlled View shows the answer by option index
-- **GIVEN** the `View` of a dropdown content with two gaps, "is", "was", "are" and "dog", "cat" (a component test), with `answer` `[2, null]`, `onAnswer`, `disabled` false and `errors` `{}`, UI language `en`, in a second run `ru`
+- **GIVEN** the `View` of a dropdown content with two gaps, "is", "was", "are" and "dog", "cat" (a component test), with `answer` `[2, 0]`, `onAnswer`, `disabled` false and `errors` `{}`, UI language `en`, in a second run `ru`
 - **WHEN** it is shown, the student picks "was" in "Gap 1" and then "Choose" in "Gap 2", then `disabled` becomes true
-- **THEN** "Gap 1" shows "are" and "Gap 2" shows "Choose" from `answer`, and they keep no value of their own: a pick calls `onAnswer` once with `[1, null]` (an index, never an option text) and the select keeps showing what `answer` says until the parent changes it; with `disabled` both selects are natively disabled
+- **THEN** "Gap 1" shows "are" and "Gap 2" shows "dog" from `answer`, and they keep no value of their own: a pick calls `onAnswer` once with `[1, null]` (an index, never an option text) and the select keeps showing what `answer` says until the parent changes it; with `disabled` both selects are natively disabled
 - **AND** `answer` missing, `[]` or `[2]` shows "Choose" in the gaps it does not cover, `[2, 0, 1]` ignores the extra, and an index with no option (`[7, -1]`, `[1.5, null]`) shows "Choose"; the `View` reports the fitted array of one value per gap, `null` where nothing is chosen, through `onAnswer` when it mounts and when the gap count changes
 - **AND** without `onAnswer` it keeps its own state as R3-S2 says, whatever the other props, and the markup holds no `correct`
 
@@ -33,6 +33,7 @@ On the student page the `View` of `dropdown` SHALL be controlled by the answer f
 - **THEN** after the pick "Gap 1" has no strong border, no `aria-invalid` and no `aria-describedby`, its message is gone and "Gap 3" stays marked with its message; no request is sent by the pick
 - **AND** the second send finds "Gap 3" empty, sends nothing, marks it again and moves focus to it; a pick in "Gap 3" and a third send then sends the body of R5-S2
 - **AND** the same holds for a message that came from a 400 (R5-S6): it goes as soon as the choice of its gap changes
+- **AND** a gap picked so its message is hidden, then emptied again ("Choose"), then "Send": `check` returns the same errors again, the frame gives the `View` a new `errors` value, the `View` resets its changed-set on that new value (not on different content), so "Gap 1" is marked again with its message and focus goes to it; a 400 repeating the same codes does the same
 
 #### Scenario: web-item-dropdown/R5-S5 While busy or held the selects are disabled and focus comes back
 - **GIVEN** a dropdown item with every gap chosen, the `PUT` held, and in a second run the `PUT` answered and the re-read `GET .../answers` held, and in a third run the stored answers failing to load (web-student-content R4-S14)

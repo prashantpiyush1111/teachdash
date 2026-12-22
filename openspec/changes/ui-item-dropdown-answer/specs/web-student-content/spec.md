@@ -4,7 +4,7 @@
 
 ### Requirement: R4 The answer frame sends an answer and keeps it
 
-An item whose registry entry has an `AnswerResult` SHALL be a form: its `View` in controlled mode (`answer`, `onAnswer`, `disabled`, `errors`) and one "Send" button. The stored answers fill it after a reload. A send calls `PUT .../items/<itemId>/answer` with `answerBody(value)`, by default `{answer: value}`, then reads the answers again. Errors show at the unit or as a banner. An entry's optional `check(value, content)` may stop the send with unit errors. Gap fill is the first type.
+An item whose registry entry has an `AnswerResult` SHALL be a form: its `View` in controlled mode (`answer`, `onAnswer`, `disabled`, `errors`) and one "Send" button. The stored answers fill it after a reload. A send calls `PUT .../items/<itemId>/answer` with `answerBody(value)`, by default `{answer: value}`, and after a 200 reads the answers again. Errors show at the unit or as a banner. An entry's optional `check(value, content)` may stop the send with unit errors. Gap fill is the first type.
 
 #### Scenario: web-student-content/R4-S1 An answerable item has a form with one Send button
 - **GIVEN** a lesson holding a gap-fill item (an entry with `AnswerResult`), a theory item and an unregistered item
