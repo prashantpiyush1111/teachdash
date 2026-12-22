@@ -266,11 +266,10 @@ The "How students see it" box and the lesson preview page SHALL show the `View` 
 - **THEN** the item shows its title when it has one and the instruction line, the lists "Items" and "Matches" in the reading column (side by side at 1280 CSS px, stacked at 360 CSS px, R3-S6), the left items in the stored order, and the pairs as the badges of R3-S2
 - **AND** no request is sent for the presses, nothing but the hidden status of R3-S8 is announced, there is no form and no button of the item besides the item buttons, and the DOM holds no pair index and no `data-*` attribute that tells which right item belongs to which left one
 
-#### Scenario: web-item-matching/R4-S6 Until #532 a student sees the live lists and no Send button
+#### Scenario: web-item-matching/R4-S6 A student sees the answer form with the two lists and Send
 - **GIVEN** the application's registry and a student's lesson page holding a matching item (its `content` the student's shape `{"left": [...], "right": [...]}` as the backend gives it, the right list in its own order), a theory item and an item of an unregistered type, in a component test over a stubbed lesson, in `en` and in `ru`
 - **WHEN** the page is shown and the student makes a pair
 - **THEN** the matching item is one form holding its two lists with the right items in exactly the order received (the `View` does not shuffle them again) and one "Send" button (web-student-content R4-S1), since its entry has an `AnswerResult`; the pair is shown with its badge, and no request is sent for the pair alone
-- **AND** the title of this scenario is kept as on main so that its ID matches; since #532 the student sees the answer form with Send
 - **AND** the preview boxes and the lesson preview page keep their local `View` with no Send (R4-S5); the unregistered item keeps its muted line and the theory item is shown as usual
 
 ### Requirement: R5 The student sends a matching answer

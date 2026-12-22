@@ -1130,6 +1130,15 @@
           "reset": "Начато заново. Заполнено пропусков: 0 из {{total, number}}.",
           "selectFirst": "Сначала выберите слово."
         }
+      },
+      "result": {
+        "perGap": "Результат по пропускам",
+        "rightAnswer": "Правильный ответ: {{answer}}"
+      },
+      "unitErrors": {
+        "REQUIRED": "Пропуск {{number, number}}: выберите слово.",
+        "invalid": "Пропуск {{number, number}}: это слово недопустимо. Загрузите урок заново и выберите снова.",
+        "other": "Пропуск {{number, number}}: {{message}}"
       }
     },
     "gapFill": {
