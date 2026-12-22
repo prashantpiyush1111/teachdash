@@ -29,6 +29,11 @@ After `frontend-spec-critic-1`, all decided by the main agent on the engineer's 
 21. (M) The `TARGET_ACCOUNT_DEACTIVATED` sentence stays in `web-client` R2; detail about zones moves to scenarios to keep the 500-character limit.
 22. (M) Two more existing tests change because the search input is a new control: the `StudentsPage.test.tsx` R2-S2 label list and the `JoinPage.test.tsx` R7-S5 input list (as decision 18, no fewer assertions).
 
+During the code phase, decided by the main agent on the engineer's delegation:
+
+23. (M) Two existing e2e tests that design.md does not name were edited because they compare Russian text exactly, no assertion removed: `e2e/itemTest.spec.ts` (two `RegExp` names read U+00A0 as a space, as `getByRole` does) and `e2e/items.spec.ts` R8-S13 (the `ru` literal has U+00A0 after «в»). The Vitest transform of decision 16 rewrites the parsed JSON values, not the source text as design.md decision 7 words it; the effect is the same.
+24. (M) #850, #858 and #862 are merged and their `ru` strings have U+00A0 on this branch; the merge-order notes (decision 17, design.md "Risks") now apply only to other open PRs that add `ru` strings.
+
 ### Research
 
 One angle, agreed by the main agent on the engineer's delegation (`frontend-researcher`): where
