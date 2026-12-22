@@ -280,6 +280,14 @@ test('[web-content-structure/R5-S5] A failed load can be retried', async () => {
       failing: 'GET teacher/courses/c1',
       heading: en.lessons.pageTitleFallback,
     },
+    {
+      entry: {
+        pathname: '/teacher/courses/c1',
+        state: { title: 'English B1', userId: teacher.id },
+      },
+      failing: `GET ${LESSONS}`,
+      heading: 'English B1',
+    },
   ]
   for (const run of runs) {
     let failing = true
@@ -663,6 +671,11 @@ test('[web-content-structure/R6-S12] Rename errors and the busy state follow the
   expect(
     within(third.dialog).getByRole<HTMLButtonElement>('button', {
       name: en.ui.closeDialog,
+    }).disabled,
+  ).toBe(true)
+  expect(
+    within(third.dialog).getByRole<HTMLButtonElement>('button', {
+      name: en.lessons.create.cancel,
     }).disabled,
   ).toBe(true)
   fireEvent(third.dialog, new Event('cancel', { cancelable: true }))
@@ -1190,8 +1203,13 @@ test('[web-content-structure/R7-S10] A lesson that is already gone', async () =>
 })
 
 test('[web-content-structure/R7-S11] A failed reload keeps the rows and focus', async () => {
+  const reordered = [
+    greetings,
+    lesson('l3', 'Past simple', 2),
+    lesson('l2', 'At the market', 3),
+  ]
   backend({
-    [`GET ${LESSONS}`]: lists(three, 500, three),
+    [`GET ${LESSONS}`]: lists(three, 500, reordered),
     [`PATCH ${LESSONS}/l2/position`]: () =>
       json(lesson('l2', 'At the market', 3)),
   })
@@ -1209,6 +1227,13 @@ test('[web-content-structure/R7-S11] A failed reload keeps the rows and focus', 
   fireEvent.click(screen.getByRole('button', { name: en.ui.tryAgain }))
   await waitFor(() =>
     expect(screen.queryByText(en.lessons.loadFailed)).toBeNull(),
+  )
+  await waitFor(() =>
+    expect(rowTitles()).toEqual([
+      '1Greetings',
+      '2Past simple',
+      '3At the market',
+    ]),
   )
   cleanup()
   fetchMock.mockReset()

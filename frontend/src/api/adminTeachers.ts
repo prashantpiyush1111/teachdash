@@ -92,13 +92,22 @@ export type TeacherStudent = {
 }
 
 function toTeacherStudent(raw: unknown): TeacherStudent {
-  const item = raw as Record<string, unknown>
+  const item = raw as Record<string, unknown> | null
+  const id = toId(item?.id)
+  if (
+    id === undefined ||
+    typeof item?.name !== 'string' ||
+    typeof item.email !== 'string' ||
+    typeof item.timeZone !== 'string'
+  ) {
+    throw new Error('Response is not a teacher student')
+  }
   const language = item.nativeLanguage
   return {
-    id: String(item.id),
-    name: String(item.name),
-    email: String(item.email),
-    timeZone: String(item.timeZone),
+    id,
+    name: item.name,
+    email: item.email,
+    timeZone: item.timeZone,
     active: item.active === true,
     nativeLanguage:
       typeof language === 'string' && language !== '' ? language : undefined,

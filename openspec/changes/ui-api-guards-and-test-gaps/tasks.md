@@ -6,9 +6,9 @@ Every new assertion of existing behaviour is proven once by a temporary break of
 
 ## 1. Guard and Vitest
 
-- [ ] 1.1 The guard in `toTeacherStudent` (design.md decision 1), its api tests and the `R7-S4` page test; the page test fails before the guard.
-- [ ] 1.2 `src/api/courseStudents.test.ts` and the two page tests in `CourseStudents.test.tsx`.
-- [ ] 1.3 The profile focus test, the three `CoursePage.test.tsx` changes, the gap-fill preview props check and the two hook tests. The slice's Vitest files pass.
+- [x] 1.1 The guard in `toTeacherStudent` (design.md decision 1), its api tests and the `R7-S4` page test; the page test fails before the guard.
+- [x] 1.2 `src/api/courseStudents.test.ts` and the two page tests in `CourseStudents.test.tsx`.
+- [x] 1.3 The profile focus test, the three `CoursePage.test.tsx` changes, the gap-fill preview props check and the two hook tests. The slice's Vitest files pass.
 
 ## 2. Playwright
 
