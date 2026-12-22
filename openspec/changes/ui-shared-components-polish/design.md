@@ -50,6 +50,8 @@ Checked against the callers: `BuilderHeader` `.actions` and `.tree` (from 64rem 
 
 `ItemPicker`: below 64rem the inline panel moves with the button, so it stays left-aligned with it (web-content-items/R2-S7, unchanged). `.picker` stretches to the part, so the negative margin widens it to the left and its right edge stays; its only children are the button and the panel (the error banner is inside the panel). The panel becomes `inline-size: min(100% - var(--space-inline), var(--picker-width))`, so it is never wider than the part: at 360 it is 320px from x = 4; at 320 it is 296px, the part's width, from x = 4, where `min(100%, ...)` would give 304px. From 64rem the panel is `position: fixed`, has its own width rule and is placed from the button by `pickerPlacement`, so it follows the button.
 
+`BuilderHeader.module.css` (added in the code phase): below 64rem the `.actions` row spans the screen and holds its own `--space-group` padding, so a negative margin would put its box 8px off screen. There the margin stays 0 and the shift comes out of the start padding (`--space-group` - `--space-inline`); the buttons stand at the same x = 4.
+
 web-content-items/R21-S1 says the head row is "left-aligned"; it is not edited: the group is still at the left, only pulled into the gutter.
 
 Rejected: a wrapper around the trigger (the panel would stay while the button moves); a `Button` prop on the first button (wrapped lines stay indented); a selector on every quiet button (moves row and pager buttons); compact padding (5px left everywhere).
@@ -77,7 +79,7 @@ In `Dialog.tsx`, an effect that runs only while `busy`: a capture `keydown` list
 ### 6. TextLink, row icon, long names (D9, D10, D5)
 
 - `.link` gets `text-underline-offset: var(--underline-offset)`; all callers take it.
-- `.withIcon.rowAction > .labels { margin-block-start: calc((var(--icon-size) - var(--text-small) * var(--line-height-tight)) / 2); }` = (20 - 15.6) / 2 = 2.2px, the measured offset. `align-self: baseline` stays, so the label stays on the name's baseline. Rejected: removing the baseline (the label moves 5-6px). `.withIcon` itself is unchanged (R27-S8).
+- `.withIcon.rowAction > .labels { margin-block-start: calc((var(--icon-size) - var(--text-small) * var(--line-height-tight)) / 2); }` = (20 - 15.6) / 2 = 2.2px, the measured offset. `align-self: baseline` stays, so the label stays on the name's baseline. Rejected: removing the baseline (the label moves 5-6px). The wrap test narrows the button, because no `ru` row label wraps at 360 today. `.withIcon` itself is unchanged (R27-S8).
 - No CSS for long names: `body { overflow-wrap: anywhere }` is inherited.
 
 ### 7. `design-code.md` wording (D15)
@@ -93,6 +95,7 @@ In `Dialog.tsx`, an effect that runs only while `busy`: a capture `keydown` list
 | `ui/Button.tsx` | decisions 1 and 3 |
 | `ui/Button.module.css` | `.startEdge`, `.startEdgeTree`, the row icon rule; the comment on `.labels` |
 | `ui/ItemPicker.module.css` | decision 2: the inline panel's width |
+| `ui/BuilderHeader.module.css` | decision 2: the shift of the head row below 64rem |
 | `ui/EditorFooter.tsx`, `ui/AnswerFrame.tsx` | remove the duplicate `reserveLabel` |
 | `ui/ErrorWithRetry.tsx` | the typed spread |
 | `ui/BuilderHeader.tsx`, `ui/PartOutline.tsx`, `ui/ItemPicker.tsx`, `ui/LessonTree.tsx`, `ui/ButtonRow.tsx`, `pages/CoursePage.tsx` | decision 2 |
