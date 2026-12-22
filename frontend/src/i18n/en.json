@@ -828,6 +828,12 @@
         "number": "Enter a number.",
         "tooLong": "Enter a number of at most 32 characters."
       },
+      "result": {
+        "perQuestion": "Result per question",
+        "yourAnswer": "Your answer: {{answer}}",
+        "noAnswer": "No answer",
+        "rightAnswer": "Right answer: {{answer}}"
+      },
       "errors": {
         "text": {
           "REQUIRED": "Enter the question.",

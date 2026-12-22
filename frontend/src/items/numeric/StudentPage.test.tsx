@@ -125,7 +125,7 @@ test.each([
     texts: ['Какая у поезда скорость?'],
   },
 ])(
-  '[web-item-numeric/R4-S6] A student sees the live questions and no Send button, UI language $ui',
+  '[web-item-numeric/R4-S6] A student sees the live questions in a form with one Send button, UI language $ui',
   async ({ ui, target, bundle, content, names, texts }) => {
     // given a student's lesson page with a numeric, a theory and an unregistered item
     await setUiLanguage(ui)
@@ -156,11 +156,21 @@ test.each([
         .map((input) => input.getAttribute('aria-labelledby')),
     ).toHaveLength(names.length)
 
-    // and the typed value is shown, with no Send button and no request
+    // and the inputs stand in one form with exactly one Send button; the typed value is shown
+    // and no request is made
     expect(first.value).toBe('42')
+    const sends = screen.getAllByRole('button', {
+      name: bundle.studentLesson.send,
+    })
+    expect(sends).toHaveLength(1)
+    const form = first.closest('form')!
+    expect(form).toBeTruthy()
+    expect(form.contains(sends[0])).toBe(true)
     expect(
-      screen.queryByRole('button', { name: bundle.studentLesson.send }),
-    ).toBeNull()
+      screen
+        .getAllByRole('textbox')
+        .every((input) => input.closest('form') === form),
+    ).toBe(true)
     expect(fetchMock.mock.calls).toHaveLength(requests)
     expect(
       fetchMock.mock.calls.filter(

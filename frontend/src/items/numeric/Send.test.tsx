@@ -20,14 +20,12 @@ import {
 } from '../registry'
 
 // The student's lesson page sending a numeric answer (web-item-numeric R5-S5, R5-S6 and R5-S8,
-// the component parts), over a stubbed backend. The numeric entry carries a stub `AnswerResult`
-// here so that the frame draws its form; the rows are tested with the `AnswerResult` itself.
+// the component parts), over a stubbed backend and the application's registry. The rows are
+// tested with the `AnswerResult` itself (AnswerResult.test.tsx, Answer.test.tsx).
 
 const fetchMock = vi.fn()
 
-const registry: readonly AnyItemTypeEntry[] = ITEM_TYPES.map((entry) =>
-  entry.code === 'numeric' ? { ...entry, AnswerResult: () => null } : entry,
-)
+const registry: readonly AnyItemTypeEntry[] = ITEM_TYPES
 
 beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock)

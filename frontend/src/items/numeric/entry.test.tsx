@@ -92,10 +92,9 @@ test.each([
     ])
     expect(entry.draftPayload?.('en')).not.toBe(entry.draftPayload?.('en'))
 
-    // and it has a `check` and no `answerBody`; the `AnswerResult` function is asserted when the
-    // entry gets it (slice 3, which flips the old "no `AnswerResult`" assertion)
+    // and it has an `AnswerResult` and a `check` and no `answerBody`
     expect(entry.check).toBeTypeOf('function')
-    expect(entry.AnswerResult).toBeUndefined()
+    expect(entry.AnswerResult).toBeTypeOf('function')
     expect(entry.answerBody).toBeUndefined()
   },
 )

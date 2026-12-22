@@ -1,11 +1,13 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { InlineAnswerInput } from '../../ui/InlineAnswerInput'
+import { ResultRow, ResultRows } from '../../ui/ResultRows'
 import { UnitMessages } from '../../ui/UnitMessages'
 import { catalogueRowOf } from '../catalogue'
 import { isBlank } from '../isBlank'
 import { PlainText } from '../PlainText'
-import type { ItemTypeEntry, ViewProps } from '../registry'
+import { isAcceptedList, isMarkList, SLOT, withSlot } from '../resultUnits'
+import type { AnswerResultProps, ItemTypeEntry, ViewProps } from '../registry'
 import { firstLine } from '../text'
 import { NumericEditor, type NumericPayload } from './Editor'
 import styles from './entry.module.css'
@@ -317,6 +319,72 @@ function messagesOf(
   }))
 }
 
+// The result of a numeric item (web-item-numeric R6): a stacked row per kept question, read by
+// its stored index: the question text, "Your answer: <typed> <unit>" or "No answer", and for a
+// wrong mark the backend's accepted text with the unit. Nothing is compared here. Marks or
+// accepted texts that do not line up with the stored count, or an answer that is not an array
+// of that length, render nothing, so the page shows the item result alone.
+function NumericAnswerResult({
+  content,
+  answer,
+  marks,
+  acceptedAnswers,
+  lang,
+}: AnswerResultProps<NumericContent, (string | null)[]>) {
+  const { t } = useTranslation()
+  const questions = questionsOf(content)
+  const count = countOf(content)
+  if (
+    !isMarkList(marks, count) ||
+    !isAcceptedList(acceptedAnswers, count) ||
+    !Array.isArray(answer) ||
+    answer.length !== count
+  ) {
+    return null
+  }
+  // An empty `lang` means "no content language" (the results page when the course read
+  // failed): no `lang` attribute.
+  const own = lang === '' ? undefined : lang
+  // The number and its unit are one text, joined by a no-break space.
+  const withUnit = (text: string, unit: string | undefined) => (
+    <PlainText text={unit ? `${text}\u00a0${unit}` : text} lang={own} />
+  )
+  return (
+    <ResultRows label={t('items.numeric.result.perQuestion')} layout="stacked">
+      {questions.map((question) => {
+        const mark = marks[question.at]
+        const sent = answer[question.at]
+        const accepted = acceptedAnswers[question.at][0]
+        return (
+          <ResultRow
+            key={question.at}
+            mark={mark}
+            label={<PlainText text={question.text} lang={own} />}
+            sent={
+              typeof sent === 'string' && sent !== ''
+                ? withSlot(
+                    t('items.numeric.result.yourAnswer', { answer: SLOT }),
+                    withUnit(sent, question.unit),
+                  )
+                : t('items.numeric.result.noAnswer')
+            }
+            rightAnswer={
+              mark === 'correct' || accepted === undefined ? undefined : (
+                <p>
+                  {withSlot(
+                    t('items.numeric.result.rightAnswer', { answer: SLOT }),
+                    withUnit(accepted, question.unit),
+                  )}
+                </p>
+              )
+            }
+          />
+        )
+      })}
+    </ResultRows>
+  )
+}
+
 const NUMERIC = catalogueRowOf('numeric')
 
 export const numericEntry: ItemTypeEntry<
@@ -336,5 +404,6 @@ export const numericEntry: ItemTypeEntry<
   Editor: NumericEditor,
   project,
   View: NumericView,
+  AnswerResult: NumericAnswerResult,
   check,
 }
