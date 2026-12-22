@@ -167,17 +167,26 @@ test.each([
       ),
     ).toEqual(options)
 
-    // and the pick is shown as a checked input, with no Send button and no request
+    // and the pick is shown as a checked input, no request is sent for it, and the fieldsets
+    // stand in one form with exactly one "Send" button
     expect(start.checked).toBe(true)
-    expect(
-      screen.queryByRole('button', { name: bundle.studentLesson.send }),
-    ).toBeNull()
     expect(fetchMock.mock.calls).toHaveLength(requests)
     expect(
       fetchMock.mock.calls.filter(
         (call) => (call[1] as RequestInit | undefined)?.method === 'PUT',
       ),
     ).toEqual([])
+    const forms = sets.map((set) => set.closest('form'))
+    expect(forms[0]).not.toBeNull()
+    expect(new Set(forms).size).toBe(1)
+    expect(
+      screen.getAllByRole('button', { name: bundle.studentLesson.send }),
+    ).toHaveLength(1)
+    expect(
+      forms[0]!.contains(
+        screen.getByRole('button', { name: bundle.studentLesson.send }),
+      ),
+    ).toBe(true)
 
     // and the unregistered item keeps its muted line and the theory item is shown as usual
     expect(screen.getByText(bundle.studentLesson.unsupported)).toBeTruthy()
