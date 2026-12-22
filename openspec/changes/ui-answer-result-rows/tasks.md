@@ -15,7 +15,7 @@ This is a frontend-only change: no "Failing tests" section and no test review ta
 - [ ] 2.1 Make the mark box `--icon-size` wide with the small icon centred (design.md decision 4), with a Playwright test `[web-student-content/R5-S9]` (lesson page and teacher results page, three types, 1280 and 360).
 - [ ] 2.2 Wrap the banner and the send row in `ui/AnswerFrame` (design.md decision 8), with a Playwright test `[web-student-content/R4-S19]` (three types, idle, unit messages and banner, 1280 and 360).
 - [ ] 2.3 Run lint, format check, unit tests, build, `scripts/check-scenario-coverage.sh --strict`, the new tests and the specs of 1.5 on `desktop-chromium`, then the new tests on `phone-chrome` and `phone-safari` once.
-- [ ] 2.4 Commit this slice with a `Closes #741` line in the body of the commit message (proposal.md decision 14).
+- [ ] 2.4 Commit this slice with a one-line message that ends with `(#825, closes #741)` (proposal.md decision 14).
 
 ## 3. Full suite, shots, live check, review
 

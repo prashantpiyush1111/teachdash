@@ -23,7 +23,7 @@ Unattended run. There is no engineer to ask: every decision below is "decided by
 11. `styles.sent` is dropped. Reason: no CSS module defines it and there is nothing to style. Decided by the main agent on the engineer's delegation.
 12. No new or changed token and no new copy. `mark` stays required now; #827 makes it optional. Reason: existing tokens fit (decision 3 for `mark`). Decided by the main agent on the engineer's delegation.
 13. The extraction lands first and is pixel-diffed against `main` (an empty diff is expected), then the two visible changes. Reason: a "no change" diff cannot be read once the visible changes are mixed in. Decided by the main agent on the engineer's delegation.
-14. #741 is closed by a `Closes #741` line in a commit message of this branch, because `pr-draft` writes only one `Closes` line. Decided by the main agent on the engineer's delegation.
+14. #741 is closed by `closes #741` in the one-line message of a commit of this branch, because `pr-draft` writes only one `Closes` line. Decided by the main agent on the engineer's delegation.
 15. The spec delta is `web-student-content` R4 (gap) and R5 (edge), MODIFIED only. Reason: nothing another capability states changes. Decided by the main agent on the engineer's delegation.
 
 ## Research
