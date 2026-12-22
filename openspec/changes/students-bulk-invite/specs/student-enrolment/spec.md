@@ -71,7 +71,7 @@
 #### Scenario: student-enrolment/R17-S14 Parallel requests create one account
 - **GIVEN** two logged-in teachers
 - **WHEN** both send several parallel bulk requests with a line for the same new email
-- **THEN** exactly one line over all responses is `created`, every other line for that email fails with `ALREADY_ENROLLED` (same teacher as the winner) or `EMAIL_TAKEN` (the other teacher, whose insert lost the race, or whose read came after it), and there is exactly one account, one assignment and one unused link
+- **THEN** exactly one line over all responses is `created`, every other line for that email fails with `ALREADY_ENROLLED` (same teacher as the winner) or `EMAIL_TAKEN` or `STUDENT_EXISTS` (the other teacher, depending on whether its insert lost the race or its read came after the winner's commit), and there is exactly one account, one assignment and one unused link
 
 #### Scenario: student-enrolment/R17-S15 No log line carries an address or a link
 - **GIVEN** a logged-in teacher
@@ -79,7 +79,7 @@
 - **THEN** no log line written by the calls contains an email address, a link or a student's id
 
 ### Requirement: R18 The bulk request has one body and teacher-only access
-The bulk body SHALL be `{timeZone, nativeLanguage, students: [{name, email}]}`, 1 to 50 lines, one time zone and native language for all (R1, R13). A bad `timeZone`, `nativeLanguage`, `students` (missing, not an array, empty, over 50) or line (`null`, not an object, bad field) MUST be 400 `VALIDATION_FAILED` with `errors` and create nothing; a bad `name` or `email` value fails only its line (R17). Only a teacher, with CSRF, may call it; created students belong to the caller only.
+The bulk body SHALL be `{timeZone, nativeLanguage, students: [{name, email}]}`, 1 to 50 lines, one time zone and language for all. A bad `timeZone`, `nativeLanguage`, `students` (missing, not an array, empty, over 50) or line (`null`, not an object, an unknown property, a non-string `name` or `email`) MUST be 400 `VALIDATION_FAILED`, nothing created; a missing or invalid string `name` or `email` fails only its line (R17). Only a teacher, with CSRF, may call it; its students are the caller's.
 
 #### Scenario: student-enrolment/R18-S1 The batch time zone and native language apply to every line
 - **GIVEN** a logged-in teacher
@@ -139,7 +139,7 @@ The bulk body SHALL be `{timeZone, nativeLanguage, students: [{name, email}]}`, 
 ## MODIFIED Requirements
 
 ### Requirement: R16 Teacher-triggered mail is limited per teacher
-In `smtp` mode a teacher's call mailing a link (R1 register or assign, R17 bulk line, R12 reset link, accounts R23 correction) SHALL spend one slot of a budget per teacher, shared by them, not per student or address. Default: 30 per hour (`teachdash.rate-limit.teacher-mail.max`, `.window`). Over it the call MUST answer 429 `RATE_LIMITED` with `Retry-After` and change nothing. A 404 or 409 spends no slot, except accounts R23's 409 `EMAIL_TAKEN`. `response` mode and other callers are free.
+In `smtp` mode a teacher's call mailing a link (R1 add, R17 bulk line, R12 reset link, accounts R23) SHALL spend one slot of a budget per teacher, shared, not per student or address. Default: 30 per hour (`teachdash.rate-limit.teacher-mail.max`, `.window`). Over it the call MUST answer 429 `RATE_LIMITED` (a bulk line fails with it) with `Retry-After` and change nothing. A 404 or 409 spends no slot, except accounts R23's 409 `EMAIL_TAKEN`. `response` mode and other callers are free.
 
 #### Scenario: student-enrolment/R16-S1 Registering over the budget is refused
 - **GIVEN** `smtp` mode, a teacher budget of 2 per hour and a teacher who has used it
