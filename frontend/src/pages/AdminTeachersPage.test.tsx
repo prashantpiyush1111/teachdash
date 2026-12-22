@@ -19,6 +19,7 @@ import { useLayoutEffect } from 'react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import i18n from '../i18n'
 import { App } from '../App'
+import { apiRequest } from '../api/client'
 import en from '../i18n/en.json'
 import ru from '../i18n/ru.json'
 import buttonStyles from '../ui/Button.module.css'
@@ -558,6 +559,246 @@ test('[web-admin-teachers/R2-S6] Network failure on create', async () => {
   ).toBe('anna@example.com')
   expect(languageSelect().value).toBe('de')
   expect(submitButton().disabled).toBe(false)
+})
+
+test.each([
+  ['no total', { items: [teacher()] }],
+  ['total as a string', { items: [teacher()], total: '5' }],
+  ['a null item', { items: [null], total: 1 }],
+  ...(
+    ['id', 'name', 'email', 'timeZone', 'active', 'hasPassword'] as const
+  ).flatMap((key): [string, unknown][] => [
+    [
+      `an item without ${key}`,
+      { items: [teacher({ [key]: undefined })], total: 1 },
+    ],
+    [
+      `an item with a wrong ${key}`,
+      { items: [teacher({ [key]: [] })], total: 1 },
+    ],
+  ]),
+])(
+  '[web-admin-teachers/R1-S13] A malformed answer is a load error (%s)',
+  async (_name, body) => {
+    // given the first answer is malformed and the next one is well formed
+    let attempt = 0
+    listBackend(() => (attempt++ === 0 ? json(body) : jsonPage([teacher()])))
+
+    // when
+    open()
+
+    // then the generic error with Try again, no row and no empty message
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toBe(en.errors.generic)
+    expect(screen.queryByRole('table')).toBeNull()
+    expect(screen.queryByText(en.adminTeachers.empty)).toBeNull()
+
+    // and Try again shows the list
+    fireEvent.click(screen.getByRole('button', { name: en.ui.tryAgain }))
+    expect(await screen.findByText('Anna Smith')).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+  },
+)
+
+test('[web-admin-teachers/R1-S13] A teacher without a role is shown', async () => {
+  // given
+  listBackend(() => jsonPage([teacher({ role: undefined })]))
+
+  // when
+  open()
+
+  // then
+  expect(await screen.findByText('Anna Smith')).toBeTruthy()
+  expect(teacherRows()).toHaveLength(1)
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+// Zoe is in the list from the moment the create is answered with `body`.
+function createAnswers(body: () => Response) {
+  let created = false
+  pinBackend(() => (created ? [...people(3), ZOE()] : people(3)))
+  const original = fetchMock.getMockImplementation()!
+  fetchMock.mockImplementation((url: string, init?: RequestInit) => {
+    if (url.endsWith('/admin/teachers') && init?.method === 'POST') {
+      created = true
+      return Promise.resolve(body())
+    }
+    return original(url, init)
+  })
+}
+
+test.each([
+  ['absent', undefined],
+  ['an empty string', ''],
+  ['neither a string nor a number', true],
+] as const)(
+  '[web-admin-teachers/R2-S23] A link without a usable id is still shown (id %s)',
+  async (_name, id) => {
+    // given the create answers a link with no usable id
+    createAnswers(() => json({ id, setPasswordLink: ZOE_LINK }, 201))
+    openAt(['/admin'])
+    await screen.findByText('Person 01')
+    const before = viewRequests().length
+
+    // when
+    await createZoe()
+
+    // then the dialog closes and the link is above the list, with her name and the note
+    const linkField = await screen.findByDisplayValue(ZOE_LINK)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(linkField.closest('table')).toBeNull()
+    expect(
+      screen.getByLabelText(
+        en.issuedLink.label.replace('{{name}}', 'Zoe Young'),
+      ),
+    ).toBe(linkField)
+    expect(screen.getByText(en.issuedLink.note)).toBeTruthy()
+
+    // and the list reloads with her, with no lookup, badge or error
+    await screen.findByText('Zoe Young', { selector: 'a' })
+    await pause(50)
+    expect(viewRequests().length).toBe(before + 1)
+    expect(
+      linkField.compareDocumentPosition(screen.getByRole('table')) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    // Queried again: a field remounted into her row would leave the old node detached.
+    const reloadedField = screen.getByDisplayValue(ZOE_LINK)
+    expect(reloadedField.closest('table')).toBeNull()
+    expect(
+      reloadedField.compareDocumentPosition(screen.getByRole('table')) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(lookupRequests()).toHaveLength(0)
+    expect(screen.queryByText(en.adminTeachers.justAdded)).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+  },
+)
+
+test.each([
+  [
+    'a usable id and no link',
+    () => json({ id: ZOE_ID }, 201),
+    { id: true, otherLink: false },
+  ],
+  [
+    'a usable id and an empty link',
+    () => json({ id: ZOE_ID, setPasswordLink: '' }, 201),
+    { id: true, otherLink: false },
+  ],
+  [
+    'a usable id and a link that is not a string',
+    () => json({ id: ZOE_ID, setPasswordLink: 1 }, 201),
+    { id: true, otherLink: false },
+  ],
+  ['no id and no link', () => json({}, 201), { id: false, otherLink: false }],
+  [
+    'a body that is not JSON',
+    () => new Response('<html>', { status: 201 }),
+    { id: false, otherLink: false },
+  ],
+  [
+    'the mail mode answer',
+    () => json({ id: ZOE_ID, mailedTo: 'zoe@example.com' }, 201),
+    { id: true, otherLink: false },
+  ],
+  [
+    'a usable id while another link is shown',
+    () => json({ id: ZOE_ID }, 201),
+    { id: true, otherLink: true },
+  ],
+] as const)(
+  '[web-admin-teachers/R2-S24] A success answer without a link is reported (%s)',
+  async (_name, answer, has) => {
+    // given
+    createAnswers(answer)
+    alsoAnswer(
+      (url) => url.endsWith('/admin/users/100/reset-link'),
+      () => json({ link: 'https://x.test/set#token=1' }, 201),
+    )
+    openAt(['/admin'])
+    await screen.findByText('Person 01')
+    if (has.otherLink) {
+      fireEvent.click(
+        (await rowOf('Person 01')).getByRole('button', {
+          name: en.adminTeachers.actions.resetLink,
+        }),
+      )
+      await screen.findByDisplayValue('https://x.test/set#token=1')
+      await pause(50)
+    }
+    const before = viewRequests().length
+
+    // when
+    await createZoe()
+
+    // then the alert names the email, the dialog is closed and focus is on Add teacher
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toBe(
+      'No set-password link was received for zoe@example.com. Search for this address: if the teacher is listed, use “New invite link”.',
+    )
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await waitForFocus(await addButton())
+
+    // and the list reloads with no link box for her; another link stays
+    await screen.findByText('Zoe Young', { selector: 'a' })
+    await pause(50)
+    expect(viewRequests().length).toBe(before + 1)
+    expect(
+      screen
+        .getByRole('alert')
+        .compareDocumentPosition(screen.getByRole('table')) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(
+      screen.queryByLabelText(
+        en.issuedLink.label.replace('{{name}}', 'Zoe Young'),
+      ),
+    ).toBeNull()
+    expect(screen.queryAllByDisplayValue(/^https:/)).toHaveLength(
+      has.otherLink ? 1 : 0,
+    )
+
+    // and with an id she is looked up and pinned, without one she is not
+    if (has.id) {
+      await zoeFirst()
+      expect(lookupRequests()).toHaveLength(1)
+      expect(
+        within(teacherRows()[0]).getByText(en.adminTeachers.justAdded),
+      ).toBeTruthy()
+    } else {
+      expect(lookupRequests()).toHaveLength(0)
+      expect(screen.queryByText(en.adminTeachers.justAdded)).toBeNull()
+    }
+  },
+)
+
+test('A create that is answered after the session ended sends no more requests', async () => {
+  // given the create is held
+  const gate = held()
+  listBackend(() => jsonPage([]), {
+    'POST admin/teachers': () =>
+      gate.promise.then(() =>
+        json({ id: '900', setPasswordLink: 'https://x.test/s#t=zoe' }, 201),
+      ),
+    'GET probe': () => problem(401, 'UNAUTHENTICATED'),
+  })
+  open()
+  await fillForm('Zoe Young', 'zoe@example.com')
+  fireEvent.click(submitButton())
+
+  // when another request ends the session, and then the create succeeds
+  await act(async () => {
+    await apiRequest('probe').catch(() => undefined)
+  })
+  await screen.findByText(en.login.sessionEnded)
+  const before = calls('GET').length
+  await act(async () => gate.release())
+  await pause(50)
+
+  // then no list or lookup request follows, and the login page stays
+  expect(calls('GET')).toHaveLength(before)
+  expect(screen.getByText(en.login.sessionEnded)).toBeTruthy()
 })
 
 test('[web-admin-teachers/R2-S7] Cancelling the dialog', async () => {
@@ -3685,6 +3926,7 @@ test('[web-admin-teachers/R2-S17] A row action on the pinned row shows its new d
 test.each([
   ['a server error', () => problem(500, 'INTERNAL_ERROR')],
   ['no matching id', () => json({ items: [teacher({ id: '5' })], total: 1 })],
+  ['a malformed answer', () => json({ items: [{ id: ZOE_ID }], total: 1 })],
 ] as const)(
   '[web-admin-teachers/R2-S18] A lookup that fails or finds nothing leaves no pin and no error (%s)',
   async (_name, lookup) => {

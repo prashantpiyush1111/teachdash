@@ -44,15 +44,16 @@
    capped like the table's. */
 @media (min-width: 64rem) {
   .header {
+    row-gap: var(--space-button-gap);
     column-gap: var(--space-inline);
     padding-inline: var(--space-page) var(--list-gutter);
   }
 
-  /* The wrapper fills the rest of the row and is a flex row of its own: its baseline is the
-     count's, so the count stays baseline-aligned to the h1. */
+  /* The wrapper fills the rest of the row, or the next line when the count and the action do
+     not fit beside the title, and is a flex row of its own: its baseline is the count's, so
+     the count stays baseline-aligned to the h1. */
   .rest {
-    flex: 1;
-    flex-basis: 0;
+    flex: 1 1 auto;
     flex-wrap: nowrap;
     align-items: baseline;
     min-inline-size: 0;
@@ -63,6 +64,7 @@
      the title line whatever the count's own line height is. */
   .rest::before {
     content: '\200b';
+    content: '\200b' / '';
     font-size: var(--text-title);
     line-height: var(--line-height-tight);
     /* It takes no room: cancel the flex gap after it. */

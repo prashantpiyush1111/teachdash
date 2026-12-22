@@ -10,7 +10,6 @@ export type Teacher = {
   role: string
   timeZone: string
   active: boolean
-  // Missing until the backend sends it (#70); a missing value is read as true.
   hasPassword: boolean
 }
 
@@ -41,16 +40,35 @@ function requireLink(body: unknown, key: string): string {
   return link
 }
 
+// A usable id from the backend, as the string the frontend keys on.
+function toId(value: unknown): string | undefined {
+  return (typeof value === 'string' && value !== '') ||
+    typeof value === 'number'
+    ? String(value)
+    : undefined
+}
+
 function toTeacher(raw: unknown): Teacher {
-  const item = raw as Record<string, unknown>
+  const item = raw as Record<string, unknown> | null
+  const id = toId(item?.id)
+  if (
+    id === undefined ||
+    typeof item?.name !== 'string' ||
+    typeof item.email !== 'string' ||
+    typeof item.timeZone !== 'string' ||
+    typeof item.active !== 'boolean' ||
+    typeof item.hasPassword !== 'boolean'
+  ) {
+    throw new Error('Response is not a teacher')
+  }
   return {
-    id: String(item.id),
-    name: String(item.name),
-    email: String(item.email),
+    id,
+    name: item.name,
+    email: item.email,
     role: String(item.role),
-    timeZone: String(item.timeZone),
-    active: item.active === true,
-    hasPassword: item.hasPassword !== false,
+    timeZone: item.timeZone,
+    active: item.active,
+    hasPassword: item.hasPassword,
   }
 }
 
@@ -121,20 +139,19 @@ export async function listTeachersPage({
   return { items: body.items.map(toTeacher), total: body.total }
 }
 
-// Returns the new teacher's id and the set-password link.
+// Returns the new teacher's id and set-password link, each only if usable. A 2xx answer means
+// the teacher exists, so an unreadable or incomplete body does not reject.
 export async function createTeacher(
   teacher: NewTeacher,
-): Promise<{ id: string; link: string }> {
+): Promise<{ id?: string; link?: string }> {
   const response = await apiRequest('admin/teachers', {
     method: 'POST',
     body: teacher,
   })
-  const body = await readJson(response)
-  const id = (body as Record<string, unknown> | null)?.id
-  if (typeof id !== 'string' && typeof id !== 'number') {
-    throw new Error('Response has no id')
-  }
-  return { id: String(id), link: requireLink(body, 'setPasswordLink') }
+  const body = await readJson(response).catch(() => undefined)
+  const id = toId((body as Record<string, unknown> | null | undefined)?.id)
+  const link = stringField(body, 'setPasswordLink')
+  return { ...(id && { id }), ...(link && { link }) }
 }
 
 export async function deactivateTeacher(id: string): Promise<void> {

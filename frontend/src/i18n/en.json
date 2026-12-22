@@ -244,7 +244,8 @@
       "nativeLanguage": "Native language",
       "submit": "Create teacher",
       "submitting": "Creating…",
-      "validationFailed": "Some values were not accepted. Please check the name, the email, the time zone and the native language."
+      "validationFailed": "Some values were not accepted. Please check the name, the email, the time zone and the native language.",
+      "noLink": "No set-password link was received for {{email}}. Search for this address: if the teacher is listed, use “New invite link”."
     },
     "actions": {
       "deactivate": "Deactivate",
@@ -1049,6 +1050,15 @@
         "columnsTooFew": "Add at least {{min, number}}\u00a0columns.",
         "columnsTooMany": "Use at most {{max, number}}\u00a0columns.",
         "totalTooMany": "Use at most {{max, number}}\u00a0words in all columns."
+      },
+      "result": {
+        "perWord": "Result per word",
+        "yourColumn": "Your column: {{title}}",
+        "rightAnswer": "Right answer: {{answer}}"
+      },
+      "unitErrors": {
+        "REQUIRED": "Put this word in a column.",
+        "invalid": "These words are not valid here. Reload the lesson and place the words again."
       },
       "view": {
         "hint": "Select a word, then select the column it belongs to. Select a placed word to take it back.",
