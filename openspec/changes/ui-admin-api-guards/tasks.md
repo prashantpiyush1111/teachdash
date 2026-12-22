@@ -8,7 +8,7 @@ A frontend-only change: no "Failing tests" section and no test review task. Each
 - [x] 1.2 `createTeacher` returns `{id?, link?}` (decision 2). Tests in the same file: link without id, id without link, neither, mail mode's `{id, mailedTo}`, a body that is not JSON; an `ApiError` and a network failure still reject.
 - [x] 1.3 `AdminTeachersPage.tsx`: the `onCreated` prop type and the page's `onCreated`, and `adminTeachers.create.noLink` in `en` and `ru` (decisions 3, 4; the `try` block of `onSubmit` unchanged).
 - [x] 1.4 Page tests beside the R2-S6 test: R1-S13 (all its cases, then "Try again"), R2-S23 (the reload holds the new teacher), R2-S24 (its five cases, with focus, the lookup and the other teacher's link that stays), and the malformed lookup answer added to the R2-S18 test. They pass with `npx vitest run src/pages/AdminTeachersPage.test.tsx`.
-- [ ] 1.5 The unmount test without a scenario ID, beside the R2-S6 test (decision 5), with the import position and helper names of decision 3. Verify once that it fails with the `onCreated` mounted guard removed, then restore the guard.
+- [x] 1.5 The unmount test without a scenario ID, beside the R2-S6 test (decision 5), with the import position and helper names of decision 3. Verify once that it fails with the `onCreated` mounted guard removed, then restore the guard.
 
 ## 2. Checks and the shot
 

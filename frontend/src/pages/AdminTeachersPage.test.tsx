@@ -733,6 +733,12 @@ test.each([
     await pause(50)
     expect(viewRequests().length).toBe(before + 1)
     expect(
+      screen
+        .getByRole('alert')
+        .compareDocumentPosition(screen.getByRole('table')) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(
       screen.queryByLabelText(
         en.issuedLink.label.replace('{{name}}', 'Zoe Young'),
       ),
