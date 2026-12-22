@@ -100,4 +100,6 @@ valid for this change only; on a conflict `design-code.md` wins
 Desktop 1280x800, en. Folder `frontend/screenshots/ui-unassign-warning/`. No full screens (departs from the 3-5 rule: the page does not change, only one paragraph in one dialog).
 
 1. Crop, before: the unassign dialog, idle. Reason: the dialog grows.
-2. Crop, after: the same dialog, idle. Reason: the changed component. No busy or error crop: those states do not change.
+2. Crop, after: the same dialog, idle. Reason: the changed component.
+3. Crop, after: the same dialog, busy. Reason: the state renders under the longer body.
+4. Crop, after: the same dialog, error. Reason: the banner sits between the longer body and the footer.
