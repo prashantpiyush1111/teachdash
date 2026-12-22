@@ -33,8 +33,8 @@ This is a frontend-only change: no "Failing tests" section and no test review ta
 
 ## 5. Shots, live check, review
 
-- [ ] 5.1 Capture the shot list of design.md "UI design" in `frontend/screenshots/ui-item-numeric-answer/` by `.agents/zshots.md`, including the before crop from `main`.
-- [ ] 5.2 Write the live-check content for L1 to L10 of design.md for the PR block (not carried out in an unattended run).
+- [x] 5.1 Capture the shot list of design.md "UI design" in `frontend/screenshots/ui-item-numeric-answer/` by `.agents/zshots.md`, including the before crop from `main`. The unit-errors crop comes from the client check ("abc" and 33 characters), which gives the same two texts as the 400 codes.
+- [x] 5.2 Write the live-check content for L1 to L10 of design.md for the PR block (not carried out in an unattended run).
 - [ ] 5.3 Run the code review gate with `code-gate-reviewer` and `visual-reviewer` together; a fresh test-diff `reviewer` checks the diff of every existing test named in design.md "Tests" against its scenarios (no assertion dropped, no THEN weakened) and that no sibling item test changed.
 
 ## Workflow follow-up
