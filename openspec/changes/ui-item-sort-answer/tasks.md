@@ -6,7 +6,7 @@ A frontend-only change: no "Failing tests" section and no test review task. Each
 
 - [x] 1.1 `items/sort/answer.ts` (fit and `check`; design.md decisions 3, 5) with its unit test; vitest covers the `check` part of R5-S4.
 - [x] 1.2 `items/sort/entry.tsx`: the View controlled by `answer` and `onAnswer`, the report, the removed column, the `check` on the entry; rewrite the stale comment of `SortView`. Vitest (`ControlledView.test.tsx`) passes for R5-S1, R5-S2 and R5-S9.
-- [x] 1.3 `disabled` and `errors`: disabled controls, the word and column marks, their messages and clearing (decisions 6 to 10), the layout read, the CSS of decision 12, the `unitErrors` keys in `en` and `ru`. Vitest (`Answer.test.tsx`) passes for R5-S3 to R5-S8.
+- [x] 1.3 `disabled` and `errors`: disabled controls, the word and column marks, their messages and clearing (decisions 6 to 10), the layout read (dropped again after #835, design.md decision 9), the CSS of decision 12, the `unitErrors` keys in `en` and `ru`. Vitest (`Answer.test.tsx`) passes for R5-S3 to R5-S8.
 - [x] 1.4 Edit `entry.test.tsx` R3-S14 as design.md "Tests" says; vitest passes.
 - [x] 1.5 Lint, format check, unit tests and build pass.
 

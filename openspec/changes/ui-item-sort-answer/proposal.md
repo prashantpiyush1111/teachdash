@@ -22,6 +22,7 @@ Unattended run. Source: the issue #538 and its comment, `.agents/reports/ui-item
 11. **Clearing** (decided by the orchestrator, as the word box): a word's mark clears when it is placed, a column's when its list changes; no re-mark before the next Send.
 12. **Removed column** (decided by the orchestrator): the existing title heuristic is kept in controlled mode. Reason: the View has no column identity; easiest to undo.
 13. **`readSort` in `frontend/e2e/itemSort.spec.ts`** (run decision of the orchestrator; a change to an existing test helper that design.md "Tests" does not name): the helper finds the columns grid as the View's third child and the columns as the groups inside it. Reason: the column and its message share one grid cell (design.md decision 8), so a group's parent is no longer the grid. Locators only, no assertion changed.
+14. **The View's own layout read is dropped** (run decision of the orchestrator): #835 landed on `main` during the code phase and removed the same workaround from matching and the word box, because the answer frame now does it. The sort View follows (design.md decision 9).
 
 ## Research
 
