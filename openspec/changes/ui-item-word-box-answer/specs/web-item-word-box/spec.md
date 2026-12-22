@@ -20,8 +20,8 @@ On the student page the `View` of `gap-fill-word-box` SHALL be controlled by the
 - **AND** words that come from outside take the first unused equal slot in gap order: the second run marks the first "go" as used, and the third marks gap 1 the first word, gap 2 "went" and gap 3 the third word
 
 #### Scenario: web-item-word-box/R5-S3 A word that the box cannot give shows an empty gap and is reported as null
-- **GIVEN** the `View` of three gaps with the box `["go", "went"]` (a component test) with `onAnswer`, over these values of `answer`: `["go", "go", "swim"]`; `["Go", " went", 5]`; `["went"]`; `["go", null, "went", "go"]`; and in a further run `["go", null, "went"]` that fits, after which the content changes to the box `["go", "ran"]` with the same three gaps
-- **WHEN** the `View` is shown, and in the further run re-rendered with the new content
+- **GIVEN** the `View` of three gaps with the box `["go", "went"]` (a component test) with `onAnswer`, over these values of `answer`: `["go", "go", "swim"]`; `["Go", " went", 5]`; `["went"]`; `["go", null, "went", "go"]`; and in a further run with the box `["go", "went", "to"]` and `["go", null, "went"]` that fits, after which the content changes to the box `["go", "ran", "to"]` with the same three gaps
+- **WHEN** the `View` is shown, and in the further run the student picks "to" and the `View` is then re-rendered with the new content
 - **THEN** the first value shows "go" in gap 1 only, gaps 2 and 3 empty, and reports `["go", null, null]` (a word there fewer times than asked goes to the earlier gap; a word not in the box shows nothing); the second reports `[null, null, null]` (the compare is exact); the third shows "went" in gap 1 and reports `["went", null, null]`; the fourth drops the extra value and reports `["go", null, "went"]`
 - **AND** in the further run no report is made at first; after the content change the pick is dropped, "go" stays in gap 1, gap 3 is empty, `["go", null, null]` is reported, so a word that left the box is never sent
 
@@ -35,23 +35,23 @@ On the student page the `View` of `gap-fill-word-box` SHALL be controlled by the
 
 #### Scenario: web-item-word-box/R5-S5 Empty gaps stop the send, every one is marked, and a change of a gap clears its mark only
 - **GIVEN** a word-box item of three gaps with gap 2 filled and gaps 1 and 3 empty, a log of every request, UI language `en`, in a second run `ru`, and in a third run all three gaps empty (a component test; the border in a browser test); the `check` of the entry in a unit test over `[null, "x", "go"]` and `["go", "go", "go"]` with the box `["go", "went", "go"]`
-- **WHEN** the student presses "Send" from the keyboard, then fills gap 1, empties it again, and presses "Send", then presses "Start again"
+- **WHEN** the student presses "Send" from the keyboard, then presses gap 3 with nothing picked, fills gap 1, empties it again, and presses "Send", then presses "Start again"
 - **THEN** the first press sends no request: gaps 1 and 3 have the strong danger border (`--border-width-strong`, `--color-danger-text`, `padding-inline` reduced by one border width, the height unchanged, kept under hover), `aria-invalid="true"` and `aria-describedby` naming their message, their names unchanged, and gap 2 is not marked; under the text, in one block, stand "Gap 1: select a word." and "Gap 3: select a word." (Russian «Пропуск 1: выберите слово.» and «Пропуск 3: выберите слово.»), with the alert icon and no `role="alert"`; focus is on gap 1, "Send" keeps its label and is enabled, no banner is shown, and the third run marks all three gaps
 - **AND** filling gap 1 clears its mark and message only, and it stays unmarked when emptied again; picking a word clears nothing, and a press on a marked empty gap with nothing picked says "Select a word first." and keeps the mark
-- **AND** the next "Send" finds gaps 1 and 3 empty, marks both again and focuses gap 1, also when `check` or a 400 repeats the same codes, with no banner "The answer could not be sent. Try again."; "Start again" clears the marks of the gaps it empties only, so an empty marked gap stays marked
+- **AND** the next "Send" finds gaps 1 and 3 empty, marks both again and focuses gap 1, also when `check` or a 400 repeats the same codes, with no banner "The answer could not be sent. Try again."; "Start again" empties gap 2, and the empty marked gaps 1 and 3 stay marked
 - **AND** `check` returns `REQUIRED` for every gap that the words cannot fill by the rule of R5-S3 (`null`, a word not in the box, a copy too many): gaps 1 and 2 of the first value, gap 3 of the second (two "go" in the box), and nothing when every gap is filled
 
 #### Scenario: web-item-word-box/R5-S6 While busy or held the View is disabled and focus comes back
-- **GIVEN** a word-box item with every gap filled and an extra word picked, the `PUT` held, and in a second run the `PUT` answered and the re-read `GET .../answers` held, and in a third run the stored answers failing to load (web-student-content R4-S14)
-- **WHEN** the student presses "Send", and in the first runs a second submit of the form is dispatched in code while the first is in flight
+- **GIVEN** a word-box item with every gap filled and an extra word picked, the `PUT` held, and in a second run the `PUT` answered and the re-read `GET .../answers` held, and in a third run the stored answers failing to load (web-student-content R4-S14), and in a further run, as the first, the form is submitted in code while gap 1 has focus
+- **WHEN** the student presses "Send" (in the further run the code submit takes its place), and in the first runs a second submit of the form is dispatched in code while the first is in flight
 - **THEN** every box word, gap and "Start again" is natively disabled with `--opacity-disabled` and `cursor: not-allowed` and no change of border under a hover, the placements, used words and the pick stay shown, "Send" reads "Sending…" (Russian «Отправка…») with its width kept (web-student-content R4-S5), and one `PUT` only is sent
-- **AND** after the re-read the gaps, the unused words and "Start again" are enabled again with the same placements, and focus is on "Send" when it had it at the send, and on the control of the `View` that had it when the submit came from one (the frame restores it once it is enabled)
+- **AND** after the re-read the gaps, the unused words and "Start again" are enabled again with the same placements, and focus is on "Send" when it had it at the send, and in the further run on gap 1, the control of the `View` that had it at the submit (the frame restores it once it is enabled)
 - **AND** the third run shows every box word, gap, "Start again" and "Send" natively disabled and a press sends nothing
 
 #### Scenario: web-item-word-box/R5-S7 A 400 at a gap is shown at that gap, and the other failures are the frame's banners
 - **GIVEN** a word-box item of three filled gaps and a `PUT` answering 400 `VALIDATION_FAILED` with `errors` `[{"field": "answer[0]", "code": "INVALID_FORMAT"}, {"field": "answer[1]", "code": "INVALID_TYPE"}, {"field": "answer[2]", "code": "TOO_LONG"}]` (a component test), in a second run `[{"field": "answer[1]", "code": "TOO_SHORT"}]`, in a third run `answer[1]` with `NO_SUCH_CODE`, in a fourth `[{"field": "answer", "code": "TOO_SHORT"}]`, and further runs answering 404, 409 `HOMEWORK_LOCKED`, 413 `FILE_TOO_LARGE`, 500 and a network failure
-- **WHEN** the student sends
-- **THEN** the first run marks all three gaps as R5-S5 says with "Gap n: this word is not valid. Reload the lesson and select again." (Russian «Пропуск n: это слово недопустимо. Загрузите урок заново и выберите снова.»), focus is on gap 1 and the words stay
+- **WHEN** the student sends, and in the first run then presses "Start again"
+- **THEN** the first run marks all three gaps as R5-S5 says with "Gap n: this word is not valid. Reload the lesson and select again." (Russian «Пропуск n: это слово недопустимо. Загрузите урок заново и выберите снова.»), focus is on gap 1 and the words stay until "Start again", which empties the three gaps and clears their marks and messages
 - **AND** the second run reads "Gap 2: " followed by the text of `fieldErrors.TOO_SHORT`, and the third, a code with no `fieldErrors` key, the not-valid text, never the raw key
 - **AND** the fourth run shows the banner "This item changed. Reload the lesson and answer again." with "Reload" and no gap marked, and each further run shows the outcome of web-student-content R4-S12 and R4-S13; the words stay in the gaps, no gap is marked, and the marks and banners clear when the next send starts
 
@@ -72,17 +72,17 @@ After a send and after a reload the word-box item SHALL show its stored words in
 - **AND** a correct row has no "Right answer" line, the item result word is the only visible word of the result, and no row is a tab stop
 
 #### Scenario: web-item-word-box/R6-S2 A wrong or partial result marks each gap and gives the right answer under a wrong gap
-- **GIVEN** a word-box item of four gaps answered `["go", "go", null, "  "]` with the result `wrong`, `marks` `["correct", "wrong", "wrong", "wrong"]` and `acceptedAnswers` `[["go"], ["ran"], ["go"], ["**swim**"]]`
+- **GIVEN** a word-box item of four gaps with the box `["go", "go", "go", "ran", "**swim**"]` answered `["go", "go", null, "  "]` with the result `wrong`, `marks` `["correct", "wrong", "wrong", "wrong"]` and `acceptedAnswers` `[["go"], ["ran"], ["go"], ["**swim**"]]`
 - **WHEN** the result is shown, in `en` and in `ru`
-- **THEN** under "Not correct" («Неверно») row 1 has the `right` icon and "go", row 2 the `wrong` icon, the hidden word, "Gap 2", "go" and "Right answer: ran" (Russian «Правильный ответ: ran»), and rows 3 and 4 the label alone (a `null` or blank word) with "Right answer: go" and the right answer "swim" in a `strong` element
-- **AND** the stored word and the right answer are rendered as the box words are, in a span with the content `lang`, never clipped
+- **THEN** under "Not correct" («Неверно») row 1 has the `right` icon and "go", row 2 the `wrong` icon, the hidden word, "Gap 2", "go" and "Right answer: ran" (Russian «Правильный ответ: ran»), and rows 3 and 4 the label alone (a `null` or blank word) with "Right answer: go" and the right answer `**swim**` as those characters, with no `strong` or `b` element in the rows
+- **AND** the stored word and the right answer are rendered exactly as the box words are: plain text (no Markdown, formula or link) in a span with the content `lang`, never clipped
 - **AND** the strings are the keys `items.wordBox.result.perGap` and `items.wordBox.result.rightAnswer`
 
 #### Scenario: web-item-word-box/R6-S3 After a result the View stays editable and a new send replaces the rows
 - **GIVEN** the item of R6-S2 shown with its result
-- **WHEN** the student changes the word of gap 2 without sending, fills gaps 3 and 4, and presses "Send"
+- **WHEN** the student, without sending, empties gap 2 and puts "ran" in it, puts "go" in gap 3 and `**swim**` in gap 4, and then presses "Send"
 - **THEN** before the send the rows, the marks and the item result do not change and the live region of the result is not written; "Send" has the same label and is enabled
-- **AND** the `PUT` carries the new words, the old result block stays with `aria-busy="true"` while it is held, and when the re-read returns the result, the rows and the right answers are replaced together and the result word is announced again, also when it is the same
+- **AND** the `PUT` carries `["go", "ran", "go", "**swim**"]`, the old result block stays with `aria-busy="true"` while it is held, and when the re-read returns the result, the rows and the right answers are replaced together and the result word is announced again, also when it is the same
 
 #### Scenario: web-item-word-box/R6-S4 Rows that do not line up are not drawn
 - **GIVEN** the `AnswerResult` of `gap-fill-word-box` over content with two gaps (a unit test, one case per row): `marks` null; `marks` of one element; `marks` `["correct", 5]`; `acceptedAnswers` of three arrays; `acceptedAnswers` `[["a"], "b"]`; `answer` of one element; `answer` null; all of them null
@@ -91,16 +91,16 @@ After a send and after a reload the word-box item SHALL show its stored words in
 - **AND** with lists that line up it renders the rows, and an `answer` element that is not a string shows the label alone
 
 #### Scenario: web-item-word-box/R6-S5 A reload shows the stored words and the result
-- **GIVEN** a lesson with a word-box item of three gaps and the box `["go", "went", "go"]` whose `GET .../answers` entry holds `answer` `["go", null, "go"]` with the result `wrong`, a second word-box item with no entry, and `[]` in a second run (a component test, and Playwright against the real backend after a send and a reload)
+- **GIVEN** a lesson with a word-box item of three gaps and the box `["go", "went", "go"]` whose `GET .../answers` entry holds `answer` `["go", null, "go"]` with the result `wrong`, a second word-box item with no entry, and `[]` in a second run (a component test, and Playwright against the real backend, where the entry is seeded by a `PUT` through the API, since "Send" is blocked while a gap is empty)
 - **WHEN** the page is shown
 - **THEN** gaps 1 and 3 of the first item hold "go" with both "go" words used in gap order, gap 2 is empty, and its result block is shown with the rows; the second item has every gap empty and no result
 - **AND** the second run gives empty gaps and no result in every item, and with the stored answers failing to load the View and "Send" are held as web-student-content R4-S14 says
 
 #### Scenario: web-item-word-box/R6-S6 A changed item shows the note and no rows
-- **GIVEN** a word-box item answered `["go", "ran"]` with `itemChanged` true, `marks` and `acceptedAnswers` of two gaps, while the teacher has since replaced the answer "ran" with "run" (a component test; with the real backend the teacher edits the item through the API), and in a second run the item now has three gaps
+- **GIVEN** a word-box item answered `["go", "ran"]` with `itemChanged` true, `marks` and `acceptedAnswers` of two gaps, while the teacher has since replaced the answer "ran" with "run", so the box is "go", "run" (a component test; with the real backend the teacher edits the item through the API), and in a second run the item now has three gaps and the box "go", "run", "x"
 - **WHEN** the page is shown, and in the first run the student fills the empty gap and sends
 - **THEN** the neutral note "The teacher changed this item after your answer." (Russian «Учитель изменил этот элемент после вашего ответа.») stands above the item result line, with no rows, gap 1 holds "go" and gap 2 is empty
-- **AND** the second run holds "go" and "run" only where the box still has them, gap 3 empty, with the note and no rows
+- **AND** the second run holds "go" in gap 1 and gaps 2 and 3 empty ("ran" is not in the box), with the note and no rows
 - **AND** after the new send of the current item the rows are shown again
 
 #### Scenario: web-item-word-box/R6-S7 The rows fit a phone screen in English and Russian
@@ -218,7 +218,7 @@ The `View` SHALL show an instruction line, the word box above the text as native
 - **WHEN** the teacher presses "Start again"
 - **THEN** every gap is empty again (and enabled, since the View is not `disabled`), every box word is enabled in the received order ("dog", "bird", "cat"), nothing is picked (every `aria-pressed` is `false`), the status reads "Started again. Gaps filled: 0 of 2." and focus is on "dog" (the first word of the box), never on `<body>` and never on the disabled "Start again"
 - **AND** "Start again" is `disabled` after the press, so it cannot reset twice, and the same holds in the further run with both gaps filled (two box words were used, all three are enabled after)
-- **AND** the press acts at once with no confirmation and no undo (proposal D18): the state is local practice that is not saved and nothing is sent, and one press per word rebuilds it, as the quiet "Start again" of the sorting View
+- **AND** the press acts at once with no confirmation and no undo (proposal D18): without `onAnswer` the state is local practice that is not saved and nothing is sent (with it, R5, nothing is sent before "Send"), and one press per word rebuilds it, as the quiet "Start again" of the sorting View
 
 #### Scenario: web-item-word-box/R3-S7 A used word stays in the box, disabled and faded, and cannot be picked until its gap is emptied
 - **GIVEN** the `View` of R3-S1 with "dog" placed in gap 1, UI language `en`, and in a second run `ru` (a component test and a browser test for the look)

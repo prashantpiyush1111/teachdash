@@ -18,13 +18,13 @@ See proposal.md for the decisions (1 to 6, W1 to W12). On `main` the answer fram
 5. **Marks.** `errors` reset by identity during render, as dropdown; a set of gaps changed since then drops their marks. Messages in one `UnitMessages` block under the text, above "Start again". A 400 at `answer` and the other failures are the frame's banners.
 6. **Focus and scroll.** The focus target is computed at the press from the slots as today. The View reads layout in a child layout effect on `errors`, as matching does, so WebKit on Linux does not drop the scroll of the frame's focus.
 7. **Disabled.** `disabled` sets the native attribute on every box word, gap and "Start again".
-8. **Result.** `ResultRows layout="line"` with `ResultRow`: label `items.gapFill.gapLabel`, the stored word and the right answer in `lang` spans through `PlainText` (as the box words), no `lang` when `lang` is `''`; `isMarkList`, `isAcceptedList` and an answer array of the gap count, else nothing.
+8. **Result.** `ResultRows layout="line"` with `ResultRow`: label `items.gapFill.gapLabel`, the stored word and the right answer in `lang` spans through `PlainText` (as the box words: plain text, so `**swim**` stays those characters), no `lang` when `lang` is `''`; `isMarkList`, `isAcceptedList` and an answer array of the gap count, else nothing.
 9. **CSS.** In `items/wordBox/entry.module.css`: `.gap[aria-invalid='true']` and `.gap:disabled`, `.word:disabled` as today; hover excludes marked and disabled. Tokens only; no row or message CSS.
 
 ## Risks / Trade-offs
 
 - `aria-invalid` on a button is deprecated in ARIA 1.2: some screen readers may not say "invalid"; the described message carries it (live check L7).
-- A word sent after the teacher changed the box is accepted and wrong by the backend; the note and no rows cover it.
+- The teacher edits the item between load and send. With the gap count unchanged the send is accepted, marked against the current version (`itemChanged` false), and the rows show with no note; a word no longer in the box is wrong. With the gap count changed the 400 at `answer` shows the "Reload" banner and stores nothing. The note and no rows appear only for an edit made after the send.
 - PR #847 also edits `en.json` and `ru.json`: a textual merge conflict, resolved by whoever merges second.
 
 ## Migration Plan
@@ -112,7 +112,7 @@ Route `/student/courses/<c>/lessons/<l>` as Student A unless noted; one item of 
 - L6. Keyboard: Tab order, Enter and Space on words and gaps never submit; focus returns to "Send" after a send (keyboard).
 - L7. Screen reader: focus on a marked gap reads name and message (is "invalid" said on a button?); equal words; result announced once.
 - L8. Equal words: place the second copy, send, then edit; the mark stays on the pressed chip. After a reload the first copy is used (both are correct).
-- L9. Two sessions: teacher removes a word or gap after load, student sends (message or "Reload" banner); reopening shows the note and no rows.
+- L9. Two sessions. (a) The teacher changes a word after load, gap count unchanged; the student sends: rows, no note. (b) The teacher removes a gap after load; the student sends: "Reload" banner, nothing stored. (c) The teacher edits the item after a send; reopening shows the note and no rows.
 - L10. Held frame (answers read failing) and 400 at `answer`: disabled View; banner with "Reload" (en, ru).
 - L11. Touch, high contrast, 200% zoom, reduced motion: disabled and marked borders visible, no sticky hover.
 - L12. Teacher results page as Teacher, en and ru, 1280 and 360: rows of a wrong answer.
@@ -120,16 +120,18 @@ Route `/student/courses/<c>/lessons/<l>` as Student A unless noted; one item of 
 ### Shot list
 
 Desktop 1280x800, en, Student A, `frontend/screenshots/ui-item-word-box-answer/`. Full screens (4):
-1. `lesson-unanswered.png`: box, gaps, "Send" (main screen).
-2. `lesson-check-error.png`: one gap filled, two empty, "Send" pressed by keyboard: borders, messages, ring on the first.
-3. `lesson-wrong-result.png`: item line, rows with mixed marks and "Right answer", View editable.
-4. `lesson-item-changed.png`: note, a dropped word (empty gap), no rows.
-Crops (states of the changed gap button and the result):
-5. `gap-states.png` set: idle empty and filled, marked, marked hovered, marked with focus (separate crops where one pointer or focus is needed).
-6. `send-busy.png`: held `PUT`: disabled box, gaps, "Sending…".
-7. `result-correct.png`.
-8. `unit-errors-400.png`: a filled gap marked with the "not valid" text (stubbed 400).
-9. `teacher-results.png`: rows on the teacher's page.
+1. `lesson-unanswered.png`: box, gaps, "Send". Reason: the main screen, the View now a form.
+2. `lesson-check-error.png`: one gap filled, two empty, "Send" pressed by keyboard: borders, messages, ring on the first. Reason: the error state of the whole item.
+3. `lesson-wrong-result.png`: item line, rows with mixed marks and "Right answer", View editable. Reason: the result hierarchy under "Send".
+4. `lesson-item-changed.png`: note, a dropped word (empty gap), no rows. Reason: the one state with a note and no rows.
+
+Crops (beyond the full screens, for states they cannot hold at once):
+5. `gap-states.png` set: idle empty and filled, marked, marked hovered, marked with focus (separate crops where one pointer or focus is needed). Reason: the new looks of the changed gap button.
+6. `send-busy.png`: held `PUT`: disabled box, gaps, "Sending…". Reason: the new disabled look of word and gap.
+7. `result-correct.png`. Reason: rows with no "Right answer" line.
+8. `unit-errors-400.png`: a filled gap marked with the "not valid" text (stubbed 400). Reason: the marked look on a filled gap and the longest message.
+9. `teacher-results.png`: rows on the teacher's page. Reason: the rows there stand with no View above.
+
 Before crop: `before/lesson-unanswered.png` from `main` (no "Send"; the look changes). ru, 360, held and 25 gaps are in Playwright and the live check.
 
 ### Design rules in play
