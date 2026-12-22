@@ -335,9 +335,7 @@ function DropdownAnswerResult({
               {sent !== null && (
                 <>
                   {' '}
-                  <span lang={own} className={styles.sent}>
-                    {sent}
-                  </span>
+                  <span lang={own}>{sent}</span>
                 </>
               )}
               {!right && accepted !== undefined && (
