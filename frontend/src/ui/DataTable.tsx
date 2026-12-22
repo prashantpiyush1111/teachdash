@@ -65,11 +65,13 @@ export function DataTable<const Columns extends readonly DataTableColumn[]>({
   label,
   columns,
   equalNarrowTracks,
+  regularNames,
   children,
 }: {
   label: string
   columns: Columns & KnownShape<Columns>
   equalNarrowTracks?: boolean
+  regularNames?: boolean
   children: ReactNode
 }) {
   const shape = columns.map((column) => column.size).join('-') as Shape
@@ -82,6 +84,7 @@ export function DataTable<const Columns extends readonly DataTableColumn[]>({
           styles.table,
           presets[shape],
           equalNarrowTracks && styles.equalNarrowTracks,
+          regularNames && styles.regularNames,
         )}
       >
         <thead role="rowgroup" className={styles.head}>
