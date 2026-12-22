@@ -4,17 +4,18 @@ This is a frontend-only change: no "Failing tests" section and no test review ta
 
 ## 0. Dependency
 
-- [ ] 0.1 Wait until PR #845 (#825) is merged into `main`, then merge `origin/main` into this branch with a plain merge (no rebase, no force-push). Check that `frontend/src/ui/ResultRows.tsx`, `frontend/src/ui/UnitMessages.tsx` and `frontend/src/items/resultUnits.ts` exist. If #845 is not merged, return BLOCKED.
+- [ ] 0.1 Wait until PR #845 (#825) is merged into `main`, then merge `origin/main` into this branch with a plain merge (no rebase, no force-push). Check that `frontend/src/ui/ResultRows.tsx`, `frontend/src/ui/UnitMessages.tsx` and `frontend/src/items/resultUnits.ts` exist, and that `frontend/src/ui/AnswerFrame.tsx` draws `AnswerResult` only when `!shown.itemChanged` and `AnswerResultProps` has no `itemChanged`. If #845 is not merged, or either check fails, return BLOCKED.
 
 ## 1. The controlled View
 
 - [ ] 1.1 `frontend/src/items/test/entry.tsx`: the answer type `number[][]`; the `View` controlled by `answer`, `onAnswer`, `disabled` and `errors` (picks derived from `answer`; out-of-range indexes and extra single-choice picks dropped; picks reported in ascending order, `[]` for none; the fitted array reported on mount and when the question count changes, only when `answer` does not already fit, as the dropdown View's `fitted` guard does; without `onAnswer` the local state of R3 unchanged). Cover web-item-test/R5-S1 and R5-S2 (component tests) and R3-S8.
+- [ ] 1.4 "Clear choice": in the controlled mode a muted word button (`type="button"`, `items.test.view.clear` in `en` and `ru`) after the options and the message of each single-choice question (`multiple` not true), natively disabled while the question has no pick; a press reports the array with `[]` for it, clears its message (R5-S6) and puts focus on its first radio; none without `onAnswer`; the spacing in `entry.module.css`. Cover web-item-test/R5-S10 (component part; the browser part in 4.1).
 - [ ] 1.2 Each question a `<fieldset disabled={disabled}>` with the disabled look in `entry.module.css` (`--opacity-disabled`, `cursor: not-allowed`, no hover change, checked look kept); `ui/Choice` untouched. Cover web-item-test/R5-S4 (component part).
 - [ ] 1.3 Run lint, format check, unit tests (every gap-fill, dropdown and matching test unchanged, said in the slice report), build and `scripts/check-scenario-coverage.sh`.
 
 ## 2. Messages and the 400
 
-- [ ] 2.1 `entry.tsx`: the marked fieldset (`aria-invalid="true"`, `tabindex="-1"`, `aria-describedby` naming the hint and the message), the message under the options through `UnitMessages` with `inset`, the clearing when a question's picks change (the `errors` identity compared in render, not in an effect), the not-valid text for INVALID_FORMAT, INVALID_TYPE and a code with no `fieldErrors` key, the `fieldErrors.<code>` text for the others; a 400 at `answer` and the other failures stay the frame's banners. Keys `items.test.unitErrors.*` in `en` and `ru`. Cover web-item-test/R5-S5, R5-S6 and R5-S7 (component parts).
+- [ ] 2.1 `entry.tsx`: the marked fieldset (`aria-invalid="true"`, `tabindex="-1"`, `aria-describedby` naming the hint and the message), the message under the options through `UnitMessages` with `inset`, the clearing when a question's picks change (the `errors` identity compared in render, not in an effect), the not-valid text for every code at `answer[i]` (no per-code branch); a 400 at `answer` and the other failures stay the frame's banners. Keys `items.test.unitErrors.*` in `en` and `ru`. Cover web-item-test/R5-S6 (component run) and R5-S7 (component part).
 - [ ] 2.2 Edit the existing tests that the new behaviour contradicts, as a run decision named in the slice report (design.md "Tests"): `frontend/src/items/test/entry.test.tsx` (R1-S1 and the ignored-props test) and `frontend/src/items/test/StudentPage.test.tsx` (R4-S6: the form and one "Send"). Cover web-item-test/R1-S1 and R4-S6.
 - [ ] 2.3 Run lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh`.
 
@@ -26,8 +27,8 @@ This is a frontend-only change: no "Failing tests" section and no test review ta
 
 ## 4. Real-backend Playwright
 
-- [ ] 4.1 A spec against the real backend (`frontend/e2e/itemTestAnswer.spec.ts`; read `itemTest.spec.ts`, `itemMatchingAnswer.spec.ts`, `itemDropdownAnswer.spec.ts` and `studentLesson.spec.ts` for the seeding and helpers first; no change to their specs), on `desktop-chromium`, `phone-chrome` and `phone-safari`: R5-S3 (send, the stored array, `[]` for none), R5-S4 (the held `PUT`: disabled fieldsets, "Sending…", focus), R5-S5 (a teacher switches "Several answers are correct" off through the API: the 400 message at the question, focus, ring), R5-S7 (an added question: the banner with "Reload"), R5-S8 (Enter on an option), R6-S1 to R6-S3 (the rows against the real marks, including the no-correct-option question), R6-S4, R6-S6 (a reload) and R6-S7 (the teacher edits the item: the note and no rows). Run the existing R3-S7 and R4-S5 tests of `itemTest.spec.ts` and edit only what the new structure forces.
-- [ ] 4.2 The layout claims jsdom cannot prove, in the same spec: R5-S9 and R6-S8 (25 questions with 100-letter options at 360 and 320 in en and ru), the computed styles of R5-S4 and R6-S2, and the teacher's results page (R6-S9).
+- [ ] 4.1 A spec against the real backend (`frontend/e2e/itemTestAnswer.spec.ts`; read `itemTest.spec.ts`, `itemMatchingAnswer.spec.ts`, `itemDropdownAnswer.spec.ts` and `studentLesson.spec.ts` for the seeding and helpers first; no change to their specs), on `desktop-chromium`, `phone-chrome` and `phone-safari`: R5-S3 (send, the stored array, `[]` for none), R5-S4 (the held `PUT`: disabled fieldsets, "Sending…", focus), R5-S5 (a teacher switches "Several answers are correct" off in one question through the API: the 400 message at that question and focus on its fieldset, no ring assertion), R5-S10 ("Clear choice", with a question with no correct option: a pick, Clear, Send is right; a reload enables it), R5-S7 (an added question: the banner with "Reload"), R5-S8 (Enter on an option), R6-S1 to R6-S3 (the rows against the real marks, including the no-correct-option question), R6-S4, R6-S6 (a reload) and R6-S7 (the teacher edits the item: the note and no rows). Run the existing R3-S7 and R4-S5 tests of `itemTest.spec.ts` and edit only what the new structure forces.
+- [ ] 4.2 The layout claims jsdom cannot prove, in the same spec: R5-S9 (25 questions with 100-letter options at 360 and 320 in en and ru, a 400 at questions 2, 3 and 25 produced by the teacher switching "Several" off through the API) and R6-S8 (the same size), the computed styles of R5-S4 and R6-S2, and the teacher's results page (R6-S9).
 - [ ] 4.3 Run lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh --strict`; run the new spec, `studentLesson`, `itemTest`, `itemMatchingAnswer`, `itemDropdownAnswer` and `itemGapFill` on `desktop-chromium` with `--grep-invert zshots`, then the new spec on `phone-chrome` and `phone-safari` once.
 
 ## 5. Shots, live check, review
@@ -38,6 +39,6 @@ This is a frontend-only change: no "Failing tests" section and no test review ta
 
 ## Workflow follow-up
 
-- Run the full 3-project `test-runner` run after the last slice, and report in the PR the Risks of design.md (the preview pick shift T2, the uncleared pick T3, the ARIA note T7).
+- Run the full 3-project `test-runner` run after the last slice, and report in the PR the Risks of design.md (the preview pick shift T2, the ARIA note T7, the T8 departure; T3 is solved by "Clear choice").
 - Archive the change in the same PR after code approval; sync the deltas (ADDED `web-item-test` R5, R6; MODIFIED R1, R3, R4) and verify scenario coverage.
 - Mark the PR ready for the final code owner review.
