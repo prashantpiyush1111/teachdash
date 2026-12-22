@@ -14,7 +14,7 @@
 
 ## 2. Full suite, shots and live check (frontend)
 
-- [ ] 2.1 The `test-runner` runs the full suite on all 3 projects. Verify: it reports no
+- [x] 2.1 The `test-runner` runs the full suite on all 3 projects. Verify: it reports no
   failure, including `R5-S5` on `phone-chrome` and `phone-safari` (its 360 CSS px proof).
 - [ ] 2.2 Take the final shots of design.md "Shot list" into
   `frontend/screenshots/unit-messages-inset-align/`; the temporary `zshots` spec is not
