@@ -103,8 +103,8 @@ A Bash script, because the step, the test and shellcheck all already use Bash.
 - Runs the command with stderr merged into stdout, copied to the log while it is written to a temporary file (`tee`), so the output streams; the file is emptied for each try and removed on exit.
 - Exit 0: exits 0 at once.
 - Failure: exits with the command's own code (`PIPESTATUS`, not `tee`'s), unless the output matches a download pattern and a try is left.
-- Patterns (`grep -E`). A compile, test or format failure prints none of them. `Could not GET` with another status (for example 403) is retried too, as A4 lists it.
-  - Gradle: `Received status code (429|5[0-9][0-9])`, `Could not (GET|HEAD) `, `Read timed out`, `Connection reset`.
+- Patterns (`grep -E`). A compile, test or format failure is not expected to print any of them. `Read timed out` and `Connection reset` count only after `> ` (Gradle) or `Exception: ` (Java), since the bare words also stand in the project's sources, which such a failure can print. `Could not GET` with another status (for example 403) is retried too, as A4 lists it.
+  - Gradle: `Received status code (429|5[0-9][0-9])`, `Could not (GET|HEAD) `, `(> |Exception: )(Read timed out|Connection reset)`.
   - Wrapper: `Server returned HTTP response code: (429|5[0-9][0-9]) for URL`, `Downloading from .* failed: timeout`, `HEAD request to .* failed`.
 - Tries: one plus the number of waits. Waits come from `CI_RETRY_WAITS`, default `60 120 240`; the test overrides it. It prints one line before each wait and one when it gives up, and never waits after the last try.
 
@@ -133,16 +133,23 @@ The wrapper wording is quoted from its source at Gradle tag `v9.8.2`, `platforms
 | N = 3 | exit 0, 4 calls |
 | N = 4 | the command's exit code, 4 calls, 3 waits |
 | compile failure with its own exit code | that code, exactly 1 call |
+| compile failure that prints the source line with `"Read timed out"` from `MailFailureClassifierTest` | its code, exactly 1 call |
+| the 429 on call 1, the compile failure on call 2 | the compile failure's code, 2 calls, 1 wait |
+| no arguments | exit 2 and the usage line |
 
-One case per pattern, each with N = 1, expects exit 0 and 2 calls. Each line matches only its own pattern:
+One case per pattern and per alternative in it, each with N = 1, expects exit 0 and 2 calls. Each line matches only its own pattern:
 
 | Pattern | Line the fake writes |
 | --- | --- |
 | `Received status code ...` | `Received status code 503 from server: Service Unavailable` |
+| `Received status code ...` | `Received status code 429 from server` |
 | `Could not (GET\|HEAD) ` | `Could not HEAD 'https://repo.maven.apache.org/maven2/a.pom'.` |
-| `Read timed out` | `> Read timed out` |
-| `Connection reset` | `> Connection reset` |
+| `Could not (GET\|HEAD) ` | `Could not GET 'https://repo.maven.apache.org/maven2/a.pom'.` |
+| `(> \|Exception: )...` | `> Read timed out` |
+| `(> \|Exception: )...` | `> Connection reset` |
+| `(> \|Exception: )...` | `java.net.SocketTimeoutException: Read timed out` |
 | `Server returned HTTP response code: ...` | `Server returned HTTP response code: 429 for URL: https://services.gradle.org/distributions/gradle-9.8.2-bin.zip` |
+| `Server returned HTTP response code: ...` | `Server returned HTTP response code: 503 for URL: https://services.gradle.org/distributions/gradle-9.8.2-bin.zip` |
 | `Downloading from .* failed: timeout` | `Downloading from https://services.gradle.org/distributions/gradle-9.8.2-bin.zip failed: timeout (10000ms)` |
 | `HEAD request to .* failed` | `HEAD request to https://services.gradle.org/distributions/gradle-9.8.2-bin.zip failed: response code (503)` |
 

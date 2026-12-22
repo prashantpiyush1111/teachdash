@@ -10,7 +10,7 @@ if [ "$#" -eq 0 ]; then
 fi
 
 # Gradle dependency downloads, then the Gradle wrapper's download of the distribution.
-patterns='Received status code (429|5[0-9][0-9])|Could not (GET|HEAD) |Read timed out|Connection reset'
+patterns='Received status code (429|5[0-9][0-9])|Could not (GET|HEAD) |(> |Exception: )(Read timed out|Connection reset)'
 patterns+='|Server returned HTTP response code: (429|5[0-9][0-9]) for URL|Downloading from .* failed: timeout|HEAD request to .* failed'
 
 read -r -a waits <<<"${CI_RETRY_WAITS:-60 120 240}"
