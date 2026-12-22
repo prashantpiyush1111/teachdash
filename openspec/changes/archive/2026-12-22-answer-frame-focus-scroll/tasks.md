@@ -14,7 +14,7 @@
 
 ## 2. Workflow follow-up
 
-- [ ] 2.1 Code review gate
+- [x] 2.1 Code review gate
 - [x] 2.2 Note on #835 that the copies of the workaround in #847 and #850 are redundant
-- [ ] 2.3 Archive the change in the same PR
-- [ ] 2.4 Mark the PR ready for the final code owner review
+- [x] 2.3 Archive the change in the same PR
+- [x] 2.4 Mark the PR ready for the final code owner review
