@@ -70,6 +70,34 @@ test.describe('Data table fixture', () => {
   })
 })
 
+test.describe('Data table styles', () => {
+  test('Row actions keep no top margin whatever order the styles load in', async ({
+    page,
+  }) => {
+    await mountDataTable(page)
+    const spaced = page.locator('tbody td:last-child > div').first()
+    const row = page.locator('tbody tr').first()
+    const height = (await box(row)).height
+    const spacedClass = await spaced.evaluate((node) => node.classList[0])
+    // The button row's own margin, loaded after the table's styles.
+    await page.addStyleTag({
+      content: `.${spacedClass} { margin-block-start: var(--space-block); }`,
+    })
+    await expect(spaced).toHaveCSS('margin-top', '0px')
+    expect((await box(row)).height).toBe(height)
+  })
+
+  test('A table without regularNames keeps the strong names', async ({
+    page,
+  }) => {
+    await mountDataTable(page)
+    await expect(page.getByText('Anna Smith', { exact: true })).toHaveCSS(
+      'font-weight',
+      '600',
+    )
+  })
+})
+
 test.describe('Page header, wide', () => {
   test.skip(({ isMobile }) => isMobile, 'Wide runs set their own viewport')
 
@@ -134,8 +162,77 @@ test.describe('Page header, wide', () => {
       expect(countStyle.size).toBe(
         await tokenOf(page, 'font-size', '--text-base'),
       )
+
+      // The strut has empty alternative text: nothing for a screen reader.
+      expect(
+        await page
+          .locator('h1 + div')
+          .evaluate((node) => getComputedStyle(node, '::before').content),
+      ).toBe('"\u200b" / ""')
     })
   }
+
+  test('[web-client/R42-S2] A title that leaves no room moves the action to the next line at 1024 px', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1024, height: 800 })
+    await mountDataTable(page)
+    const title = page.getByRole('heading', { level: 1 })
+    const count = page.getByText('12', { exact: true })
+    const action = page.getByRole('button', { name: 'Add teacher' })
+    const before = await box(action)
+
+    // A title of a fixed width, 80 px narrower than the header's content box, whatever the
+    // fonts: less than the action's own width is left beside it.
+    await title.evaluate((node) => {
+      const header = node.parentElement!
+      const style = getComputedStyle(header)
+      const content =
+        header.clientWidth -
+        parseFloat(style.paddingLeft) -
+        parseFloat(style.paddingRight)
+      const block = document.createElement('span')
+      block.style.display = 'inline-block'
+      block.style.width = `${content - 80}px`
+      block.textContent = 'Teachers'
+      node.replaceChildren(block)
+    })
+    expect(before.width).toBeGreaterThan(80)
+
+    const titleBox = await box(title)
+    const countBox = await box(count)
+    const actionBox = await box(action)
+    // The action is not narrowed, its label is on one line.
+    expect(actionBox.width).toBeCloseTo(before.width, 0)
+    expect(
+      await action.evaluate((node) => {
+        const range = document.createRange()
+        const text = [...node.childNodes].find(
+          (child) => child.nodeType === Node.TEXT_NODE,
+        )!
+        range.selectNodeContents(text)
+        return new Set(
+          [...range.getClientRects()].map((r) => Math.round(r.top)),
+        ).size
+      }),
+    ).toBe(1)
+    // Below the title with a gap, still at the right end of the header.
+    expect(actionBox.y - (titleBox.y + titleBox.height)).toBeGreaterThanOrEqual(
+      4,
+    )
+    expect(actionBox.x + actionBox.width).toBeCloseTo(
+      before.x + before.width,
+      0,
+    )
+    // The count moved with it, to the title's left edge.
+    expect(countBox.y).toBeGreaterThanOrEqual(titleBox.y + titleBox.height)
+    expect(countBox.x).toBeCloseTo(titleBox.x, 0)
+    // The wrapped header still lines up with the table.
+    expect(titleBox.x).toBeCloseTo(
+      (await box(page.getByRole('cell').first())).x,
+      0,
+    )
+  })
 })
 
 test.describe('Page header, below 64rem', () => {
@@ -730,13 +827,11 @@ test.describe('Data table, narrow', () => {
       expect(primary.x + primary.width).toBeLessThanOrEqual(status.x + 0.5)
       expect(zone.width).toBeLessThanOrEqual((rowBox.width - 2 * group) / 2 + 1)
       expect(zone.x + zone.width).toBeLessThanOrEqual(column.x + column.width)
-      // The long time zone wraps inside its track: its height is at least two lines, and the
-      // line height is the cell's own, so no other row's text (which may wrap in a wider
-      // font) is the yardstick.
+      // The long time zone wraps inside its track: its own text has at least two line boxes,
+      // whatever height the grid row gives the cell.
       const zoneLines = await cells.nth(2).evaluate((node) => {
         const range = document.createRange()
         range.selectNodeContents(node)
-        // Line boxes of the text itself, whatever height the grid row gives the cell.
         return new Set(
           [...range.getClientRects()].map((r) => Math.round(r.top)),
         ).size

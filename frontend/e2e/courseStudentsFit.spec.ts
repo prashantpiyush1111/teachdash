@@ -175,6 +175,30 @@ async function openCourse(page: Page, lang: 'en' | 'ru') {
 
 const copyOf = (lang: 'en' | 'ru') => (lang === 'ru' ? ru : en)
 
+test('[web-course-students/R1-S1] The student names are as light as the lesson titles', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  const state = backend({
+    assigned: [
+      { id: 's1', name: 'Anna Smith', assignedAt: '2026-12-01T10:00:00Z' },
+    ],
+  })
+  await createTeacherAndLoginInUi(page, playwright, baseURL, 'Anna')
+  await mockBackend(page, state)
+  await openCourse(page, 'en')
+
+  await expect(page.getByRole('link', { name: 'Anna Smith' })).toHaveCSS(
+    'font-weight',
+    '400',
+  )
+  await expect(page.getByRole('link', { name: 'Greetings' })).toHaveCSS(
+    'font-weight',
+    '400',
+  )
+})
+
 test('[web-course-students/R2-S1] The section and dialogs read in Russian', async ({
   page,
   playwright,
