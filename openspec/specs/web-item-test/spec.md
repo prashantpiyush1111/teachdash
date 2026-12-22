@@ -20,7 +20,7 @@ The client SHALL register the item type `test` ("Multiple choice", short name "T
 - **WHEN** the entry of the code `test` is read and its functions are called
 - **THEN** it is the fifth entry of the registry (index 4), after Theory, gap fill, the list choice and Matching, which stays the fourth entry (web-item-matching R1), and the picker lists it before Matching because the picker takes its order from the catalogue, its names are the keys `items.types.test.short`, `.full` and `.description` of the catalogue ("Test", "Multiple choice", "Questions with one or more right options."; «Тест», «Тест с вариантами», «Вопросы с одним или несколькими верными вариантами.»), and its icon is `tTest`
 - **AND** `initialPayload("en")` and `initialPayload("ru")` return `null`, and `draftPayload("en")` and `draftPayload("ru")` return `{"questions": [{"text": "", "multiple": false, "options": [{"text": "", "correct": false}, {"text": "", "correct": false}]}]}`, a new object on each call
-- **AND** the entry has no `AnswerResult` and no `answerBody`: the student's answer and result are the later requirements R5 and R6 of this capability (#533)
+- **AND** the entry has an `AnswerResult`, no `answerBody` and no `check`: the student's answer and result are the requirements R5 and R6 of this capability (#533)
 
 #### Scenario: web-item-test/R1-S2 The editor is a labelled group of question blocks with named controls
 - **GIVEN** a selected test item with the question 1 "Which word is a verb?" (`multiple` false; options "run" marked, "table", "blue") and the question 2 "Pick the colours" (`multiple` true; options "red" marked, "dog", "blue" marked), UI language `en`, and in a second run a Russian course and the UI language `ru` with the question 1 «Выберите глагол» (options «бежать» marked, «стол», «синий») and the question 2 «Выберите цвета» (`multiple` true; «красный» marked, «собака», «синий» marked) (a component test)
@@ -225,7 +225,7 @@ The Editor's check (web-content-items R7-S15) SHALL stop Save before any request
 
 ### Requirement: R3 The interactive view: a fieldset of native radios or checkboxes per question
 
-The `View` of `test` SHALL show the student's shape `{questions}` as one fieldset per question, its legend the question text, a hint "Choose one." or "Choose all that apply." above the options, and full-width option rows with a native radio, or a checkbox when `multiple` is true, in the stored order. Without `onAnswer` it keeps its own picks, with no request and no result. `project` leaves out blank parts and never shuffles.
+The `View` of `test` SHALL show the student's shape `{questions}` as one fieldset per question, its legend the question text, a hint "Choose one." or "Choose all that apply." above the options, and full-width option rows with a native radio, or a checkbox when `multiple` is true, in the stored order. Without `onAnswer` it keeps its own picks, with no request and no result; with it, it is controlled (R5). `project` leaves out blank parts and never shuffles.
 
 #### Scenario: web-item-test/R3-S1 The view shows a fieldset per question with the legend, the hint and the option rows
 - **GIVEN** a test content `{"questions": [{"text": "Which word is a verb?", "multiple": false, "options": [{"text": "run"}, {"text": "table"}, {"text": "blue"}]}, {"text": "Pick the colours", "multiple": true, "options": [{"text": "red"}, {"text": "dog"}, {"text": "blue"}]}, {"text": "Say hello", "options": [{"text": "hi"}, {"text": "bye"}]}]}` (a component test of the `View`), UI language `en`, content language `en`; in a second run the UI language `ru` with the content `{"questions": [{"text": "Выберите глагол", "multiple": false, "options": [{"text": "бежать"}, {"text": "стол"}]}]}`; and in a third run the texts `<b>x</b>`, `**a**`, `$$a$$` and `[l](u)` as a question and options, and a question text of two lines
@@ -279,11 +279,11 @@ The `View` of `test` SHALL show the student's shape `{questions}` as one fieldse
 - **GIVEN** the `View` of R3-S1 with "run" picked in question 1 and "red" and "blue" checked in question 2, then rendered again with the content where the text of "run" is changed to "runs", then with the option "blue" of question 2 removed (a checked one), then with an option "blue" added again as the last option of question 2 (at the index of the removed one), then with `answer`, `onAnswer`, `disabled` and `errors` props given (a component test)
 - **WHEN** the content changes as said, and a row is pressed in the last run
 - **THEN** after the retyped text the pick stays on the same option index (the option now reads "runs" and is checked), after the removal the pick for "blue", an option that no longer exists, is dropped, the other picks ("run" and "red") stay and "blue" is gone, and the option added again at that index is shown unchecked, since the dropped pick does not come back
-- **AND** with the controlled props given the `View` still works on its own state: a press changes the picks, `onAnswer` is not called, `disabled` does not disable the rows and `errors` marks nothing, until the answer issue (#533) adds the controlled mode
+- **AND** in the last run, with `onAnswer` given, the `View` is controlled (R5): a press calls `onAnswer` with the new picks and the picks shown are `answer`, `disabled` disables the rows and `errors` marks the questions; the local state this scenario describes is the mode without `onAnswer`, which the preview and the lesson preview page use
 
 ### Requirement: R4 The preview, the lesson preview, the student page and the outline row
 
-The "How students see it" box and the lesson preview page SHALL show the `View` over its own state: nothing is sent, and the picks are lost on Discard, on "Load saved version" and on another item. Until the answer issue (#533) a student sees the same `View`, live and with no "Send" button (web-student-content R3-S3), the options in the stored order. `outlineText` SHALL return the first line of the first question's text, which the row shows wrapped and never clamped.
+The "How students see it" box and the lesson preview page SHALL show the `View` over its own state: nothing is sent, and the picks are lost on Discard, on "Load saved version" and on another item. A student sees the `View` in the answer form of the frame, with "Send" and the result (R5, R6), the options in the stored order. `outlineText` SHALL return the first line of the first question's text, which the row shows wrapped and never clamped.
 
 #### Scenario: web-item-test/R4-S1 The preview follows the typed questions and keeps the picks by index
 - **GIVEN** a selected test item with the questions of R1-S2, in the editor at 80rem and wider (a component test, the preview delay passed), with "run" picked in question 1 and "red" and "blue" checked in question 2 in the preview
@@ -320,5 +320,130 @@ The "How students see it" box and the lesson preview page SHALL show the `View` 
 #### Scenario: web-item-test/R4-S6 Until #533 a student sees the live questions and no Send button
 - **GIVEN** the application's registry and a student's lesson page holding a test item (its `content` the student's shape `{"questions": [...]}` as the backend gives it, with `multiple` absent in one question and the options in their stored order), a theory item and an item of an unregistered type, in a component test over a stubbed lesson, in `en` and in `ru`
 - **WHEN** the page is shown and the student picks an option
-- **THEN** the test item shows its fieldsets with the options in exactly the order received (the `View` never shuffles them) and no "Send" button, since its entry has no `AnswerResult` (web-student-content R3-S3), the pick is shown as a checked input, and no request is sent for it
-- **AND** this is the state the issue accepts until #533 adds the answer frame, the controlled mode and `AnswerResult` (R5 and R6 of this capability); the unregistered item keeps its muted line and the theory item is shown as usual
+- **THEN** the test item shows its fieldsets with the options in exactly the order received (the `View` never shuffles them), one form in the document holding the fieldsets and exactly one "Send" button, since its entry has an `AnswerResult` (web-student-content R3-S3), the pick is shown as a checked input, and no request is sent for the pick alone
+- **AND** pressing "Send" sends the picks (R5-S3); the preview boxes and the lesson preview page stay local and without "Send" (R4-S5); the unregistered item keeps its muted line and the theory item is shown as usual
+
+### Requirement: R5 The student sends a test answer
+
+The `View` of `test` SHALL be controlled by `answer`, `onAnswer`, `disabled` and `errors` over `number[][]`, the option indexes picked in each question (`[]` for none). It reports the fitted array on mount, the entry sends it as `{answer: value}` with no `check`, a question is a `<fieldset disabled>` while busy or held, a single-choice question has a "Clear choice" button, and a 400 at `answer[i]` marks that question's fieldset with a message.
+
+#### Scenario: web-item-test/R5-S1 The controlled View shows the answer by option index and reports the fitted array
+- **GIVEN** the `View` of a test content of three questions (a radio question of 3 options, a checkbox question of 3 options, a radio question of 2 options) with `onAnswer` given (a component test), UI language `en`, and in a second run `ru`
+- **WHEN** it is shown with `answer` `undefined`, then with `[[1], [0, 2], []]`, then with `[[5], [0, 0, 7, 2], [0, 1]]`, then, on a fresh mount, with a content of two questions and an answer of that length that fits it, and then rendered again with a content of four questions
+- **THEN** with `undefined` nothing is checked and `onAnswer` is called once, on mount, with `[[], [], []]`; with `[[1], [0, 2], []]` the option 2 of question 1 and the options 1 and 3 of question 2 are checked and `onAnswer` is not called
+- **AND** with `[[5], [0, 0, 7, 2], [0, 1]]` nothing is checked in question 1 (the index 5 does not exist), the options 1 and 3 of question 2 are checked, and in the radio question 3 only the last valid pick shows; `onAnswer` is called once with the fitted `[[], [0, 2], [1]]`, a rerender with a misfit `answer` calls nothing; on a fresh mount with a content of two questions and a rerender with a content of four questions it is called once with the answer fitted to the question count (missing questions `[]`, extra ones dropped), never twice for the same value, and only when `answer` does not already fit
+- **AND** the picks live only in `answer`: the `View` keeps no picks of its own while `onAnswer` is given, and a press before the report effect is not overwritten by the old answer
+
+#### Scenario: web-item-test/R5-S2 A press reports the picks by question in ascending option order
+- **GIVEN** the controlled `View` of R5-S1 with `answer` `[[], [], []]` (a component test)
+- **WHEN** the student presses the option 3 and then the option 1 of the radio question 1, the options 3, 1 and 2 of the checkbox question 2 in that order, and then the option 1 of question 2 again
+- **THEN** `onAnswer` is called after each press with the whole array: the radio press gives `[[2], [], []]` and then `[[0], [], []]` (a radio holds one pick), the checkbox presses give `[[0], [2], []]`, `[[0], [0, 2], []]` and `[[0], [0, 1, 2], []]`, and the last press gives `[[0], [1, 2], []]`; the indexes of a question are always in ascending order
+- **AND** the radio group of a question keeps its native keys (ArrowDown moves the checked radio and changes it once, Space toggles a checkbox), with no key handler of the page
+
+#### Scenario: web-item-test/R5-S3 Send sends the picks of every question, `[]` for an unanswered one, with no client check
+- **GIVEN** a lesson page with a test item of three questions (radio, checkbox, a radio question with no correct option) over the real backend, and a log of the requests (a browser test; its component part is over a stubbed lesson), UI language `en`
+- **WHEN** the student presses "Send" with nothing picked, then picks "run" in question 1 and "red" and "blue" in question 2, then presses "Send"
+- **THEN** both presses send a request (no `check` stops a send): the first body is `{"answer": [[], [], []]}` and the second `{"answer": [[0], [0, 2], []]}`, option indexes of the stored order, and the item shows the result of R6
+- **AND** the entry has no `answerBody`, so the body is the default `{answer: value}`; the body is the one of the last pick, never `{answer: undefined}` or `null` for an unanswered question
+
+#### Scenario: web-item-test/R5-S4 While busy or held every question is disabled and focus comes back
+- **GIVEN** the item of R5-S3 on the lesson page with the `PUT` held (a browser test; the component part is over a stubbed lesson), and in a second run the answers read failing so that the frame is held
+- **WHEN** the student presses "Send" with the focus on an option, while the request is pending, and after it ends
+- **THEN** while the `PUT` is held every question is a natively disabled `<fieldset>` (so its "Clear choice" button is disabled too) and its rows have `--opacity-disabled`, `cursor: not-allowed` and no hover change, with the checked look kept, "Send" is disabled and reads "Sending…" («Отправка…») at its kept width, and the old result block is `aria-busy` and not dimmed
+- **AND** after the request ends focus returns to the option that had it (enabled again), else to "Send"; in the held run the fieldsets and "Send" are natively disabled with no busy label; the options use `ui/Choice` unchanged, since the disabled state comes from the fieldset
+
+#### Scenario: web-item-test/R5-S5 A 400 at a question marks its fieldset and shows its message
+- **GIVEN** a lesson page with a test item of three questions, a student who loaded it, and then the teacher turns "Several answers are correct" off in question 2 through the API (real backend); the student has picked two options in question 2 and one option in each of the others and presses "Send" with the mouse (a browser test), UI language `en`, and in a second run `ru`
+- **WHEN** the 400 arrives at `answer[1]`
+- **THEN** only the fieldset of question 2 is marked: it has `aria-invalid="true"`, `tabindex="-1"` and an `aria-describedby` naming its hint and its message; the message stands under the options of that question (inside the fieldset, via `ui/UnitMessages` with `inset`: the alert icon and danger `--text-small` text, no number, no `role="alert"`) and reads "This answer is not valid. Reload the lesson and answer this question again." («Этот ответ недопустим. Загрузите урок заново и снова ответьте на этот вопрос.»)
+- **AND** focus is on that fieldset (the frame's first `[aria-invalid="true"]`); the test asserts the focus and the message and does not assert a focus ring, since `:focus-visible` shows a ring on a script focus only after a keyboard press, so the message is the visible cue, never colour alone (icon and text)
+- **AND** the option rows get no danger border (a fieldset has no edge), the picks stay, no banner is shown and no other question is marked
+
+#### Scenario: web-item-test/R5-S6 A message clears when its question's picks change
+- **GIVEN** the `View` with `errors` `{1: ["INVALID_FORMAT"], 2: ["INVALID_TYPE"]}` over a content of three questions (a component test, `en` and `ru`); the browser run with several marked questions is R5-S9
+- **WHEN** the component run shows the `View`, and then the student changes a pick of question 2, and then the frame gives a new `errors` object with the same codes
+- **THEN** at first the fieldsets of questions 2 and 3 are marked, each with its message (every code at `answer[i]` reads the not-valid text of R5-S5, since the backend gives only INVALID_TYPE and INVALID_FORMAT there) and `aria-describedby` naming its hint and message; after the change question 2 has no `aria-invalid`, no `tabindex`, no message and its `aria-describedby` names the hint only, question 3 stays marked, and the next `errors` value marks both again
+- **AND** the record of changed questions is derived during render from the identity of `errors`, never in an effect, so the frame's focus in the commit that applies the errors finds the marked fieldset
+
+#### Scenario: web-item-test/R5-S7 A 400 at the answer, a missing item, a locked answer and any other failure are the frame's banners
+- **GIVEN** the item of R5-S3 and the failures: a 400 at `answer` (the teacher added a question after the load, so the length is wrong), a 404, a 409 locked answer, a 413 and a network error, on the real backend or stubs
+- **WHEN** the student presses "Send"
+- **THEN** a 400 at `answer` shows the frame's item-changed banner with "Reload" (web-student-content R4-S11), no fieldset is marked and no message is shown; the other failures show the banners of web-student-content R4-S12 and R4-S13
+- **AND** the picks stay in every case, and the entry adds no text of its own for these
+
+#### Scenario: web-item-test/R5-S8 Enter on an option sends natively and the entry adds no key handler
+- **GIVEN** the lesson page of R5-S3 in Chromium and in WebKit (a browser test)
+- **WHEN** the student focuses a radio and then a checkbox and presses Enter
+- **THEN** the form submits as it does for "Send" (a request is sent with the picks as they stand) and a result line appears, since the native radio and checkbox submit a form on Enter
+- **AND** the entry has no `keydown` handler on the options, and Space and ArrowDown behave as in R3-S7
+
+#### Scenario: web-item-test/R5-S9 The questions, messages and Send fit a phone in English and Russian
+- **GIVEN** a test item of 25 questions with options of 100 letters with no space, and a student page at 360 CSS px and at 320 CSS px, UI language `en` and `ru`, with a 400 at several questions (a browser test, `phone-chrome` and `phone-safari`: the teacher turns "Several answers are correct" off in questions 2, 3 and 25 through the API after the page loaded, and the student has picked two options in each)
+- **WHEN** the page is shown and the 400 is read
+- **THEN** the fieldsets and rows are full width in one column, the messages wrap, "Send" is full width below 64rem, the page has no horizontal scroll, and the marked fieldset that has focus is not hidden by the tab bar
+- **AND** a touch pointer shows no sticky hover border and the rows keep at least `--control-height`
+
+#### Scenario: web-item-test/R5-S10 "Clear choice" clears a single-choice question in the answer form and nowhere else
+- **GIVEN** the controlled `View` of R5-S1 (a component test, UI language `en` and `ru`), and in a browser test the item of R5-S3 with a question 3 that has no correct option, over the real backend
+- **WHEN** the student looks at the questions with nothing picked, picks an option of question 1 (radio) and presses "Clear choice" («Сбросить выбор») of that question, picks again and presses "Send", reloads, and the `View` is shown without `onAnswer` (the editor preview and the lesson preview page)
+- **THEN** each radio question holds one muted word button "Clear choice" (`type="button"`, named by the fieldset's group) under its options and message, natively `disabled` while nothing is picked in that question, while busy and while held; a checkbox question has none; the press calls `onAnswer` once with the whole array and `[]` for that question, the other questions keep their picks, the radios are all unchecked, the button is `disabled` again, and focus is on the first radio of that question (not on `<body>`, not on the disabled button)
+- **AND** a pick of question 3 sent and then cleared and sent again is right (`[]` is the right answer of a question with no correct option, R6-S3); after a reload the stored pick is checked and "Clear choice" is enabled; a press of it is a change of the question's picks, so it clears that question's message (R5-S6)
+- **AND** the button is in the Tab order after its radio group and before the next fieldset, is at least `--control-height` high for a touch pointer, shows its focus ring whole and never touching a row or "Send", is `--space-inline` below the last of the options and the message, carries no key handler, and the `View` without `onAnswer` has no "Clear choice" at all
+
+### Requirement: R6 The result and the stored answer of a test item
+
+The `AnswerResult` of `test` SHALL draw one stacked row per question with `ui/ResultRows`: the mark icon with a hidden word, the question text, "Your answer: ..." or "No answer", and for a wrong question "Right answer: ...". After a reload the stored picks are checked; a changed item shows the frame's note and no rows. The teacher's results page shows the same rows.
+
+#### Scenario: web-item-test/R6-S1 A correct result has a row for every question
+- **GIVEN** a lesson page with a test item (question 1 radio "Which word is a verb?" with "run" right; question 2 checkbox "Pick the colours" with "red" and "blue" right), an answer sent with "run", "red" and "blue", UI language `en`, and in a second run `ru` with a Russian item (a component test over a stubbed lesson, and a browser test over the real backend)
+- **WHEN** the result is read back
+- **THEN** the frame shows the item line "Correct" (icon and word) and under it an ordered list named "Result per question" («Результат по вопросам») of two rows, laid out by `ui/ResultRows` with `layout="stacked"` and one `ResultRow` each: a `right` icon with the hidden word "Correct", the question text in weight 600, and "Your answer: red and blue" («Ваш ответ: красный и синий»); question 1 reads "Your answer: run"
+- **AND** no row has a "Right answer" line, the lists are joined with the conjunction of `Intl.ListFormat` in the content language (the UI language when the content language is malformed), the texts go through `PlainText` with the content `lang`, and `src/items/test/` holds no CSS rule for rows or messages: the rows and the messages are the CSS of `ui/ResultRows` and `ui/UnitMessages`
+
+#### Scenario: web-item-test/R6-S2 A wrong result marks each question and gives the right options under a wrong one
+- **GIVEN** the item of R6-S1 with an answer of "table" in question 1 and "red" in question 2, and a third question with an answer of an empty list, a real backend, UI language `en` and in a second run `ru`
+- **WHEN** the result is read back
+- **THEN** the item line is "Not correct", the question 1 row has a `wrong` icon (danger text, hidden word "Not correct"), "Your answer: table" and the muted line "Right answer: run"; the question 2 row is wrong, "Your answer: red" and "Right answer: red and blue"; the right options are the texts of `acceptedAnswers[i]` in the stored order, joined as in R6-S1
+- **AND** a correct row has no "Right answer" line; the rows are `--space-group` apart (computed style), the lines inside a row at most `--space-adjacent` apart, the text wraps anywhere and is never clamped, and every text is shown literally
+
+#### Scenario: web-item-test/R6-S3 An unanswered question reads "No answer" and a question with no correct option has its own wording
+- **GIVEN** a test item whose question 3 has no correct option, answers of `[[0], [0, 2], []]` (right: the third question is right with nothing chosen), and of `[[0], [0, 2], [1]]` (wrong), a wrong answer with question 2 unanswered, and a wrong answer `[[0], [7, 9], []]` whose indexes of question 2 no longer exist in the content, UI language `en`, in a second run `ru` (component tests over the entry, a browser test over the real backend)
+- **WHEN** the results are read back
+- **THEN** an empty `answer[i]` reads "No answer" («Нет ответа»); the question 3 of the first answer is a `right` row with "No answer" and no right-answer line; of the second it is a `wrong` row with "Your answer: <the option>" and "Right answer: no option" («Правильный ответ: ни один вариант»), since its `acceptedAnswers[i]` is `[]`
+- **AND** a `null` element of `answer` reads "No answer" too, and so does a question with no valid pick left (every index missing from the content, or an element that is not an integer): the row reads "No answer", never "Your answer: " with an empty list; and the wording "no option" is used only for a wrong question whose accepted list is empty
+
+#### Scenario: web-item-test/R6-S4 After a result the picks stay editable, the options carry no marks, and a new send replaces the rows
+- **GIVEN** the wrong result of R6-S2 on the lesson page
+- **WHEN** the student changes a pick in question 1 and then presses "Send" again
+- **THEN** after the change the rows, the marks and the item line are unchanged (they belong to the stored answer, web-student-content R5-S6), the options carry no result mark, and no message is shown
+- **AND** after the new send is read back the rows and the line follow the new answer, and the old block stays `aria-busy` while the request runs
+
+#### Scenario: web-item-test/R6-S5 Rows that do not line up are not drawn
+- **GIVEN** the `AnswerResult` of the entry (a component test) with a content of three questions, UI language `en`
+- **WHEN** it is given `marks` of two entries, then `acceptedAnswers` of two arrays, then `answer` of two arrays, then a mark that is neither `correct` nor `wrong`, then an accepted list that is not a list of strings, then valid inputs of three questions
+- **THEN** each of the first five renders nothing (the item line alone stays, the frame's), and the last renders three rows; an `answer[i]` that is not an array is not a reason to hide the rows (that row reads "No answer")
+- **AND** the check uses `isMarkList` and `isAcceptedList` of `items/resultUnits.ts`, and the component never throws for a content with no question
+
+#### Scenario: web-item-test/R6-S6 A reload shows the stored picks and the result
+- **GIVEN** a lesson page whose stored answer for the test item is `[[2], [0, 1], []]` with its result (a component test over the page, and a browser test over the real backend after a reload)
+- **WHEN** the page is shown
+- **THEN** the options 3 of question 1 and 1 and 2 of question 2 are checked, no message or banner is shown, nothing is announced for the picks, and the result block is as stored: the item line and the rows
+- **AND** the `View` is editable, and a stored answer whose indexes no longer exist (out of range, or two picks of a radio question) is fitted by dropping them, with no message until Send
+
+#### Scenario: web-item-test/R6-S7 A changed item shows the note and no rows, and the picks that no longer exist are dropped
+- **GIVEN** a stored answer sent before the teacher removed an option of question 2 and an option of another question, with `itemChanged` true and the marks and the accepted answers of the snapshot (a component test over the page, and a browser test over the real backend with two sessions), UI language `en` and `ru`, and the frame of PR #845
+- **WHEN** the page is shown
+- **THEN** the frame shows the neutral note "The teacher changed this item after your answer." above the item line and draws no rows, since it renders `AnswerResult` only when the item is not changed (web-student-content, PR #845), while the `View` shows the stored picks that still exist
+- **AND** a stored index that no longer exists is dropped silently (nothing checked in its place, no message until Send), and the entry has no `itemChanged` prop
+
+#### Scenario: web-item-test/R6-S8 The rows fit a phone screen in English and Russian
+- **GIVEN** a wrong result of a test item of 25 questions with options of 100 letters, a student page at 360 CSS px and at 320 CSS px, UI language `en` and `ru` (a browser test, `phone-chrome` and `phone-safari`)
+- **WHEN** the result is shown
+- **THEN** the rows are one column, the question texts, the answers and the right-answer lines wrap anywhere and are never clamped, the text of a row starts under the result word, and the page has no horizontal scroll
+- **AND** "Send" is full width below 64rem
+
+#### Scenario: web-item-test/R6-S9 The teacher's results page shows the same rows, with no content language
+- **GIVEN** a student's wrong answer to a test item and the teacher's results page `/courses/<courseId>/students/<studentId>/lessons/<lessonId>` at 1280 and 360 CSS px, UI language `en` and `ru`, with the course read failed so the page has no content language and passes `lang` `''` (a component test over `AnswerResultItem` with `lang` `''`, and a browser test that stubs the course read)
+- **WHEN** the page is shown
+- **THEN** the item shows the same rows as the student's page (marks with hidden words, the question, "Your answer" or "No answer", "Right answer" for a wrong question), the content is `project(payload)` of the stored payload, and no `lang` attribute is set on the texts since the language is `''`
+- **AND** no code of the page changes; a question that no longer lines up draws no rows

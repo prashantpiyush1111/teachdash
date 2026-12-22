@@ -267,7 +267,11 @@ function open(
 }
 
 const lessonPath = '/teacher/courses/c1/lessons/l1'
-const linkState = { title: 'Greetings', courseTitle: 'English B1' }
+const linkState = {
+  title: 'Greetings',
+  courseTitle: 'English B1',
+  userId: teacher.id,
+}
 
 const main = () => screen.getByRole('main')
 const tree = () => screen.getByRole('navigation', { name: en.tree.label })
@@ -336,10 +340,17 @@ test('[web-content-structure/R9-S3] The title is shown at once and on a deep lin
     )
     expect(within(main()).getByText(en.ui.loading)).toBeTruthy()
     expect(within(main()).queryByRole('button')).toBeNull()
+    // and the tree holds its "Course" label over the link title, else over an empty name line
+    const name = () =>
+      within(tree()).getByText(en.tree.course).nextElementSibling?.textContent
+    expect(name()).toBe(state ? 'English B1' : '')
 
     // and once the lesson list answers the h1 reads the lesson title
     course_.release()
     lessons.release()
+    // the name line waits for the whole first load, the parts too
+    await act(async () => undefined)
+    expect(name()).toBe(state ? 'English B1' : '')
     parts.release()
     await waitFor(() => expect(h1().textContent).toBe('Greetings'))
     view.unmount()
@@ -705,22 +716,27 @@ test('[web-content-structure/R9-S10] "Hide" collapses the tree and "Show lessons
 })
 
 test('[web-content-structure/R9-S10] "Show lessons" with the lessons failed or loading focuses "Hide"', async () => {
-  // given the lessons request fails, so the tree has no current link
-  backend({
-    'teacher/courses/c1/lessons': () => problem(500, 'INTERNAL_ERROR'),
-  })
-  open(lessonPath, linkState)
-  await screen.findByRole('heading', { level: 1 })
-  await within(main()).findByRole('alert')
+  for (const run of ['failed', 'held']) {
+    // given the lessons request fails or is held, so the tree has no current link
+    const lessons = held(() => json(lessonList))
+    backend({
+      'teacher/courses/c1/lessons':
+        run === 'failed' ? () => problem(500, 'INTERNAL_ERROR') : lessons.route,
+    })
+    const view = open(lessonPath, linkState)
+    await screen.findByRole('heading', { level: 1 })
+    if (run === 'failed') await within(main()).findByRole('alert')
 
-  // when the teacher hides the tree and shows it again
-  fireEvent.click(treeButton(en.tree.hide))
-  fireEvent.click(await screen.findByRole('button', { name: en.tree.show }))
+    // when the teacher hides the tree and shows it again
+    fireEvent.click(treeButton(en.tree.hide))
+    fireEvent.click(await screen.findByRole('button', { name: en.tree.show }))
 
-  // then focus is on "Hide", not <body>
-  await waitFor(() =>
-    expect(document.activeElement).toBe(treeButton(en.tree.hide)),
-  )
+    // then focus is on "Hide", not <body>
+    await waitFor(() =>
+      expect(document.activeElement, run).toBe(treeButton(en.tree.hide)),
+    )
+    view.unmount()
+  }
 })
 
 test('[web-content-structure/R9-S11] Between 64rem and 80rem the tree is a drawer', async () => {
@@ -886,6 +902,7 @@ test('[web-content-structure/R9-S12] A part that is gone leaves focus on the h1 
     title: 'At the market',
     courseTitle: 'English B1',
     partId: 'p404',
+    userId: teacher.id,
   })
 
   // when the parts have loaded
@@ -4653,7 +4670,7 @@ test('[web-content-items/R17-S10] D30 The gone state of a draft keeps the draft 
     within(pane).getByText('Appears here after you save the item.'),
   ).toBeTruthy()
   // and the footer note stays "Not saved yet", as the draft's note shows neither of the
-  // saved item's notes (D30)
+  // saved item's notes (D32)
   expect(within(pane).getByText(en.items.draft.notSaved)).toBeTruthy()
   expect(within(pane).queryByText(en.items.editor.note.unsaved)).toBeNull()
   expect(titleField().value).toBe('Intro')
@@ -4936,7 +4953,7 @@ test('[web-content-items/R21-S10] In Russian the head row reads «Переиме
     'teacher/courses/c1/lessons': () =>
       json([row('l1', title, 1), row('l2', 'At the market', 2)]),
   })
-  open(lessonPath, { title, courseTitle: 'English B1' })
+  open(lessonPath, { title, courseTitle: 'English B1', userId: teacher.id })
 
   // when the lesson page is shown
   const link = await screen.findByRole('link', { name: `Посмотреть: ${title}` })
@@ -4951,4 +4968,214 @@ test('[web-content-items/R21-S10] In Russian the head row reads «Переиме
   expect(
     await screen.findByRole('link', { name: `Назад: ${title}` }),
   ).toBeTruthy()
+})
+
+// The address and the state of the entry the page is on, as `history.state` would hold them.
+function currentEntry() {
+  const { pathname, search, state } = seen.location!
+  return { path: `${pathname}${search}`, state: state as object }
+}
+
+// Holds the lesson page's three requests; `answer` replaces what they give once released.
+function holdLesson(answer?: Route) {
+  const gates = [
+    held(answer ?? (() => json(course))),
+    held(answer ?? (() => json(lessonList))),
+    held(answer ?? (() => json(partsOfL1))),
+  ]
+  return {
+    routes: {
+      'teacher/courses/c1': gates[0].route,
+      'teacher/courses/c1/lessons': gates[1].route,
+      'teacher/courses/c1/lessons/l1/parts': gates[2].route,
+    },
+    release: () => gates.forEach((gate) => gate.release()),
+  }
+}
+
+const treeName = () =>
+  within(tree()).getByText(en.tree.course).nextElementSibling?.textContent
+
+// Teacher A comes back to an entry, by Back or a reload, while the requests are held.
+async function showsOwnTitles(entry: { path: string; state: object }) {
+  backend(holdLesson().routes)
+  const view = open(entry.path, entry.state)
+  await screen.findByRole('main')
+  expect(h1().textContent).toBe('Greetings')
+  expect(treeName()).toBe('English B1')
+  view.unmount()
+}
+
+// Activates the lesson's title link on the course page, the writer of a lesson entry.
+async function entryFromCoursePage() {
+  backend({ 'teacher/courses/c1/students': () => json([]) })
+  const view = open('/teacher/courses/c1')
+  fireEvent.click(await screen.findByRole('link', { name: 'Greetings' }))
+  await screen.findByRole('list', { name: en.parts.listLabel })
+  const entry = currentEntry()
+  view.unmount()
+  return entry
+}
+
+async function renameLesson(title: string) {
+  const name = `${en.lessons.rename.action}: ${h1().textContent}`
+  fireEvent.click(screen.getByRole('button', { name }))
+  const dialog = await screen.findByRole('dialog', {
+    name: en.lessons.rename.title,
+  })
+  fireEvent.change(within(dialog).getByRole('textbox'), {
+    target: { value: title },
+  })
+  fireEvent.click(
+    within(dialog).getByRole('button', { name: en.lessons.rename.submit }),
+  )
+  await waitFor(() => expect(h1().textContent).toBe(title))
+}
+
+const otherTeacher = { ...teacher, id: '2', name: 'Boris Petrov' }
+
+test('[web-content-structure/R9-S42] Titles written for another account are not shown', async () => {
+  // given the entry written when teacher A activated the lesson's title link
+  const written = await entryFromCoursePage()
+  expect(written.state).toMatchObject({
+    title: 'Greetings',
+    courseTitle: 'English B1',
+  })
+  const runs = [
+    written.state,
+    { title: 'Greetings', courseTitle: 'English B1' },
+  ]
+  for (const state of runs) {
+    // when teacher B goes Back to it while the requests are held
+    const gate = holdLesson(() => problem(404))
+    backend({ me: () => json(otherTeacher), ...gate.routes })
+    const view = open(written.path, state)
+    await screen.findByRole('main')
+
+    // then no title of the entry is on the page
+    expect(h1().textContent).toBe(en.parts.pageTitleFallback)
+    expect(treeName()).toBe('')
+    expect(document.body.textContent).not.toContain('Greetings')
+    expect(document.body.textContent).not.toContain('English B1')
+
+    // and the 404s give the not-found state
+    gate.release()
+    expect(
+      await within(main()).findByText(en.parts.lessonNotFound),
+    ).toBeTruthy()
+    view.unmount()
+  }
+
+  // and teacher A sees the titles again from that entry
+  await showsOwnTitles(written)
+})
+
+test('[web-content-structure/R9-S42] The page rewrites its own entry with its writer: a part pick, a rename and a lesson opened from the tree', async () => {
+  // given teacher A on the market
+  backend()
+  let view = open('/teacher/courses/c1/lessons/l2')
+  await screen.findByRole('list', { name: en.parts.listLabel })
+
+  // when A opens another lesson from the tree
+  fireEvent.click(within(tree()).getByRole('link', { name: 'Greetings' }))
+  await waitFor(() => expect(h1().textContent).toBe('Greetings'))
+  await screen.findByRole('list', { name: en.parts.listLabel })
+
+  // then that entry gives A the titles
+  const fromTree = currentEntry()
+  view.unmount()
+  await showsOwnTitles(fromTree)
+
+  // when A picks a part of another lesson, and the page replaces the entry (R9-S12)
+  backend()
+  view = open('/teacher/courses/c1/lessons/l2')
+  await screen.findByRole('list', { name: en.parts.listLabel })
+  fireEvent.click(treeButton('Show parts: Greetings'))
+  fireEvent.click(
+    await within(tree()).findByRole('link', { name: 'Dialogues' }),
+  )
+  await waitFor(() => expect(seen.location?.pathname).toBe(lessonPath))
+  await waitFor(() => expect(seen.navigation).toBe('REPLACE'))
+  expect(seen.location?.state).not.toHaveProperty('partId')
+
+  // then the replaced entry gives A the titles
+  const picked = currentEntry()
+  view.unmount()
+  await showsOwnTitles(picked)
+
+  // when A renames the lesson, and the page replaces the entry
+  backend({
+    'teacher/courses/c1/lessons/l1': () => json(row('l1', 'Hello', 1)),
+  })
+  view = open(picked.path, picked.state)
+  await screen.findByRole('list', { name: en.parts.listLabel })
+  await renameLesson('Hello')
+  await waitFor(() =>
+    expect(seen.location?.state).toMatchObject({ title: 'Hello' }),
+  )
+
+  // then the entry gives A the new title while held
+  const renamed = currentEntry()
+  view.unmount()
+  backend(holdLesson().routes)
+  open(renamed.path, renamed.state)
+  await screen.findByRole('main')
+  expect(h1().textContent).toBe('Hello')
+  expect(treeName()).toBe('English B1')
+})
+
+test('[web-content-structure/R9-S42] An entry written by an item push below 64rem gives the same teacher the titles', async () => {
+  // given teacher A on a phone, the lesson opened from the course page
+  setViewport(400)
+  const written = await entryFromCoursePage()
+  const items = { [itemsOf('p1')]: () => json([theory('i1', 'Hello')]) }
+  backend(items)
+  const view = open(written.path, written.state)
+  const [first] = await rowsOfPart('Vocabulary')
+
+  // when A taps an item row
+  fireEvent.click(first)
+  await waitFor(() => expect(seen.location?.search).toBe('?item=i1'))
+  expect(seen.navigation).toBe('PUSH')
+  const pushed = currentEntry()
+  view.unmount()
+
+  // then that entry gives the lesson title and the course name while held
+  backend({ ...items, ...holdLesson().routes })
+  open(pushed.path, pushed.state)
+  await screen.findByRole('main')
+  expect(h1().textContent).toBe('Greetings')
+  expect(screen.getByText('English B1')).toBeTruthy()
+})
+
+test("[web-content-structure/R9-S42] An entry with no user id gives up its part and its course title to no one's rename", async () => {
+  // given teacher B's own lesson, an entry with a part to pick and another course title
+  backend({
+    me: () => json(otherTeacher),
+    'teacher/courses/c1/lessons/l1': () => json(row('l1', 'Hello', 1)),
+  })
+  open(lessonPath, {
+    title: 'Greetings',
+    courseTitle: 'Deutsch A2',
+    partId: 'p2',
+  })
+
+  // when the page has loaded
+  await screen.findByRole('list', { name: en.parts.listLabel })
+  await act(async () => undefined)
+
+  // then no part is picked
+  const head = screen.getByRole('heading', { level: 2, name: 'Dialogues' })
+  expect(scrollIntoView.mock.contexts).not.toContain(head)
+  expect(document.activeElement).not.toBe(head)
+
+  // and after a rename the entry holds B's id and the new title, nothing of the other
+  await renameLesson('Hello')
+  await waitFor(() =>
+    expect(seen.location?.state).toEqual({
+      ownQueryChange: true,
+      userId: otherTeacher.id,
+      title: 'Hello',
+    }),
+  )
 })

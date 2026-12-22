@@ -1,10 +1,14 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Button } from '../../ui/Button'
 import { ChoiceInput } from '../../ui/Choice'
+import { ResultRow, ResultRows } from '../../ui/ResultRows'
+import { UnitMessages } from '../../ui/UnitMessages'
 import { catalogueRowOf } from '../catalogue'
 import { isBlank } from '../isBlank'
+import { isAcceptedList, isMarkList, SLOT, withSlot } from '../resultUnits'
 import { PlainText } from '../PlainText'
-import type { ItemTypeEntry, ViewProps } from '../registry'
+import type { AnswerResultProps, ItemTypeEntry, ViewProps } from '../registry'
 import { firstLine } from '../text'
 import { TestEditor, type TestPayload } from './Editor'
 import styles from './entry.module.css'
@@ -82,20 +86,116 @@ function questionsOf(content: unknown) {
   })
 }
 
-// The View of a test item (web-item-test R3): a fieldset per question with the question as its
-// legend, a hint and a list of full-width label rows holding a native radio, or a checkbox when
-// the question takes several answers. The state is local, the picks of a question in the order
-// they were made by option index (a radio shows the last one), and nothing is sent: it has no
-// controlled mode until the answer issue (#533), so it ignores `answer`, `onAnswer`,
-// `disabled` and `errors`. A pick whose question or option is gone is dropped during the render,
-// and does not come back. The native controls announce themselves, so it has no live region.
-function TestView({ content, lang }: ViewProps<TestContent, unknown>) {
+// The answer of a test item: the option indexes picked in each question, in ascending order,
+// `[]` for none (web-item-test R5).
+export type TestAnswer = number[][]
+
+// A usable pick: an integer that is the index of an option of the question.
+const chosen = (value: unknown, count: number): value is number =>
+  typeof value === 'number' &&
+  Number.isInteger(value) &&
+  value >= 0 &&
+  value < count
+
+// The answer fitted to the questions: per question the valid, distinct picks in ascending
+// order (a single-choice question keeps only its last valid pick), `[]` for a missing or
+// unusable entry, extra entries dropped.
+function fitted(
+  answer: unknown,
+  questions: { multiple: boolean; options: string[] }[],
+): number[][] {
+  const given = Array.isArray(answer) ? answer : []
+  return questions.map((question, at) => {
+    const list: unknown[] = Array.isArray(given[at]) ? given[at] : []
+    const valid = list.filter((value): value is number =>
+      chosen(value, question.options.length),
+    )
+    if (!question.multiple)
+      return valid.length > 0 ? [valid[valid.length - 1]] : []
+    return [...new Set(valid)].sort((a, b) => a - b)
+  })
+}
+
+function fitsAlready(
+  answer: unknown,
+  questions: { multiple: boolean; options: string[] }[],
+): boolean {
+  if (!Array.isArray(answer) || answer.length !== questions.length) return false
+  const fit = fitted(answer, questions)
+  return fit.every(
+    (list, at) =>
+      Array.isArray(answer[at]) &&
+      answer[at].length === list.length &&
+      list.every((value, order) => answer[at][order] === value),
+  )
+}
+
+// The View of a test item (web-item-test R3, R5): a fieldset per question with the question as
+// its legend, a hint and a list of full-width label rows holding a native radio, or a checkbox
+// when the question takes several answers. Without `onAnswer` (the previews) the state is local,
+// the picks of a question in the order they were made by option index (a radio shows the last
+// one), and nothing is sent. With `onAnswer` it is controlled by the answer frame (R5-S1): the
+// picks are `answer` fitted to the questions and the View keeps none of its own, a press reports
+// the whole fitted array with the picks of a question in ascending order, and the fitted array
+// is reported when the View mounts and when the question count changes, only when `answer` does
+// not already fit. `disabled` disables every fieldset, and a single-choice question has a
+// "Clear choice" button, since a radio cannot be unchecked. A question with an error code in
+// `errors` is marked (`aria-invalid`, `tabindex`, `aria-describedby` naming its hint and its
+// message) and shows one not-valid text under its options, whatever the code: the backend gives
+// only INVALID_TYPE and INVALID_FORMAT at a question (R5-S5). A question whose picks changed
+// since `errors` last changed is not marked (R5-S6). A pick whose question or option is gone is
+// dropped during the render. The native controls announce themselves, so it has no live region.
+function TestView({
+  content,
+  lang,
+  answer,
+  onAnswer,
+  disabled,
+  errors,
+}: ViewProps<TestContent, TestAnswer>) {
   const { t, i18n } = useTranslation()
   const base = useId()
   const questions = questionsOf(content)
   const [picks, setPicks] = useState<
     Readonly<Record<number, readonly number[]>>
   >({})
+  const firstRadios = useRef<Record<number, HTMLInputElement | null>>({})
+  // The questions whose picks changed since `errors` last changed (their marks are hidden), and
+  // the picks they were compared with. Reset in the render that receives a new `errors` value
+  // (its identity, not its content), never in an effect: the frame's focus effect reads the
+  // marked fieldsets in the commit that applies the errors.
+  const [record, setRecord] = useState<{
+    errors: typeof errors
+    picks: number[][] | null
+    changed: readonly number[]
+  }>({ errors, picks: null, changed: [] })
+  // The frame focuses the first marked fieldset in the commit that applies `errors`, which also
+  // draws the messages and so leaves the layout dirty. WebKit then defers the scroll of that
+  // focus until a later layout and sometimes drops it, leaving the fieldset out of view.
+  // Reading the layout here, in the child's effect that runs before the frame's, settles it
+  // first, so the focus scrolls at once (R5-S9; the matching View does the same).
+  const view = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    void view.current?.offsetHeight
+  }, [errors])
+  const latest = useRef({ answer, onAnswer })
+  useEffect(() => {
+    latest.current = { answer, onAnswer }
+  })
+  // The last pick and the `answer` it was made over: a pick made before the report effect has
+  // run is not in the `answer` that effect sees yet, so the effect fits the pick and never
+  // reports the old answer over it.
+  const lastPick = useRef<{ over: unknown; value: number[][] } | null>(null)
+  const controlled = onAnswer !== undefined
+  useEffect(() => {
+    const { answer: rendered, onAnswer: report } = latest.current
+    const pick = lastPick.current
+    const current = pick && pick.over === rendered ? pick.value : rendered
+    if (report && !fitsAlready(current, questions)) {
+      report(fitted(current, questions))
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [questions.length, controlled])
 
   // State derived from props is settled during the render, as React advises.
   const live: Record<number, readonly number[]> = {}
@@ -113,6 +213,27 @@ function TestView({ content, lang }: ViewProps<TestContent, unknown>) {
     )
   if (changed) setPicks(live)
 
+  const shown = controlled ? fitted(answer, questions) : null
+  let seen = record
+  if (shown !== null) {
+    const before = record.picks
+    if (errors !== record.errors || before === null) {
+      seen = { errors, picks: shown, changed: [] }
+    } else {
+      const moved = shown.flatMap((list, at) =>
+        !record.changed.includes(at) &&
+        (before[at]?.length !== list.length ||
+          list.some((value, order) => before[at][order] !== value))
+          ? [at]
+          : [],
+      )
+      if (moved.length > 0 || before.length !== shown.length) {
+        seen = { errors, picks: shown, changed: [...record.changed, ...moved] }
+      }
+    }
+  }
+  if (seen !== record) setRecord(seen)
+
   if (questions.length === 0) {
     return (
       <p className={styles.empty} lang={i18n.resolvedLanguage ?? i18n.language}>
@@ -121,7 +242,26 @@ function TestView({ content, lang }: ViewProps<TestContent, unknown>) {
     )
   }
 
+  const report = (question: number, next: number[]) => {
+    const reported = fitted(answer, questions)
+    reported[question] = next
+    lastPick.current = { over: answer, value: reported }
+    onAnswer?.(reported)
+  }
+
   const choose = (question: number, option: number, many: boolean) => {
+    if (shown) {
+      const own = shown[question]
+      report(
+        question,
+        !many
+          ? [option]
+          : own.includes(option)
+            ? own.filter((other) => other !== option)
+            : [...own, option].sort((a, b) => a - b),
+      )
+      return
+    }
     const own = live[question] ?? []
     const next = !many
       ? [option]
@@ -132,15 +272,24 @@ function TestView({ content, lang }: ViewProps<TestContent, unknown>) {
   }
 
   return (
-    <div className={styles.view}>
+    <div className={styles.view} ref={view}>
       {questions.map((question, q) => {
-        const own = live[q] ?? []
+        const own = shown ? shown[q] : (live[q] ?? [])
         const hintId = `${base}-hint-${q}`
+        const marked =
+          controlled &&
+          !seen.changed.includes(q) &&
+          Array.isArray(errors?.[q]) &&
+          errors[q].length > 0
+        const messageId = `${base}-m${q}`
         return (
           <fieldset
             key={q}
             className={styles.question}
-            aria-describedby={hintId}
+            aria-describedby={marked ? `${hintId} ${messageId}` : hintId}
+            aria-invalid={marked ? 'true' : undefined}
+            tabIndex={marked ? -1 : undefined}
+            disabled={controlled ? disabled : undefined}
           >
             <legend className={styles.legend}>
               <PlainText text={question.text} lang={lang || undefined} />
@@ -163,6 +312,13 @@ function TestView({ content, lang }: ViewProps<TestContent, unknown>) {
                     <ChoiceInput
                       type={question.multiple ? 'checkbox' : 'radio'}
                       name={question.multiple ? undefined : `${base}-${q}`}
+                      inputRef={
+                        o === 0
+                          ? (node) => {
+                              firstRadios.current[q] = node
+                            }
+                          : undefined
+                      }
                       checked={
                         question.multiple
                           ? own.includes(o)
@@ -175,6 +331,28 @@ function TestView({ content, lang }: ViewProps<TestContent, unknown>) {
                 </li>
               ))}
             </ul>
+            {marked ? (
+              <UnitMessages
+                inset
+                messages={[
+                  { id: messageId, text: t('items.test.unitErrors.invalid') },
+                ]}
+              />
+            ) : null}
+            {controlled && !question.multiple ? (
+              <div className={styles.clear}>
+                <Button
+                  variant="muted"
+                  disabled={own.length === 0}
+                  onClick={() => {
+                    report(q, [])
+                    firstRadios.current[q]?.focus()
+                  }}
+                >
+                  {t('items.test.view.clear')}
+                </Button>
+              </div>
+            ) : null}
           </fieldset>
         )
       })}
@@ -182,9 +360,95 @@ function TestView({ content, lang }: ViewProps<TestContent, unknown>) {
   )
 }
 
+// The texts joined with the conjunction of the content language (the UI language when there is
+// none or the tag is malformed).
+function joinList(texts: string[], lang: string, uiLang: string): string {
+  const make = (tag: string) =>
+    new Intl.ListFormat(tag, { type: 'conjunction' }).format(texts)
+  try {
+    return make(lang === '' ? uiLang : lang)
+  } catch (error) {
+    if (!(error instanceof RangeError)) throw error
+    try {
+      return make(uiLang)
+    } catch {
+      return texts.join(', ')
+    }
+  }
+}
+
+// The per-question result of a test answer (web-item-test R6): a row for each question whatever
+// the result is. Marks, right answers or an answer that do not line up with the content render
+// nothing, so the page shows the item result alone.
+function TestAnswerResult({
+  content,
+  answer,
+  marks,
+  acceptedAnswers,
+  lang,
+}: AnswerResultProps<TestContent, TestAnswer>) {
+  const { t, i18n } = useTranslation()
+  const questions = questionsOf(content)
+  if (
+    questions.length === 0 ||
+    !isMarkList(marks, questions.length) ||
+    !isAcceptedList(acceptedAnswers, questions.length) ||
+    !Array.isArray(answer) ||
+    answer.length !== questions.length
+  ) {
+    return null
+  }
+  // An empty `lang` means "no content language" (the results page when the course read
+  // failed): no `lang` attribute.
+  const own = lang === '' ? undefined : lang
+  const joined = (texts: string[]) => joinList(texts, lang, i18n.language)
+  const text = (value: string) => <PlainText text={value} lang={own} />
+  return (
+    <ResultRows label={t('items.test.result.perQuestion')} layout="stacked">
+      {marks.map((mark, at) => {
+        const options = questions[at].options
+        const given: unknown[] = Array.isArray(answer[at]) ? answer[at] : []
+        const picks = [
+          ...new Set(
+            given.filter((v): v is number => chosen(v, options.length)),
+          ),
+        ].sort((a, b) => a - b)
+        const accepted = acceptedAnswers[at]
+        return (
+          <ResultRow
+            key={at}
+            mark={mark}
+            label={text(questions[at].text)}
+            sent={
+              picks.length === 0
+                ? t('items.test.result.noAnswer')
+                : withSlot(
+                    t('items.test.result.yourAnswer', { answer: SLOT }),
+                    text(joined(picks.map((pick) => options[pick]))),
+                  )
+            }
+            rightAnswer={
+              mark === 'correct' ? undefined : accepted.length === 0 ? (
+                <p>{t('items.test.result.rightAnswerNone')}</p>
+              ) : (
+                <p>
+                  {withSlot(
+                    t('items.test.result.rightAnswer', { answer: SLOT }),
+                    text(joined(accepted)),
+                  )}
+                </p>
+              )
+            }
+          />
+        )
+      })}
+    </ResultRows>
+  )
+}
+
 const TEST = catalogueRowOf('test')
 
-export const testEntry: ItemTypeEntry<TestPayload, TestContent, unknown> = {
+export const testEntry: ItemTypeEntry<TestPayload, TestContent, TestAnswer> = {
   code: TEST.code,
   names: TEST.names,
   icon: TEST.icon,
@@ -206,4 +470,5 @@ export const testEntry: ItemTypeEntry<TestPayload, TestContent, unknown> = {
   Editor: TestEditor,
   project,
   View: TestView,
+  AnswerResult: TestAnswerResult,
 }
