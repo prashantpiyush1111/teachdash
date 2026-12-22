@@ -170,7 +170,7 @@ test('[web-teacher-students/R2-S1] After adding, focus is on Add student and Tab
       .getByRole('row')
       .nth(1),
   ).toContainText(en.students.justAdded)
-  // The new row's own action comes first in the page order, then the link box after the row.
+  // The new row's own actions come first in the page order, then the link box after the row.
   // macOS WebKit needs Option+Tab to visit all controls (same as focusRing.spec.ts:32-34).
   const isMacWebKit = browserName === 'webkit' && process.platform === 'darwin'
   const tab = isMacWebKit ? 'Alt+Tab' : 'Tab'
