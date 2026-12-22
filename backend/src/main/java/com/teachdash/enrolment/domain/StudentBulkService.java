@@ -31,13 +31,6 @@ public class StudentBulkService {
 
 	private static final Logger log = LoggerFactory.getLogger(StudentBulkService.class);
 
-	private static final Set<String> LINE_CODES = Set.of(
-			"EMAIL_TAKEN",
-			"ALREADY_ENROLLED",
-			"STUDENT_EXISTS",
-			"RATE_LIMITED",
-			"EMAIL_NOT_DELIVERABLE");
-
 	private final StudentRegistrationService registration;
 	private final MailDeliveryProperties delivery;
 	private final Validator validator;
@@ -106,7 +99,7 @@ public class StudentBulkService {
 			if (e.status() == HttpStatus.UNAUTHORIZED) {
 				throw e;
 			}
-			if (LINE_CODES.contains(e.code())) {
+			if (e.status().is4xxClientError()) {
 				return BulkLineResult.failed(index, request.email(), e.code(), e.errors(), e.retryAfterSeconds());
 			}
 			log.error("Bulk line {} failed with {} {}", index, e.status(), e.code());

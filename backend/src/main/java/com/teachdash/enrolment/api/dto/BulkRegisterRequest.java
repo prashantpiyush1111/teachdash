@@ -14,7 +14,7 @@ import jakarta.validation.constraints.Size;
 public record BulkRegisterRequest(
 		@TimeZoneId String timeZone,
 		@NotBlank @NativeLanguage String nativeLanguage,
-		@NotNull @Size(min = 1, max = 50) List<BulkStudentLine> students) {
+		@NotNull @Size(min = 1, max = 30) List<BulkStudentLine> students) {
 
 	public BulkRegisterRequest {
 		nativeLanguage = Normalize.strip(nativeLanguage);
