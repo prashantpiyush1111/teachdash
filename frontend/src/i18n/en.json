@@ -793,6 +793,9 @@
         "hintOne": "Choose one.",
         "hintMany": "Choose all that apply.",
         "clear": "Clear choice"
+      },
+      "unitErrors": {
+        "invalid": "This answer is not valid. Reload the lesson and answer this question again."
       }
     },
     "numeric": {

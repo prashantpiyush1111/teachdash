@@ -1,11 +1,18 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react'
 import i18next from 'i18next'
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { afterEach, expect, test, vi } from 'vitest'
 import '../../i18n'
 import { testEntry, type TestAnswer, type TestContent } from './entry'
 
-// The test View in controlled mode (web-item-test R5-S1, R5-S2, R5-S4 and R5-S10), over its
+// The test View in controlled mode (web-item-test R5-S1, R5-S2, R5-S4, R5-S6 and R5-S10), over its
 // entry.
 
 afterEach(async () => {
@@ -275,4 +282,115 @@ test('[web-item-test/R5-S10] After "Clear choice" focus is on the first radio of
   // the previews: no Clear choice at all
   render(<View content={three} lang="en" />)
   expect(screen.queryByRole('button')).toBeNull()
+})
+
+test.each([
+  {
+    ui: 'en',
+    invalid:
+      'This answer is not valid. Reload the lesson and answer this question again.',
+  },
+  {
+    ui: 'ru',
+    invalid:
+      'Этот ответ недопустим. Загрузите урок заново и снова ответьте на этот вопрос.',
+  },
+])(
+  '[web-item-test/R5-S6] A message clears when its question picks change, UI language $ui',
+  async ({ ui, invalid }) => {
+    await i18next.changeLanguage(ui)
+    // the frame's layout effect reads the marked fieldsets in the commit that applies `errors`
+    const found: number[] = []
+    function Frame({
+      errors,
+      answer,
+      onAnswer,
+    }: {
+      errors: Record<number, string[]>
+      answer: TestAnswer
+      onAnswer: (value: TestAnswer) => void
+    }) {
+      const ref = useRef<HTMLDivElement>(null)
+      useLayoutEffect(() => {
+        found.push(
+          ref.current!.querySelectorAll('[aria-invalid="true"]').length,
+        )
+      }, [errors])
+      return (
+        <div ref={ref}>
+          <View
+            content={three}
+            lang="en"
+            answer={answer}
+            onAnswer={onAnswer}
+            errors={errors}
+          />
+        </div>
+      )
+    }
+    function Host({ errors }: { errors: Record<number, string[]> }) {
+      const [answer, setAnswer] = useState<TestAnswer>([[0], [0, 1], [1]])
+      return <Frame errors={errors} answer={answer} onAnswer={setAnswer} />
+    }
+    const first = { 1: ['INVALID_FORMAT'], 2: ['INVALID_TYPE'] }
+    const { rerender } = render(<Host errors={first} />)
+
+    // questions 2 and 3 are marked, each with its message and a description of hint and message
+    expect(found).toEqual([2])
+    const marked = () =>
+      Array.from(document.querySelectorAll('fieldset[aria-invalid="true"]'))
+    expect(marked()).toEqual([sets()[1], sets()[2]])
+    expect(sets()[0].hasAttribute('aria-invalid')).toBe(false)
+    for (const at of [1, 2]) {
+      expect(sets()[at].getAttribute('tabindex')).toBe('-1')
+      const message = within(sets()[at]).getByText(invalid)
+      const hint = sets()[at].querySelector('p')!
+      expect(sets()[at].getAttribute('aria-describedby')).toBe(
+        `${hint.id} ${message.closest('[id]')!.id}`,
+      )
+    }
+    expect(screen.getAllByText(invalid)).toHaveLength(2)
+    expect(document.querySelector('[role="alert"]')).toBeNull()
+
+    // a change of question 2 clears its mark and message, its description names the hint only
+    press('c2')
+    expect(sets()[1].hasAttribute('aria-invalid')).toBe(false)
+    expect(sets()[1].hasAttribute('tabindex')).toBe(false)
+    expect(within(sets()[1]).queryByText(invalid)).toBeNull()
+    expect(sets()[1].getAttribute('aria-describedby')).toBe(
+      sets()[1].querySelector('p')!.id,
+    )
+    expect(marked()).toEqual([sets()[2]])
+
+    // "Clear choice" is a change of its question too
+    fireEvent.click(screen.getAllByRole('button', { name: /./ })[1])
+    expect(marked()).toEqual([])
+
+    // a new `errors` object with the same codes marks both again, in the same commit
+    rerender(<Host errors={{ ...first }} />)
+    expect(marked()).toEqual([sets()[1], sets()[2]])
+    expect(found).toEqual([2, 2])
+  },
+)
+
+test('[web-item-test/R5-S7] A 400 at the answer gives the View no unit error: nothing is marked, whatever the picks', () => {
+  const { rerender } = render(
+    <View content={three} lang="en" answer={[[], [], []]} onAnswer={vi.fn()} />,
+  )
+  expect(document.querySelector('[aria-invalid]')).toBeNull()
+  rerender(
+    <View
+      content={three}
+      lang="en"
+      answer={[[], [], []]}
+      onAnswer={vi.fn()}
+      errors={{}}
+    />,
+  )
+  expect(document.querySelector('[aria-invalid]')).toBeNull()
+  rerender(
+    <View content={three} lang="en" errors={{ 0: ['INVALID_FORMAT'] }} />,
+  )
+  expect(document.querySelector('[aria-invalid]')).toBeNull()
+  expect(document.querySelector('[id*="-m"]')).toBeNull()
 })

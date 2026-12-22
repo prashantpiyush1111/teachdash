@@ -123,9 +123,11 @@ test.each([
     expect(entry.draftPayload?.('ru')).toEqual(blank)
     expect(entry.draftPayload?.('en')).not.toBe(entry.draftPayload?.('en'))
 
-    // and it has no answer frame: no `AnswerResult` and no `answerBody`
-    expect(entry.AnswerResult).toBeUndefined()
+    // and the answer frame takes the default body and sends with no client check: no
+    // `answerBody` and no `check` (the `AnswerResult` assertion comes with its entry, task 3.1)
     expect(entry.answerBody).toBeUndefined()
+    expect(entry.check).toBeUndefined()
+    expect(entry.AnswerResult).toBeUndefined()
   },
 )
 

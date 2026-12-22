@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../ui/Button'
 import { ChoiceInput } from '../../ui/Choice'
+import { UnitMessages } from '../../ui/UnitMessages'
 import { catalogueRowOf } from '../catalogue'
 import { isBlank } from '../isBlank'
 import { PlainText } from '../PlainText'
@@ -136,15 +137,19 @@ function fitsAlready(
 // the whole fitted array with the picks of a question in ascending order, and the fitted array
 // is reported when the View mounts and when the question count changes, only when `answer` does
 // not already fit. `disabled` disables every fieldset, and a single-choice question has a
-// "Clear choice" button, since a radio cannot be unchecked. A pick whose question or option is
-// gone is dropped during the render. The native controls announce themselves, so it has no live
-// region.
+// "Clear choice" button, since a radio cannot be unchecked. A question with an error code in
+// `errors` is marked (`aria-invalid`, `tabindex`, `aria-describedby` naming its hint and its
+// message) and shows one not-valid text under its options, whatever the code: the backend gives
+// only INVALID_TYPE and INVALID_FORMAT at a question (R5-S5). A question whose picks changed
+// since `errors` last changed is not marked (R5-S6). A pick whose question or option is gone is
+// dropped during the render. The native controls announce themselves, so it has no live region.
 function TestView({
   content,
   lang,
   answer,
   onAnswer,
   disabled,
+  errors,
 }: ViewProps<TestContent, TestAnswer>) {
   const { t, i18n } = useTranslation()
   const base = useId()
@@ -153,6 +158,15 @@ function TestView({
     Readonly<Record<number, readonly number[]>>
   >({})
   const firstRadios = useRef<Record<number, HTMLInputElement | null>>({})
+  // The questions whose picks changed since `errors` last changed (their marks are hidden), and
+  // the picks they were compared with. Reset in the render that receives a new `errors` value
+  // (its identity, not its content), never in an effect: the frame's focus effect reads the
+  // marked fieldsets in the commit that applies the errors.
+  const [record, setRecord] = useState<{
+    errors: typeof errors
+    picks: number[][] | null
+    changed: readonly number[]
+  }>({ errors, picks: null, changed: [] })
   const latest = useRef({ answer, onAnswer })
   useEffect(() => {
     latest.current = { answer, onAnswer }
@@ -188,6 +202,27 @@ function TestView({
     )
   if (changed) setPicks(live)
 
+  const shown = controlled ? fitted(answer, questions) : null
+  let seen = record
+  if (shown !== null) {
+    const before = record.picks
+    if (errors !== record.errors || before === null) {
+      seen = { errors, picks: shown, changed: [] }
+    } else {
+      const moved = shown.flatMap((list, at) =>
+        !record.changed.includes(at) &&
+        (before[at]?.length !== list.length ||
+          list.some((value, order) => before[at][order] !== value))
+          ? [at]
+          : [],
+      )
+      if (moved.length > 0 || before.length !== shown.length) {
+        seen = { errors, picks: shown, changed: [...record.changed, ...moved] }
+      }
+    }
+  }
+  if (seen !== record) setRecord(seen)
+
   if (questions.length === 0) {
     return (
       <p className={styles.empty} lang={i18n.resolvedLanguage ?? i18n.language}>
@@ -195,8 +230,6 @@ function TestView({
       </p>
     )
   }
-
-  const shown = controlled ? fitted(answer, questions) : null
 
   const report = (question: number, next: number[]) => {
     const reported = fitted(answer, questions)
@@ -232,11 +265,19 @@ function TestView({
       {questions.map((question, q) => {
         const own = shown ? shown[q] : (live[q] ?? [])
         const hintId = `${base}-hint-${q}`
+        const marked =
+          controlled &&
+          !seen.changed.includes(q) &&
+          Array.isArray(errors?.[q]) &&
+          errors[q].length > 0
+        const messageId = `${base}-m${q}`
         return (
           <fieldset
             key={q}
             className={styles.question}
-            aria-describedby={hintId}
+            aria-describedby={marked ? `${hintId} ${messageId}` : hintId}
+            aria-invalid={marked ? 'true' : undefined}
+            tabIndex={marked ? -1 : undefined}
             disabled={controlled ? disabled : undefined}
           >
             <legend className={styles.legend}>
@@ -279,6 +320,14 @@ function TestView({
                 </li>
               ))}
             </ul>
+            {marked ? (
+              <UnitMessages
+                inset
+                messages={[
+                  { id: messageId, text: t('items.test.unitErrors.invalid') },
+                ]}
+              />
+            ) : null}
             {controlled && !question.multiple ? (
               <div className={styles.clear}>
                 <Button
