@@ -2,11 +2,11 @@
 
 ## 1. Failing tests
 
-- [ ] 1.1 Add stubs so the tests fail at their THEN step and not on a 404 or a missing class: `WordlistItemType`, `WordlistPayload`, `WordlistWord` and `WordlistStudentView` in `com.teachdash.items.domain.wordlist` (the type registered, its `studentView` and validation not implemented, marked `STUB`), the request and response records and a controller for the add route in `com.teachdash.vocabulary.api` that returns 501 marked `STUB`; no migration; verify by compiling and running one test
-- [ ] 1.2 Write tests for item-wordlist R1-S1 to R1-S9 with the scenario ID in `@DisplayName` and `// given`, `// when`, `// then`; create teachers, courses, parts and items directly in GIVEN (the `ApiTest` helpers), except the item under test; R1-S5 uses the existing move, copy and delete endpoints; R1-S6 covers the other teacher's add, edit and read
-- [ ] 1.3 Write tests for item-wordlist R2-S1 to R2-S4 the same way; R2-S3 and R2-S4 are unit tests of `WordlistItemType` with payload records built directly
-- [ ] 1.4 Write tests for item-wordlist R3-S1 to R3-S13 the same way; insert entries, assignments and lesson access directly in GIVEN; R3-S6 to R3-S8 set `teachdash.vocabulary.max-per-student` with `@TestPropertySource`; R3-S7 uses `Parallel`; R3-S10 deactivates teacher A2 through the admin deactivation endpoint; R3-S11 captures the log output
-- [ ] 1.5 Run `./gradlew test` and `scripts/check-scenario-coverage.sh`; verify every new test fails at its THEN step (not in setup), every other test passes, and the coverage script passes. Report any new test that passes anyway
+- [x] 1.1 Add stubs so the tests fail at their THEN step and not on a 404 or a missing class: `WordlistItemType`, `WordlistPayload`, `WordlistWord` and `WordlistStudentView` in `com.teachdash.items.domain.wordlist` (the type registered, its `studentView` and validation not implemented, marked `STUB`), the request and response records and a controller for the add route in `com.teachdash.vocabulary.api` that returns 501 marked `STUB`; no migration; verify by compiling and running one test
+- [x] 1.2 Write tests for item-wordlist R1-S1 to R1-S9 with the scenario ID in `@DisplayName` and `// given`, `// when`, `// then`; create teachers, courses, parts and items directly in GIVEN (the `ApiTest` helpers), except the item under test; R1-S5 uses the existing move, copy and delete endpoints; R1-S6 covers the other teacher's add, edit and read
+- [x] 1.3 Write tests for item-wordlist R2-S1 to R2-S4 the same way; R2-S3 and R2-S4 are unit tests of `WordlistItemType` with payload records built directly
+- [x] 1.4 Write tests for item-wordlist R3-S1 to R3-S13 the same way; insert entries, assignments and lesson access directly in GIVEN; R3-S6 to R3-S8 set `teachdash.vocabulary.max-per-student` with `@TestPropertySource`; R3-S7 uses `Parallel`; R3-S10 deactivates teacher A2 through the admin deactivation endpoint; R3-S11 captures the log output
+- [x] 1.5 Run `./gradlew test` and `scripts/check-scenario-coverage.sh`; verify every new test fails at its THEN step (not in setup), every other test passes, and the coverage script passes. Report any new test that passes anyway
 
 ## 2. Test review
 
