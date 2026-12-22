@@ -264,3 +264,228 @@ test('a late updateProfile answer does not undo a logout', async () => {
   })
   expect(auth.state).toEqual({ status: 'anonymous', loggedOut: true })
 })
+
+const second = { ...user, id: '2', name: 'Bob', email: 'bob@example.com' }
+
+// Holds the next request until `answer` or `fail` is called.
+function holdNext() {
+  let answer: (response: Response) => void = () => undefined
+  let fail: (error: Error) => void = () => undefined
+  fetchMock.mockReturnValueOnce(
+    new Promise<Response>((resolve, reject) => {
+      answer = resolve
+      fail = reject
+    }),
+  )
+  return { answer, fail }
+}
+
+// A held request of the signed-in teacher; its failure is kept for the assertion.
+function heldRequest(path: string) {
+  const held = holdNext()
+  const failure = apiRequest(path).then(
+    () => undefined,
+    (error: unknown) => error,
+  )
+  return {
+    async answer401() {
+      await act(async () => {
+        held.answer(problem('UNAUTHENTICATED', 401))
+        await failure
+      })
+      return failure
+    },
+  }
+}
+
+async function signedInTeacher() {
+  fetchMock.mockResolvedValueOnce(json(user))
+  mount()
+  await waitFor(() => expect(auth.state.status).toBe('user'))
+}
+
+async function logOut() {
+  fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }))
+  await act(async () => {
+    await auth.logout()
+  })
+}
+
+const signIns = {
+  'a login': () => {
+    fetchMock.mockResolvedValueOnce(json(second))
+    return auth.login('bob@example.com', 'secret')
+  },
+  'a set-password link': () => {
+    fetchMock.mockResolvedValueOnce(json(second))
+    return auth.setPasswordWithLink('tok', 'longenough')
+  },
+  'a visitor join': () => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }))
+    fetchMock.mockResolvedValueOnce(json(second))
+    return auth.joinWithLink('tok', {
+      name: 'Bob',
+      email: 'bob@example.com',
+      timeZone: 'UTC',
+      nativeLanguage: 'en',
+      password: 'longenough',
+    })
+  },
+}
+const signInWays = Object.keys(signIns) as (keyof typeof signIns)[]
+
+async function signIn(way: keyof typeof signIns) {
+  await act(async () => {
+    await signIns[way]()
+  })
+}
+
+test.each(signInWays)(
+  '[web-auth/R6-S5] A late 401 of an old session is ignored (%s)',
+  async (way) => {
+    // given a held request of a teacher who then logs out, and another person signs in
+    await signedInTeacher()
+    const held = heldRequest('courses')
+    await logOut()
+    await signIn(way)
+
+    // when
+    const failure = await held.answer401()
+
+    // then
+    expect(auth.state).toEqual({ status: 'user', user: second })
+    expect(failure).toMatchObject({ status: 401 })
+  },
+)
+
+test('[web-auth/R6-S5] A 401 after the logout and before the next login changes nothing', async () => {
+  // given
+  await signedInTeacher()
+  const held = heldRequest('courses')
+  await logOut()
+
+  // when
+  const failure = await held.answer401()
+
+  // then the login page stays as the logout left it
+  expect(auth.state).toEqual({ status: 'anonymous', loggedOut: true })
+  expect(failure).toMatchObject({ status: 401 })
+})
+
+test.each(signInWays)(
+  '[web-auth/R6-S9] A late 401 is ignored after signing in again without a Log out (%s)',
+  async (way) => {
+    // given two held requests of a teacher, the first of which ends the session
+    await signedInTeacher()
+    const first = heldRequest('courses')
+    const late = heldRequest('lessons')
+    await first.answer401()
+    expect(auth.state).toMatchObject({ status: 'anonymous' })
+    await signIn(way)
+
+    // when
+    const failure = await late.answer401()
+
+    // then
+    expect(auth.state).toEqual({ status: 'user', user: second })
+    expect(failure).toMatchObject({ status: 401 })
+  },
+)
+
+test('[web-auth/R6-S9] A late 401 is ignored after another account set a password while the teacher was signed in', async () => {
+  // given
+  await signedInTeacher()
+  const held = heldRequest('courses')
+  await signIn('a set-password link')
+
+  // when
+  await held.answer401()
+
+  // then
+  expect(auth.state).toEqual({ status: 'user', user: second })
+})
+
+test('[web-auth/R6-S8] A late profile answer does not bring back the previous user', async () => {
+  // given a held profile save, a logout and another person signing in
+  await signedInTeacher()
+  const held = holdNext()
+  let saving: Promise<unknown> = Promise.resolve()
+  act(() => {
+    saving = auth.updateProfile('Anna', 'UTC')
+  })
+  await logOut()
+  await signIn('a login')
+
+  // when
+  await act(async () => {
+    held.answer(json({ ...user, name: 'Anna' }))
+    await saving
+  })
+
+  // then
+  expect(auth.state).toEqual({ status: 'user', user: second })
+})
+
+const logoutAnswers = {
+  '204': (held: ReturnType<typeof holdNext>) =>
+    held.answer(new Response(null, { status: 204 })),
+  '401': (held: ReturnType<typeof holdNext>) =>
+    held.answer(problem('UNAUTHENTICATED', 401)),
+  '500': (held: ReturnType<typeof holdNext>) =>
+    held.answer(problem('INTERNAL_ERROR', 500)),
+  'a network error': (held: ReturnType<typeof holdNext>) =>
+    held.fail(new TypeError('network')),
+}
+
+test.each(
+  signInWays.flatMap((way) =>
+    (Object.keys(logoutAnswers) as (keyof typeof logoutAnswers)[]).map(
+      (answer) => [way, answer] as const,
+    ),
+  ),
+)(
+  '[web-auth/R6-S11] A late Log out answer does not end a newer sign-in (%s, %s)',
+  async (way, answer) => {
+    // given a held Log out, a 401 of another request and a sign-in in the same tab
+    await signedInTeacher()
+    const other = heldRequest('courses')
+    const held = holdNext()
+    let leaving: Promise<void> = Promise.resolve()
+    act(() => {
+      leaving = auth.logout()
+    })
+    await other.answer401()
+    await signIn(way)
+
+    // when
+    await act(async () => {
+      logoutAnswers[answer](held)
+      // then it resolves, so the frame shows no "Could not log out" banner
+      await expect(leaving).resolves.toBeUndefined()
+    })
+
+    // then
+    expect(auth.state).toEqual({ status: 'user', user: second })
+  },
+)
+
+test('a 401 of the new session right after login ends the session', async () => {
+  // given an anonymous visitor
+  fetchMock.mockResolvedValueOnce(problem('UNAUTHENTICATED', 401))
+  mount()
+  await waitFor(() => expect(auth.state.status).toBe('anonymous'))
+  fetchMock.mockResolvedValueOnce(json(user))
+  fetchMock.mockResolvedValueOnce(problem('UNAUTHENTICATED', 401))
+
+  // when the 401 arrives before React has rendered the signed-in state
+  await act(async () => {
+    await auth.login('ann@example.com', 'secret')
+    await apiRequest('courses').catch(() => undefined)
+  })
+
+  // then
+  expect(auth.state).toMatchObject({
+    status: 'anonymous',
+    sessionEnded: { path: '/' },
+  })
+})

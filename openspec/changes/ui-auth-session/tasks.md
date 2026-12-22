@@ -9,15 +9,15 @@ which nobody reads; never ports 8080 or 8081).
 
 ## 1. Replaced sessions (items 1, 2)
 
-- [ ] 1.1 Add the session epoch to `src/api/client.ts` and bump it in `src/auth/AuthProvider.tsx` on
+- [x] 1.1 Add the session epoch to `src/api/client.ts` and bump it in `src/auth/AuthProvider.tsx` on
   login, set-password, visitor join and logout; guard `updateProfile`. Vitest for web-auth/R6-S5
   (the late 401, all bump cases; the ignored request
   still rejects with its 401), R6-S8 and R6-S9; the 401-exempt sets are unchanged (diff review).
   Keep a sign-in counter for Log out and ignore a late Log out answer after a newer sign-in; Vitest
   for web-auth/R6-S11.
-- [ ] 1.2 Pass the path at request start to the session-end handler. Vitest for web-auth/R6-S6.
+- [x] 1.2 Pass the path at request start to the session-end handler. Vitest for web-auth/R6-S6.
   `src/api/client.test.ts`: the handler tests change because the handler gains an argument.
-- [ ] 1.3 Write the handler's ref in the same call as `setState`. No scenario can express it: prove
+- [x] 1.3 Write the handler's ref in the same call as `setState`. No scenario can express it: prove
   it with a Vitest case in `src/auth/AuthProvider.test.tsx` where a 401 of the new session arrives
   right after `login` resolves and still ends the session; `AuthProvider.test.tsx` and
   `sessionEnded.test.tsx` stay green.

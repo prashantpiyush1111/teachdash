@@ -8,7 +8,13 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { ApiError, apiRequest, setUnauthorizedHandler } from '../api/client'
+import {
+  ApiError,
+  apiRequest,
+  currentSessionEpoch,
+  setUnauthorizedHandler,
+  startSessionEpoch,
+} from '../api/client'
 import { joinWithToken, type JoinDetails } from '../api/joinLink'
 import { updateProfile as sendProfile } from '../api/profile'
 
@@ -64,54 +70,69 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const userActive = useRef(false)
+  // Sign-ins made in this tab; Log out compares it with the value at its press.
+  const signIns = useRef(0)
 
-  useEffect(() => {
-    userActive.current = state.status === 'user'
-  }, [state])
+  // Writes the ref with the state, so a 401 that arrives before the next render sees it.
+  const apply = useCallback((next: AuthState) => {
+    userActive.current = next.status === 'user'
+    setState(next)
+  }, [])
+
+  // A sign-in replaces the session: older requests no longer speak for it.
+  const signedIn = useCallback(() => {
+    startSessionEpoch()
+    signIns.current += 1
+  }, [])
 
   useEffect(() => {
     const controller = new AbortController()
     apiRequest('me', { signal: controller.signal })
       .then(readUser)
-      .then((user) => setState({ status: 'user', user }))
+      .then((user) => apply({ status: 'user', user }))
       .catch((error: unknown) => {
         if (controller.signal.aborted) {
           return
         }
         if (error instanceof ApiError && error.status === 401) {
-          setState({ status: 'anonymous' })
+          apply({ status: 'anonymous' })
         } else {
-          setState({ status: 'error' })
+          apply({ status: 'error' })
         }
       })
     return () => controller.abort()
-  }, [attempt])
+  }, [attempt, apply])
 
   useEffect(() => {
-    setUnauthorizedHandler(() => {
+    setUnauthorizedHandler(({ pathname, search }) => {
       if (!userActive.current) {
         return
       }
-      userActive.current = false
-      setState({
+      // The sending page; its latest query string when it is still open.
+      const here = window.location
+      apply({
         status: 'anonymous',
         sessionEnded: {
-          path: window.location.pathname + window.location.search,
+          path: pathname + (here.pathname === pathname ? here.search : search),
         },
       })
     })
     return () => setUnauthorizedHandler(undefined)
-  }, [])
+  }, [apply])
 
-  const login = useCallback(async (email: string, password: string) => {
-    const response = await apiRequest('auth/login', {
-      method: 'POST',
-      body: { email, password },
-    })
-    const user = await readUser(response)
-    setState({ status: 'user', user })
-    return user
-  }, [])
+  const login = useCallback(
+    async (email: string, password: string) => {
+      const response = await apiRequest('auth/login', {
+        method: 'POST',
+        body: { email, password },
+      })
+      const user = await readUser(response)
+      signedIn()
+      apply({ status: 'user', user })
+      return user
+    },
+    [apply, signedIn],
+  )
 
   const setPasswordWithLink = useCallback(
     async (token: string, password: string) => {
@@ -120,10 +141,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         body: { token, password },
       })
       const user = await readUser(response)
-      setState({ status: 'user', user })
+      signedIn()
+      apply({ status: 'user', user })
       return user
     },
-    [],
+    [apply, signedIn],
   )
 
   const joinWithLink = useCallback(
@@ -132,40 +154,56 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // The join answers with an id only. When /me fails now, the account and the
       // session exist, so the status becomes `error` and `retry` loads them; the join is
       // done, so this is not a failure of the join.
+      let user: User | undefined
       try {
-        const user = await readUser(await apiRequest('me'))
-        setState({ status: 'user', user })
-        return user
+        user = await readUser(await apiRequest('me'))
       } catch {
-        setState({ status: 'error' })
-        return undefined
+        user = undefined
       }
+      // With details a visitor got a new account and session; a student's join keeps theirs.
+      if (details) {
+        signedIn()
+      }
+      apply(user ? { status: 'user', user } : { status: 'error' })
+      return user
     },
-    [],
+    [apply, signedIn],
   )
 
   const updateProfile = useCallback(
     async (name: string, timeZone: string, nativeLanguage?: string) => {
+      const epoch = currentSessionEpoch()
       const user = await sendProfile({ name, timeZone, nativeLanguage })
-      // A late answer must not bring back a user who has logged out meanwhile.
-      setState((prev) =>
-        prev.status === 'user' ? { status: 'user', user } : prev,
-      )
+      // A late answer must not bring back a user who has logged out meanwhile, also when
+      // another person has signed in since.
+      if (epoch === currentSessionEpoch()) {
+        setState((prev) =>
+          prev.status === 'user' ? { status: 'user', user } : prev,
+        )
+      }
       return user
     },
     [],
   )
 
   const logout = useCallback(async () => {
+    const signInsAtPress = signIns.current
+    // After a newer sign-in in this tab the answer, whatever it is, is about a session
+    // that was already replaced.
+    const stale = () => signIns.current !== signInsAtPress
     try {
       await apiRequest('auth/logout', { method: 'POST' })
     } catch (error) {
-      if (!(error instanceof ApiError && error.status === 401)) {
+      if (!stale() && !(error instanceof ApiError && error.status === 401)) {
         throw error
       }
     }
-    setState({ status: 'anonymous', loggedOut: true })
-  }, [])
+    if (stale()) {
+      return
+    }
+    startSessionEpoch()
+    apply({ status: 'anonymous', loggedOut: true })
+  }, [apply])
 
   const clearLoggedOut = useCallback(() => {
     setState((prev) =>
@@ -176,9 +214,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const retry = useCallback(() => {
-    setState({ status: 'loading' })
+    apply({ status: 'loading' })
     setAttempt((current) => current + 1)
-  }, [])
+  }, [apply])
 
   const value = useMemo(
     () => ({

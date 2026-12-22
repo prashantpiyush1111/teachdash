@@ -39,11 +39,31 @@ const UNAUTHORIZED_EXEMPT = new Set([
 // A 401 on reading the current user is the startup answer; on other methods it ends a session.
 const UNAUTHORIZED_EXEMPT_GET = new Set(['me'])
 
-let unauthorizedHandler: (() => void) | undefined
+// The address the page had when a request was sent.
+export type SentFrom = { pathname: string; search: string }
 
-// Set by AuthProvider; called on a 401 from any request that is not exempt.
-export function setUnauthorizedHandler(handler: (() => void) | undefined) {
+type UnauthorizedHandler = (sentFrom: SentFrom) => void
+
+let unauthorizedHandler: UnauthorizedHandler | undefined
+
+// Set by AuthProvider; called on a 401 from a request that is not exempt and was sent by
+// the current session.
+export function setUnauthorizedHandler(
+  handler: UnauthorizedHandler | undefined,
+) {
   unauthorizedHandler = handler
+}
+
+// Moves when the session is replaced: a 401 to a request of an older epoch is that
+// request's failure only, not the end of the current session.
+let sessionEpoch = 0
+
+export function currentSessionEpoch(): number {
+  return sessionEpoch
+}
+
+export function startSessionEpoch() {
+  sessionEpoch += 1
 }
 
 function isExemptFromUnauthorized(path: string, method: string): boolean {
@@ -198,6 +218,9 @@ export async function apiRequest(
     headers['Content-Type'] = 'application/json'
   }
 
+  const epoch = sessionEpoch
+  const { pathname, search } = window.location
+
   let response: Response
   try {
     response = await fetch(`${API_PREFIX}/${path}`, {
@@ -217,8 +240,12 @@ export async function apiRequest(
 
   if (!response.ok) {
     const error = await toApiError(response, options.signal)
-    if (response.status === 401 && !isExemptFromUnauthorized(path, method)) {
-      unauthorizedHandler?.()
+    if (
+      response.status === 401 &&
+      !isExemptFromUnauthorized(path, method) &&
+      epoch === sessionEpoch
+    ) {
+      unauthorizedHandler?.({ pathname, search })
     }
     throw error
   }
