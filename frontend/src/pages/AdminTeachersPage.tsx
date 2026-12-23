@@ -20,7 +20,7 @@ import {
   type Teacher,
   type TeacherStatus,
 } from '../api/adminTeachers'
-import { ApiError, isForbidden } from '../api/client'
+import { ApiError, isForbidden, errorMessage } from '../api/client'
 import { timeZoneOptions, defaultTimeZone } from '../timeZones'
 import { FrameBanner, OWN_QUERY_CHANGE } from '../ui/AppFrame'
 import { Button } from '../ui/Button'
@@ -307,9 +307,7 @@ function CreateDialog({
       if (failure instanceof ApiError && failure.code === 'VALIDATION_FAILED') {
         setError(t('adminTeachers.create.validationFailed'))
       } else {
-        setError(
-          failure instanceof ApiError ? failure.message : t('errors.generic'),
-        )
+        setError(errorMessage(failure, t))
       }
     } finally {
       inFlight.current = false
@@ -654,9 +652,7 @@ export function AdminTeachersPage() {
             ? previous
             : undefined,
         )
-        setLoadError(
-          failure instanceof ApiError ? failure.message : t('errors.generic'),
-        )
+        setLoadError(errorMessage(failure, t))
       }
     }
   }, [t, i18n, repeatLookup, setPinTo])
@@ -905,9 +901,7 @@ export function AdminTeachersPage() {
         refusedIssuer.current = issuer
       }
       if (mounted.current) {
-        setActionError(
-          failure instanceof ApiError ? failure.message : t('errors.generic'),
-        )
+        setActionError(errorMessage(failure, t))
       }
     } finally {
       busyRef.current.delete(teacher.id)

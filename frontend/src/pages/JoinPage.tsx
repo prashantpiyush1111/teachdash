@@ -8,7 +8,7 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
-import { ApiError } from '../api/client'
+import { ApiError, errorMessage } from '../api/client'
 import { previewJoinLink } from '../api/joinLink'
 import { useAuth } from '../auth/AuthProvider'
 import { cabinetPath } from '../auth/guards'
@@ -88,10 +88,7 @@ export function JoinPage() {
         } else {
           setCheck({
             kind: 'failed',
-            message:
-              failure instanceof ApiError
-                ? failure.message
-                : t('errors.generic'),
+            message: errorMessage(failure, t),
           })
         }
       },

@@ -7,7 +7,7 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
-import { ApiError } from '../api/client'
+import { ApiError, errorMessage } from '../api/client'
 import { useAuth } from '../auth/AuthProvider'
 import { cabinetPath } from '../auth/guards'
 import { readToken } from '../auth/linkToken'
@@ -95,9 +95,7 @@ export function SetPasswordPage() {
       if (failure instanceof ApiError && fieldErrors.place(failure)) {
         return
       }
-      setError(
-        failure instanceof ApiError ? failure.message : t('errors.generic'),
-      )
+      setError(errorMessage(failure, t))
     } finally {
       inFlight.current = false
       setSubmitting(false)

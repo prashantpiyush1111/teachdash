@@ -2,7 +2,12 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import en from '../i18n/en.json'
 import ru from '../i18n/ru.json'
 import i18n from '../i18n'
-import { ApiError, apiRequest, setUnauthorizedHandler } from './client'
+import {
+  ApiError,
+  apiRequest,
+  errorMessage,
+  setUnauthorizedHandler,
+} from './client'
 
 function problem(
   code: unknown,
@@ -590,4 +595,11 @@ test('[web-client/R2-S5] Deactivated target account has its Russian message', as
   } finally {
     await i18n.changeLanguage('en')
   }
+})
+
+test('errorMessage gives the message of an ApiError and the generic text otherwise', () => {
+  expect(errorMessage(new ApiError({ message: 'Refused' }), i18n.t)).toBe(
+    'Refused',
+  )
+  expect(errorMessage(new TypeError('boom'), i18n.t)).toBe(en.errors.generic)
 })

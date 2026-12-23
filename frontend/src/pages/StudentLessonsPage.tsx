@@ -12,7 +12,7 @@ import {
   useOutletContext,
   useParams,
 } from 'react-router'
-import { ApiError } from '../api/client'
+import { ApiError, errorMessage } from '../api/client'
 import { listCourseStudents } from '../api/courseStudents'
 import {
   closeLesson,
@@ -313,8 +313,7 @@ function LessonsView({
       } else {
         setStatus({
           kind: 'error',
-          message:
-            failure instanceof ApiError ? failure.message : t('errors.generic'),
+          message: errorMessage(failure, t),
         })
         setFocusRequest({ row: lesson.id })
       }

@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next'
 import i18n from '../i18n'
 import { ACCEPT } from './headers'
 
@@ -98,6 +99,11 @@ export function messageForCode(code: string | undefined): string {
     return i18n.t(`errors.${code}`)
   }
   return i18n.t('errors.generic')
+}
+
+// The text to show for a failed request. An `ApiError` message is already translated.
+export function errorMessage(failure: unknown, t: TFunction): string {
+  return failure instanceof ApiError ? failure.message : t('errors.generic')
 }
 
 // A cancel is deliberate when the caller's signal is aborted for any reason except a timeout.

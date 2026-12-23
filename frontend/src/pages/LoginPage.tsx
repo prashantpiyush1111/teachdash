@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
-import { ApiError } from '../api/client'
+import { ApiError, errorMessage } from '../api/client'
 import { useReachability } from '../api/useReachability'
 import { useAuth } from '../auth/AuthProvider'
 import { cabinetPath } from '../auth/guards'
@@ -83,9 +83,7 @@ export function LoginPage() {
       if (failure instanceof ApiError && fieldErrors.place(failure)) {
         return
       }
-      setError(
-        failure instanceof ApiError ? failure.message : t('errors.generic'),
-      )
+      setError(errorMessage(failure, t))
     } finally {
       inFlight.current = false
       setSubmitting(false)

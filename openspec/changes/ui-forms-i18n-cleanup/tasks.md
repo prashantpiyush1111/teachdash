@@ -61,7 +61,7 @@ which nobody reads).
 
 ## 3. `errorMessage` helper (item 6)
 
-- [ ] 3.1 Add `errorMessage(failure, t)` to `src/api/client.ts` and use it in the 14 places of the
+- [x] 3.1 Add `errorMessage(failure, t)` to `src/api/client.ts` and use it in the 14 places of the
   design, leaving `LessonPage` and `pages/saveErrors.ts`. Verify: a unit test in
   `src/api/client.test.ts` (an `ApiError` and another value), `npm run lint` passes, the hook
   dependency lists keep `t`, and the existing page tests pass with no change.

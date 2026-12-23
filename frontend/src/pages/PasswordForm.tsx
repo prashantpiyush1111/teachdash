@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ApiError } from '../api/client'
+import { ApiError, errorMessage } from '../api/client'
 import { changePassword } from '../api/profile'
 import { passwordHints, passwordProblem } from '../passwordRules'
 import { Button } from '../ui/Button'
@@ -120,8 +120,7 @@ export function PasswordForm({
       } else {
         setMessage({
           tone: 'danger',
-          text:
-            failure instanceof ApiError ? failure.message : t('errors.generic'),
+          text: errorMessage(failure, t),
         })
       }
     } finally {

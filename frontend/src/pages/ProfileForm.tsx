@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ApiError } from '../api/client'
+import { ApiError, errorMessage } from '../api/client'
 import { useAuth, type User } from '../auth/AuthProvider'
 import { Button } from '../ui/Button'
 import { ButtonRow } from '../ui/ButtonRow'
@@ -92,8 +92,7 @@ export function ProfileForm({
       } else {
         setMessage({
           tone: 'danger',
-          text:
-            failure instanceof ApiError ? failure.message : t('errors.generic'),
+          text: errorMessage(failure, t),
         })
       }
     } finally {
