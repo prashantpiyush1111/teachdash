@@ -288,6 +288,24 @@ test('[web-item-test/R3-S2] A radio question takes one pick, a checkbox question
   expect(screen.queryAllByRole('button')).toHaveLength(0)
 })
 
+test('[web-item-test/R3-S1] In each fieldset the hint stands after the legend and before the options', () => {
+  // given the content of R3-S1
+  render(<View content={R1} lang="en" />)
+
+  // then each fieldset holds its legend, then its hint, then its list of options
+  expect(fieldsets()).toHaveLength(3)
+  for (const fieldset of fieldsets()) {
+    const hint = document.getElementById(
+      fieldset.getAttribute('aria-describedby')!,
+    )!
+    expect(Array.from(fieldset.children).slice(0, 3)).toEqual([
+      fieldset.querySelector('legend'),
+      hint,
+      fieldset.querySelector('ul'),
+    ])
+  }
+})
+
 test('[web-item-test/R3-S2] A press on the text of a row changes its native input once', () => {
   // given a View whose input change events are counted
   render(<View content={R1} lang="en" />)
