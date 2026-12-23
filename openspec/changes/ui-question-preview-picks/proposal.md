@@ -24,6 +24,7 @@ Decided in the unattended run:
 - **O9** Two edits within one preview delay need no special case: ids do not depend on timing. After a list reload with another order from another tab, ids are by position (as today).
 - **O10** (OQ3, OQ4) No open issue holds the hint width cap or the true-false `offsetHeight` read (searched); #919 holds both. The matching ids and the word box chips are other shapes, not question-list copies named in the issue: left as they are, no issue.
 - **O11** frontend-spec-critic round 1 (F1-F6): all fixed as proposed. The lesson preview page loads its own payload objects, so it has no ids and stays by index (corrects the research).
+- **O12** (code phase) The phrases that left the requirement texts of R3 and R4 still stand in scenarios with tests (R3-S1, R4-S3, R4-S4, R4-S6). Only the place of the hint above the options (R3-S1) had no assertion: a new test is added, no existing test is edited for it.
 
 ## Research
 
