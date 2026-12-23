@@ -26,7 +26,7 @@ Non-goals: proposal.md "Out of scope". No new dependency (constitution §7), no 
 
 ### 4. `AnswerFrame` placement
 
-Inside the `.result` block: the `itemChanged` note, `ResultLine` with the entry's `checkedAt`, the `AnswerResult` rows, then `TeacherComment`. The `partial` branch (PUT 200, re-read failed) keeps showing `ResultLine` alone, with no `checkedAt` and no comment. During a re-send the old block stays with `aria-busy` (R4-S5) and loses both with the re-read. The `LiveStatus` message stays the result word only; no live region is added.
+Inside the `.result` block: the `itemChanged` note, `ResultLine` with the entry's `checkedAt`, the `AnswerResult` rows, then `TeacherComment`. On a changed item (`itemChanged` true) the verdict line still shows when `checkedAt` is set and the result is correct or wrong (the teacher checked the stored answer, D11); the rows stay dropped. A comment on an unknown `result` shows the box with no result line and no verdict line (D12). The `partial` branch (PUT 200, re-read failed) keeps showing `ResultLine` alone, with no `checkedAt` and no comment. During a re-send the old block stays with `aria-busy` (R4-S5) and loses both with the re-read. The `LiveStatus` message stays the result word only; no live region is added.
 
 ### 5. Dates
 
@@ -63,7 +63,7 @@ Every Vitest run sets `VITEST_MAX_WORKERS=4`; a full Vitest run goes through `lo
 - Existing unit-test fixtures that build `StoredAnswer` literals gain the three new fields, with no assertion change (D9).
 - The date is the date only, in the browser time zone: two events on one day cannot be ordered; undo is one options object (D4).
 - A re-send drops the verdict and the comment silently: a screen reader hears only "Waiting for the teacher".
-- The comment is shown for every result, also on a changed item; rows stay dropped.
+- The comment is shown for every result (also an unknown one, D12), also on a changed item; the verdict line also shows on a changed item (D11); rows stay dropped.
 - The teacher's results page shows neither verdict nor comment (out of scope).
 
 ## Risks / Trade-offs

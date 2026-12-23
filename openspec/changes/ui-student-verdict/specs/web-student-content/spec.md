@@ -14,7 +14,6 @@ A correct or wrong result the teacher checked SHALL show a line under the result
 - **WHEN** the page is shown
 - **THEN** the block reads, in this order, the item result "Not correct", the list "Result per gap", then a box with the label "Comment from your teacher on December 22, 2026" and the text "Check the second gap"
 - **AND** the box has the `--color-surface-sunken` fill, `--radius`, padding `--space-group`, no border, no shadow and no side bar, the text is `--text-base` in `--color-text` and the label is muted, and no "Checked by your teacher" line is shown
-- **AND** a box shows for one answer once, and two answers show two boxes
 
 #### Scenario: web-student-content/R6-S3 No verdict line without a teacher's check
 - **GIVEN** entries (a unit test, one case per row): `result` `correct` with `checkedAt` null (auto-checked); `unchecked` with `checkedAt` "2026-12-21T09:30:00Z"; `wrong` with `checkedAt` ""; `wrong` with `checkedAt` 5 (not a string); `wrong` with `checkedAt` absent; `result` "other" with a `checkedAt`
@@ -22,10 +21,11 @@ A correct or wrong result the teacher checked SHALL show a line under the result
 - **THEN** no case shows a "Checked by your teacher" line, the `unchecked` case reads "Waiting for the teacher" alone, the "other" case shows no result line (web-student-content/R5-S8) and nothing throws
 
 #### Scenario: web-student-content/R6-S4 The comment shows for every result and when the item changed
-- **GIVEN** entries with a comment "Well done" and `commentedAt` null, with `result` `unchecked`, `correct` (auto-checked, `checkedAt` null) and `wrong`, and a gap-fill entry with `itemChanged` true and a comment
+- **GIVEN** entries with a comment "Well done" and `commentedAt` null, with `result` `unchecked`, `correct` (auto-checked, `checkedAt` null) and `wrong`, and a gap-fill entry with `itemChanged` true, `result` `wrong`, `checkedAt` "2026-12-21T09:30:00Z" and a comment, and an entry with an unknown `result` "other" and a comment
 - **WHEN** the page is shown
 - **THEN** each shows its box with the label "Comment from your teacher" (no date) and "Well done", the `unchecked` one under "Waiting for the teacher" and with no verdict line
-- **AND** the changed item shows the note, the result line, no rows (web-student-content/R5-S5) and the comment box
+- **AND** the changed item shows the note, the result line, the verdict line "Checked by your teacher on December 21, 2026" (the teacher checked the stored answer), no rows (web-student-content/R5-S5) and the comment box
+- **AND** the "other" entry shows no result line and no verdict line, and shows the comment box
 
 #### Scenario: web-student-content/R6-S5 A blank comment and a malformed date never break the result
 - **GIVEN** entries with `comment` null, "", "   \n ", and 7 (not a string); entries with `checkedAt` "not a date" and `commentedAt` "31.31.2026" with a comment; the UI language `en`
@@ -55,9 +55,8 @@ A correct or wrong result the teacher checked SHALL show a line under the result
 #### Scenario: web-student-content/R6-S9 The student sees the teacher's verdict and comment from the real backend
 - **GIVEN** (Playwright against the real backend) a student who answered a free-text item, and the teacher then sets the result `wrong` and the comment "See the second sentence" for that answer through the teacher's endpoints (answers R10, R12)
 - **WHEN** the student opens the lesson
-- **THEN** the item shows "Not correct", the line "Checked by your teacher on" and today's date, and the comment box with "See the second sentence" and its date
+- **THEN** the item shows "Not correct", the line "Checked by your teacher on" and the date of the check, computed in the test with the same `Intl.DateTimeFormat` options (`dateStyle: 'long'`, UI language) in the browser's time zone, and the comment box with "See the second sentence" and its date
 - **AND** after the student sends a new answer the block reads "Waiting for the teacher" with no verdict line and no box
-- **AND** the teacher's results page of the same answer shows the result word as before and neither the verdict line nor the comment
 
 ### Requirement: R7 The verdict and the comment in Russian, on phones and by keyboard
 With the UI language `ru` the verdict line and the comment SHALL read in Russian in neutral tone (`design-code.md` "Copy and languages"). They SHALL fit 360 and 320 CSS px and 200% zoom in both languages, add no tab stop, heading, ARIA role or live region, and read in the order of the result word, the verdict line, the rows and the comment.

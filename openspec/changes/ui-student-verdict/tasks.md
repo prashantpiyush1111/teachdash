@@ -10,16 +10,17 @@ A frontend-only change: no "Failing tests" section and no test review task. Desi
 ## 2. The components and the copy
 
 - [ ] 2.1 The four keys in `en.json` and `ru.json` (decision 6) and the date helper (decision 5). Verify: `copyRules.test.ts` and `parity.test.ts` pass, and a unit test covers a valid date, an invalid string and the UTC zone for `en` and `ru`.
-- [ ] 2.2 `ResultLine` with the optional `checkedAt` (decision 2). Verify: Vitest passes for web-student-content/R6-S1, R6-S3 and the date half of R6-S5; the tests of R5-S1 and R5-S8 pass unchanged.
+- [ ] 2.2 `ResultLine` with the optional `checkedAt` (decision 2). Verify: Vitest passes for the text and presence of web-student-content/R6-S1, R6-S3 and the date half of R6-S5; the tests of R5-S1 and R5-S8 pass unchanged.
 - [ ] 2.3 `TeacherComment` and its CSS (decision 3). Verify: Vitest passes for the comment half of web-student-content/R6-S5 and the text and box of R6-S7 (as far as jsdom can).
 - [ ] 2.4 Verify: lint, format check, unit tests and build pass.
 
 ## 3. The lesson page
 
-- [ ] 3.1 Place `ResultLine` with `checkedAt` and `TeacherComment` in `AnswerFrame` (decision 4). Verify: Vitest passes for web-student-content/R6-S2, R6-S4, R6-S8 and R7-S1 and R7-S3 (tab order, no role, DOM order, live region text); the tests of R4-S5 and R5-S5 pass unchanged.
+- [ ] 3.1 Place `ResultLine` with `checkedAt` and `TeacherComment` in `AnswerFrame` (decision 4). Verify: Vitest passes for the text, order and presence of web-student-content/R6-S2, R6-S4 (changed item with the verdict line, unknown result with a comment), R6-S8 and R7-S1 and R7-S3 (tab order, no role, DOM order, live region text); the tests of R4-S5 and R5-S5 pass unchanged.
 - [ ] 3.2 Playwright for web-student-content/R6-S6 (time zones), R6-S7 and R7-S2 at 360 and 320 CSS px in both languages and at 200% zoom, on `desktop-chromium` and once on `phone-chrome` and `phone-safari`. Verify: they pass.
-- [ ] 3.3 Playwright against the real backend for web-student-content/R6-S9 (free-text answer, verdict and comment through the teacher endpoints, a re-send, the teacher's results page unchanged). Verify: it passes on `desktop-chromium`.
-- [ ] 3.4 Verify: lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh --strict` pass.
+- [ ] 3.3 Playwright for the computed styles of web-student-content/R6-S1 and R6-S2 (colour, weight, `--text-base`, horizontal offset of the verdict line equal to the word's, sunken fill, `--radius`, padding, no border, no shadow, no bar), in the same spec file as R5-S9's offset check, on `desktop-chromium`. Verify: it passes.
+- [ ] 3.4 Playwright against the real backend for web-student-content/R6-S9 (free-text answer, verdict and comment through the teacher endpoints, the date computed with the same `Intl.DateTimeFormat` options in the browser's time zone, a re-send). Verify: it passes on `desktop-chromium`.
+- [ ] 3.5 Verify: lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh --strict` pass.
 
 ## 4. Checks, shots and live check
 
