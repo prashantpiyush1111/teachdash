@@ -30,7 +30,7 @@ Not proven: which of the two line pairs (1 against 2, or 2 against 3) Linux give
 
 - The shared label grid of `Button` centres the shown label (`align-items: center`). No token, markup or copy change.
 - web-client R29 gets scenario R29-S8.
-- The failing e2e test is tagged with R29-S8 steps the row button over a range of widths instead of one fixed width, and also the held "Add teacher" submit; a unit check of the CSS rule is added.
+- The failing e2e test is tagged with R29-S8 and steps the row button over a range of widths instead of one fixed width, and also the held "Add teacher" submit; a unit check of the CSS rule is added.
 
 This is PR 1 of 2 for #817. **#817 stays open after the merge** for the other flaky tests: the PR text closes it, so the main agent reopens it.
 
