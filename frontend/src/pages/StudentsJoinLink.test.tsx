@@ -576,6 +576,33 @@ test('[web-teacher-students/R4-S10] A failed load shows an alert and a retry', a
   await waitFor(() => expect(document.activeElement).toBe(create))
 })
 
+test('[web-teacher-students/R4-S10] A failed retry leaves focus where the person moved it', async () => {
+  // given a failed load and a held retry
+  const retried = held(() => problem(500, 'INTERNAL_ERROR'))
+  const answers: Handler[] = [
+    () => problem(500, 'INTERNAL_ERROR'),
+    retried.handler,
+  ]
+  backend({ [GET_LINK]: () => (answers.shift() as Handler)() })
+  open()
+  await openPanel()
+  const retry = await screen.findByRole('button', { name: en.ui.tryAgain })
+  retry.focus()
+  fireEvent.click(retry)
+
+  // when focus moves to another control and the retry fails
+  const other = screen.getByRole<HTMLButtonElement>('button', {
+    name: en.students.add,
+  })
+  other.focus()
+  retried.release()
+
+  // then focus stays there
+  await waitFor(() => expect(retry.hasAttribute('aria-disabled')).toBe(false))
+  expect(screen.getByRole('button', { name: en.ui.tryAgain })).toBe(retry)
+  expect(document.activeElement).toBe(other)
+})
+
 test('[web-teacher-students/R4-S10] A 401 goes to the session-ended flow', async () => {
   const runs: Array<{ routes: Record<string, Handler>; press?: string }> = [
     { routes: { [GET_LINK]: () => problem(401, 'UNAUTHENTICATED') } },

@@ -10,6 +10,7 @@ import {
 import { Button } from '../ui/Button'
 import { Dialog, DialogActions } from '../ui/Dialog'
 import { ErrorWithRetry } from '../ui/ErrorWithRetry'
+import { focusUnmoved } from '../ui/focusUnmoved'
 import { IssuedLink, type CopyStatus } from '../ui/IssuedLink'
 import { Panel } from '../ui/Panel'
 import { StatusMessage } from '../ui/StatusMessage'
@@ -19,7 +20,8 @@ type Request = 'load' | 'create' | 'replace' | 'off'
 type Message = { tone: 'success' | 'neutral' | 'danger'; text: string }
 // The control that takes focus when the running request ends (the pressed button, which was
 // disabled meanwhile, or the one that replaces it). `loaded` is set by "Try again", which stays
-// until the answer: then `retry` again, or the first control of the state that follows.
+// until the answer: then `retry` again (unless focus has moved elsewhere), or the first control
+// of the state that follows.
 type FocusTarget = 'create' | 'replace' | 'off' | 'retry' | 'loaded'
 
 // The teacher's join link, in the panel under the page header. It mounts when the panel
@@ -100,15 +102,18 @@ export function JoinLinkPanel({
     if (running !== undefined || !focusTarget.current) return
     const target = focusTarget.current
     focusTarget.current = undefined
+    if (target === 'retry') {
+      // "Try again", the only button of the load error
+      const retry = root.current?.querySelector('button') ?? null
+      if (focusUnmoved(retry)) retry?.focus()
+      return
+    }
     const control =
       target === 'create'
         ? createButton.current
         : target === 'replace'
           ? replaceButton.current
-          : target === 'retry'
-            ? // "Try again", the only button of the load error
-              root.current?.querySelector('button')
-            : offDialogButton.current
+          : offDialogButton.current
     control?.focus()
   }, [running])
 
