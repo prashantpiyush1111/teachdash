@@ -31,10 +31,10 @@ This is a frontend-only change: no "Failing tests" section and no test review ta
 
 - [x] 5.1 Capture the shot list of design.md "UI design" in `frontend/screenshots/ui-item-true-false-answer/` by `.agents/zshots.md`, including the before crop from `main`.
 - [x] 5.2 Write the live-check content for LC1 to LC12 of design.md for the PR block (not carried out in an unattended run).
-- [ ] 5.3 Run the code review gate with `code-gate-reviewer` and `visual-reviewer` together; a fresh test-diff `reviewer` checks the diff of every existing test named in design.md "Tests" against its scenarios (no assertion dropped, no THEN weakened) and that no gap-fill, dropdown, matching or test test changed.
+- [x] 5.3 Run the code review gate with `code-gate-reviewer` and `visual-reviewer` together; a fresh test-diff `reviewer` checks the diff of every existing test named in design.md "Tests" against its scenarios (no assertion dropped, no THEN weakened) and that no gap-fill, dropdown, matching or test test changed.
 
 ## 6. Workflow follow-up and archive
 
-- [ ] 6.1 Run the full 3-project `test-runner` run after the last slice, and report in the PR the Risks of design.md (the ARIA note R-c, the D5 departure, the D1 deviation from the issue).
+- [x] 6.1 Run the full 3-project `test-runner` run after the last slice, and report in the PR the Risks of design.md (the ARIA note R-c, the D5 departure, the D1 deviation from the issue).
 - [ ] 6.2 Archive the change in the same PR after code approval; sync the deltas (ADDED `web-item-true-false` R5, R6; MODIFIED R1, R4) and, in the main spec, rename the scenarios kept by title (D15): R4-S6 to "Picks are local without `onAnswer`, kept by statement index while the statement keeps its text, and controlled with it" and R4-S10 to "A student sees the answer form of the live statements with one Send button"; verify scenario coverage.
 - [ ] 6.3 Mark the PR ready for the final code owner review.
