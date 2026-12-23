@@ -74,7 +74,7 @@ class LiveDraftServiceRaceTest {
 	void aSessionThatEndedBetweenTheCheckAndThePutLeavesNoDraft() {
 		// given the session is found before the put and gone after it
 		when(sessions.studentSession(student)).thenReturn(Optional.of(session), Optional.empty());
-		when(answers.findItemTypeUnlocked(lesson, item)).thenReturn(Optional.of("free-text"));
+		when(answers.findVisibleItemTypeUnlocked(lesson, item)).thenReturn(Optional.of("free-text"));
 
 		// when the student sends a draft
 		ApiException thrown = assertThrows(ApiException.class,
@@ -92,7 +92,7 @@ class LiveDraftServiceRaceTest {
 	void anItemDeletedBetweenTheCheckAndThePutLeavesNoDraft() {
 		// given the item is found before the put and gone after it
 		when(sessions.studentSession(student)).thenReturn(Optional.of(session));
-		when(answers.findItemTypeUnlocked(lesson, item)).thenReturn(Optional.of("free-text"), Optional.empty());
+		when(answers.findVisibleItemTypeUnlocked(lesson, item)).thenReturn(Optional.of("free-text"), Optional.empty());
 
 		// when the student sends a draft
 		ApiException thrown = assertThrows(ApiException.class,
@@ -106,11 +106,30 @@ class LiveDraftServiceRaceTest {
 	}
 
 	@Test
+	@DisplayName("R14: a held draft that a send drops because its item is gone is announced as dropped")
+	void aHeldDraftDroppedByASendIsAnnouncedAsDropped() {
+		// given a held draft, and an item found before the next put and gone after it
+		when(sessions.studentSession(student)).thenReturn(Optional.of(session));
+		when(answers.findVisibleItemTypeUnlocked(lesson, item)).thenReturn(Optional.of("free-text"),
+				Optional.of("free-text"), Optional.of("free-text"), Optional.empty());
+		service.send(student, item.toString(), "{\"answer\": \"text\"}");
+
+		// when the student sends the next draft
+		ApiException thrown = assertThrows(ApiException.class,
+				() -> service.send(student, item.toString(), "{\"answer\": \"more text\"}"));
+
+		// then the answer is 404, nothing is held and the teacher is told of the drop once
+		assertEquals(404, thrown.status().value());
+		assertFalse(store.holdsDraftsOf(session.id()));
+		verify(hub).draftDropped(session.id(), student, item);
+	}
+
+	@Test
 	@DisplayName("D25: a send with both checks passing is kept and announced")
 	void aSendWithBothChecksPassingIsKeptAndAnnounced() {
 		// given the session and the item are there for both lookups
 		when(sessions.studentSession(student)).thenReturn(Optional.of(session));
-		when(answers.findItemTypeUnlocked(lesson, item)).thenReturn(Optional.of("free-text"));
+		when(answers.findVisibleItemTypeUnlocked(lesson, item)).thenReturn(Optional.of("free-text"));
 
 		// when the student sends a draft
 		service.send(student, item.toString(), "{\"answer\": \"text\"}");

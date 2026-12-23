@@ -181,8 +181,10 @@ class TeacherOnlyLiveStateApiTest extends LiveEventApiTest {
 		Fixture f = fixture("a@example.com", "English B1", "Past simple", "anna@example.com");
 		UUID followed = f.visible();
 		UUID other = f.hidden();
-		Instant storedAt = Instant.now(clock);
-		storeState(f.session(), f.reading(), followed, storedAt);
+		assertEmpty(follow(f.teacher(), f.session(), f.reading(), followed), 204);
+		assertNextChange(f.owner(), f.reading(), followed);
+		assertNextChange(f.student(), f.reading(), followed);
+		Instant storedAt = stored(f.session()).updatedAt();
 		testClock().advance(Duration.ofMinutes(5));
 
 		// when the teacher hides another item

@@ -243,7 +243,7 @@ class TeacherOnlyItemTest extends HomeworkReviewApiTest {
 		// and the third is 400 VALIDATION_FAILED as for any unknown payload property and stores nothing
 		expectError(refused, 400, "VALIDATION_FAILED");
 		refused.then().body("errors",
-				equalTo(List.of(Map.of("field", "payload.teacherOnly", "code", "UNKNOWN_FIELD"))));
+				equalTo(List.of(Map.of("field", "payload", "code", "UNKNOWN_FIELD"))));
 		assertEquals(2, countItems(tree.part()));
 	}
 
