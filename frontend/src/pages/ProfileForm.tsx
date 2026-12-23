@@ -1,16 +1,17 @@
 import { useMemo, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ApiError } from '../api/client'
+import { ApiError, errorMessage } from '../api/client'
 import { useAuth, type User } from '../auth/AuthProvider'
 import { Button } from '../ui/Button'
 import { ButtonRow } from '../ui/ButtonRow'
 import { Form } from '../ui/Form'
 import { LanguageSelect } from '../ui/LanguageSelect'
-import { Select } from '../ui/Select'
+import { TimeZoneSelect } from '../ui/TimeZoneSelect'
 import { StatusMessage } from '../ui/StatusMessage'
 import { TextInput } from '../ui/TextInput'
 import { timeZoneOptions } from '../timeZones'
 import { useFieldErrors } from '../ui/useFieldErrors'
+import { missingFields, USER_FIELDS } from '../userRules'
 
 type Message = { tone: 'success' | 'danger'; text: string }
 
@@ -40,13 +41,9 @@ export function ProfileForm({
   const timeZoneRef = useRef<HTMLSelectElement>(null)
   const nativeLanguageRef = useRef<HTMLSelectElement>(null)
   const fieldErrors = useFieldErrors([
-    { key: 'name', backend: 'name', ref: nameRef },
-    { key: 'timeZone', backend: 'timeZone', ref: timeZoneRef },
-    {
-      key: 'nativeLanguage',
-      backend: 'nativeLanguage',
-      ref: nativeLanguageRef,
-    },
+    { ...USER_FIELDS.name, ref: nameRef },
+    { ...USER_FIELDS.timeZone, ref: timeZoneRef },
+    { ...USER_FIELDS.nativeLanguage, ref: nativeLanguageRef },
   ])
   const { errors } = fieldErrors
 
@@ -57,18 +54,10 @@ export function ProfileForm({
     }
     setMessage(undefined)
     fieldErrors.clearAll()
-    const missing: Partial<
-      Record<'name' | 'timeZone' | 'nativeLanguage', string>
-    > = {}
-    if (name.trim() === '') {
-      missing.name = t('fieldErrors.REQUIRED')
-    }
-    if (timeZone === '') {
-      missing.timeZone = t('fieldErrors.REQUIRED')
-    }
-    if (isTeacher && nativeLanguage === '') {
-      missing.nativeLanguage = t('languages.required')
-    }
+    const missing = missingFields(
+      { name, timeZone, ...(isTeacher ? { nativeLanguage } : {}) },
+      t,
+    )
     if (Object.keys(missing).length > 0) {
       fieldErrors.show(missing)
       return
@@ -103,8 +92,7 @@ export function ProfileForm({
       } else {
         setMessage({
           tone: 'danger',
-          text:
-            failure instanceof ApiError ? failure.message : t('errors.generic'),
+          text: errorMessage(failure, t),
         })
       }
     } finally {
@@ -116,7 +104,7 @@ export function ProfileForm({
   }
 
   return (
-    <Form noValidate onSubmit={(event) => void onSubmit(event)}>
+    <Form onSubmit={(event) => void onSubmit(event)}>
       <TextInput
         label={t('profile.name')}
         autoComplete="name"
@@ -131,14 +119,14 @@ export function ProfileForm({
           setName(value)
         }}
       />
-      <Select
+      <TimeZoneSelect
         label={t('profile.timeZone')}
         required
         disabled={submitting}
         inputRef={timeZoneRef}
         error={errors.timeZone}
         value={timeZone}
-        options={zones}
+        zones={zones}
         onChange={(value) => {
           setMessage(undefined)
           fieldErrors.clear('timeZone')

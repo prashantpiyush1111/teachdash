@@ -157,7 +157,12 @@ test('[web-client/R13-S4] Disabled select keeps the arrow', async ({
   await expect(page).toHaveURL(/\/profile$/)
   const arrow = arrowOf(page, en.profile.timeZone)
   await expect(arrow).toBeVisible()
-  const before = await box(arrow)
+  // in document coordinates: on a short screen the click on Save scrolls the page
+  const inDocument = async () => {
+    const { x, y } = await box(arrow)
+    return { x, y: y + (await page.evaluate(() => window.scrollY)) }
+  }
+  const before = await inDocument()
 
   // when a profile save is still running
   let release: () => void = () => {}
@@ -180,7 +185,7 @@ test('[web-client/R13-S4] Disabled select keeps the arrow', async ({
 
     // then the arrow is visible at the same position
     await expect(arrow).toBeVisible()
-    const after = await box(arrow)
+    const after = await inDocument()
     expect(Math.abs(after.x - before.x)).toBeLessThanOrEqual(1)
     expect(Math.abs(after.y - before.y)).toBeLessThanOrEqual(1)
   } finally {

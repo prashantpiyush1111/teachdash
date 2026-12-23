@@ -13,6 +13,9 @@ const POLICY_DIRECTIVES = [
   'base-uri',
   'form-action',
   'frame-ancestors',
+  'frame-src',
+  'media-src',
+  'img-src',
 ]
 
 // The value a design token has for one CSS property, as the browser computes it.
@@ -998,7 +1001,7 @@ test('[web-content-items/R5-S19] Next to a thematic break the gap is the rule ow
   }
 })
 
-test('[web-content-items/R5-S2] A display formula is its own block, centred in the column', async ({
+test('[web-content-items/R5-S2] A display formula on its own line between paragraphs is a block with the reference gap, centred in the column', async ({
   page,
 }) => {
   await page.setViewportSize(DESKTOP)
@@ -1192,6 +1195,55 @@ test('[web-content-items/R5-S26] A $$ formula inside paragraph text sits on the 
       label,
     ).not.toContain('$')
   }
+})
+
+test('[web-content-items/R5-S35] A display-only source shows the error node inline and draws on its own line', async ({
+  page,
+}) => {
+  await page.setViewportSize(DESKTOP)
+  for (const source of [
+    '\\tag{1}x',
+    '\\begin{align}a\\end{align}',
+    '\\begin{gather}a\\end{gather}',
+    '\\begin{equation}a\\end{equation}',
+  ]) {
+    await mountContent(page, { text: `a $$${source}$$ b` })
+    const inline = root(page).locator('> p [data-formula="inline"]')
+    await expect(inline.locator('[class*="formulaError"]')).toContainText(
+      source,
+    )
+    await expect(inline.locator('.katex')).toHaveCount(0)
+    await expect(root(page).locator('> p')).toContainText(/^a .* b$/s)
+    await expect(root(page).getByRole('group')).toHaveCount(0)
+
+    await mountContent(page, { text: `$$${source}$$` })
+    const group = root(page).getByRole('group')
+    await expect(group).toHaveCount(1)
+    await expect(group.locator('.katex-display')).toBeVisible()
+    await expect(root(page).locator('[class*="formulaError"]')).toHaveCount(0)
+  }
+})
+
+test('[web-content-items/R5-S36] An outdented $$ formula is drawn in its item, and one at column 1 after the list', async ({
+  page,
+}) => {
+  await page.setViewportSize(DESKTOP)
+  const outdented = lines('10.  Solve:', '    $$x^2 = 4$$')
+  await mountContent(page, { text: outdented })
+  const item = root(page).locator('li')
+  await expect(item).toHaveCount(1)
+  await expect(root(page).locator('pre, code')).toHaveCount(0)
+  await expect(root(page).getByRole('group')).toHaveCount(0)
+  await expect(item.locator('[data-formula="inline"] .katex')).toBeVisible()
+  // on the line of the item's own text
+  expectOneLine(await lineOf(item), outdented)
+
+  const column1 = lines('- a', '   - b', ' $$', 'x', '$$')
+  await expectReferenceGaps(page, column1, await measure(page, column1))
+  await expect(root(page).locator('li [data-formula]')).toHaveCount(0)
+  const list = await root(page).locator('> ul').boundingBox()
+  const group = await root(page).locator('> [role="group"]').boundingBox()
+  expect(group!.y).toBeGreaterThanOrEqual(list!.y + list!.height)
 })
 
 test('[web-content-items/R4-S16] A link whose label holds a $$ formula stays a link, with a formula-wide rule in its colour', async ({

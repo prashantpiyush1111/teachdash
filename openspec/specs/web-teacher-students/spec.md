@@ -9,7 +9,7 @@ and phones, and by keyboard.
 
 ### Requirement: R1 Student list
 
-`/teacher/students`, opened from the Students item (web-client R36) by teachers only, SHALL show a Students heading with the count, "Add student" and a named table of the teacher's students in the backend's order: name, email, native language and time zone, with a row action (R3) and no status column. It SHALL cover loading, empty and load-error states, fit a phone screen and send a 401 to the session-ended flow (web-auth R6).
+`/teacher/students`, opened from the Students item (web-client R36) by teachers only, SHALL show a Students heading with the count, "Add student" and a named table of the teacher's students in the backend's order: name, email, native language and time zone, with row actions (R3, R5) and no status column. It SHALL cover loading, empty and load-error states, fit a phone screen and send a 401 to the session-ended flow (web-auth R6).
 
 #### Scenario: web-teacher-students/R1-S1 Each student is shown
 - **GIVEN** the backend returns the students "Anna Smith" (language "en", zone "Europe/Berlin") and "Boris Ivanov" (language "ru", zone "Europe/Moscow")
@@ -69,7 +69,7 @@ and phones, and by keyboard.
 - **WHEN** the teacher presses "Add student", enters a name, a new email, a time zone and a native language, and submits
 - **THEN** `POST /api/teacher/students` carries name, email, `timeZone` and `nativeLanguage` (for example "de" for "German"), the dialog closes and the new student is the first row with a "Just added" badge beside the name
 - **AND** the set-password link is shown in a full-span row immediately after that student
-- **AND** focus is on the "Add student" button, and Tab from there reaches the new student's "Password reset link" button, then the link box's field and then its Copy
+- **AND** focus is on the "Add student" button, and Tab from there reaches the new student's "Password reset link" button, then its "Remove" button, then the link box's field and then its Copy
 
 #### Scenario: web-teacher-students/R2-S2 The dialog's starting state
 - **GIVEN** the browser's time zone is "Europe/Moscow" and the backend lists the languages "de", "en" and "ru"
@@ -139,7 +139,7 @@ Each student row SHALL have a quiet "Password reset link" action, for students w
 - **GIVEN** the backend answers `POST /api/teacher/students/{id}/reset-link` with 201 and a link
 - **WHEN** the teacher presses the row action of "Anna Smith"
 - **THEN** exactly one request is sent and the link is shown in a full-span row immediately after her row, without a "Just added" badge
-- **AND** after the link appears focus is still on that row's "Password reset link" button, and the next Tab reaches the link box's field and then its Copy
+- **AND** after the link appears focus is still on that row's "Password reset link" button, and the next Tabs reach that row's "Remove" button, then the link box's field and then its Copy
 - **AND** while the request runs the button shows its busy label (`students.resetLink.busy`, web-client R29) with `aria-busy="true"` and every row action is disabled
 
 #### Scenario: web-teacher-students/R3-S3 The link is text with a role-neutral note
@@ -259,3 +259,111 @@ Each student row SHALL have a quiet "Password reset link" action, for students w
 - **WHEN** the request runs and the teacher tries to press "Join link"
 - **THEN** "Join link" is disabled, the panel stays open with its busy button, and no second request (no GET while a POST runs) is sent
 - **AND** when the answer arrives it is shown in the panel and "Join link" is enabled again
+
+#### Scenario: web-teacher-students/R4-S14 The focused link field shows the start of the link
+- **GIVEN** a link longer than its field, on desktop and phone widths, in one run with the panel open and no link, and in a second run after a failed load
+- **WHEN** the teacher presses "Create link", or "Try again" and the link loads
+- **THEN** the link field has focus with a caret, and no selected text, at position 0
+- **AND** the field is not scrolled sideways, so the link is read from its first character
+
+#### Scenario: web-teacher-students/R4-S15 One status element holds the panel's messages
+- **GIVEN** the panel is opened and the load is held
+- **WHEN** the link loads as none, then the teacher presses "Create link", then "Replace link", then turns the link off
+- **THEN** one empty status element is in the panel's box while it loads
+- **AND** the same element, in the same box, then holds the "created", the "replaced" and the "off" message in turn, through the changes from no link to a link and back
+- **AND** focus is as in R4-S3, R4-S7 and R4-S9
+
+#### Scenario: web-teacher-students/R4-S16 A message after an error alert uses the same status element
+- **GIVEN** the panel shows the error alert of a failed "Create link" in one run, and of a failed "Replace link" in a second run
+- **WHEN** the teacher presses "Create link" again and it succeeds, or in the second run turns the link off
+- **THEN** the alert is gone and the "created" or "off" message is in the status element that was in the panel's box before the press
+- **AND** while the alert was shown, that status element was empty
+
+#### Scenario: web-teacher-students/R4-S17 After a failed copy the link is selected and read from its start
+- **GIVEN** the panel shows a link longer than its field and the browser refuses clipboard access
+- **WHEN** the teacher presses "Copy"
+- **THEN** the field has focus with the whole link selected, from its first to its last character
+- **AND** the field is not scrolled sideways, so the start of the link is visible
+
+### Requirement: R5 Remove a student
+
+Each student row SHALL also have a quiet "Remove" action, after "Password reset link", whose accessible name includes the student's name. It SHALL open a confirmation dialog that says what is deleted. Only a confirmed removal SHALL send `DELETE /api/teacher/students/{id}`, then drop the row and the student's link box, report the result and keep keyboard focus on the page. A 404 SHALL count as already removed; any other failure except a 401 (web-auth R6) SHALL stay in the dialog.
+
+#### Scenario: web-teacher-students/R5-S1 The row action names the student
+- **GIVEN** "Anna Smith" (with a password) and "Boris Ivanov" (without one) in the list
+- **WHEN** `/teacher/students` is rendered in English and in Russian
+- **THEN** each row has, after "Password reset link", a button with the `trash` icon (decorative) and the visible text "Remove" (Russian «Удалить из списка»), in the same quiet look as "Password reset link"
+- **AND** the accessible names are "Remove: Anna Smith" and "Remove: Boris Ivanov" (Russian «Удалить из списка: Anna Smith»)
+
+#### Scenario: web-teacher-students/R5-S2 The dialog says what is deleted and keeping is the safe choice
+- **GIVEN** "Anna Smith" in the list, in English and, in a second run, in Russian
+- **WHEN** the teacher presses her "Remove"
+- **THEN** a modal dialog opens with the title "Remove Anna Smith?" (Russian «Удалить из списка: Anna Smith?») and no request is sent
+- **AND** its text is "The student is removed from your list. Their course assignments, lesson access and answers, with their answer files, are deleted. If the student joins you again, none of the deleted data comes back. The student's account is not deleted."
+- **AND** in Russian it is «Ученик будет удалён из вашего списка. Его прикрепления к курсам, доступ к урокам и ответы вместе с файлами ответов будут удалены. Если ученик снова присоединится к вам, ничего из удалённого не вернётся. Учётная запись ученика не удаляется.»
+- **AND** the footer has "Keep student" («Оставить ученика») first, with the focus, and then the danger button "Remove student" («Удалить из списка»), the only danger button
+
+#### Scenario: web-teacher-students/R5-S3 Cancelling sends nothing
+- **GIVEN** the dialog for "Anna Smith" is open
+- **WHEN** the teacher presses "Keep student", in a second run Escape, and in a third run the dialog's "Close"
+- **THEN** the dialog closes, no `DELETE` is sent, her row stays and focus is on her "Remove"
+
+#### Scenario: web-teacher-students/R5-S4 Confirming removes the student
+- **GIVEN** "Anna Smith" and "Boris Ivanov" are listed, the dialog for "Anna Smith" is open, `DELETE` answers 204 and the next list request is held
+- **WHEN** the teacher presses "Remove student"
+- **THEN** exactly one `DELETE /api/teacher/students/{id}` with her id is sent, the dialog closes and, before the list answers, her row is gone and the count is 1
+- **AND** a success message says "Anna Smith is removed from your students." (Russian «Ученик удалён из списка: Anna Smith.»)
+- **AND** the list is requested again
+
+#### Scenario: web-teacher-students/R5-S5 Focus after a removal
+- **GIVEN** the students "Anna Smith", "Boris Ivanov" and "Carol White", in this order, and `DELETE` answers 204
+- **WHEN** the teacher removes "Boris Ivanov", then "Carol White" (now the last row), then "Anna Smith" (the only student)
+- **THEN** after the first removal focus is on the "Remove" of "Carol White" (the next row as displayed), after the second on the "Remove" of "Anna Smith" (the previous row, there being no next one)
+- **AND** after the third the count is 0, the "no students yet" message is shown under the success message, there is no table and focus is on "Add student"
+- **AND** in a second run "Zoe Young", just added and therefore shown first although the backend lists her last, is removed: focus is on the "Remove" of the row shown second, "Anna Smith"
+- **AND** focus is never left on the page body
+
+#### Scenario: web-teacher-students/R5-S6 The list fails to reload after a removal
+- **GIVEN** `DELETE` answers 204 and the list request after it fails
+- **WHEN** the teacher confirms the removal of "Anna Smith"
+- **THEN** her row stays gone and the success message is shown together with the "The students could not be loaded." alert and "Try again"
+- **AND** pressing "Try again" with a working list shows the list without the alert
+
+#### Scenario: web-teacher-students/R5-S7 Only the removed student's link box closes
+- **GIVEN** a password link for "Anna Smith" is shown; in a second run it is a link for a student just added, shown with the "Just added" badge; in a third run it is a link for "Boris Ivanov"
+- **WHEN** the teacher removes "Anna Smith" (in the second run, the added student)
+- **THEN** in the first two runs the link box is gone, also above the table, and in the third run the link of "Boris Ivanov" stays after his row
+
+#### Scenario: web-teacher-students/R5-S8 The student was already removed
+- **GIVEN** the dialog for "Anna Smith" is open with her link box shown behind it, and `DELETE` answers 404 `NOT_FOUND`
+- **WHEN** the teacher presses "Remove student"
+- **THEN** the dialog closes, her row and link box are gone, focus moves as in R5-S5 and the list is requested again
+- **AND** an alert on the page says "This student is no longer in your list. The list has been updated." (Russian «Этого ученика больше нет в списке. Список обновлён.») and no success message is shown
+
+#### Scenario: web-teacher-students/R5-S9 A failure stays in the dialog and can be retried
+- **GIVEN** the dialog for "Anna Smith" is open and `DELETE` fails: without reaching the backend, in a second run with 500, in a third with 403 `CSRF_INVALID`
+- **WHEN** the teacher presses "Remove student"
+- **THEN** the dialog stays open with the translated message of the failure as an alert inside it, focus is on "Remove student", all its buttons are enabled and her row stays
+- **AND** pressing "Remove student" again sends one more `DELETE`: a 204 ends as R5-S4, and a 404 (the first request had removed her) as R5-S8
+- **AND** in a fourth run, where the first `DELETE` answers 401, instead the login page is shown with the translated "your session has ended" message and no error is shown in the dialog
+
+#### Scenario: web-teacher-students/R5-S10 The request is sent once and the dialog stays while it runs
+- **GIVEN** the dialog is open, in English and in Russian, and the answer to `DELETE` is held
+- **WHEN** the teacher presses "Remove student", then presses it again and presses Escape twice
+- **THEN** the button shows its busy label "Removing…" (Russian «Удаление…») with `aria-busy="true"` and is disabled, "Keep student" and "Close" are disabled, the dialog stays open and only one `DELETE` was sent
+
+#### Scenario: web-teacher-students/R5-S11 Remove is disabled while a link request runs
+- **GIVEN** the answer to a "Password reset link" request is held
+- **WHEN** the teacher tries to press any row's "Remove"
+- **THEN** every "Remove" is disabled, none shows a busy label and no dialog opens
+- **AND** after the answer every "Remove" is enabled again
+
+#### Scenario: web-teacher-students/R5-S12 Old messages are cleared
+- **GIVEN** a removal message, or an alert from a refused link request, is shown on the page
+- **WHEN** the teacher, in separate runs, presses a "Remove", presses a "Password reset link", or adds a student
+- **THEN** the old message is gone
+
+#### Scenario: web-teacher-students/R5-S13 Removal fits a phone screen
+- **GIVEN** a student with a name of more than 100 characters including one unbroken word of 40, a 40-character email and the time zone "America/Argentina/ComodRivadavia"
+- **WHEN** `/teacher/students` is shown 360 CSS px wide in English and Russian, and that student's "Remove" is pressed
+- **THEN** neither the page nor the dialog has horizontal scroll, both row actions are visible with icon and word, and the dialog's title and both buttons can be reached, scrolling inside the dialog if needed

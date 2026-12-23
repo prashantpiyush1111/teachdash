@@ -199,7 +199,7 @@ export function AssignStudentDialog({
       onClose={onCancel}
       busy={submitting}
     >
-      <Form noValidate onSubmit={onSubmit}>
+      <Form onSubmit={onSubmit}>
         {noSelect ? null : (
           <FieldSpace>
             {phase === 'loading' ? <Text>{t('ui.loading')}</Text> : null}

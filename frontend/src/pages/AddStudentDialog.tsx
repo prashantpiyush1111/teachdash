@@ -7,10 +7,11 @@ import { Button } from '../ui/Button'
 import { Dialog, DialogActions } from '../ui/Dialog'
 import { Form } from '../ui/Form'
 import { LanguageSelect } from '../ui/LanguageSelect'
-import { Select } from '../ui/Select'
+import { TimeZoneSelect } from '../ui/TimeZoneSelect'
 import { StatusMessage } from '../ui/StatusMessage'
 import { TextInput } from '../ui/TextInput'
 import { useFieldErrors } from '../ui/useFieldErrors'
+import { missingFields, USER_FIELDS } from '../userRules'
 import { useSubmit } from './useSubmit'
 
 export type AddedStudent = { id: string; name: string; link?: string }
@@ -35,13 +36,13 @@ export function AddStudentDialog({
   const timeZoneRef = useRef<HTMLSelectElement>(null)
   const languageRef = useRef<HTMLSelectElement>(null)
   const fieldErrors = useFieldErrors([
-    { key: 'name', backend: 'name', ref: nameRef },
-    { key: 'email', backend: 'email', ref: emailRef },
-    { key: 'timeZone', backend: 'timeZone', ref: timeZoneRef },
-    { key: 'nativeLanguage', backend: 'nativeLanguage', ref: languageRef },
+    { ...USER_FIELDS.name, ref: nameRef },
+    { ...USER_FIELDS.email, ref: emailRef },
+    { ...USER_FIELDS.timeZone, ref: timeZoneRef },
+    { ...USER_FIELDS.nativeLanguage, ref: languageRef },
   ])
   const { errors } = fieldErrors
-  const { error, submitting, inFlight, run } = useSubmit()
+  const { error, submitting, inFlight, run, clearError } = useSubmit()
   // A 409 banner is not a field error: focus goes back to the first field, wherever it is
   // now. WebKit may leave it on the last filled field after a click on Add.
   useEffect(() => {
@@ -55,9 +56,11 @@ export function AddStudentDialog({
     if (inFlight.current) {
       return
     }
+    clearError()
     fieldErrors.clearAll()
-    if (nativeLanguage === '') {
-      fieldErrors.show({ nativeLanguage: t('languages.required') })
+    const missing = missingFields({ name, email, timeZone, nativeLanguage }, t)
+    if (Object.keys(missing).length > 0) {
+      fieldErrors.show(missing)
       return
     }
     void run(
@@ -88,7 +91,7 @@ export function AddStudentDialog({
       onClose={onCancel}
       busy={submitting}
     >
-      <Form noValidate onSubmit={onSubmit}>
+      <Form onSubmit={onSubmit}>
         <TextInput
           label={t('students.create.name')}
           required
@@ -112,7 +115,7 @@ export function AddStudentDialog({
           error={errors.email}
           inputRef={emailRef}
         />
-        <Select
+        <TimeZoneSelect
           label={t('students.create.timeZone')}
           required
           value={timeZone}
@@ -122,7 +125,7 @@ export function AddStudentDialog({
           }}
           error={errors.timeZone}
           inputRef={timeZoneRef}
-          options={zones}
+          zones={zones}
         />
         <LanguageSelect
           label={t('students.create.nativeLanguage')}

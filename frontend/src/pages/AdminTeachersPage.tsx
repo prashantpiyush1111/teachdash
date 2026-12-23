@@ -20,7 +20,7 @@ import {
   type Teacher,
   type TeacherStatus,
 } from '../api/adminTeachers'
-import { ApiError, isForbidden } from '../api/client'
+import { ApiError, isForbidden, errorMessage } from '../api/client'
 import { timeZoneOptions, defaultTimeZone } from '../timeZones'
 import { FrameBanner, OWN_QUERY_CHANGE } from '../ui/AppFrame'
 import { Button } from '../ui/Button'
@@ -39,7 +39,8 @@ import { Page, PageContent } from '../ui/Page'
 import { PageHeader } from '../ui/PageHeader'
 import { Pager } from '../ui/Pager'
 import { SearchField } from '../ui/SearchField'
-import { Select } from '../ui/Select'
+import { TimeZoneCell } from '../ui/TimeZoneCell'
+import { TimeZoneSelect } from '../ui/TimeZoneSelect'
 import { StatusBadge } from '../ui/StatusBadge'
 import { StatusMessage, type StatusTone } from '../ui/StatusMessage'
 import { Text } from '../ui/Text'
@@ -49,6 +50,7 @@ import { Toolbar } from '../ui/Toolbar'
 import { LiveStatus } from '../ui/LiveStatus'
 import { useDebouncedCallback } from '../ui/useDebouncedCallback'
 import { useFieldErrors } from '../ui/useFieldErrors'
+import { missingFields, USER_FIELDS } from '../userRules'
 import type { IconName } from '../ui/icons'
 
 const badges: Record<TeacherStatus, { tone: StatusTone; icon: IconName }> = {
@@ -206,7 +208,7 @@ function TeacherRow({
         <StatusBadge key="status" {...badges[status]} wrapLabelOnNarrow>
           {t(`adminTeachers.status.${status}`)}
         </StatusBadge>,
-        teacher.timeZone,
+        <TimeZoneCell key="zone" id={teacher.timeZone} />,
         actions,
       ]}
       follow={linkBox}
@@ -248,14 +250,10 @@ function CreateDialog({
   // The last failure was a 403 `FORBIDDEN`: nothing in the form is to be corrected.
   const refused = useRef(false)
   const fieldErrors = useFieldErrors([
-    { key: 'name', backend: 'name', ref: nameRef },
-    { key: 'email', backend: 'email', ref: emailRef },
-    { key: 'timeZone', backend: 'timeZone', ref: timeZoneRef },
-    {
-      key: 'nativeLanguage',
-      backend: 'nativeLanguage',
-      ref: nativeLanguageRef,
-    },
+    { ...USER_FIELDS.name, ref: nameRef },
+    { ...USER_FIELDS.email, ref: emailRef },
+    { ...USER_FIELDS.timeZone, ref: timeZoneRef },
+    { ...USER_FIELDS.nativeLanguage, ref: nativeLanguageRef },
   ])
   const { errors } = fieldErrors
 
@@ -288,21 +286,7 @@ function CreateDialog({
     }
     setError(undefined)
     fieldErrors.clearAll()
-    const missing: Partial<
-      Record<'name' | 'email' | 'timeZone' | 'nativeLanguage', string>
-    > = {}
-    if (name.trim() === '') {
-      missing.name = t('fieldErrors.REQUIRED')
-    }
-    if (email.trim() === '') {
-      missing.email = t('fieldErrors.REQUIRED')
-    }
-    if (timeZone === '') {
-      missing.timeZone = t('fieldErrors.REQUIRED')
-    }
-    if (nativeLanguage === '') {
-      missing.nativeLanguage = t('languages.required')
-    }
+    const missing = missingFields({ name, email, timeZone, nativeLanguage }, t)
     if (Object.keys(missing).length > 0) {
       fieldErrors.show(missing)
       return
@@ -324,9 +308,7 @@ function CreateDialog({
       if (failure instanceof ApiError && failure.code === 'VALIDATION_FAILED') {
         setError(t('adminTeachers.create.validationFailed'))
       } else {
-        setError(
-          failure instanceof ApiError ? failure.message : t('errors.generic'),
-        )
+        setError(errorMessage(failure, t))
       }
     } finally {
       inFlight.current = false
@@ -351,7 +333,7 @@ function CreateDialog({
       onClose={onCancel}
       busy={submitting}
     >
-      <Form noValidate onSubmit={(event) => void onSubmit(event)}>
+      <Form onSubmit={(event) => void onSubmit(event)}>
         <TextInput
           label={t('adminTeachers.create.name')}
           required
@@ -375,7 +357,7 @@ function CreateDialog({
           error={errors.email}
           inputRef={emailRef}
         />
-        <Select
+        <TimeZoneSelect
           label={t('adminTeachers.create.timeZone')}
           required
           value={timeZone}
@@ -385,7 +367,7 @@ function CreateDialog({
           }}
           error={errors.timeZone}
           inputRef={timeZoneRef}
-          options={zones}
+          zones={zones}
         />
         <LanguageSelect
           label={t('adminTeachers.create.nativeLanguage')}
@@ -671,9 +653,7 @@ export function AdminTeachersPage() {
             ? previous
             : undefined,
         )
-        setLoadError(
-          failure instanceof ApiError ? failure.message : t('errors.generic'),
-        )
+        setLoadError(errorMessage(failure, t))
       }
     }
   }, [t, i18n, repeatLookup, setPinTo])
@@ -922,9 +902,7 @@ export function AdminTeachersPage() {
         refusedIssuer.current = issuer
       }
       if (mounted.current) {
-        setActionError(
-          failure instanceof ApiError ? failure.message : t('errors.generic'),
-        )
+        setActionError(errorMessage(failure, t))
       }
     } finally {
       busyRef.current.delete(teacher.id)

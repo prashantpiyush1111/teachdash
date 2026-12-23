@@ -8,7 +8,7 @@ import {
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ru from '../src/i18n/ru.json' with { type: 'json' }
 import { chooseLanguage, createTeacherAndLoginInUi, tabKey } from './accounts'
-import { post } from './itemSetup'
+import { expectTitleFocused, post } from './itemSetup'
 import { settle } from './layout'
 
 // The Multiple choice item type (web-item-test R1 and R2) against the real backend: the draft
@@ -131,6 +131,9 @@ const removeOptions = (page: Page) =>
     name: new RegExp(`^${en.items.test.removeOption}`),
   })
 
+// getByRole reads U+00A0 in a name as a space; a RegExp given to it must too.
+const spaced = (text: string) => text.replaceAll('\u00a0', ' ')
+
 // "Add item", then the entry "Multiple choice" (or «Тест с вариантами»).
 async function pickTest(page: Page, lang: Lang = 'en') {
   await page
@@ -140,10 +143,11 @@ async function pickTest(page: Page, lang: Lang = 'en') {
   await page
     .getByRole('list', { name: copy(lang).items.picker.label })
     .getByRole('button', {
-      name: new RegExp(copy(lang).items.types.test.full),
+      name: new RegExp(spaced(copy(lang).items.types.test.full)),
     })
     .click()
   await expect(page).toHaveURL(/\?item=new$/)
+  await expectTitleFocused(page, lang)
 }
 
 // Every request of the API sent from now on.
@@ -2031,7 +2035,7 @@ for (const run of rowRuns) {
     )
     await expect(
       group.getByRole('button', {
-        name: new RegExp(`^${text.types.test.full}`),
+        name: new RegExp(`^${spaced(text.types.test.full)}`),
       }),
     ).toBeVisible()
     await lesson.open()

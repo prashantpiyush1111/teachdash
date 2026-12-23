@@ -162,6 +162,11 @@ test('[web-client/R29-S2] the CSS puts both labels in one grid cell, idle and bu
   expect(css).toMatch(/\.inactive\s*\{[^}]*visibility:\s*hidden/)
 })
 
+test('[web-client/R29-S8] the shared label grid centres its labels', () => {
+  const css = readFileSync(`${import.meta.dirname}/Button.module.css`, 'utf8')
+  expect(css).toMatch(/^\.labels\s*\{[^}]*align-items:\s*center/m)
+})
+
 test('[web-client/R45-S4] the reserve option holds both labels in one cell, the other one hidden, and a plain button renders as before', () => {
   render(
     <Button reserveLabel="Hide" ariaLabel="Show password">

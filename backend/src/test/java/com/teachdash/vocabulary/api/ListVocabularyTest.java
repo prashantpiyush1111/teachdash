@@ -53,10 +53,11 @@ class ListVocabularyTest extends VocabularyApiTest {
 		response.then().statusCode(200).header("Cache-Control", containsString("no-store"));
 		assertEquals(3, response.jsonPath().getInt("total"));
 		assertEquals(3, response.jsonPath().getList("items").size());
-		// and each item has exactly the properties of an R1 response
+		// and each item has exactly the properties of an R1 response and practice, null
 		List<Map<String, Object>> items = response.jsonPath().getList("items");
 		for (Map<String, Object> item : items) {
-			assertEquals(ENTRY_PROPERTIES, item.keySet());
+			assertEquals(LIST_ITEM_PROPERTIES, item.keySet());
+			assertNull(item.get("practice"));
 		}
 		// and the lesson entry has lesson {id, title} and itemId, the others have lesson null
 		Map<String, Object> pear = itemWithText(response, "pear");

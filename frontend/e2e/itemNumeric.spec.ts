@@ -8,7 +8,7 @@ import {
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ru from '../src/i18n/ru.json' with { type: 'json' }
 import { chooseLanguage, createTeacherAndLoginInUi, tabKey } from './accounts'
-import { post } from './itemSetup'
+import { expectTitleFocused, post } from './itemSetup'
 import { settle } from './layout'
 
 // The Number answer item type (web-item-numeric R1 and R2) against the real backend: the draft
@@ -125,6 +125,7 @@ async function pickNumeric(page: Page, lang: Lang = 'en') {
     })
     .click()
   await expect(page).toHaveURL(/\?item=new$/)
+  await expectTitleFocused(page, lang)
 }
 
 // Every request of the API sent from now on.
@@ -1704,7 +1705,7 @@ test('[web-item-numeric/R3-S5] The look of the field and the unit: idle, hover a
   // complete, and 4px short of the unit and of the text, and touches no other box
   const input = inputs.nth(0)
   const labels = view.locator('label')
-  const units = view.locator('label + div > span')
+  const units = view.locator('label + div > div > span')
   const { ring, others } = await ringOf(input, [
     units.nth(0),
     labels.nth(0),

@@ -1,23 +1,17 @@
-import {
-  useEffect,
-  useLayoutEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { jsonEqual } from '../../pages/useItemDraft'
-import { Button } from '../../ui/Button'
 import { Choice } from '../../ui/Choice'
 import { FieldErrors } from '../../ui/FieldErrors'
 import { AlertIcon } from '../../ui/icons'
-import { LiveStatus } from '../../ui/LiveStatus'
 import { TextArea } from '../../ui/TextArea'
 import { TextInput } from '../../ui/TextInput'
 import { isBlank } from '../isBlank'
 import { PlainText } from '../PlainText'
 import type { EditorProps, PayloadErrors } from '../registry'
+import { RowList } from '../rowList/RowList'
+import { focusKey, newId, type Removing } from '../rowList/rows'
+import { useRowFocus } from '../rowList/useRowFocus'
 import {
   isMode,
   isOverLength,
@@ -40,7 +34,6 @@ import {
   type Message,
   type Snapshot,
 } from './messages'
-import { RemoveEntryDialog } from './RemoveEntryDialog'
 import { joinUnits, splitUnits } from './split'
 import styles from './Editor.module.css'
 
@@ -53,9 +46,6 @@ export type ReorderPayload = {
 // typed and the units the editor emits for it (the stored ones until the first edit of its text,
 // then the cut of the text, design.md decision 2).
 export type Row = { id: number; text: string; hint: string; units: string[] }
-
-let lastId = 0
-const newId = () => (lastId += 1)
 
 type Plain = { units: string[]; hint: string }
 
@@ -116,9 +106,6 @@ const withIds = (
     hint,
     units,
   }))
-
-// The control that takes the focus after the next render, by part and id.
-const key = (part: string, id: number) => `${part}:${id}`
 
 // What the check and the mapper read: the rows by id with the units they emit.
 const snapshotOf = (mode: Mode, rows: readonly Row[]): Snapshot => ({
@@ -193,18 +180,13 @@ export function ReorderEditor({
 }: EditorProps<ReorderPayload>) {
   const { t, i18n } = useTranslation()
   const base = useId()
-  const hintId = `${base}-hint`
   const modeHintId = `${base}-mode-hint`
   const modeErrorId = `${base}-mode-error`
-  const listId = `${base}-list`
   const [mode, setModeState] = useState<Mode>(() => plainFrom(payload).mode)
   const [rows, setRows] = useState(() =>
     withIds(plainFrom(payload).entries, plainFrom(payload).mode),
   )
-  const [removing, setRemoving] = useState<{
-    id: number
-    opener: HTMLElement | null
-  } | null>(null)
+  const [removing, setRemoving] = useState<Removing>(null)
   const [flags, setFlags] = useState<Flags>(NO_FLAGS)
   const [fixed, setFixed] = useState<Fixed>(NO_FIXED)
   // The hidden status (D5, D21): written once by a mode change that leaves an entry not fitting.
@@ -272,40 +254,9 @@ export function ReorderEditor({
     }
   }
 
-  const controls = useRef(new Map<string, HTMLElement>())
-  const focusNext = useRef<string | null>(null)
-  useEffect(() => {
-    const target = focusNext.current
-    if (target === null) return
-    focusNext.current = null
-    controls.current.get(target)?.focus()
-  })
-  // Add focuses its new row in the commit that renders it: a passive effect can run after a
-  // later flush has moved the page on (the Remove and Move focus stays passive, a closing
-  // dialog hands focus back first).
-  const focusAdded = useRef<string | null>(null)
-  useLayoutEffect(() => {
-    const target = focusAdded.current
-    if (target === null) return
-    focusAdded.current = null
-    const added = controls.current.get(target)
-    added?.focus()
-    // `focus()` scrolls nothing for a field that is partly in the window, so the new text area
-    // may stand half under the sticky footer: bring it clear (the pane's scroll padding and the
-    // field's scroll margin), as the pane does on a phone.
-    added?.scrollIntoView?.({ block: 'nearest' })
-  })
-  // Where the focus goes when the dialog closes over an opener that is gone or disabled (a
-  // resync shrank the list): the first entry's text.
-  const listRef = useRef<HTMLOListElement>(null)
-  const fallbackFocus = useMemo(
-    () => ({
-      get current() {
-        return listRef.current?.querySelector('textarea') ?? null
-      },
-    }),
-    [],
-  )
+  // a new text area may stand half under the sticky footer, so "Add entry" scrolls it into view
+  const focus = useRowFocus({ fallback: 'textarea', scrollAdded: true })
+  const { register, listRef } = focus
   // A marked field that takes the focus (the Save check or a 400 puts it there) may be in the
   // window already, so the browser scrolls nothing, with its message under the sticky footer
   // (WebKit ignores the scroll padding then), or with its own top and "Entry n" head cut off by
@@ -345,7 +296,7 @@ export function ReorderEditor({
       document.removeEventListener('pointerup', release, true)
       document.removeEventListener('pointercancel', release, true)
     }
-  }, [])
+  }, [listRef])
   const revealMessage = (target: EventTarget) => {
     const returning = lostWithWindow.current === target
     lostWithWindow.current = null
@@ -369,11 +320,6 @@ export function ReorderEditor({
         .closest('[role="group"]')
         ?.firstElementChild?.scrollIntoView?.({ block: 'nearest' })
   }
-  const register = (name: string) => (element: HTMLElement | null) => {
-    if (element === null) controls.current.delete(name)
-    else controls.current.set(name, element)
-  }
-
   const format = new Intl.NumberFormat(i18n.language)
 
   // Said by the hidden status; the same text twice in a row would change nothing in the region
@@ -403,10 +349,10 @@ export function ReorderEditor({
   function change(
     next: Row[],
     nextMode: Mode = mode,
-    focus: string | null = null,
+    focusName: string | null = null,
     nextFlags: Flags = flags,
   ) {
-    focusNext.current = focus
+    focus.focusAfter(focusName)
     setRows(next)
     setModeState(nextMode)
     setFlags(prune(nextFlags, next, nextMode))
@@ -444,7 +390,7 @@ export function ReorderEditor({
 
   function addEntry() {
     const row: Row = { id: newId(), text: '', hint: '', units: [] }
-    focusAdded.current = key('text', row.id)
+    focus.focusAdded(focusKey('text', row.id))
     change([...rows, row])
   }
 
@@ -455,18 +401,11 @@ export function ReorderEditor({
     const next = rows.filter((row) => row.id !== id)
     // the entry that took its place, else (the last one went) the one before it
     const target = next[at] ?? next[at - 1]
-    change(next, mode, target === undefined ? null : key('text', target.id))
-  }
-
-  // Up and Down: the same button of the moved entry; an entry that reaches the first position
-  // gets the focus on its "Down" and one that reaches the last on its "Up", since the button
-  // just pressed is now disabled (web-content-items R3-S8 and R3-S9).
-  function move(index: number, by: -1 | 1, part: 'up' | 'down') {
-    const at = index + by
-    const next = [...rows]
-    ;[next[index], next[at]] = [next[at], next[index]]
-    const target = at === 0 ? 'down' : at === next.length - 1 ? 'up' : part
-    change(next, mode, key(target, rows[index].id))
+    change(
+      next,
+      mode,
+      target === undefined ? null : focusKey('text', target.id),
+    )
   }
 
   // The text of a message; a generic one whose code the bundle does not know shows nothing, so
@@ -483,17 +422,60 @@ export function ReorderEditor({
   )
 
   const total = rows.reduce((sum, row) => sum + row.units.length, 0)
-  const removingAt =
-    removing === null ? -1 : rows.findIndex((row) => row.id === removing.id)
   const contentLang = lang || undefined
 
   return (
-    <fieldset className={styles.group} aria-describedby={hintId}>
-      <legend className={styles.legend}>{t('items.reorder.label')}</legend>
-      <div className={styles.body}>
-        <p id={hintId} className={styles.hint}>
-          {t('items.reorder.hint')}
-        </p>
+    <RowList
+      rows={rows}
+      min={MIN_ENTRIES}
+      max={MAX_ENTRIES}
+      focus={focus}
+      onMove={(next, focusName) => change(next, mode, focusName)}
+      onAdd={addEntry}
+      onRemove={confirmRemove}
+      removing={removing}
+      setRemoving={setRemoving}
+      copy={{
+        label: t('items.reorder.label'),
+        hint: t('items.reorder.hint'),
+        add: t('items.reorder.addEntry'),
+        remove: t('items.reorder.removeEntry'),
+        removeFor: (index) =>
+          t('items.reorder.removeEntryFor', {
+            number: format.format(index + 1),
+          }),
+        heading: (index) =>
+          t('items.reorder.entryHeading', {
+            number: format.format(index + 1),
+          }),
+        dialog: (index) => {
+          const number = format.format(index + 1)
+          return {
+            title: t('items.reorder.removeDialog.title', { number }),
+            body: t('items.reorder.removeDialog.body', { number }),
+            cancel: t('items.reorder.removeDialog.cancel'),
+            confirm: t('items.reorder.removeDialog.confirm'),
+          }
+        },
+      }}
+      counters={[
+        {
+          text: t('items.reorder.entryCounter', {
+            count: rows.length,
+            max: MAX_ENTRIES,
+          }),
+        },
+        {
+          text: t('items.reorder.totalCounter', {
+            count: total,
+            max: MAX_TOTAL_UNITS,
+          }),
+          over: total > MAX_TOTAL_UNITS,
+        },
+      ]}
+      messages={listLines}
+      status={status}
+      before={
         <div className={styles.modeGroup}>
           <fieldset className={styles.mode} aria-describedby={modeHintId}>
             <legend className={styles.modeLegend}>
@@ -532,197 +514,108 @@ export function ReorderEditor({
             <p className={styles.hint}>{doesNotFitText(flaggedNumbers)}</p>
           ) : null}
         </div>
-        <ol
-          ref={listRef}
-          className={styles.entries}
-          onFocus={(event) => revealMessage(event.target)}
-          onPointerDown={() => {
-            pressing.current = true
-          }}
-          onKeyDown={() => {
-            pressing.current = false
-          }}
-        >
-          {rows.map((row, index) => {
-            const number = format.format(index + 1)
-            const heading = t('items.reorder.entryHeading', { number })
-            const headingId = `${base}-h-${row.id}`
-            const tooMany = row.units.length > MAX_UNITS
-            const linesId = `${base}-e-${row.id}`
-            // the lines about the units, derived from the current units while the entry shows
-            // them (the count line before the unit line), then the fixed one
-            const fixedText = text(fixed.text.get(row.id))
-            const fixedLine = fixedText === undefined ? [] : [fixedText]
-            const shownCauses = flags.get(row.id)
-            const lines = [
-              ...CAUSE_ORDER.filter((cause) => shownCauses?.has(cause)).map(
-                (cause) => text(causeMessage(cause, row.units, mode)) ?? '',
-              ),
-              ...fixedLine,
-            ]
-            const hintLine = text(fixed.hint.get(row.id))
-            return (
-              <li key={row.id} className={styles.entry}>
-                <div
-                  role="group"
-                  aria-labelledby={headingId}
-                  className={styles.block}
+      }
+      listProps={{
+        onFocus: (event) => revealMessage(event.target),
+        onPointerDown: () => {
+          pressing.current = true
+        },
+        onKeyDown: () => {
+          pressing.current = false
+        },
+      }}
+      headClassName={styles.head}
+      blockClassName={styles.block}
+    >
+      {(row, index) => {
+        const number = format.format(index + 1)
+        const tooMany = row.units.length > MAX_UNITS
+        const linesId = `${base}-e-${row.id}`
+        // the lines about the units, derived from the current units while the entry shows
+        // them (the count line before the unit line), then the fixed one
+        const fixedText = text(fixed.text.get(row.id))
+        const fixedLine = fixedText === undefined ? [] : [fixedText]
+        const shownCauses = flags.get(row.id)
+        const lines = [
+          ...CAUSE_ORDER.filter((cause) => shownCauses?.has(cause)).map(
+            (cause) => text(causeMessage(cause, row.units, mode)) ?? '',
+          ),
+          ...fixedLine,
+        ]
+        const hintLine = text(fixed.hint.get(row.id))
+        return (
+          <>
+            <TextArea
+              flush
+              hideLabel
+              rows={3}
+              label={t('items.reorder.textName', { number })}
+              value={row.text}
+              lang={contentLang}
+              textareaRef={register(focusKey('text', row.id))}
+              invalid={lines.length > 0}
+              describedBy={lines.length > 0 ? linesId : undefined}
+              onChange={(value) =>
+                editRow(row.id, (each) => ({
+                  ...each,
+                  text: value,
+                  units: splitUnits(value, mode),
+                }))
+              }
+            >
+              <FieldErrors id={linesId} messages={lines} />
+            </TextArea>
+            <div className={styles.units}>
+              {row.units.length > 0 ? (
+                <ol
+                  className={styles.chips}
+                  aria-label={t('items.reorder.chipsName', { number })}
+                  lang={contentLang}
                 >
-                  <div className={styles.head}>
-                    <h3 id={headingId} className={styles.heading}>
-                      {heading}
-                    </h3>
-                    <div className={styles.actions}>
-                      <Button
-                        variant="muted"
-                        ref={register(key('up', row.id))}
-                        ariaLabel={t('items.move.upFor', { title: heading })}
-                        disabled={index === 0}
-                        onClick={() => move(index, -1, 'up')}
+                  {row.units.map((unit, at) =>
+                    isOverLength(unit, mode) ? (
+                      <li
+                        key={at}
+                        className={`${styles.chip} ${styles.chipOver}`}
                       >
-                        {t('items.move.up')}
-                      </Button>
-                      <Button
-                        variant="muted"
-                        ref={register(key('down', row.id))}
-                        ariaLabel={t('items.move.downFor', { title: heading })}
-                        disabled={index === rows.length - 1}
-                        onClick={() => move(index, 1, 'down')}
-                      >
-                        {t('items.move.down')}
-                      </Button>
-                      <Button
-                        variant="muted"
-                        ref={register(key('remove', row.id))}
-                        ariaLabel={t('items.reorder.removeEntryFor', {
-                          number,
-                        })}
-                        disabled={rows.length <= MIN_ENTRIES}
-                        onClick={(event) =>
-                          setRemoving({
-                            id: row.id,
-                            opener: event.currentTarget,
-                          })
-                        }
-                      >
-                        {t('items.reorder.removeEntry')}
-                      </Button>
-                    </div>
-                  </div>
-                  <TextArea
-                    flush
-                    hideLabel
-                    rows={3}
-                    label={t('items.reorder.textName', { number })}
-                    value={row.text}
-                    lang={contentLang}
-                    textareaRef={register(key('text', row.id))}
-                    invalid={lines.length > 0}
-                    describedBy={lines.length > 0 ? linesId : undefined}
-                    onChange={(value) =>
-                      editRow(row.id, (each) => ({
-                        ...each,
-                        text: value,
-                        units: splitUnits(value, mode),
-                      }))
-                    }
-                  >
-                    <FieldErrors id={linesId} messages={lines} />
-                  </TextArea>
-                  <div className={styles.units}>
-                    {row.units.length > 0 ? (
-                      <ol
-                        className={styles.chips}
-                        aria-label={t('items.reorder.chipsName', { number })}
-                        lang={contentLang}
-                      >
-                        {row.units.map((unit, at) =>
-                          isOverLength(unit, mode) ? (
-                            <li
-                              key={at}
-                              className={`${styles.chip} ${styles.chipOver}`}
-                            >
-                              <AlertIcon size="small" />
-                              <PlainText text={unit} />
-                              <span className={styles.hidden}>
-                                {t('items.reorder.chipTooLong')}
-                              </span>
-                            </li>
-                          ) : (
-                            <li key={at} className={styles.chip}>
-                              <PlainText text={unit} />
-                            </li>
-                          ),
-                        )}
-                      </ol>
-                    ) : null}
-                    <p
-                      className={`${styles.count} ${tooMany ? styles.over : ''}`}
-                    >
-                      {tooMany ? <AlertIcon size="small" /> : null}
-                      {t('items.reorder.unitCount', {
-                        count: row.units.length,
-                        max: MAX_UNITS,
-                      })}
-                    </p>
-                  </div>
-                  <TextInput
-                    flush
-                    label={t('items.reorder.hintLabel')}
-                    hint={t('items.reorder.hintNote', {
-                      max: MAX_HINT_LENGTH,
-                    })}
-                    value={row.hint}
-                    lang={contentLang}
-                    error={hintLine}
-                    onChange={(value) =>
-                      editRow(row.id, (each) => ({ ...each, hint: value }))
-                    }
-                  />
-                </div>
-              </li>
-            )
-          })}
-        </ol>
-        <div className={styles.listEnd}>
-          <div className={styles.addRow}>
-            <Button
-              variant="quiet"
-              icon="plus"
-              disabled={rows.length >= MAX_ENTRIES}
-              onClick={addEntry}
-            >
-              {t('items.reorder.addEntry')}
-            </Button>
-            <span className={styles.counter}>
-              {t('items.reorder.entryCounter', {
-                count: rows.length,
-                max: MAX_ENTRIES,
+                        <AlertIcon size="small" />
+                        <PlainText text={unit} />
+                        <span className={styles.hidden}>
+                          {t('items.reorder.chipTooLong')}
+                        </span>
+                      </li>
+                    ) : (
+                      <li key={at} className={styles.chip}>
+                        <PlainText text={unit} />
+                      </li>
+                    ),
+                  )}
+                </ol>
+              ) : null}
+              <p className={`${styles.count} ${tooMany ? styles.over : ''}`}>
+                {tooMany ? <AlertIcon size="small" /> : null}
+                {t('items.reorder.unitCount', {
+                  count: row.units.length,
+                  max: MAX_UNITS,
+                })}
+              </p>
+            </div>
+            <TextInput
+              flush
+              label={t('items.reorder.hintLabel')}
+              hint={t('items.reorder.hintNote', {
+                max: MAX_HINT_LENGTH,
               })}
-            </span>
-            <span
-              className={`${styles.counter} ${total > MAX_TOTAL_UNITS ? styles.over : ''}`}
-            >
-              {total > MAX_TOTAL_UNITS ? <AlertIcon size="small" /> : null}
-              {t('items.reorder.totalCounter', {
-                count: total,
-                max: MAX_TOTAL_UNITS,
-              })}
-            </span>
-          </div>
-          <FieldErrors id={listId} messages={listLines} />
-          <LiveStatus message={status} />
-        </div>
-      </div>
-      {removing !== null && removingAt >= 0 ? (
-        <RemoveEntryDialog
-          number={format.format(removingAt + 1)}
-          opener={removing.opener}
-          fallbackFocus={fallbackFocus}
-          onCancel={() => setRemoving(null)}
-          onConfirm={() => confirmRemove(removing.id)}
-        />
-      ) : null}
-    </fieldset>
+              value={row.hint}
+              lang={contentLang}
+              error={hintLine}
+              onChange={(value) =>
+                editRow(row.id, (each) => ({ ...each, hint: value }))
+              }
+            />
+          </>
+        )
+      }}
+    </RowList>
   )
 }

@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
+import ru from '../src/i18n/ru.json' with { type: 'json' }
 import { ACCEPT } from '../src/api/headers'
 import { createTeacherAndLoginInUi } from './accounts'
 
@@ -37,6 +38,16 @@ export async function postItems(
       payload: { text: text(index) },
     })
   }
+}
+
+// A new draft (or created item) focuses Title in a passive effect, which can run after the
+// address has already changed. Without this wait the focus can move while the test fills
+// another field, and on WebKit the text lands in Title.
+export async function expectTitleFocused(page: Page, lang: 'en' | 'ru' = 'en') {
+  const { titleLabel } = (lang === 'ru' ? ru : en).items.editor
+  await expect(
+    page.getByRole('textbox', { name: titleLabel, exact: true }),
+  ).toBeFocused()
 }
 
 export async function realLesson(

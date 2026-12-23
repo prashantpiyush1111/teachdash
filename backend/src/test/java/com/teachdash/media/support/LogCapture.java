@@ -21,11 +21,17 @@ public final class LogCapture implements AutoCloseable {
 		root.addAppender(appender);
 	}
 
-	/** Messages and stack traces of all captured events. */
+	/** Messages, key-value pairs and stack traces of all captured events. */
 	public String text() {
 		StringBuilder text = new StringBuilder();
 		for (ILoggingEvent event : List.copyOf(appender.list)) {
-			text.append(event.getFormattedMessage()).append('\n');
+			text.append(event.getFormattedMessage());
+			// The structured console format prints the pairs too, so they belong to the event's line.
+			if (event.getKeyValuePairs() != null) {
+				event.getKeyValuePairs()
+						.forEach(pair -> text.append(' ').append(pair.key).append('=').append(pair.value));
+			}
+			text.append('\n');
 			if (event.getThrowableProxy() != null) {
 				text.append(ThrowableProxyUtil.asString(event.getThrowableProxy())).append('\n');
 			}

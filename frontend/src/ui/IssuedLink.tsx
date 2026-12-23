@@ -13,8 +13,26 @@ import { ButtonRow } from './ButtonRow'
 import styles from './IssuedLink.module.css'
 import { StatusMessage } from './StatusMessage'
 
-export type CopyStatus = 'idle' | 'copied' | 'manual'
+// A result carries the link it belongs to, so it is never shown on another link's box.
+export type CopyStatus = 'idle' | { link: string; result: 'copied' | 'manual' }
 export type IssuedLinkFocus = { link: string; index: number }
+
+// Focuses the field with a caret before the first character, so the link is read from its
+// start (a focused field would otherwise show its end).
+function focusAtStart(field: HTMLInputElement) {
+  field.setSelectionRange(0, 0)
+  field.focus()
+  field.scrollLeft = 0
+}
+
+// Selects the whole link for copying by hand, with its start in view. `select()` alone
+// selects nothing in a read-only field on iOS Safari.
+function selectFromStart(field: HTMLInputElement) {
+  field.focus()
+  field.select()
+  field.setSelectionRange(0, field.value.length)
+  field.scrollLeft = 0
+}
 
 // `onClose` is optional: without it there is no Close button. `label` and `note` come from the
 // owner; without them the link is a one-time link for `name` (the password links). `actions`
@@ -32,10 +50,10 @@ export function IssuedLink({
   actions,
   disabled,
   focusOnMount,
-  children,
   copy: givenCopy,
   onCopyChange,
   focusMemoryRef,
+  bare,
 }: {
   name?: string
   link: string
@@ -47,11 +65,12 @@ export function IssuedLink({
   disabled?: boolean
   // The field takes focus when the box appears (after the owner created the link).
   focusOnMount?: boolean
-  // Owner statuses and alerts, after the copy status.
-  children?: ReactNode
   copy?: CopyStatus
   onCopyChange?: (copy: CopyStatus) => void
   focusMemoryRef?: RefObject<IssuedLinkFocus | null>
+  // Only the box's content, for an owner that has its own box. `focusMemoryRef` does not work
+  // with it: there is no box element to read.
+  bare?: boolean
 }) {
   const { t } = useTranslation()
   const id = useId()
@@ -62,13 +81,14 @@ export function IssuedLink({
   const repeatWaiting = useRef(false)
   const [ownCopy, setOwnCopy] = useState<CopyStatus>('idle')
   const copy = givenCopy ?? ownCopy
+  const result = copy !== 'idle' && copy.link === link ? copy.result : undefined
   const setCopy = (next: CopyStatus) => {
     setOwnCopy(next)
     onCopyChange?.(next)
   }
 
   useEffect(() => {
-    if (focusOnMount) input.current?.focus()
+    if (focusOnMount && input.current) focusAtStart(input.current)
   }, [focusOnMount])
 
   useLayoutEffect(() => {
@@ -82,7 +102,12 @@ export function IssuedLink({
     const previous = focusMemoryRef.current
     focusMemoryRef.current = null
     if (previous?.link === link && document.activeElement === document.body) {
-      controls()[previous.index]?.focus()
+      const control = controls()[previous.index]
+      if (control instanceof HTMLInputElement) {
+        // The copy-by-hand message says the link is selected, so it stays selected.
+        if (result === 'manual') selectFromStart(control)
+        else focusAtStart(control)
+      } else control?.focus()
     }
 
     return () => {
@@ -92,9 +117,10 @@ export function IssuedLink({
       )
       focusMemoryRef.current = focused === -1 ? null : { link, index: focused }
     }
-  }, [focusMemoryRef, link])
+  }, [focusMemoryRef, link, result])
 
-  useEffect(
+  // A layout effect: a write that settles after the new link is on screen is already dropped.
+  useLayoutEffect(
     () => () => {
       presses.current++
       repeatWaiting.current = false
@@ -104,29 +130,28 @@ export function IssuedLink({
 
   async function onCopy() {
     const press = ++presses.current
-    const repeat = copy !== 'idle' || repeatWaiting.current
+    const repeat = result !== undefined || repeatWaiting.current
     repeatWaiting.current = repeat
     // The same text again is announced only after the region was empty for a moment.
     if (repeat) setCopy('idle')
-    let result: CopyStatus = 'copied'
+    let outcome: 'copied' | 'manual' = 'copied'
     try {
       // Called before any wait, while the click's user activation lasts.
       await navigator.clipboard.writeText(link)
     } catch {
-      result = 'manual'
-      if (press === presses.current) {
-        input.current?.focus()
-        input.current?.select()
+      outcome = 'manual'
+      if (press === presses.current && input.current) {
+        selectFromStart(input.current)
       }
     }
     if (repeat) await new Promise((resolve) => setTimeout(resolve, 100))
     if (press !== presses.current) return
     repeatWaiting.current = false
-    setCopy(result)
+    setCopy({ link, result: outcome })
   }
 
-  return (
-    <section ref={box} className={styles.box}>
+  const content = (
+    <>
       <label htmlFor={id} className={styles.label}>
         {label ?? t('issuedLink.label', { name })}
       </label>
@@ -150,14 +175,22 @@ export function IssuedLink({
           </Button>
         ) : null}
       </ButtonRow>
-      <StatusMessage tone={copy === 'manual' ? 'neutral' : 'success'}>
-        {copy === 'idle'
+      <StatusMessage tone={result === 'manual' ? 'neutral' : 'success'}>
+        {result === undefined
           ? null
           : t(
-              copy === 'copied' ? 'issuedLink.copied' : 'issuedLink.copyByHand',
+              result === 'copied'
+                ? 'issuedLink.copied'
+                : 'issuedLink.copyByHand',
             )}
       </StatusMessage>
-      {children}
+    </>
+  )
+  return bare ? (
+    content
+  ) : (
+    <section ref={box} className={styles.box}>
+      {content}
     </section>
   )
 }

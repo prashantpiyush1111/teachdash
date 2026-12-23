@@ -24,6 +24,7 @@ import {
   type EditorProps,
 } from '../registry'
 import { SortEditor, type SortPayload } from './Editor'
+import rowStyles from '../rowList/RowList.module.css'
 import styles from './Editor.module.css'
 
 // The sort Editor over a test registry (web-item-sort R2): the lesson page with the backend
@@ -32,7 +33,10 @@ import styles from './Editor.module.css'
 // spy (so the emitted payloads can be read), through `ItemTypesContext`, as the reorder tests do.
 
 const fetchMock = vi.fn()
-const css = readFileSync(`${import.meta.dirname}/Editor.module.css`, 'utf8')
+// the editor's rules and the row list shell's, so a negative assertion covers both files
+const css = ['Editor.module.css', '../rowList/RowList.module.css']
+  .map((file) => readFileSync(`${import.meta.dirname}/${file}`, 'utf8'))
+  .join('\n')
 
 type Emitted = { columns: { title: string; words: string[] }[] }
 const emitted: Emitted[] = []
@@ -239,7 +243,9 @@ const down = (number: number) =>
 const note = () =>
   saveButton().closest('footer')!.lastElementChild as HTMLElement
 const counters = () =>
-  Array.from(groupEl().querySelectorAll(`.${styles.counter}`)) as HTMLElement[]
+  Array.from(
+    groupEl().querySelectorAll(`.${rowStyles.counter}`),
+  ) as HTMLElement[]
 const typeWords = (number: number, value: string) =>
   fireEvent.change(area(number), { target: { value } })
 const typeTitle = (number: number, value: string) =>
@@ -348,7 +354,7 @@ test.each([
       groupEl().getAttribute('aria-describedby')!,
     )!
     expect(hint.textContent).toBe(group)
-    expect(hint.className).toContain(styles.hint)
+    expect(hint.className).toContain(rowStyles.hint)
     expect(after(hint, groupEl().querySelector('ol')!)).toBe(true)
 
     // the columns: items of one ordered list, each holding one inner group named by its h3
@@ -434,11 +440,11 @@ test('[web-item-sort/R2-S2] A column is one stacked block with no container quer
   expect(css).not.toMatch(/@media\s*\([^)]*(min|max)-(width|inline-size)/)
   expect(css).not.toMatch(/@media[^{]*width/)
   const block = inner(1)
-  expect(block.className).toContain(styles.block)
+  expect(block.className).toContain(rowStyles.block)
   // the head, the title field and the words field are `--space-group` apart in one column
   expect(css).toMatch(/\.block\s*{[^}]*flex-direction: column/)
   expect(css).toMatch(/\.block\s*{[^}]*gap: var\(--space-group\)/)
-  const head = block.querySelector(`.${styles.head}`)!
+  const head = block.querySelector(`.${rowStyles.head}`)!
   expect(head.contains(up(1))).toBe(true)
   expect(head.contains(down(1))).toBe(true)
   expect(head.contains(removeColumn(1))).toBe(true)
@@ -455,9 +461,9 @@ test('[web-item-sort/R2-S2] A column is one stacked block with no container quer
   expect(css).toMatch(/\.head\s*{[^}]*flex-wrap: wrap/)
   // columns are divided by a divider with `--space-section` of padding
   expect(css).toMatch(
-    /\.column \+ \.column\s*{[^}]*padding-block-start: var\(--space-section\)/,
+    /\.row \+ \.row\s*{[^}]*padding-block-start: var\(--space-section\)/,
   )
-  expect(css).toMatch(/\.column \+ \.column\s*{[^}]*var\(--color-divider\)/)
+  expect(css).toMatch(/\.row \+ \.row\s*{[^}]*var\(--color-divider\)/)
   // the counters wrap under "Add column"
   expect(css).toMatch(/\.addRow\s*{[^}]*flex-wrap: wrap/)
   // the long title and word stay in their own controls, whole
@@ -522,13 +528,13 @@ test.each([{ ui: 'en' as const }, { ui: 'ru' as const }])(
     // state C: five words into each
     for (let at = 1; at <= 10; at += 1) typeWords(at, 'a\nb\nc\nd\ne')
     expect(read()[1]).toBe(expected.c)
-    expect(counters()[1].className).not.toContain(styles.over)
+    expect(counters()[1].className).not.toContain(rowStyles.over)
     expect(counters()[1].querySelector('svg')).toBeNull()
 
     // state D: a sixth word in the first column
     typeWords(1, 'a\nb\nc\nd\ne\nf')
     expect(read()[1]).toBe(expected.d)
-    expect(counters()[1].className).toContain(styles.over)
+    expect(counters()[1].className).toContain(rowStyles.over)
     expect(counters()[1].querySelector('svg')).not.toBeNull()
     expect(addColumn().disabled).toBe(true)
     expect(writes()).toEqual([])
@@ -539,7 +545,7 @@ test.each([{ ui: 'en' as const }, { ui: 'ru' as const }])(
     expect(blocks()).toHaveLength(9)
     expect(read()).toEqual(expected.e)
     expect(addColumn().disabled).toBe(false)
-    expect(counters()[1].className).not.toContain(styles.over)
+    expect(counters()[1].className).not.toContain(rowStyles.over)
     cleanup()
 
     // state F: 26 words in the second column of a fresh draft
@@ -1146,7 +1152,7 @@ const linesOf = (element: Element) =>
       : [node.textContent]
   })
 const listLines = () =>
-  Array.from(groupEl().querySelectorAll(`.${styles.listEnd} ul li`)).map(
+  Array.from(groupEl().querySelectorAll(`.${rowStyles.listEnd} ul li`)).map(
     (item) => item.textContent,
   )
 const long = (n = 101) => 'x'.repeat(n)
@@ -1570,7 +1576,7 @@ test.each(UIS)(
         ? 'Слов во всех столбцах: 50 из 50'
         : 'Words in all columns: 50 of 50',
     )
-    expect(counters()[1].className).not.toContain(styles.over)
+    expect(counters()[1].className).not.toContain(rowStyles.over)
     expect(checks).toEqual([null])
 
     cleanup()
@@ -1585,7 +1591,7 @@ test.each(UIS)(
     await waitFor(() => expect(banner()).not.toBeNull())
     expect(banner()!.textContent).toBe(bundle().errors.VALIDATION_FAILED)
     await waitFor(() => expect(focused()).toBe(saveButton()))
-    expect(counters()[1].className).toContain(styles.over)
+    expect(counters()[1].className).toContain(rowStyles.over)
     expect(counters()[1].querySelector('svg')).not.toBeNull()
   },
 )

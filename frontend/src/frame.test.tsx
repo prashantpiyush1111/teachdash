@@ -15,6 +15,7 @@ import { setUiLanguage } from './i18n'
 import en from './i18n/en.json'
 import ru from './i18n/ru.json'
 import { setWide } from './test-viewport'
+import titleBarStyles from './ui/TitleBar.module.css'
 import { waitForFocus } from './test-focus'
 
 // jsdom has no layout: the menu's placement would find its opener off screen and close
@@ -1100,7 +1101,51 @@ test('[web-client/R36-S27] Public and unresolved pages omit signed-in navigation
   expect(
     await screen.findByRole('navigation', { name: en.rail.label }),
   ).toBeTruthy()
+  // its title bar has no Back button, so the join page is checked by the bar's class
+  const titleBar = `.${titleBarStyles.bar}`
+  expect(document.querySelector(titleBar)).toBeTruthy()
   signedIn.unmount()
+
+  // the join page, for every visitor at both widths, has only its band
+  for (const wide of [false, true]) {
+    for (const role of [undefined, 'STUDENT', 'TEACHER', 'ADMIN']) {
+      backend(role ?? '', {
+        ...(role ? {} : { me: () => problem(401, 'UNAUTHENTICATED') }),
+        'join-links/preview': () => Response.json({ teacherName: 'Мария' }),
+      })
+      window.history.replaceState(null, '', '/join#token=abc')
+      const join = open('/join', wide)
+      const run = `${role ?? 'anonymous'}, wide: ${wide}`
+      // the text of this visitor's view, so the session is resolved
+      const view = {
+        anonymous: en.join.intro.replace('{{teacher}}', 'Мария'),
+        STUDENT: en.join.signedInAs.replace('{{name}}', 'Anna Smith'),
+        TEACHER: en.join.staff,
+        ADMIN: en.join.staff,
+      }[role ?? 'anonymous']!
+      expect(await screen.findByText(view), run).toBeTruthy()
+
+      // no rail or tab bar, no title bar, no Profile menu
+      expect(
+        screen.queryByRole('navigation', { name: en.rail.label }),
+        run,
+      ).toBeNull()
+      expect(document.querySelector(titleBar), run).toBeNull()
+      expect(screen.queryByRole('button', { name: /^Back:/ }), run).toBeNull()
+      expect(
+        screen.queryByRole('button', { name: en.header.profile }),
+        run,
+      ).toBeNull()
+      expect(
+        screen
+          .getByRole('combobox', { name: en.uiLanguage.label })
+          .closest('header'),
+        run,
+      ).toBe(screen.getByRole('banner'))
+      join.unmount()
+    }
+  }
+  window.history.replaceState(null, '', '/')
 
   fetchMock.mockReturnValue(new Promise(() => undefined))
   const loading = open('/teacher')

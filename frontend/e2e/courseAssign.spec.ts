@@ -150,6 +150,9 @@ test('[web-course-students/R1-S18] The page behind the busy assign dialog is ine
 
   reread.release()
   await expect(dialog).toHaveCount(0)
+  // the failed re-read puts focus on "Try again" after the dialog leaves the DOM: wait,
+  // or it takes back the next focus
+  await expect(page.getByRole('button', { name: en.ui.tryAgain })).toBeFocused()
   await lesson.focus()
   await expect(lesson).toBeFocused()
 })

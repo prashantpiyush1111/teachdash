@@ -25,6 +25,7 @@ import {
   type EditorProps,
 } from '../registry'
 import { ReorderEditor, type ReorderPayload } from './Editor'
+import rowStyles from '../rowList/RowList.module.css'
 import styles from './Editor.module.css'
 
 // The reorder Editor over a test registry (web-item-reorder R2): the lesson page with the
@@ -33,7 +34,10 @@ import styles from './Editor.module.css'
 // emitted payloads can be read), through `ItemTypesContext`.
 
 const fetchMock = vi.fn()
-const css = readFileSync(`${import.meta.dirname}/Editor.module.css`, 'utf8')
+// the editor's rules and the row list shell's, so a negative assertion covers both files
+const css = ['Editor.module.css', '../rowList/RowList.module.css']
+  .map((file) => readFileSync(`${import.meta.dirname}/${file}`, 'utf8'))
+  .join('\n')
 
 type Emitted = {
   mode: string
@@ -46,11 +50,15 @@ const emitted: Emitted[] = []
 // through, R2-S29 and R2-S30).
 const checks: unknown[] = []
 let passCheck = false
+// Whether the Editor's check is registered. It registers in a passive effect, which can run after
+// the group is already on screen, and a Save pressed before that is sent unchecked.
+let checkRegistered = false
 
 function SpiedEditor(props: EditorProps<ReorderPayload>) {
   const { registerCheck } = props
   const spied = useCallback(
-    (check: Parameters<typeof registerCheck>[0]) =>
+    (check: Parameters<typeof registerCheck>[0]) => {
+      checkRegistered = check !== null
       registerCheck(
         check === null
           ? null
@@ -59,7 +67,8 @@ function SpiedEditor(props: EditorProps<ReorderPayload>) {
               checks.push(found ?? null)
               return passCheck ? null : found
             },
-      ),
+      )
+    },
     [registerCheck],
   )
   return (
@@ -100,6 +109,7 @@ beforeEach(async () => {
   emitted.length = 0
   checks.length = 0
   passCheck = false
+  checkRegistered = false
 })
 
 afterEach(async () => {
@@ -355,7 +365,7 @@ test.each([
       groupEl().getAttribute('aria-describedby')!,
     )!
     expect(hintElement.textContent).toBe(group)
-    expect(hintElement.className).toContain(styles.hint)
+    expect(hintElement.className).toContain(rowStyles.hint)
 
     // the mode fieldset: a visible legend, three radios in order, the first checked, and the
     // instruction of the checked mode as its description
@@ -467,10 +477,10 @@ test('[web-item-reorder/R2-S2] The entry is one stacked block with no container 
   expect(css).not.toMatch(/@media\s*\([^)]*(min|max)-(width|inline-size)/)
   expect(css).not.toMatch(/@media[^{]*width/)
   const block = inner(1)
-  expect(block.className).toContain(styles.block)
+  expect(block.className).toContain(rowStyles.block)
   // the head, the text area, the chips and the count, the hint input: in this order
   const parts = [
-    block.querySelector(`.${styles.head}`)!,
+    block.querySelector(`.${rowStyles.head}`)!,
     area(1),
     chipsList(1)!,
     countOf(1),
@@ -483,10 +493,10 @@ test('[web-item-reorder/R2-S2] The entry is one stacked block with no container 
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
   })
-  expect(block.querySelector(`.${styles.head}`)!.contains(up(1))).toBe(true)
-  expect(block.querySelector(`.${styles.head}`)!.contains(removeEntry(1))).toBe(
-    true,
-  )
+  expect(block.querySelector(`.${rowStyles.head}`)!.contains(up(1))).toBe(true)
+  expect(
+    block.querySelector(`.${rowStyles.head}`)!.contains(removeEntry(1)),
+  ).toBe(true)
   // the chips are one wrapping list; the long word's chip holds its own text
   expect(chipsList(1)!.className).toContain(styles.chips)
   expect(chips(1)[0]).toBe('a'.repeat(100))
@@ -501,9 +511,9 @@ test('[web-item-reorder/R2-S2] The entry is one stacked block with no container 
   expect(css).toMatch(/\.radios\s*{[^}]*flex-direction: column/)
   // the entries are divided by a divider with `--space-section` of padding
   expect(css).toMatch(
-    /\.entry \+ \.entry\s*{[^}]*padding-block-start: var\(--space-section\)/,
+    /\.row \+ \.row\s*{[^}]*padding-block-start: var\(--space-section\)/,
   )
-  expect(css).toMatch(/\.entry \+ \.entry\s*{[^}]*var\(--color-divider\)/)
+  expect(css).toMatch(/\.row \+ \.row\s*{[^}]*var\(--color-divider\)/)
   expect(css).toMatch(/\.actions\s*{[^}]*var\(--space-button-gap\)/)
 })
 
@@ -595,7 +605,7 @@ test.each([
       )
     }
     expect(totalCounter().textContent).toBe(totals[1])
-    expect(totalCounter().className).toContain(styles.over)
+    expect(totalCounter().className).toContain(rowStyles.over)
     expect(totalCounter().querySelector('svg')).not.toBeNull()
     expect(fastAdd().disabled).toBe(true)
     expect(writes()).toEqual([])
@@ -604,7 +614,7 @@ test.each([
     fireEvent.click(fastRemove(25))
     confirmRemove()
     expect(totalCounter().textContent).toBe(totals[2])
-    expect(totalCounter().className).not.toContain(styles.over)
+    expect(totalCounter().className).not.toContain(rowStyles.over)
     expect(totalCounter().querySelector('svg')).toBeNull()
     expect(fastAdd().disabled).toBe(false)
     expect(entryCounter().textContent).toBe(counts[2])
@@ -613,7 +623,7 @@ test.each([
     for (const counter of [entryCounter(), totalCounter()]) {
       expect(counter.hasAttribute('role')).toBe(false)
       expect(counter.closest('[aria-live]')).toBeNull()
-      expect(counter.className).toContain(styles.counter)
+      expect(counter.className).toContain(rowStyles.counter)
     }
     expect(css).toMatch(/\.counter\s*{[^}]*tabular-nums/)
     expect(writes()).toEqual([])
@@ -1249,7 +1259,7 @@ const lines = (number: number) =>
 const linesList = (number: number) =>
   area(number).parentElement!.querySelector('ul')
 const listLines = () =>
-  Array.from(groupEl().querySelectorAll(`.${styles.listEnd} ul li`)).map(
+  Array.from(groupEl().querySelectorAll(`.${rowStyles.listEnd} ul li`)).map(
     (item) => item.textContent,
   )
 const marked = () =>
@@ -1759,7 +1769,7 @@ test.each(UIS)(
     expect(totalCounter().textContent).toBe(
       tr('totalCounter', { count: 200, max: 200 }),
     )
-    expect(totalCounter().className).not.toContain(styles.over)
+    expect(totalCounter().className).not.toContain(rowStyles.over)
     await press()
     await waitFor(() => expect(writes()).toEqual([patch]))
     cleanup()
@@ -1773,7 +1783,7 @@ test.each(UIS)(
     expect(writes()).toEqual([])
     expect(checks.at(-1)).toEqual({ 'payload.entries': ['TOO_LONG'] })
     expect(marked()).toEqual([])
-    const list = groupEl().querySelector(`.${styles.listEnd} ul`)!
+    const list = groupEl().querySelector(`.${rowStyles.listEnd} ul`)!
     expect(
       Array.from(list.querySelectorAll('li')).map((item) => item.textContent),
     ).toEqual([tr('errors.totalTooMany', { max: 200 })])
@@ -1784,7 +1794,7 @@ test.each(UIS)(
     expect(totalCounter().textContent).toBe(
       tr('totalCounter', { count: 201, max: 200 }),
     )
-    expect(totalCounter().className).toContain(styles.over)
+    expect(totalCounter().className).toContain(rowStyles.over)
     expect(totalCounter().querySelector('svg')).not.toBeNull()
     // (c) the first entry cleared: its own key, the total (176) is not over
     typeText(1, '')
@@ -1792,7 +1802,7 @@ test.each(UIS)(
     expect(checks.at(-1)).toEqual({
       'payload.entries[0].units': ['REQUIRED'],
     })
-    expect(groupEl().querySelector(`.${styles.listEnd} ul`)).toBeNull()
+    expect(groupEl().querySelector(`.${rowStyles.listEnd} ul`)).toBeNull()
     expect(marked()).toEqual([area(1)])
   },
 )
@@ -2018,7 +2028,7 @@ test.each(UIS.flatMap((each) => CASES_29.map((one) => ({ ...each, one }))))(
       hint2: () => hintInput(2),
     }
     if (one.where === 'list') {
-      const list = groupEl().querySelector(`.${styles.listEnd} ul`)!
+      const list = groupEl().querySelector(`.${rowStyles.listEnd} ul`)!
       await waitFor(() =>
         expect(
           Array.from(list.querySelectorAll('li')).map((i) => i.textContent),
@@ -2477,6 +2487,7 @@ test.each(UIS)(
 
 async function markedEntry() {
   await start('en', payloadOf('words', e([])))
+  await waitFor(() => expect(checkRegistered).toBe(true))
   await press()
   expect(area(1).getAttribute('aria-invalid')).toBe('true')
   const scroll = vi.mocked(Element.prototype.scrollIntoView)

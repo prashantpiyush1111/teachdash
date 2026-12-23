@@ -18,9 +18,14 @@ import org.springframework.web.bind.annotation.RestController;
 import com.teachdash.common.search.PagedResponse;
 import com.teachdash.common.validation.CanonicalUuidValidator;
 import com.teachdash.vocabulary.api.dto.CreateVocabularyRequest;
+import com.teachdash.vocabulary.api.dto.ImportVocabularyRequest;
 import com.teachdash.vocabulary.api.dto.UpdateVocabularyRequest;
 import com.teachdash.vocabulary.api.dto.VocabularyEntryResponse;
+import com.teachdash.vocabulary.api.dto.VocabularyImportResponse;
+import com.teachdash.vocabulary.api.dto.VocabularyListItemResponse;
+import com.teachdash.vocabulary.domain.ListedVocabularyEntry;
 import com.teachdash.vocabulary.domain.VocabularyEntry;
+import com.teachdash.vocabulary.domain.VocabularyImportService;
 import com.teachdash.vocabulary.domain.VocabularyService;
 import com.teachdash.vocabulary.domain.VocabularyService.EntryChange;
 import com.teachdash.vocabulary.domain.VocabularyService.NewEntry;
@@ -35,8 +40,11 @@ class StudentVocabularyController {
 
 	private final VocabularyService vocabulary;
 
-	StudentVocabularyController(VocabularyService vocabulary) {
+	private final VocabularyImportService imports;
+
+	StudentVocabularyController(VocabularyService vocabulary, VocabularyImportService imports) {
 		this.vocabulary = vocabulary;
+		this.imports = imports;
 	}
 
 	@PostMapping("/api/student/vocabulary")
@@ -56,8 +64,20 @@ class StudentVocabularyController {
 				.body(VocabularyEntryResponse.from(entry));
 	}
 
+	@PostMapping("/api/student/vocabulary/import")
+	ResponseEntity<VocabularyImportResponse> importEntries(
+			@Valid @RequestBody ImportVocabularyRequest request,
+			Principal principal) {
+		UUID studentId = UUID.fromString(principal.getName());
+		VocabularyImportService.Result result = imports.importByStudent(studentId, uuid(request.courseId()),
+				request.text());
+		return ResponseEntity.ok()
+				.cacheControl(CacheControl.noStore())
+				.body(VocabularyImportResponse.from(result));
+	}
+
 	@GetMapping("/api/student/vocabulary")
-	ResponseEntity<PagedResponse<VocabularyEntryResponse>> list(
+	ResponseEntity<PagedResponse<VocabularyListItemResponse>> list(
 			@RequestParam(defaultValue = "0") @Min(0) int page,
 			@RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
 			@RequestParam(required = false) @Size(max = 200) String q,
@@ -65,11 +85,11 @@ class StudentVocabularyController {
 			@RequestParam(required = false) UUID lessonId,
 			Principal principal) {
 		UUID studentId = UUID.fromString(principal.getName());
-		PagedResponse<VocabularyEntry> result = vocabulary.list(studentId, q, courseId, lessonId, page, size);
+		PagedResponse<ListedVocabularyEntry> result = vocabulary.list(studentId, q, courseId, lessonId, page, size);
 		return ResponseEntity.ok()
 				.cacheControl(CacheControl.noStore())
 				.body(new PagedResponse<>(
-						result.items().stream().map(VocabularyEntryResponse::from).toList(),
+						result.items().stream().map(VocabularyListItemResponse::from).toList(),
 						result.total()));
 	}
 

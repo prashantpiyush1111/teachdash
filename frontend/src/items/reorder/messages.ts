@@ -1,3 +1,4 @@
+import { addOnce, firstCode, generic } from '../rowList/messageHelpers'
 import {
   isMode,
   isOverLength,
@@ -122,17 +123,6 @@ const ENTRIES =
 
 const OWN_CODES = ['REQUIRED', 'TOO_SHORT', 'TOO_LONG', 'INVALID_FORMAT']
 
-// The one code a control shows: the first of the codes the editor has a text for, else the
-// first given.
-function firstCode(codes: readonly string[]): string | undefined {
-  return OWN_CODES.find((code) => codes.includes(code)) ?? codes[0]
-}
-
-const generic = (code: string): Message => ({
-  key: `fieldErrors.${code}`,
-  values: {},
-})
-
 const UNITS = 'items.reorder.errors.units.'
 
 // The line of a cause that no entry of the snapshot holds (a stubbed 400): its own text, fixed.
@@ -212,10 +202,6 @@ function hintMessage(code: string): Message {
     : generic(code)
 }
 
-function addOnce(list: Message[], message: Message) {
-  if (!list.some((other) => other.key === message.key)) list.push(message)
-}
-
 // The messages for `errors` (backend paths to codes) against `snapshot`. It reads nothing else
 // (R2-S31). A key it cannot place (an entry the snapshot does not have, an unknown field, the
 // bare `payload`) gives no message, so the footer banner says it. The control's own path comes
@@ -244,7 +230,7 @@ export function reorderMessages(
     return set
   }
   for (const [path, codes] of Object.entries(errors)) {
-    const code = firstCode(codes)
+    const code = firstCode(codes, OWN_CODES)
     if (code === undefined) continue
     if (path === 'payload.mode') {
       placed.mode ??= modeMessage(code)

@@ -17,8 +17,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.teachdash.accounts.domain.User;
-import com.teachdash.accounts.persistence.UserRepository;
 import com.teachdash.answers.persistence.AnswerRepository;
 import com.teachdash.common.ApiException;
 import com.teachdash.common.search.LikePattern;
@@ -27,7 +25,6 @@ import com.teachdash.common.validation.NotBlankIfPresent;
 import com.teachdash.vocabulary.persistence.VocabularyRepository;
 import com.teachdash.vocabulary.persistence.VocabularyRepository.CourseSource;
 import com.teachdash.vocabulary.persistence.VocabularyRepository.StoredTexts;
-import com.teachdash.vocabulary.persistence.VocabularyRepository.StudentLock;
 
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
@@ -62,22 +59,22 @@ public class VocabularyService {
 	}
 
 	private final VocabularyRepository entries;
-	private final UserRepository users;
 	private final AnswerRepository access;
+	private final VocabularyAccess checks;
 	private final Clock clock;
 	private final Validator validator;
 	private final int maxPerStudent;
 
 	VocabularyService(
 			VocabularyRepository entries,
-			UserRepository users,
 			AnswerRepository access,
+			VocabularyAccess checks,
 			Clock clock,
 			Validator validator,
 			@Value("${teachdash.vocabulary.max-per-student}") int maxPerStudent) {
 		this.entries = entries;
-		this.users = users;
 		this.access = access;
+		this.checks = checks;
 		this.clock = clock;
 		this.validator = validator;
 		this.maxPerStudent = maxPerStudent;
@@ -89,45 +86,24 @@ public class VocabularyService {
 			throw ApiException.required("lessonId");
 		}
 		UUID courseId = request.courseId();
-		CourseSource course = entries.findAssignedCourse(studentId, courseId).orElseThrow(ApiException::notFound);
-		if (!entries.lockTeacherShared(course.teacherId())) {
-			throw ApiException.notFound();
-		}
-		User student = users.findActiveByIdForUpdate(studentId)
-				.orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED"));
-		if (!access.lockAssignment(studentId, courseId)) {
-			throw ApiException.notFound();
-		}
+		VocabularyAccess.Granted granted = checks.student(studentId, courseId);
 		if (request.lessonId() != null && !access.lockOpenLesson(studentId, courseId, request.lessonId())) {
 			throw ApiException.notFound();
 		}
 		if (request.itemId() != null && !entries.itemInLesson(request.itemId(), request.lessonId())) {
 			throw ApiException.notFound();
 		}
-		return insertChecked(studentId, course, courseId, request, student.getNativeLanguage(), "STUDENT", null);
+		return insertChecked(studentId, granted.course(), courseId, request, granted.nativeLanguage(), "STUDENT", null);
 	}
 
-	/**
-	 * The teacher adds an entry for an own student in an own assigned course. Lock order: the teacher's
-	 * row, then the student's; the student link, the {@code active} flag and the assignment are checked
-	 * again under the locks, so a racing removal or unassignment leaves no entry.
-	 */
+	/** The teacher adds an entry for an own student in an own assigned course. */
 	@Transactional
 	public VocabularyEntry createByTeacher(UUID teacherId, UUID studentId, NewEntry request) {
 		UUID courseId = request.courseId();
-		CourseSource course = entries.findOwnAssignedCourse(teacherId, studentId, courseId)
-				.orElseThrow(ApiException::notFound);
-		if (!entries.lockActiveTeacherShared(teacherId)) {
-			throw new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED");
-		}
-		StudentLock student = entries.lockStudent(studentId).orElseThrow(ApiException::notFound);
-		if (!student.active() || !entries.teacherHasStudent(teacherId, studentId)
-				|| !access.lockAssignment(studentId, courseId)) {
-			throw ApiException.notFound();
-		}
+		VocabularyAccess.Granted granted = checks.teacher(teacherId, studentId, courseId);
 		NewEntry teacherEntry = new NewEntry(courseId, null, null, request.text(), request.translation(),
 				request.context());
-		return insertChecked(studentId, course, courseId, teacherEntry, student.nativeLanguage(), "TEACHER",
+		return insertChecked(studentId, granted.course(), courseId, teacherEntry, granted.nativeLanguage(), "TEACHER",
 				teacherId);
 	}
 
@@ -165,7 +141,7 @@ public class VocabularyService {
 	}
 
 	/** A parent row deleted between the checks and the insert; the cause is dropped so no entry text leaks. */
-	private static boolean isForeignKeyViolation(Throwable error) {
+	static boolean isForeignKeyViolation(Throwable error) {
 		for (Throwable cause = error; cause != null; cause = cause.getCause()) {
 			if (cause instanceof SQLException sql && "23503".equals(sql.getSQLState())) {
 				return true;
@@ -220,7 +196,7 @@ public class VocabularyService {
 	}
 
 	@Transactional(readOnly = true)
-	public PagedResponse<VocabularyEntry> list(
+	public PagedResponse<ListedVocabularyEntry> list(
 			UUID studentId,
 			String q,
 			UUID courseId,
@@ -232,7 +208,7 @@ public class VocabularyService {
 
 	/** The entries of the student that carry the teacher's {@code teacher_id}. */
 	@Transactional(readOnly = true)
-	public PagedResponse<VocabularyEntry> listForTeacher(
+	public PagedResponse<ListedVocabularyEntry> listForTeacher(
 			UUID teacherId,
 			UUID studentId,
 			String q,
@@ -243,7 +219,7 @@ public class VocabularyService {
 		return list(studentId, teacherId, q, courseId, lessonId, page, size);
 	}
 
-	private PagedResponse<VocabularyEntry> list(
+	private PagedResponse<ListedVocabularyEntry> list(
 			UUID studentId,
 			UUID teacherId,
 			String q,

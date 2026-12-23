@@ -3,6 +3,8 @@ package com.teachdash.imports.api;
 import java.io.IOException;
 import java.io.InputStream;
 import java.security.Principal;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.http.HttpHeaders;
@@ -12,22 +14,32 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.teachdash.common.ApiException;
+import com.teachdash.common.FieldErrorCodes;
+import com.teachdash.common.FieldErrorDetail;
 import com.teachdash.common.search.PagedResponse;
+import com.teachdash.imports.api.dto.CropRequest;
 import com.teachdash.imports.api.dto.ImportDetailResponse;
 import com.teachdash.imports.api.dto.ImportLimitsResponse;
 import com.teachdash.imports.api.dto.ImportPageResponse;
 import com.teachdash.imports.api.dto.ImportSummaryResponse;
 import com.teachdash.imports.api.dto.ImportTypeLimitResponse;
+import com.teachdash.imports.domain.CropRect;
+import com.teachdash.imports.domain.ImportCropService;
 import com.teachdash.imports.domain.ImportFile;
 import com.teachdash.imports.domain.ImportService;
 import com.teachdash.imports.persistence.ImportFileRepository;
+import com.teachdash.media.api.dto.UploadResponse;
+import com.teachdash.media.domain.MediaFile;
 
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 
@@ -36,10 +48,15 @@ class ImportController {
 
 	private static final String READY = "ready";
 
-	private final ImportService imports;
+	/** The page edge, with room for the rounding of a sum of fractions. */
+	private static final double MAX_EDGE = 1 + 1e-9;
 
-	ImportController(ImportService imports) {
+	private final ImportService imports;
+	private final ImportCropService crops;
+
+	ImportController(ImportService imports, ImportCropService crops) {
 		this.imports = imports;
+		this.crops = crops;
 	}
 
 	@PostMapping("/api/teacher/imports")
@@ -111,6 +128,33 @@ class ImportController {
 			response.setHeader(HttpHeaders.CACHE_CONTROL, "private, no-store");
 			content.transferTo(response.getOutputStream());
 		}
+	}
+
+	/** The body comes first: it is checked before the path, so a body error says nothing about an import. */
+	@PostMapping("/api/teacher/imports/{importId}/pages/{n}/crop")
+	@ResponseStatus(HttpStatus.CREATED)
+	UploadResponse crop(
+			@Valid @RequestBody CropRequest request,
+			@PathVariable UUID importId,
+			@PathVariable int n,
+			Principal principal) {
+		MediaFile saved = crops.crop(UUID.fromString(principal.getName()), importId, n, cropRect(request.rect()));
+		return new UploadResponse(saved.id(), saved.kind(), saved.contentType(), saved.sizeBytes());
+	}
+
+	/** The rule over two fields, checked by hand: class-level constraints are not supported. */
+	private static CropRect cropRect(CropRequest.Rect rect) {
+		List<FieldErrorDetail> outside = new ArrayList<>();
+		if (rect.x() + rect.width() > MAX_EDGE) {
+			outside.add(new FieldErrorDetail("rect.width", FieldErrorCodes.INVALID_FORMAT));
+		}
+		if (rect.y() + rect.height() > MAX_EDGE) {
+			outside.add(new FieldErrorDetail("rect.height", FieldErrorCodes.INVALID_FORMAT));
+		}
+		if (!outside.isEmpty()) {
+			throw ApiException.fields(outside);
+		}
+		return new CropRect(rect.x(), rect.y(), rect.width(), rect.height());
 	}
 
 	@DeleteMapping("/api/teacher/imports/{id}")

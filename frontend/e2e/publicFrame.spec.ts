@@ -3,6 +3,7 @@ import en from '../src/i18n/en.json' with { type: 'json' }
 import ru from '../src/i18n/ru.json' with { type: 'json' }
 import { adminCredentials } from './accounts'
 import { fieldMessage } from './layout'
+import { goOnline, trackOnlineListeners } from './online'
 
 const STORAGE_KEY = 'teachdash.lang'
 const REM = 16
@@ -254,9 +255,10 @@ test('[web-client/R43-S4] The title is offset from the band and does not move', 
       ? route.fulfill(problem(401, 'UNAUTHENTICATED'))
       : route.abort(),
   )
+  await trackOnlineListeners(page)
   await page.goto('/login')
   await expect(page.getByLabel(en.login.email)).toBeVisible()
-  await page.evaluate(() => window.dispatchEvent(new Event('online')))
+  await goOnline(page)
   await expect(page.getByRole('alert')).toHaveText(en.login.unreachable)
   const unreachable = await boxOf(
     page.getByRole('heading', { name: en.login.title }),
@@ -364,6 +366,7 @@ async function expectGaps(page: Page, label: string, banners: number) {
 test('[web-client/R43-S6] The banners under the title keep their gap above the first field', async ({
   page,
 }) => {
+  await trackOnlineListeners(page)
   for (const code of ['en', 'ru'] as const) {
     await setLanguage(page, code)
     const text = code === 'en' ? en : ru
@@ -379,7 +382,7 @@ test('[web-client/R43-S6] The banners under the title keep their gap above the f
       )
       await page.goto('/login')
       await expect(page.getByLabel(text.login.email)).toBeVisible()
-      await page.evaluate(() => window.dispatchEvent(new Event('online')))
+      await goOnline(page)
       await expect(page.getByRole('alert')).toHaveText(text.login.unreachable)
       await expectGaps(page, text.login.email, 1)
       await page.unroute('**/api/me')
@@ -407,7 +410,7 @@ test('[web-client/R43-S6] The banners under the title keep their gap above the f
         await expect(page).toHaveURL(/\/login$/)
         await expect(page.getByText(text.login.sessionEnded)).toBeVisible()
         if (both) {
-          await page.evaluate(() => window.dispatchEvent(new Event('online')))
+          await goOnline(page)
         }
         await expectGaps(page, text.login.email, both ? 2 : 1)
         await page.unroute('**/api/me')
@@ -417,38 +420,71 @@ test('[web-client/R43-S6] The banners under the title keep their gap above the f
   }
 })
 
-test('[web-client/R43-S7] The Russian help line has no lone last word at 360', async ({
+test('[web-client/R43-S7] The Russian help line wraps with no lone word at a line end', async ({
   page,
 }) => {
   await setLanguage(page, 'ru')
-  await page.setViewportSize({ width: 360, height: 800 })
-  await page.goto('/login')
-  const help = page.getByText(ru.login.linkHint)
-  await expect(help).toBeVisible()
-  expect(await help.evaluate((el) => getComputedStyle(el).textWrap)).toMatch(
-    /pretty/,
-  )
-  // the text is unchanged and its last line holds more than one word
-  const lastLine = await help.evaluate((el) => {
-    const range = document.createRange()
-    const node = el.firstChild!
-    const text = node.textContent!
-    let last = ''
-    let top = -1
-    for (let index = 0; index < text.length; index++) {
-      range.setStart(node, index)
-      range.setEnd(node, index + 1)
-      const rect = range.getBoundingClientRect()
-      if (rect.height === 0) continue
-      if (rect.top !== top) {
-        top = rect.top
-        last = ''
+  for (const width of [1280, 360]) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/login')
+    const help = page.getByText(ru.login.linkHint)
+    await expect(help).toBeVisible()
+    expect(await help.evaluate((el) => getComputedStyle(el).textWrap)).toMatch(
+      /pretty/,
+    )
+    // the space after each one-letter word is U+00A0
+    const shown = await help.evaluate((el) => el.textContent!)
+    expect(shown).toBe(ru.login.linkHint)
+    expect(shown).toMatch(/(?<![\p{L}\p{N}_-])\p{Script=Cyrillic}\u00a0/u)
+    expect(shown).not.toMatch(/(?<![\p{L}\p{N}_-])\p{Script=Cyrillic} /u)
+
+    // the lines as the browser breaks them
+    const lines = await help.evaluate((el) => {
+      const range = document.createRange()
+      const node = el.firstChild!
+      const text = node.textContent!
+      const found: string[] = []
+      let top = -1
+      for (let index = 0; index < text.length; index++) {
+        range.setStart(node, index)
+        range.setEnd(node, index + 1)
+        const rect = range.getBoundingClientRect()
+        if (rect.height === 0) continue
+        if (rect.top !== top) {
+          top = rect.top
+          found.push('')
+        }
+        found[found.length - 1] += text[index]
       }
-      last += text[index]
+      return found.map((line) => line.trim())
+    })
+    const where = `${width}: ${lines.join(' | ')}`
+    expect(lines.length, where).toBeGreaterThan(1)
+    for (const line of lines) {
+      expect(line.split(/\s+/).at(-1), where).not.toMatch(
+        /^\P{L}*\p{Script=Cyrillic}$/u,
+      )
     }
-    return last.trim()
-  })
-  expect(lastLine.split(/\s+/).length).toBeGreaterThan(1)
+    // the text is unchanged and, at 360, its last line holds more than one word
+    if (width === 360) {
+      expect(lines.at(-1)!.split(/\s+/).length, where).toBeGreaterThan(1)
+    }
+  }
+
+  // in `en` the words of the help line are unchanged
+  const words =
+    'No password, or forgot it? Ask your teacher or administrator for a new link.'
+  await setLanguage(page, 'en')
+  for (const width of [1280, 360]) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/login')
+    const help = page.getByText(en.login.linkHint)
+    await expect(help).toBeVisible()
+    expect(await help.evaluate((el) => el.textContent)).toBe(words)
+    expect(await help.evaluate((el) => getComputedStyle(el).textWrap)).toMatch(
+      /pretty/,
+    )
+  }
 })
 
 test('[web-client/R20-S10] The select shows while the login page waits or fails to start', async ({

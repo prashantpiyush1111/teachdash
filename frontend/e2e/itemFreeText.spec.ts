@@ -8,7 +8,7 @@ import {
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ru from '../src/i18n/ru.json' with { type: 'json' }
 import { chooseLanguage, createTeacherAndLoginInUi, tabKey } from './accounts'
-import { post } from './itemSetup'
+import { expectTitleFocused, post } from './itemSetup'
 import { settle } from './layout'
 import { lessonUrl, seedStudent } from './studentSetup'
 
@@ -124,6 +124,7 @@ async function pickFreeText(page: Page) {
       name: new RegExp(en.items.types.freeText.full),
     })
     .click()
+  await expectTitleFocused(page)
 }
 
 // Every request of the API sent from now on.
@@ -334,7 +335,11 @@ test('[web-item-free-text/R1-S6] A pick of "Written answer" creates the item at 
   await expect(rows.first()).toHaveAccessibleName(
     `${en.items.types.freeText.short}, ${en.items.placeholder['free-text']}`,
   )
-  if (phone) await rows.first().click()
+  if (phone) {
+    await rows.first().click()
+    // the editor heading takes focus late: wait, or that lands during the next fill
+    await expect(pane(page).getByRole('heading', { level: 2 })).toBeFocused()
+  }
   // and the preview box shows the View with the placeholder prompt and the counter
   const view = previewOf(page)
   await expect(view).toContainText(en.items.placeholder['free-text'])
@@ -1634,7 +1639,7 @@ test('[web-item-free-text/R4-S5] The lesson preview page shows the prompt and th
 
 // ---- The student's lesson page (R4-S6) ----
 
-test('[web-item-free-text/R4-S6] A student sees the live prompt, a text area as wide as the item column and the counter, and no Send button', async ({
+test('[web-item-free-text/R4-S6] A student sees the live prompt, a text area as wide as the item column and the counter, in a form with one Send button per item', async ({
   page,
   playwright,
   baseURL,
@@ -1722,10 +1727,12 @@ test('[web-item-free-text/R4-S6] A student sees the live prompt, a text area as 
   expect(order.first).toBeLessThan(order.roomPrompt)
   expect(order.roomPrompt).toBeLessThan(order.second)
 
-  // and there is no "Send" button and no unsupported line, and no request was sent
+  // and each of the two items is a form with one "Send" button (R5), no unsupported line, and
+  // no request was sent
+  await expect(page.locator('form')).toHaveCount(2)
   await expect(
     page.getByRole('button', { name: en.studentLesson.send }),
-  ).toHaveCount(0)
+  ).toHaveCount(2)
   await expect(page.getByText(en.studentLesson.unsupported)).toHaveCount(0)
   await settle(page)
   expect(sent.length).toBe(loaded)

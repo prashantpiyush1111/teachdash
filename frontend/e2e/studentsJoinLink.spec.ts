@@ -204,3 +204,86 @@ test('[web-teacher-students/R4-S1] After the first press focus stays on Join lin
   await expect(page.getByText(en.students.joinLink.none)).toBeHidden()
   await expect(toggle).toBeFocused()
 })
+
+// The field's selection and sideways scroll, read once the layout has settled; and whether
+// the link is longer than the field, so that a scroll position of 0 proves something.
+async function fieldView(page: Page) {
+  await settle(page)
+  return page
+    .getByLabel(en.students.joinLink.label)
+    .evaluate((input: HTMLInputElement) => ({
+      view: [input.selectionStart, input.selectionEnd, input.scrollLeft],
+      overflows: input.scrollWidth > input.clientWidth,
+    }))
+}
+
+test('[web-teacher-students/R4-S14] The focused link field shows the start of the link', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  await createTeacherAndLoginInUi(page, playwright, baseURL, 'Tina')
+  await mockStudents(page)
+  // what a load answers: no link, a failure, then the link
+  let load: 'none' | 'failure' | 'link' = 'none'
+  await page.route('**/api/teacher/join-link', (route) => {
+    if (route.request().method() === 'POST' || load === 'link') {
+      return route.fulfill({ json: { link: longLink, expiresAt } })
+    }
+    return route.fulfill(
+      load === 'failure'
+        ? { status: 500, json: { status: 500, code: 'INTERNAL' } }
+        : { json: { link: null, expiresAt: null } },
+    )
+  })
+
+  // first run: the panel is open with no link, then "Create link"
+  await page.goto('/teacher/students')
+  await page.getByRole('button', { name: en.students.joinLink.open }).click()
+  await page.getByRole('button', { name: en.students.joinLink.create }).click()
+  const field = page.getByLabel(en.students.joinLink.label)
+  await expect(field).toBeFocused()
+  expect(await fieldView(page)).toEqual({ view: [0, 0, 0], overflows: true })
+
+  // second run: a failed load, then "Try again"
+  load = 'failure'
+  await page.reload()
+  await page.getByRole('button', { name: en.students.joinLink.open }).click()
+  const retry = page.getByRole('button', { name: en.ui.tryAgain })
+  await expect(retry).toBeVisible()
+  load = 'link'
+  await retry.click()
+  await expect(field).toBeFocused()
+  expect(await fieldView(page)).toEqual({ view: [0, 0, 0], overflows: true })
+})
+
+test('[web-teacher-students/R4-S17] After a failed copy the link is selected and read from its start', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, 'clipboard', {
+      configurable: true,
+      get: () => ({
+        writeText: () => Promise.reject(new Error('denied')),
+      }),
+    })
+  })
+  await createTeacherAndLoginInUi(page, playwright, baseURL, 'Tina')
+  await mockStudents(page)
+  await page.route('**/api/teacher/join-link', (route) =>
+    route.fulfill({ json: { link: longLink, expiresAt } }),
+  )
+  await page.goto('/teacher/students')
+  await page.getByRole('button', { name: en.students.joinLink.open }).click()
+
+  await page.getByRole('button', { name: en.issuedLink.copy }).click()
+
+  await expect(statusMessages(page)).toHaveText(en.issuedLink.copyByHand)
+  await expect(page.getByLabel(en.students.joinLink.label)).toBeFocused()
+  expect(await fieldView(page)).toEqual({
+    view: [0, longLink.length, 0],
+    overflows: true,
+  })
+})

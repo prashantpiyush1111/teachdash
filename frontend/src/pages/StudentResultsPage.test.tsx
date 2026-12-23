@@ -393,9 +393,12 @@ test("[web-course-students/R6-S4] An item with no title takes the type's catalog
     [paths.answers]: () =>
       Response.json([
         entry('a', 'voice-recording', null, { result: 'unchecked' }),
-        entry('b', 'free-text', '', { result: 'unchecked' }),
+        entry('b', 'free-text', '', { result: 'unchecked', answer: 'A text' }),
         entry('c', 'x-unknown', null, { result: 'unchecked' }),
-        entry('d', 'free-text', 'Describe your room', { result: 'unchecked' }),
+        entry('d', 'free-text', 'Describe your room', {
+          result: 'unchecked',
+          answer: 'Line one\n  line two',
+        }),
       ]),
   })
   open()
@@ -407,6 +410,12 @@ test("[web-course-students/R6-S4] An item with no title takes the type's catalog
     'Describe your room',
   ])
   expect(screen.queryByRole('list', { name: 'Result per gap' })).toBeNull()
+  // the two written answers show the label "Sent answer" and the box with the text
+  const groups = screen.getAllByRole('group', { name: 'Sent answer' })
+  expect(groups.map((group) => group.textContent)).toEqual([
+    'Sent answerA text',
+    'Sent answerLine one\n  line two',
+  ])
 })
 
 test('[web-course-students/R6-S4] In Russian the catalogue names are Russian', async () => {
@@ -416,13 +425,17 @@ test('[web-course-students/R6-S4] In Russian the catalogue names are Russian', a
     [paths.answers]: () =>
       Response.json([
         entry('a', 'voice-recording', null, { result: 'unchecked' }),
-        entry('b', 'free-text', '', { result: 'unchecked' }),
+        entry('b', 'free-text', '', { result: 'unchecked', answer: 'A text' }),
         entry('c', 'x-unknown', null, { result: 'unchecked' }),
       ]),
   })
   open()
   await screen.findByRole('heading', { level: 2, name: 'Запись голоса' })
   expect(h2s()).toEqual(['Запись голоса', 'Письменный ответ', 'Другой элемент'])
+  expect(
+    screen.getByRole('group', { name: ru.items.freeText.result.sent })
+      .textContent,
+  ).toBe(`${ru.items.freeText.result.sent}A text`)
 })
 
 const boom = () => {
