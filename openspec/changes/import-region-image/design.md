@@ -29,7 +29,7 @@ record Rect(@NotNull @DecimalMin("0") @DecimalMax("1") Double x,            // y
             @NotNull @DecimalMin(value = "0", inclusive = false) @DecimalMax("1") Double width) // height the same
 ```
 
-- The `@RequestBody` parameter is declared before the path variables, so the body is checked first and a malformed id behaves as an unknown one (D2).
+- The `@RequestBody` parameter is declared before the path variables, so the body shape and ranges are checked first and a malformed id behaves as an unknown one (D2). The one exception is the sum rule below, checked in the method body: a malformed id with a sum over 1 is 404.
 - The sum rule (`x + width <= 1 + 1e-9`, `y + height <= 1 + 1e-9`) is checked by hand after bean validation and before the service, as `ApiException.fields` (class-level constraints are not supported).
 - A new `StrictNumberJsonConfig` in `common` fails the coercion of a string, a boolean and an empty string to `Double` / `double`, which gives `INVALID_TYPE` (D3). A JSON integer stays valid.
 - A huge number such as `1e400` becomes infinity and fails the range. No `BigDecimal` arithmetic is done on request numbers (D4).
