@@ -4,6 +4,7 @@ import ru from '../src/i18n/ru.json' with { type: 'json' }
 import {
   chooseLanguage,
   createTeacherAndLoginInUi,
+  goToProfile,
   pageOf,
   tabKey,
 } from './accounts'
@@ -614,4 +615,250 @@ test('[web-content-structure/R5-S8] The rail stays on Courses and the phone has 
     en.rail.courses,
   )
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+})
+
+function courseOf(id: string, title: string) {
+  return { id, title, instructionLanguage: 'en', targetLanguage: null }
+}
+
+async function mockCount(page: Page, affectedStudents: number) {
+  await page.route('**/api/teacher/courses/*/delete-impact', (route) =>
+    route.fulfill({ json: { affectedStudents } }),
+  )
+}
+
+test('[web-content-structure/R24-S8] Leaving the page while the delete runs', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  await createTeacherAndLoginInUi(page, playwright, baseURL, 'Anna')
+  await mockCount(page, 0)
+  let titles = ['English B1', 'Reading club']
+  let reads = 0
+  await page.route('**/api/teacher/courses?*', (route) => {
+    reads += 1
+    return route.fulfill({
+      json: pageOf(titles.map((title, i) => courseOf(`c${i + 1}`, title))),
+    })
+  })
+  let release: (status: number) => void = () => undefined
+  await page.route('**/api/teacher/courses/c1', async (route) => {
+    if (route.request().method() !== 'DELETE') return route.fallback()
+    const status = await new Promise<number>((resolve) => (release = resolve))
+    await route.fulfill(
+      status === 204 ? { status } : problemBody(status, 'INTERNAL_ERROR'),
+    )
+  })
+  const coursesLink = page
+    .getByRole('navigation', { name: en.rail.label })
+    .getByRole('link', { name: en.rail.courses })
+
+  for (const status of [204, 500]) {
+    titles = ['English B1', 'Reading club']
+    await goToProfile(page)
+    await coursesLink.click()
+    await page
+      .getByRole('button', {
+        name: `${en.courses.delete.action}: English B1`,
+      })
+      .click()
+    const sent = page.waitForRequest((request) => request.method() === 'DELETE')
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: en.courses.delete.confirm })
+      .click()
+    await sent
+    await page.goBack()
+    const heading = page.getByRole('heading', { name: en.profile.title })
+    await expect(heading).toBeFocused()
+
+    const answered = page.waitForResponse(
+      (response) => response.request().method() === 'DELETE',
+    )
+    release(status)
+    await (await answered).finished()
+    await settle(page)
+    await expect(page).toHaveURL(/\/profile$/)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    await expect(
+      page.getByRole('status').filter({ hasText: /\S/ }),
+    ).toHaveCount(0)
+    await expect(heading).toBeFocused()
+
+    titles = ['Reading club', 'Added elsewhere']
+    const before = reads
+    await coursesLink.click()
+    await expect(
+      page.getByRole('link', { name: 'Added elsewhere' }),
+    ).toBeVisible()
+    await expect(page.getByRole('link', { name: 'English B1' })).toHaveCount(0)
+    expect(reads).toBeGreaterThan(before)
+  }
+})
+
+// Both row actions and the delete dialog of a 200-letter title fit, in both languages.
+async function expectDeleteFits(
+  page: Page,
+  size: { width: number; height: number },
+) {
+  await mockCourses(page)
+  await mockCount(page, 5)
+  for (const code of ['en', 'ru'] as const) {
+    if (code === 'ru') await chooseLanguage(page, 'ru')
+    const copy = code === 'ru' ? ru : en
+    await page.setViewportSize(size)
+    await page.goto('/teacher')
+    const table = page.getByRole('table', { name: copy.courses.tableLabel })
+    await expect(table).toBeVisible()
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0)
+    const long = table.getByText(longTitle)
+    const short = table.getByRole('link', { name: 'Reading club' })
+    expect((await stableBox(long)).height).toBeGreaterThan(
+      (await stableBox(short)).height * 1.5,
+    )
+    const row = table.getByRole('row').nth(1)
+    for (const action of [copy.courses.rename, copy.courses.delete]) {
+      const button = row.getByRole('button', {
+        name: new RegExp(`^${action.action}:`),
+      })
+      await expect(button).toHaveText(action.action)
+      await button.click({ trial: true })
+      expect(
+        await button.evaluate(
+          (node) => node.scrollWidth <= node.clientWidth + 1,
+        ),
+      ).toBe(true)
+    }
+
+    await row
+      .getByRole('button', {
+        name: new RegExp(`^${copy.courses.delete.action}:`),
+      })
+      .click()
+    const dialog = page.getByRole('dialog')
+    // the number and the noun are joined by U+00A0, which the text match folds
+    await expect(dialog.getByRole('status')).toContainText('5')
+    const where = `${code} delete dialog at ${size.width}x${size.height}`
+    await expectDialogFits(page, where)
+    await expectStackedButtons(
+      page,
+      copy.courses.delete.cancel,
+      copy.courses.delete.confirm,
+    )
+    await expect(dialog.getByRole('heading')).toContainText(longTitle)
+
+    // short viewport: the dialog scrolls inside itself and both buttons can be reached
+    await page.setViewportSize({ width: size.width, height: 320 })
+    await expectDialogFits(page, `${where}, short screen`)
+    expect(
+      await dialog.evaluate((node) => node.scrollHeight > node.clientHeight),
+    ).toBe(true)
+    for (const name of [
+      copy.courses.delete.cancel,
+      copy.courses.delete.confirm,
+    ]) {
+      const button = dialog.getByRole('button', { name, exact: true })
+      await button.scrollIntoViewIfNeeded()
+      // a scrolled button can miss the edge by a fraction of a pixel
+      await expect(button).toBeInViewport({ ratio: 0.99 })
+      await button.click({ trial: true })
+    }
+    await dialog
+      .getByRole('button', { name: copy.courses.delete.cancel })
+      .click()
+  }
+}
+
+test('[web-content-structure/R25-S3] The delete fits a phone in both languages', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  await createTeacherAndLoginInUi(page, playwright, baseURL, 'Anna')
+  await expectDeleteFits(page, { width: 360, height: 800 })
+})
+
+test('[web-content-structure/R25-S4] The delete fits at 200% zoom', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  await createTeacherAndLoginInUi(page, playwright, baseURL, 'Anna')
+  await expectDeleteFits(page, { width: 640, height: 400 })
+})
+
+test('[web-content-structure/R25-S6] The delete by keyboard', async ({
+  page,
+  playwright,
+  baseURL,
+  browserName,
+}) => {
+  await createTeacherAndLoginInUi(page, playwright, baseURL, 'Anna')
+  await mockCount(page, 0)
+  await page.route('**/api/teacher/courses?*', (route) =>
+    route.fulfill({
+      json: pageOf([
+        courseOf('c1', 'English B1'),
+        courseOf('c2', 'Reading club'),
+      ]),
+    }),
+  )
+  await page.route('**/api/teacher/courses/c1', (route) =>
+    route.request().method() === 'DELETE'
+      ? route.fulfill({ status: 204 })
+      : route.fallback(),
+  )
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/teacher')
+  const link = page.getByRole('link', { name: 'English B1' })
+  await expect(link).toBeVisible()
+  await page.evaluate(() => (document.activeElement as HTMLElement)?.blur())
+  const tab = () => page.keyboard.press(tabKey(browserName))
+  for (let step = 0; step < 20; step++) {
+    await tab()
+    if (await link.evaluate((node) => node === document.activeElement)) break
+  }
+  await expect(link).toBeFocused()
+
+  const button = (action: string, title: string) =>
+    page.getByRole('button', { name: `${action}: ${title}` })
+  await tab()
+  await expect(button(en.courses.rename.action, 'English B1')).toBeFocused()
+  await tab()
+  const remove = button(en.courses.delete.action, 'English B1')
+  await expect(remove).toBeFocused()
+
+  await page.keyboard.press('Enter')
+  const dialog = page.getByRole('dialog')
+  const keep = dialog.getByRole('button', { name: en.courses.delete.cancel })
+  await expect(keep).toBeFocused()
+  for (let step = 0; step < 6; step++) {
+    await tab()
+    // Tab may leave the page for the browser's own controls; it never reaches the page behind
+    expect(
+      await page.evaluate(
+        () =>
+          document.activeElement === document.body ||
+          document.activeElement?.closest('dialog') !== null,
+      ),
+    ).toBe(true)
+  }
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await expect(remove).toBeFocused()
+
+  await page.keyboard.press('Enter')
+  await expect(keep).toBeFocused()
+  await tab()
+  await expect(
+    dialog.getByRole('button', { name: en.courses.delete.confirm }),
+  ).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(dialog).toBeHidden()
+  const next = button(en.courses.rename.action, 'Reading club')
+  await expect(next).toBeFocused()
+  await expect(next).toHaveCSS('outline-style', 'solid')
+  await expect(remove).toHaveCount(0)
 })

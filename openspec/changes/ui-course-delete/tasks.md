@@ -11,11 +11,11 @@ Frontend-only change: no "Failing tests" section and no test review task. In eac
 
 ## 2. End-to-end, Russian fit and visual states (frontend)
 
-- [ ] 2.1 `e2e/deleteDialogs.spec.ts`: the `course` dialog kind and a test for R23-S9. Verify with its targeted Playwright run.
-- [ ] 2.2 `e2e/courses.spec.ts`: R24-S8, R25-S3, R25-S4 and R25-S6, with `delete-impact` mocked wherever the course id is fake. Verify with its targeted run, R1-S6, R1-S7 and R4-S3 passing unchanged.
-- [ ] 2.3 `e2e/russianFit.spec.ts`: R25-S5 and the delete dialog in the courses block. Verify with its targeted run.
-- [ ] 2.4 Shots of design.md "Shot list" in `frontend/screenshots/ui-course-delete/` by `.agents/zshots.md` (before shots from `main`) and the "Live-check items"; record what was not exercised and why.
-- [ ] 2.5 `npm run lint`, `npm run format:check`, `npm run build`, `npm test`, `scripts/check-scenario-coverage.sh --strict` and the targeted Playwright runs of `courses`, `deleteDialogs` and `russianFit` pass.
+- [x] 2.1 `e2e/deleteDialogs.spec.ts`: the `course` dialog kind and a test for R23-S9. Verify with its targeted Playwright run.
+- [x] 2.2 `e2e/courses.spec.ts`: R24-S8, R25-S3, R25-S4 and R25-S6, with `delete-impact` mocked wherever the course id is fake. Verify with its targeted run, R1-S6, R1-S7 and R4-S3 passing unchanged.
+- [x] 2.3 `e2e/russianFit.spec.ts`: R25-S5 and the delete dialog in the courses block. Verify with its targeted run.
+- [x] 2.4 Shots of design.md "Shot list" in `frontend/screenshots/ui-course-delete/` by `.agents/zshots.md` (before shots from `main`) and the "Live-check items"; record what was not exercised and why.
+- [x] 2.5 `npm run lint`, `npm run format:check`, `npm run build`, `npm test`, `scripts/check-scenario-coverage.sh --strict` and the targeted Playwright runs of `courses`, `deleteDialogs` and `russianFit` pass.
 
 ## Workflow follow-up
 
