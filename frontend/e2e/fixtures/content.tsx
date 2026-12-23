@@ -1,4 +1,5 @@
 import i18next from 'i18next'
+import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { I18nextProvider } from 'react-i18next'
 import en from '../../src/i18n/en.json'
@@ -16,6 +17,7 @@ import styles from './contentFixture.module.css'
 //   host     `sunken` puts the page on the sunken surface
 //   width    `narrow` puts the content in a 20rem container
 //   heading  the DOM level of Markdown level 1, default 2
+// A test edits the shown text with `window.__setText(text)`, as the builder preview does.
 type Sample = { text: string; lang: string }
 
 const CODE_LINE =
@@ -269,6 +271,11 @@ void i18n.init({
 })
 
 function Fixture() {
+  const [text, setText] = useState(sample.text)
+  useEffect(() => {
+    ;(window as unknown as { __setText: (text: string) => void }).__setText =
+      setText
+  }, [])
   const hostClass = [
     styles.host,
     params.get('host') === 'sunken' && styles.sunken,
@@ -282,7 +289,7 @@ function Fixture() {
     .filter(Boolean)
     .join(' ')
   const content = (
-    <Content text={sample.text} lang={contentLang} headingLevel={heading} />
+    <Content text={text} lang={contentLang} headingLevel={heading} />
   )
   return (
     <main className={hostClass}>

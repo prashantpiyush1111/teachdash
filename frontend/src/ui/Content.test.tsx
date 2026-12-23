@@ -1619,3 +1619,45 @@ test('[web-content-items/R5-S31] A lazy line ends the search of an unclosed `$$`
   expect(shape(root.firstElementChild!)).toEqual(['P'])
   expect(root.querySelector('[role="group"]')).toBeNull()
 })
+
+test('[web-content-items/R6-S12] A text edit leaves no stale cue or attribute', () => {
+  const observers: { disconnected: boolean }[] = []
+  class EditObserver {
+    disconnected = false
+    constructor() {
+      observers.push(this)
+    }
+    observe() {}
+    disconnect() {
+      this.disconnected = true
+    }
+  }
+  vi.stubGlobal('ResizeObserver', EditObserver)
+  try {
+    const { container, rerender } = render(
+      <Content text="a $x^2$ b" lang="en" headingLevel={2} />,
+    )
+    const root = container.firstElementChild as HTMLElement
+    // the first text's formula is marked wide by hand, as the tracker would mark it
+    const wide = root.querySelector('[data-formula]') as HTMLElement
+    wide.dataset.more = 'end'
+    wide.setAttribute('tabindex', '0')
+    wide.setAttribute('role', 'group')
+    wide.setAttribute('aria-label', 'Formula, scrolls sideways')
+    expect(observers).toHaveLength(1)
+
+    rerender(<Content text="c $y^2$ d" lang="en" headingLevel={2} />)
+    // the old tracker is let go and the new element carries none of the old attributes
+    expect(observers[0].disconnected).toBe(true)
+    const fresh = root.querySelector('[data-formula]') as HTMLElement
+    expect(fresh).not.toBe(wide)
+    expect(wide.isConnected).toBe(false)
+    expect(fresh.getAttribute('tabindex')).toBe('-1')
+    for (const attribute of ['data-more', 'role', 'aria-label'])
+      expect(fresh.hasAttribute(attribute)).toBe(false)
+    expect(root.querySelector('[data-more]')).toBeNull()
+    expect(observers.at(-1)?.disconnected).toBe(false)
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
