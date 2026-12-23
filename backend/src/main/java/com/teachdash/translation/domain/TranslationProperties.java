@@ -12,6 +12,7 @@ public record TranslationProperties(
 		@DefaultValue("200") Integer dailyLimit,
 		@DefaultValue("30d") Duration cacheTtl,
 		@DefaultValue("600") Integer maxOutputTokens,
+		@DefaultValue("20") Integer maxConcurrentCalls,
 		@DefaultValue Map<String, Language> languages) {
 
 	public record Language(

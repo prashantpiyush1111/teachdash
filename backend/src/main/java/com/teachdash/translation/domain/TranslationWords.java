@@ -9,7 +9,9 @@ import java.util.regex.Pattern;
 /** How a selection, a context and the strings of an item are cleaned, split into words and compared. */
 public final class TranslationWords {
 
-	private static final Pattern FORMAT = Pattern.compile("\\p{Cf}");
+	/** Format characters, and the invisible marks that would otherwise count as a word: selectors and U+034F. */
+	private static final Pattern INVISIBLE = Pattern
+			.compile("[\\p{Cf}\\x{FE00}-\\x{FE0F}\\x{E0100}-\\x{E01EF}\\x{180B}-\\x{180D}\\x{180F}\\x{034F}]");
 
 	private static final Pattern NOT_KEPT = Pattern
 			.compile("[^\\p{L}\\p{M}\\p{Nd}\\p{No}\\p{P}\\p{Z}\\p{Sm}\\p{Sc}°№\\s]");
@@ -22,12 +24,12 @@ public final class TranslationWords {
 	}
 
 	/**
-	 * The value in NFC without format characters, and with every other unexpected code point as a space. NFC is applied
+	 * The value in NFC without invisible characters, and with every other unexpected code point as a space. NFC is applied
 	 * again at the end, because a removed character may have stood between a letter and its mark.
 	 */
 	public static String clean(String value) {
 		String composed = Normalizer.normalize(value, Normalizer.Form.NFC);
-		String visible = FORMAT.matcher(composed).replaceAll("");
+		String visible = INVISIBLE.matcher(composed).replaceAll("");
 		return Normalizer.normalize(NOT_KEPT.matcher(visible).replaceAll(" "), Normalizer.Form.NFC);
 	}
 

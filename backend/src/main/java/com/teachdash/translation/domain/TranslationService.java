@@ -8,10 +8,12 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.Semaphore;
 import java.util.function.Supplier;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import com.teachdash.accounts.persistence.UserRepository;
@@ -62,6 +64,9 @@ public class TranslationService {
 	private final ObjectMapper mapper;
 	private final Clock clock;
 
+	/** The places for provider calls that run at once, so that a hanging provider cannot take every request thread. */
+	private final Semaphore providerCalls;
+
 	TranslationService(
 			StudentLessonService lessons,
 			UserRepository users,
@@ -81,6 +86,7 @@ public class TranslationService {
 		this.properties = properties;
 		this.mapper = mapper;
 		this.clock = clock;
+		this.providerCalls = new Semaphore(properties.maxConcurrentCalls());
 	}
 
 	public Translation translateForStudent(UUID studentId, UUID courseId, UUID lessonId, UUID itemId,
@@ -124,7 +130,7 @@ public class TranslationService {
 				translation = cached.get();
 			}
 			else {
-				translation = askWithinLimit(userId, source, target, text);
+				translation = askWithinBound(userId, source, target, text);
 				store(key, translation);
 			}
 			outcome = "OK";
@@ -137,6 +143,19 @@ public class TranslationService {
 		finally {
 			log.info("Translation: user {} item {} selectionWords {} contextWords {} outcome {} cached {}",
 					userId, itemId, text.selectionWords().size(), text.contextWords().size(), outcome, hit);
+		}
+	}
+
+	/** Refuses at once, without waiting, when as many calls as allowed are already running. */
+	private String askWithinBound(UUID userId, String source, String target, TranslationRequestText text) {
+		if (!providerCalls.tryAcquire()) {
+			throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "LLM_UNAVAILABLE");
+		}
+		try {
+			return askWithinLimit(userId, source, target, text);
+		}
+		finally {
+			providerCalls.release();
 		}
 	}
 
