@@ -6,6 +6,7 @@ import {
   useOutletContext,
   useParams,
 } from 'react-router'
+import { useAuth } from '../auth/AuthProvider'
 import { AnswerResultItem } from '../ui/AnswerResultItem'
 import { FrameBanner } from '../ui/AppFrame'
 import { BackLink } from '../ui/BackLink'
@@ -15,6 +16,7 @@ import { StatusMessage } from '../ui/StatusMessage'
 import { Text } from '../ui/Text'
 import { TextLink } from '../ui/TextLink'
 import { TitleBar } from '../ui/TitleBar'
+import { ownLinkState } from './linkState'
 import { useStudentResults } from './useStudentResults'
 
 // A name the Results link passed in the navigation state: only a non-empty string counts, and
@@ -53,12 +55,17 @@ function Results({
   const wide = useOutletContext<boolean>()
   const navigate = useNavigate()
   const location = useLocation()
+  const auth = useAuth().state
+  const userId = auth.status === 'user' ? auth.user.id : undefined
   // Read once: the state of the link names the lesson and the student; a pasted address has
   // none and the page looks nothing up (D4).
-  const [fromState] = useState(() => ({
-    lessonTitle: stateText(location.state, 'lessonTitle'),
-    studentName: stateText(location.state, 'studentName'),
-  }))
+  const [fromState] = useState(() => {
+    const own = ownLinkState(location.state, userId)
+    return {
+      lessonTitle: stateText(own, 'lessonTitle'),
+      studentName: stateText(own, 'studentName'),
+    }
+  })
   const results = useStudentResults(courseId, studentId, lessonId)
   const title = useRef<HTMLHeadingElement>(null)
   const intro = useRef<HTMLDivElement>(null)
@@ -76,7 +83,9 @@ function Results({
       : t('lessonResults.titleFallback')
   const courseHref = `/teacher/courses/${encodeURIComponent(courseId)}`
   const studentHref = `${courseHref}/students/${encodeURIComponent(studentId)}`
-  const parent = fromState.studentName ?? t('lessonAccess.titleFallback')
+  // A not-found page names no student.
+  const studentName = notFound ? undefined : fromState.studentName
+  const parent = studentName ?? t('lessonAccess.titleFallback')
   // The course language; an empty string means "no content language" (the course read
   // failed), so the items carry no `lang` of their own.
   const lang = results.contentLanguage ?? ''
@@ -85,8 +94,8 @@ function Results({
     <Page layout="lesson">
       {wide ? (
         <BackLink to={studentHref}>
-          {fromState.studentName
-            ? t('lessonResults.back', { name: fromState.studentName })
+          {studentName
+            ? t('lessonResults.back', { name: studentName })
             : t('lessonResults.backFallback')}
         </BackLink>
       ) : null}

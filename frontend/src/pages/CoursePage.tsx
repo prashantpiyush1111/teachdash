@@ -772,7 +772,7 @@ function CourseView({ courseId }: { courseId: string }) {
                 name={
                   <TextLink
                     to={`/teacher/courses/${encodeURIComponent(courseId)}/students/${encodeURIComponent(student.id)}`}
-                    state={{ title: student.name, courseTitle }}
+                    state={{ title: student.name, courseTitle, userId }}
                   >
                     {student.name}
                   </TextLink>

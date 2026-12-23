@@ -7,6 +7,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react'
+import { useLayoutEffect } from 'react'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { MemoryRouter, useLocation, useNavigate } from 'react-router'
@@ -167,7 +168,7 @@ function Where() {
 
 const fromLink = {
   pathname: ADDRESS,
-  state: { title: 'Present Simple', courseTitle: 'English B1' },
+  state: { title: 'Present Simple', courseTitle: 'English B1', userId: '1' },
 }
 
 function open(
@@ -253,7 +254,7 @@ test('[web-content-items/R21-S8] A wide screen shows the back link above the hea
   backend()
   open({
     pathname: ADDRESS,
-    state: { title: 'Present Simple', courseTitle: 'English B1' },
+    state: { title: 'Present Simple', courseTitle: 'English B1', userId: '1' },
   })
   await screen.findByText('Warm-up')
 
@@ -936,8 +937,8 @@ test('[web-content-items/R21-S4] Opened directly, reloaded, or with an empty or 
     await setUiLanguage(language)
     const entries = [
       ADDRESS,
-      { pathname: ADDRESS, state: { title: '', courseTitle: '' } },
-      { pathname: ADDRESS, state: { title: 42, courseTitle: 42 } },
+      { pathname: ADDRESS, state: { title: '', courseTitle: '', userId: '1' } },
+      { pathname: ADDRESS, state: { title: 42, courseTitle: 42, userId: '1' } },
     ]
     // the last entry, the same address opened again, is the reload
     for (const entry of [...entries, ADDRESS]) {
@@ -1111,4 +1112,90 @@ test('[web-content-items/R22-S3] The notice carries the info icon, not another t
   ).not.toBeNull()
   // the check mark of the success tone and the alert triangle are absent
   expect(notice.querySelectorAll('svg')).toHaveLength(1)
+})
+
+test("[web-client/R49-S2] The preview takes nothing from another teacher's state or a state without a user id", async () => {
+  // given the state the "Preview" link of the lesson page wrote for teacher A
+  backend()
+  const probe: { state?: unknown } = {}
+  function StateProbe() {
+    const { pathname, state } = useLocation()
+    useLayoutEffect(() => {
+      if (pathname === ADDRESS) probe.state = state
+    })
+    return null
+  }
+  setWide(true)
+  render(
+    <MemoryRouter initialEntries={[LESSON_ADDRESS]}>
+      <App />
+      <StateProbe />
+    </MemoryRouter>,
+  )
+  fireEvent.click(
+    await screen.findByRole('link', {
+      name: en.lessonPreview.actionFor.replace('{{title}}', 'Present Simple'),
+    }),
+  )
+  await waitFor(() => expect(probe.state).toEqual(fromLink.state))
+  cleanup()
+  const written = probe.state as Record<string, unknown>
+  const unstamped = { ...written }
+  delete unstamped.userId
+  const teacherB = () =>
+    Response.json({
+      id: '2',
+      name: 'Boris Petrov',
+      email: 'b@example.com',
+      role: 'TEACHER',
+      timeZone: 'UTC',
+      nativeLanguage: 'en',
+    })
+  const heading = () => screen.getByRole('heading', { level: 1 })
+  const parent = () => heading().previousElementSibling?.textContent
+
+  for (const [state, me, status] of [
+    [written, teacherB, 404],
+    [unstamped, undefined, 200],
+  ] as const) {
+    // when the page is mounted with it and its requests are held
+    const answer = (body: unknown) => () =>
+      status === 404 ? problem(404, 'NOT_FOUND') : Response.json(body)
+    const courseHeld = gate(answer(course()))
+    const lessonsHeld = gate(answer(lessons))
+    const partsHeld = gate(answer([part('p1', 'Warm-up', 1)]))
+    backend({
+      ...(me ? { me } : {}),
+      [paths.course]: courseHeld.route,
+      [paths.lessons]: lessonsHeld.route,
+      [paths.parts]: partsHeld.route,
+    })
+    const view = open({ pathname: ADDRESS, state }, { wide: false })
+    await h1('Lesson')
+
+    // then nothing of the state shows
+    const expectGeneric = () => {
+      expect(heading().textContent).toBe('Lesson')
+      expect(screen.getByRole('button', { name: 'Back: Lesson' })).toBeTruthy()
+      expect(parent()).toBe('Course')
+      expect(document.body.innerHTML).not.toContain('Present Simple')
+      expect(document.body.innerHTML).not.toContain('English B1')
+    }
+    expectGeneric()
+
+    courseHeld.release()
+    lessonsHeld.release()
+    partsHeld.release()
+    if (status === 404) {
+      await screen.findByRole('alert')
+      expectGeneric()
+    } else {
+      await h1('Present Simple')
+      await waitFor(() => expect(parent()).toBe('English B1'))
+      expect(
+        screen.getByRole('button', { name: 'Back: Present Simple' }),
+      ).toBeTruthy()
+    }
+    view.unmount()
+  }
 })
