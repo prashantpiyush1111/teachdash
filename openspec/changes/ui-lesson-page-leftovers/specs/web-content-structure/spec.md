@@ -274,10 +274,12 @@
 - **WHEN** the held parts request answers 404 `NOT_FOUND`
 - **THEN** in both runs the dialog closes, the page shows the not-found state of R9-S6 and focus is on its `h1`, never on `<body>`
 - **AND** no `DELETE` is sent
+- **AND** in the second run, after the dialog has closed, a rail link leaves the page with no dialog, and a reload raises no browser prompt
+- **AND** in a third run "Delete item" is confirmed before the parts answer and the `DELETE` held: the 404 closes the dialog likewise, and the `DELETE` then answering 204 changes nothing, with no "Item deleted." announced
 
 ### Requirement: R11 Rename and move a part
 
-"Rename" SHALL open a dialog holding the current title and send `PATCH` on the part. "Up" and "Down" SHALL move a part one position from its index in the shown list (`PATCH` on `/position`), then reload the list, keeping the rows. Until the reload answers, after a move every other part action and "Add part" SHALL be ignored, after a delete "Up" and "Down". "Up" SHALL be disabled on the first part, "Down" on the last. Focus SHALL never fall to `<body>` nor leave a control the person moved it to.
+"Rename" SHALL open a dialog holding the current title and send `PATCH` on the part. "Up" and "Down" SHALL move a part one position from its index in the shown list (`PATCH` on `/position`), then reload the list, keeping the rows. Until the reload answers, after a move every other part action and "Add part" SHALL be ignored, after a delete "Up" and "Down". "Up" SHALL be disabled on the first part, "Down" on the last. Focus SHALL never fall to `<body>` nor leave an element the person moved it to.
 
 #### Scenario: web-content-structure/R11-S1 The rename dialog starts with the current title
 - **GIVEN** the list holds the part "Dialogues"
@@ -373,11 +375,12 @@
 - **WHEN** the position request answers 200, and in a second run 404 `NOT_FOUND`, the reloaded list no longer holding "Dialogues"
 - **THEN** in both runs focus stays on the chosen row and `?item` names it; the rows, the status of R11-S7 or the message of R11-S11 and the list request are as those scenarios say
 - **AND** in a third run the "Add item" create in "Dialogues" is held, the same row is chosen, and the create answers 404 with the part gone from the list (web-content-items/R2-S27): the part leaves with its message and focus stays on the row
-- **AND** "the person moved" means that focus is on an enabled control that is still in the page, is not the pressed button and is neither `<body>` nor `main`; in every other case focus goes where R11-S7 to R11-S9, R11-S11 and R11-S12 say
+- **AND** in a fourth run the position request answers 200 and the list request that follows is held; the row is chosen only then, and the list then answers 200: focus stays on the row
+- **AND** "the person moved" means that focus is on an element that is still in the page and not disabled, is not the pressed button and is neither `<body>` nor `main`; in every other case focus goes where R11-S7 to R11-S9, R11-S11 and R11-S12 say
 
 ### Requirement: R12 Delete a part
 
-"Delete" SHALL open a confirmation dialog with the safe choice first and send `DELETE` on the part only on confirmation. After the delete the part SHALL leave the list and the tree at once and focus SHALL move on to a named control, never `<body>`. While the list's load alert shows, no empty text SHALL show, and its "Try again" SHALL send nothing during an item request and SHALL NOT take focus from a control the person moved it to.
+"Delete" SHALL open a confirmation dialog with the safe choice first and send `DELETE` on the part only on confirmation. After the delete the part SHALL leave the list and the tree at once and focus SHALL move on to a named control, never `<body>`. While the list's load alert shows, the outline SHALL show no empty text; its "Try again" SHALL send nothing during an item-guarded request (web-content-items/R2-S26) or the list read after an items 404, and SHALL NOT take focus the person moved.
 
 #### Scenario: web-content-structure/R12-S1 The delete dialog asks first and puts the safe choice first
 - **GIVEN** the list holds "Quiz"
@@ -439,17 +442,67 @@
 - **AND** "Add part" is shown with focus on it, as in R12-S5, and the tree keeps its row "No parts yet."
 - **AND** once "Try again" has loaded an empty list, the alert is gone and the text is shown
 
-#### Scenario: web-content-structure/R12-S11 "Try again" of the parts list waits for a running item request
+#### Scenario: web-content-structure/R12-S11 "Try again" of the parts list waits for a running item request or list read
 - **GIVEN** the list alert "The parts could not be loaded." with "Try again" shown (R12-S8), and the create of an item in the part "Vocabulary" held
 - **WHEN** the teacher presses "Try again"
 - **THEN** no parts request is sent by the press, the button is neither `disabled` nor `aria-disabled`, and focus stays on it
 - **AND** when "Vocabulary" was deleted elsewhere and the create then answers 404 `NOT_FOUND`, the page reloads the list itself as web-content-items/R2-S27 says, "Vocabulary" leaves with its message, and no generic error banner is shown
 - **AND** in a second run the create answers 201, and a press of "Try again" after it sends the parts request
+- **AND** in a third run the items of "Vocabulary" had failed, "Vocabulary" was deleted elsewhere, its own "Try again" answered 404 and the parts request that follows is held: a press of the list's "Try again" sends no second parts request, and when the held one answers, "Vocabulary" leaves with its message
 
 #### Scenario: web-content-structure/R12-S12 Focus after a successful "Try again" of the parts list
 - **GIVEN** the list alert with "Try again" shown (R12-S8), "Try again" pressed with focus on it, and the parts request held
 - **WHEN** the request answers with the list, and in a second run the teacher first moves focus to a row of an item
 - **THEN** in both runs the alert is gone and the rows are replaced; in the first run focus is on "Add part", never on `<body>`, and in the second run it stays on the row
+
+### Requirement: R14 Timing of the count read
+
+The count SHALL be read on every open of a delete dialog and never cached, and the read SHALL be aborted when the dialog closes; an answer SHALL show only in the open that asked for it. Once Delete is pressed, the count's answer SHALL be held while the delete runs: dropped when the dialog closes, released whenever the confirm's run ends with the dialog still open (a failed delete is one case), so the line never stays on "Counting students…". Two gone flows SHALL never run for one dialog.
+
+#### Scenario: web-content-structure/R14-S1 Delete pressed while the count loads, and the delete succeeds
+- **GIVEN** the count request held and the delete answered 204
+- **WHEN** in each of the three delete dialogs the teacher presses the delete button while "Counting students…" is shown, and the count then answers 200 with 3 after the delete; in a second run the count answers 404 `NOT_FOUND` after the delete; in a third run the count answers 404 while the delete is still held, and the delete then answers 204
+- **THEN** one `DELETE` is sent, the line keeps "Counting students…" while the delete runs, and the delete's success runs as R7-S8, R12-S3 and web-content-items/R3-S17 say (the dialog closes, the row or part is removed, the status "Lesson “…” deleted.", "Part “…” deleted." or "Item deleted." is given)
+- **AND** in every run the count's answer is shown nowhere and runs no gone path: the messages "This lesson no longer exists. The list has been updated.", "This part no longer exists. The list has been updated." and "This item no longer exists. The list has been updated." are not shown, and focus is where R7-S8, R12-S3 and web-content-items/R3-S17 put it
+
+#### Scenario: web-content-structure/R14-S2 Delete pressed while the count loads, and the delete fails
+- **GIVEN** the count request held and the delete answered 500
+- **WHEN** in each of the three delete dialogs the teacher presses the delete button while "Counting students…" is shown, the count answers 200 with 3 while the delete runs, and then the delete answers 500; in a second run the count answers 500 while the delete runs; in a third run the count answers 200 with 3 only after the delete has failed
+- **THEN** while the delete runs the line still reads "Counting students…"
+- **AND** after the delete's 500 the dialog stays open with the error banner of R7-S9, R12-S6 and web-content-items/R3-S20, and the line reads the count sentence of R13-S2 in the first and third runs and "Could not count the students who see this." in the second, in the order body text, line, banner, buttons
+- **AND** the delete button is enabled again, focus is on "Keep lesson" and "Keep part" as today and on "Delete item" (web-content-items/R3-S20) and does not move when the answer is applied, and confirming again sends a second `DELETE` and no second count request
+
+#### Scenario: web-content-structure/R14-S3 A count 404 held during a failed delete runs the gone path once
+- **GIVEN** the count request held and the delete answered 500
+- **WHEN** in each of the three delete dialogs the teacher presses the delete button, the count answers 404 `NOT_FOUND` while the delete runs, and then the delete answers 500
+- **THEN** after the delete's 500 the held 404 runs that dialog's gone path of R15 once: the dialog closes, its gone message is shown once, and focus moves as R15 says
+- **AND** no error banner is left on the page and only one `DELETE` was sent
+
+#### Scenario: web-content-structure/R14-S4 A delete answered 404 runs one gone flow
+- **GIVEN** the count request held and the delete answered 404 `NOT_FOUND`
+- **WHEN** in each of the three delete dialogs the teacher presses the delete button, the delete answers 404 and the count then answers 404; in a second run the count answers 404 while the delete is held and the delete then answers 404
+- **THEN** in both runs the delete's own gone path runs once, as R7-S10, R12-S7 and web-content-items/R3-S21 say: the gone message is shown once and the lesson list, the part list or the part's items are requested again once
+- **AND** the count's 404 runs nothing
+
+#### Scenario: web-content-structure/R14-S5 A count that answers after the dialog closed is dropped
+- **GIVEN** the count request held
+- **WHEN** the teacher opens each of the three delete dialogs and closes it with the safe button, in a second run with Escape and in a third run with the close button, and the count then answers 200 with 3; in a fourth run it answers 404 `NOT_FOUND`
+- **THEN** the count request is aborted when the dialog closes, and the dialog closes as R7-S7, R12-S2, web-content-items/R3-S15 and R3-S16 say, with no `DELETE`
+- **AND** the late answer changes nothing: no dialog, line, alert or gone message appears, the list is not requested again, and focus stays on the "Delete" button that opened the dialog
+
+#### Scenario: web-content-structure/R14-S6 A stale answer never shows in another dialog
+- **GIVEN** every count request held, the course lists "Greetings" and "Past simple", in a second run the lesson holds the parts "Vocabulary" and "Quiz", and in a third run the part "Vocabulary" holds the items "Theory" and "Words"
+- **WHEN** the teacher opens the delete dialog of the first one ("Greetings", "Vocabulary", "Theory"), closes it with the safe button, opens the delete dialog of the second one ("Past simple", "Quiz", "Words", after selecting it), and then the first count answers 200 with 3 (in a further run 404 `NOT_FOUND`) and the second count answers 200 with 1
+- **THEN** two count requests were sent, one per open, each to its own content's endpoint, and the second dialog reads "Counting students…" until its own answer and then "1 student loses access to this lesson, and the answers in it are deleted." (the part and item sentences of R13-S3 in the other runs)
+- **AND** the first answer is never shown, and its 404 closes nothing, removes nothing and shows no gone message
+- **AND** across dialog kinds on the lesson page, with the parts "Vocabulary" (the items "Theory" and "Words") and "Quiz": in a fourth run the teacher opens the delete dialog of "Quiz", closes it with the safe button, selects "Theory" and opens its delete dialog, and the part's count then answers 404 `NOT_FOUND` (in a further run 200 with 3) and the item's count 200 with 1; in a fifth run the reverse, the item dialog of "Theory" first and then the part dialog of "Quiz", with the item's count answering 404 (in a further run 200 with 3) and the part's 200 with 1
+- **AND** in the fourth and fifth runs the first answer is never shown and its 404 runs no gone path: the open dialog stays open, no part and no row leaves, and no alert or gone message is shown; the open dialog reads "Counting students…" until its own answer and then the item or part sentence of R13-S3 for 1
+
+#### Scenario: web-content-structure/R14-S7 Reopening the same dialog reads the count again
+- **GIVEN** the count of "Past simple" answered 200 with 3 on the first read, and the second read held and then answered 200 with 0; the same for the part "Quiz" and the item "Theory"
+- **WHEN** the teacher opens its delete dialog, closes it with the safe button and opens it again
+- **THEN** a second count request is sent on the second open, the reopened dialog reads "Counting students…" and not the earlier count until its own answer arrives, and then shows no count line
+- **AND** in a second run the first read is still held when the dialog is closed and reopened, the first read's answer (3) arrives while the second open waits, and it is not shown; only the second read's answer is shown
 
 ### Requirement: R19 The current-part marker in the lesson tree
 
@@ -742,10 +795,10 @@ Once lessons load, the tree SHALL show a quiet "Add lesson" below them, opening 
 
 #### Scenario: web-content-structure/R20-S27 Focus goes to the h1 when "Rename" leaves the page under its dialog
 - **GIVEN** the lesson "Greetings" at 1024 CSS px with `?item=d2` naming an item of "Dialogues", and the rename dialog opened from the head's "Rename"
-- **WHEN** the window narrows to 900 CSS px while the dialog is open, so the page shows the phone editor view, which has no "Rename", and the teacher then presses Cancel, and in a second run renames the lesson to "Hello and goodbye"
-- **THEN** in both runs the dialog stays open until Cancel or the save, then closes, and focus is on the lesson's `h1` in the title bar, never on `<body>`
+- **WHEN** the window narrows to 900 CSS px while the dialog is open, so the page shows the phone editor view, which has no "Rename", and the teacher then presses Cancel, and in a second run renames the lesson to "Hello and goodbye"; in a third run "Rename" in the dialog is pressed at 1024 CSS px and the `PATCH` held, the window narrows to 900 CSS px, and the `PATCH` then answers 200
+- **THEN** in every run the dialog stays open until Cancel or the save, then closes, and focus is on the lesson's `h1` in the title bar, never on `<body>`
 - **AND** after the save the `h1` reads "Hello and goodbye" and `?item=d2` stays
-- **AND** in the second run the page's hidden status region (`role="status"`) is in the page and empty while the dialog is open and reads "Lesson renamed to “Hello and goodbye”." after the save (Russian «Урок переименован: «…».»), and the editor view shows no visible status line
+- **AND** in the second and third runs the page's hidden status region (`role="status"`) is in the page and empty while the dialog is open and reads "Lesson renamed to “Hello and goodbye”." after the save (Russian «Урок переименован: «…».»), and the editor view shows no visible status line; the phone back button then shows the outline, which has no visible status line either
 
 #### Scenario: web-content-structure/R20-S28 Focus never falls to the body when the in-place "Add lesson" is gone
 - **GIVEN** the lesson "Greetings" with no item selected at 1280 CSS px, and the create dialog opened from the in-place tree's "Add lesson"
@@ -766,7 +819,7 @@ Once lessons load, the tree SHALL show a quiet "Add lesson" below them, opening 
 - **AND** no create request is sent
 
 #### Scenario: web-content-structure/R20-S31 A choice from 64rem keeps the titles of the history entry
-- **GIVEN** the lesson page opened at 80rem and wider and the lesson renamed to "Hello and goodbye" (R20-S16)
+- **GIVEN** the lesson page opened by the lesson's title link on the course page at 80rem and wider, and the lesson renamed to "Hello and goodbye" (R20-S16)
 - **WHEN** the teacher chooses a row, in a second run creates an item from the picker, and in a third run opens a draft of a type with no starting payload (web-content-items/R15-S1)
 - **THEN** in every run the history entry is replaced (the history length does not grow) and its router state still holds the title "Hello and goodbye", the course title and the user id, and no item-entry marker (web-content-items/R1-S36)
 - **AND** a reload with the lessons request held shows "Hello and goodbye" in the `h1`

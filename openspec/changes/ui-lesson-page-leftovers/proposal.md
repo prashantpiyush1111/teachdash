@@ -21,6 +21,8 @@ Unattended run. Decided by the main agent on the engineer's delegation, unless m
 15. M is its own issue, #957 (it reverses decision 7 of the archived `ui-lesson-preview` design). The comment on #900 points there.
 16. (choice by the change-orchestrator) New point R: the three "Try again" handlers of the lesson page decide about focus at the press and move it at the answer, also when the teacher moved focus meanwhile. Done in this change: the move happens only if focus was not moved, read at the answer with the shared `ui/focusUnmoved.ts`, as the Students, Courses and Course pages do. B1 and B4 use the same helper where the rule is the same.
 17. (decided by the change-orchestrator) The focus move to "Send" after a details retry in `ui/AnswerFrame.tsx` is a comment on #700; PR #936 changes that file.
+18. (decided by the change-orchestrator) All findings of spec critic round 1 are fixed as proposed, with these choices: no leave guard while the not-found state shows (the typed text is already gone); the parts list's "Try again" is ignored both while the item guard is held and while the page reads the parts list after an items 404; a lesson rename answered while the phone editor view is shown is announced in the hidden status region only and sets no visible status, "shown" being read when the answer arrives; web-content-structure R14 is modified in wording only.
+19. (decided by the change-orchestrator) One PR, no split.
 
 ### Where every point of #568 ends
 
@@ -49,8 +51,8 @@ Issue #568 collects leftovers of the course and lesson page changes. On the less
 - K: a part rename answered 404 keeps the unsaved title and text of the open item in the gone state.
 - B1, R: a part move, a part found gone and the three "Try again" buttons no longer take focus from a control the teacher moved to.
 - B4: a part found gone on its first items load leaves focus on a part head, not on `<body>`.
-- B2: the parts list's "Try again" is ignored while an item request runs.
-- C1, H: the lesson not-found state closes the item dialogs and the lesson dialogs.
+- B2: the parts list's "Try again" is ignored while an item request runs or the parts list is read after an items 404.
+- C1, H: the lesson not-found state closes the item dialogs and the lesson dialogs, ignores a late item delete answer and holds no leave guard.
 - N: no "no parts" text beside the parts list load error.
 - E: choosing or creating an item from 64rem keeps the titles of the history entry.
 - F: a lesson rename finished in the phone editor view is announced.
@@ -71,7 +73,7 @@ None.
 
 ### Modified Capabilities
 
-- `web-content-structure`: R9, R11, R12, R19, R20. New scenarios R9-S43, R11-S15, R12-S10, R12-S11, R12-S12, R19-S20, R20-S30, R20-S31; edited R9-S5, R11-S5, R11-S10, R20-S27. R11's text is shortened under 500 characters (no behaviour change) and R11 and R12 gain the focus sentence; R12 also the load-alert sentence.
+- `web-content-structure`: R9, R11, R12, R14, R19, R20. New scenarios R9-S43, R11-S15, R12-S10, R12-S11, R12-S12, R19-S20, R20-S30, R20-S31; edited R9-S5, R11-S5, R11-S10, R20-S27. R11's text is shortened under 500 characters (no behaviour change) and R11 and R12 gain the focus sentence; R12 also the load-alert sentence. R14 changes in wording only: R14-S2 no longer calls the delete banner "generic".
 - `web-content-items`: R1, R3. New scenario R1-S42; edited R1-S6, R1-S38, R3-S12, R3-S20, R3-S22.
 
 ## Impact

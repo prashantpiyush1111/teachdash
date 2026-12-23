@@ -19,26 +19,28 @@ Line numbers are not given: #595 and others edit LP too.
 
 1. **K.** Cause: `onPartGone` calls `dropSelectionOf(goneId, true)`, which keeps only an edited draft, so a saved item's `?item` and typed text go. Fix: in the rename call only, after `dropGone`, call `keepGoneOfPart(goneId, parts)` (the list as it was) and drop the selection only when it returns false. The delete call stays.
    Risk: `focusAfterGone` (inside `dropGone`) and `enterGone` both set the pending focus; keeping after dropping makes "Close item" win. The test asserts focus.
-2. **B1.** Cause: the last `pendingFocus.set` of `onMove` and the callback of `focusAfterGone` focus without a check (`onMoveItem` has one). Fix: both callbacks return when the teacher moved focus, using `focusUnmoved`. "Moved" means an enabled control still in the page, not the pressed button, not `<body>`, not `<main>`.
-   Where it differs from R: a part's pressed "Up" or "Down" is still connected, so `onMove` passes it to `focusUnmoved`; `focusAfterGone` has no pressed button left and passes `null`. A disabled focused element counts as not moved.
-   Risk: the reorder moves DOM nodes, and a focused element inside a moved node is blurred to `<body>`, which would read as "not moved". `onMove` therefore notes the focused control when the answer arrives, before the new order renders, and gives focus back to it when it is another control and still connected. R11-S15 chooses a row of the part that changes place, so the test covers this.
+2. **B1.** Cause: the last `pendingFocus.set` of `onMove` and the callback of `focusAfterGone` focus without a check (`onMoveItem` has one). Fix: both callbacks return when the teacher moved focus. They read it only there, when the callback runs after the list has answered, using `focusUnmoved`. "Moved" means an element still in the page that is not disabled, not the pressed button, not `<body>`, not `<main>`.
+   Where it differs from R: a part's pressed "Up" or "Down" is still connected, so `onMove` passes it to `focusUnmoved`; `focusAfterGone` has no pressed button left and passes `null`. `focusUnmoved` counts a disabled focused element as moved, so both callbacks also treat `document.activeElement` matching `:disabled` as not moved.
+   No focus is noted before the new order renders: React gives focus back to a still-connected element that its commit blurred, and a focus the teacher moves while the list request is held must count (R11-S15, fourth run).
    Risk: a guard that is too wide leaves focus on `<body>` after a delete dialog closes; `<body>` and removed elements stay "not moved" (R11-S11, R12-S3 to S7 tests re-run).
-3. **B4.** Cause: the `useItems` callback calls `reloadPartsFor(partId, false)`, so a focused head button of the part goes with it. Fix: move focus when focus is inside that part's `[data-part-id]` at the answer.
-4. **B2.** Cause: `retryList` checks only `listRetrying`; its `reloadParts` supersedes the reload of a create answered 404, which then reads `'stale'` and shows a generic error in the picker. Fix: `retryList` returns early while `items.busy()`. The button is not disabled, as for other ignored presses.
+3. **B4.** Cause: the `useItems` callback calls `reloadPartsFor(partId, false)`, so a focused head button of the part goes with it. Fix: in `reloadPartsFor`, when the list without the part has arrived and before the render that removes it, move focus if it is then inside that part's `[data-part-id]`. So focus moved onto the part while the list is read counts too.
+4. **B2.** Cause: `retryList` checks only `listRetrying`; its `reloadParts` supersedes the reload of a create answered 404, which then reads `'stale'` and shows a generic error in the picker. A first items load holds no guard, and its 404 reads the list too. Fix: `retryList` returns early while `items.busy()` or while `reloadPartsFor` awaits the parts list (counted in a ref). The button is not disabled, as for other ignored presses.
 5. **R.** Cause: `retry`, `retryItems` and `retryList` sample `document.activeElement` at the press only. Fix: keep that sample and keep the button element, and at the answer also require `focusUnmoved(button)`. Targets are unchanged. The element is taken at the press because the ref is empty once the button is gone.
-6. **C1, H.** Cause: `showGone` does not clear `deletingItem` or `discarding`; `load()` on a 404 only sets `gone`. Fix: one `closeDialogs()` (the creating, renaming, deleting, lesson dialogs, `lessonDialog`, `deletingItem`, `discarding`) used by `showGone` and by `load()` when missing; `load()` then also gives the `h1` the focus.
+6. **C1, H.** Cause: `showGone` does not clear `deletingItem` or `discarding`; `load()` on a 404 only sets `gone`. Fix: one `closeDialogs()` (the creating, renaming, deleting, lesson dialogs, `lessonDialog`, `deletingItem`, `discarding`) used by `showGone` and by `load()` when missing; `load()` then gives the `h1` the focus only when it closed a dialog, read at the answer through a ref, since `load()` may predate the dialog; a first load that finds the lesson gone moves no focus it did not move before, and the existing not-found effect covers focus left on `<body>`.
+   The item delete dialog can now close while its `DELETE` runs: once the not-found state shows, `deleteOpenItem` ignores the late answer (204 or 404) as the lesson dialogs do, releasing the guard, with no "Item deleted." The part dialogs' late callbacks are unchanged.
+   `showGone` keeps the parts and items, so the unsaved draft would keep the leave guard. The typed text is already gone from the screen: the page registers no leave guard while `notFound` (no dialog on a rail link, no `beforeunload` prompt).
    Risk: a closing dialog returns focus to a removed opener; the tests assert focus on the `h1`.
 7. **N.** Cause: `parts.length === 0` renders `parts.empty` whatever `listError` says. Fix: render nothing there while `listError`. The tree is unchanged.
 8. **E.** Cause: `selectItem`, `openDraft` and `pickType` replace the history entry from 64rem with no state. Fix: pass `state: withoutMarker(location.state)` in those three replaces (the latest location where the call follows an await).
    Risk: keeping the item marker would make the back button go one entry too far (web-content-items R1-S36); `withoutMarker` strips it. State written for another account keeps its own user id and stays ignored (R9-S42).
-9. **F.** Cause: `onLessonRenamed` only sets `status`, and the visible `StatusMessage` is not rendered while the editor view is shown. Fix: the head's "Rename" sets `announcement` to `''`, so the region exists first, and when the answer arrives in the editor view (read at answer time) `announcement` gets `lessons.renamed`.
+9. **F.** Cause: `onLessonRenamed` only sets `status`, and the visible `StatusMessage` is not rendered while the editor view is shown. Fix: the head's "Rename" sets `announcement` to `''`, so the region exists first. `onLessonRenamed` reads whether the editor view is shown when the answer arrives (through a ref, not the submit render's value): in the editor view `announcement` gets `lessons.renamed` and no `status` is set, so no visible line appears later in the outline; otherwise it sets `status` as today.
 10. **F4.** Cause: `.lessonLink, .partLink` have `padding-inline` only. Fix: `padding-block: var(--space-adjacent)` on `.partLink`; `min-block-size` stays.
     Risk: the marked and unmarked heights and the bar change on wrapped titles; R19-S19 e2e is re-run.
 11. **D.** Cause: `DeleteItemDialog` replaces every failure with a plain `Error`, so `useSubmit` shows `errors.generic`, while the lesson and part dialogs show the translation of the code. Fix: remove that wrapper and update the file's comment.
 
 ## Risks / Trade-offs
 
-- [`design-code.md` says part rows "are `--row-action-size` high"] → a wrapped row is taller (decision 5 of the proposal). The PR lists under "Decisions to check": "part rows are at least `--row-action-size` high, with `--space-adjacent` above and below a wrapped name".
+- [`design-code.md` says part rows "are `--row-action-size` high"] → a wrapped row is taller (decision 5 of the proposal). The PR lists under "Decisions to check" the edit in the last comment of #816: in Components/Tree (lesson tree) replace "part rows are `--row-action-size` high" with "part rows are at least `--row-action-size` high, with `--space-adjacent` above and below a wrapped name".
 
 ## Migration Plan
 
@@ -77,8 +79,8 @@ Unchanged, but wrapped tree part links (from 64rem) are taller by `--space-adjac
 ### States per screen (empty, error, loading, disabled, success)
 
 - Empty: the "no parts" text is not shown while the parts list load error shows.
-- Error: list error unchanged apart from that; the item delete banner shows the code's text; the gone state also after a part rename 404 with an edited item; not-found closes open dialogs.
-- Loading, disabled: unchanged; the list's "Try again" is ignored, not disabled, during an item request.
+- Error: list error unchanged apart from that; the item delete banner shows the code's text; the gone state also after a part rename 404 with an edited item; not-found closes open dialogs and asks nothing on leave.
+- Loading, disabled: unchanged; the list's "Try again" is ignored, not disabled, during an item request or the list read after an items 404.
 - Success: a lesson rename in the phone editor view is announced in the hidden status region.
 
 ### Copy (i18n keys and text)
@@ -87,7 +89,7 @@ No new or changed string. Reused: `errors.INTERNAL_ERROR` and the other code tex
 
 ### A11y (focus order, keyboard, aria-*)
 
-Focus order unchanged. Focus is never taken from a control the teacher moved to and never left on `<body>`. The rename announcement uses the existing hidden `role="status"` region.
+Focus order unchanged. Focus is never taken from an element the teacher moved to and never left on `<body>`. The rename announcement uses the existing hidden `role="status"` region.
 
 ### Components and tokens (reused or new)
 
@@ -133,7 +135,7 @@ valid for this change only; on a conflict `design-code.md` wins
 
 Desktop 1280x800. No full screens: no screen's layout changes.
 
-- Crop, before and after: lesson tree with a wrapped part link, focused and current (the only look change).
+- Crop, before and after: lesson tree with a wrapped part link, focused and current, and a second wrapped link, not current, hovered (the only look change).
 - Crop, before and after: outline with the list error and no parts.
 - Crop, before and after: item delete dialog after a 500 with `INTERNAL_ERROR`.
 - Crop, after only: editor pane gone state after a part rename 404 (existing look, proves the state).
