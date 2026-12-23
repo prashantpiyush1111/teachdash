@@ -6,7 +6,7 @@
 - [x] 1.2 Write one test per scenario (`plans/R1-S1`..`R1-S4`, `plans/R2-S1`..`R2-S4`) as design D4 says; verify `scripts/check-scenario-coverage.sh` passes
 - [x] 1.3 Add a `STUB` controller answering 501 for `GET /api/plans`, with no `SecurityConfig` rule; run the new tests before the migration exists and record that they are red
 - [x] 1.4 Add `V43__plans.sql` (design D1); run the new tests again and record that R1 is green and R2 is red, each R2 test at its THEN
-- [ ] 1.5 Write `.agents/reports/plans-catalog/stubs.md` (the stub and the migration) with both runs; verify both are listed in the PR description
+- [x] 1.5 Write `.agents/reports/plans-catalog/stubs.md` (the stub and the migration) with both runs; verify both are listed in the PR description
 
 ## 2. Read endpoint (backend)
 
