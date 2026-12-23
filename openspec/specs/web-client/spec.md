@@ -1155,6 +1155,14 @@ Each page or form banner SHALL show localized text and a decorative tone icon. E
 - **AND** focus is on the link field or on "Create link"
 - **AND** like this one, a message that arrives with its page, dialog body or block, or that replaces an alert, needs no status region there before it
 
+#### Scenario: web-client/R31-S12 A retry banner fills its column
+- **GIVEN** at 1280 and at 360 CSS px, in separate runs: `/teacher`, `/teacher/courses/c1` and `/student/courses/c1` with a failed load; the join-link panel whose link fails to load; and two stacked banners: a success banner over a failed list reload on `/teacher`, and a failed row action over a failed list reload on `/teacher/students`
+- **WHEN** the failures are shown
+- **THEN** each error banner with a "Try again" is as wide as its column, and two stacked banners have the same width and left edge
+- **AND** in the join-link panel the banner is as wide as the panel's content
+- **AND** "Try again" is below its banner, at the banner's left edge and at its own width, not stretched
+- **AND** the page has no horizontal scroll
+
 ### Requirement: R32 Admin modal dialog dismissal and focus
 
 Admin dialogs SHALL be native modals named by their titles and set initial focus as described below. Localized header Close, the footer dismissal action and Escape SHALL dismiss an idle dialog and restore opener focus. Escape SHALL first dismiss a visible tooltip without moving focus. The dialog SHALL stay open during the action request. Focus after the request SHALL follow the scenarios.
@@ -1701,7 +1709,7 @@ A data table row SHALL accept an optional follow row: its own row with one cell,
 
 ### Requirement: R42 Page header
 
-The page header SHALL show title and muted count left, action right, capped to list width. The title SHALL be the page's `h1` (`tabindex="-1"`), the count separate. Below 64rem the `h1` has its own line, then count and action (wrapping under), with `--space-group` inline padding. From 64rem: one row if all fit, else count and action together below the title, action not narrowed. Bottom padding SHALL be the block space token, no outer margin; only in the header the title has no margin.
+The page header SHALL show title and muted count left, action right, capped to list width. The title SHALL be the page's `h1` (`tabindex="-1"`), the count separate. Below 64rem the `h1` has its own line, then count and action (wrapping under), with `--space-group` inline padding. From 64rem: one row if all fit, else count and action together below the title, action not narrowed. No outer margin. With `reserveCount`, below 64rem the count's line is kept while the count can still come (R42-S5).
 
 #### Scenario: web-client/R42-S1 The header renders the h1, the count beside it and the action
 - **GIVEN** a page header with a title, a count text and an action button, in a unit test
@@ -1732,6 +1740,14 @@ The page header SHALL show title and muted count left, action right, capped to l
 - **THEN** the plain title's bottom margin equals the block space token
 - **AND** the title inside the page header has no bottom margin
 - **AND** the page header itself has a computed bottom margin of 0 and a bottom padding equal to the block space token
+
+#### Scenario: web-client/R42-S5 The count's line is kept while the count can still come
+- **GIVEN** at 360 CSS px, in English and in Russian, `/admin/teachers/<id>` and `/teacher/students` with the list request held and then answered with 12 students, and in further runs answered with status 500 and then, on "Try again", with the list; and at 1280 px the same pages
+- **WHEN** the header is measured before and after each answer
+- **THEN** below 64rem the header has the same height while loading, on the load error and with the count, so what is under it does not move when the count arrives
+- **AND** while the count is not there the kept line shows no text and adds nothing to the header's accessible content, and the header's action, where there is one, stays usable
+- **AND** on `/admin/teachers/<id>` answered 404 no line is kept for the count
+- **AND** from 64rem no line is added: the header's height while loading equals its height with the count, within 1 px
 
 ### Requirement: R43 Public frame and form layout
 

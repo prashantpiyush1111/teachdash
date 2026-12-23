@@ -657,6 +657,7 @@ The page SHALL show a labelled search field with `q` in the URL (a search replac
 - **WHEN** the admin opens the teacher page from a row
 - **THEN** the page shows the teacher's name as the heading, plain localized loading text in the list area, no count, and neither the empty text nor the table
 - **AND** the empty text appears only if the response is an empty list
+- **AND** below 64rem an empty line is kept for the count under the heading, so when the students arrive the count appears without moving what is below the header (web-client R42-S5)
 
 #### Scenario: web-admin-teachers/R7-S6 An active teacher has no students
 - **GIVEN** the backend returns an empty list for a teacher whom the lookup reports active, or the lookup finds no such teacher or fails (the flag is unknown)
@@ -681,6 +682,7 @@ The page SHALL show a labelled search field with `q` in the URL (a search replac
 - **AND** a failed retry keeps the alert and "Try again", and focus is on "Try again", not on `<body>`
 - **AND** a retry that answers 404 shows the not-found state of R7-S9 and moves focus to the h1
 - **AND** after a failed lookup together with a failed students request, a retry sends the students request and the lookup again, so the title and the flag can be filled
+- **AND** below 64rem the count's empty line stays under the heading on the load error and while the retry is pending, so a successful retry's count moves nothing below the header (web-client R42-S5)
 
 #### Scenario: web-admin-teachers/R7-S9 The teacher is not found
 - **GIVEN** the students request answers 404 `NOT_FOUND` for an unknown id, a malformed id and the id of a student, in separate runs

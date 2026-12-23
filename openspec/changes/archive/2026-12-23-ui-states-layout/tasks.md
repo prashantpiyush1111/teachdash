@@ -30,7 +30,7 @@ Frontend only: no "Failing tests" section and no test review task. Each slice wr
 
 ## 6. Full suite, shots, live check
 
-- [ ] 6.1 Full Playwright suite on all 3 projects: the main agent starts the `test-runner` role; no implementer runs it. Verify: its summary; a failure is rerun on its own and reported plainly.
+- [x] 6.1 Full Playwright suite on all 3 projects: the main agent starts the `test-runner` role; no implementer runs it. Verify: its summary; a failure is rerun on its own and reported plainly. Result on ea0e3b32 (local, 2026-12-23): 3103 passed, 0 failed, 0 flaky, 665 skipped, 18.5 min.
 - [x] 6.2 Take the final shots 1-6 of design.md "Shot list" (item 5 with the pending retry, item 6 with "Counting students…" and the failed count) into `screenshots/ui-states-layout/` by `.agents/zshots.md`. Verify: the files exist.
 - [x] 6.3 Write the live-check items of design.md "UI design" into the PR block and run them as the brief of the code phase says. Verify: the block in the PR.
 
