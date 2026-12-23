@@ -448,7 +448,7 @@
 - **THEN** no parts request is sent by the press, the button is neither `disabled` nor `aria-disabled`, and focus stays on it
 - **AND** when "Vocabulary" was deleted elsewhere and the create then answers 404 `NOT_FOUND`, the page reloads the list itself as web-content-items/R2-S27 says, "Vocabulary" leaves with its message, and no generic error banner is shown
 - **AND** in a second run the create answers 201, and a press of "Try again" after it sends the parts request
-- **AND** in a third run the items of "Vocabulary" had failed, "Vocabulary" was deleted elsewhere, its own "Try again" answered 404 and the parts request that follows is held: a press of the list's "Try again" sends no second parts request, and when the held one answers, "Vocabulary" leaves with its message
+- **AND** in a third run no create runs: the first items request of "Vocabulary" is held since the page opened, the alert comes from the delete of another part whose list reload failed, the held items request then answers 404 because "Vocabulary" was deleted elsewhere, and the parts request that follows is held: a press of the list's "Try again" sends no second parts request, and when the held one answers, "Vocabulary" leaves with its message
 
 #### Scenario: web-content-structure/R12-S12 Focus after a successful "Try again" of the parts list
 - **GIVEN** the list alert with "Try again" shown (R12-S8), "Try again" pressed with focus on it, and the parts request held
