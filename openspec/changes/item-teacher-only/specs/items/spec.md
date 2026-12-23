@@ -76,7 +76,7 @@
 - **THEN** the log holds no title or payload text
 
 ### Requirement: R9 A teacher-only item is kept from students and share visitors only
-A teacher-only item SHALL NOT be sent, announced or open to any action by a student or share visitor, as each capability states. Teacher and admin endpoints keep it; it counts toward a part's 50 items. Stored answers, vocabulary entries and completed homework rows are kept and show again once cleared. A read begun before the hide may still return it, an open media stream is not cut, and `answer-updated` for an own submit or restart committed just before may still arrive (`live-lesson` R15).
+A teacher-only item SHALL NOT be sent or announced to, or acted on by, a student or share visitor, as each capability states. Teacher and admin endpoints keep it; it counts toward a part's 50 items. Stored answers, vocabulary entries and completed homework rows are kept and show again once cleared. A read begun before the hide may still return it, an open media stream is not cut, and `answer-updated` for an own submit or restart committed just before may still arrive (`live-lesson` R15).
 
 #### Scenario: items/R9-S1 Clearing the flag brings back everything kept
 - **GIVEN** teacher A with the course "Русский язык для начинающих" (instruction "en", target "ru"), a student of teacher A with the native language "en" for whom a lesson of the course is open, an answered `free-text` item with a teacher comment and a verdict, a `completed` homework holding it, and a vocabulary entry added from it
