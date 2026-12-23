@@ -26,6 +26,7 @@ Decisions by the main agent on the engineer's delegation (unattended run; each i
 - **D12 Comment on an unknown result** (fix round 1, same delegation). A comment on an answer with an unknown `result` shows the comment box and no verdict line. Undo: hide the box.
 - **D13 Proof of looks** (fix round 1). The colour, weight, offset, fill, radius and padding of R6-S1 and R6-S2 are proven in Playwright, as R5-S1 and R5-S9 are; Vitest keeps text and presence. Undo: cut them from the THEN of R6-S1 and R6-S2.
 - **D14 Shot 1 split** (code phase, same delegation). Shot 1 cannot show three free-text items with their text boxes in 800 px, so it shows the first item (wrong, verdict line, two-line comment) and crop 1b shows the "Correct" answer with the verdict line and no comment; the waiting state is shot 4. Undo: drop crop 1b.
+- **D15 Review round 1 fixes** (code phase, same delegation). Shot 3 is retaken with a paragraph longer than the column and a word of about 100 letters, and crops 4b (changed item) and 4c (unknown result with a comment) are added (visual-reviewer-1 F1, F2). The R7-S3 Vitest test sends for real and counts live regions before cleanup (code-gate-reviewer-1 F1). The date tests this change adds no longer depend on the machine time zone (code-gate-reviewer-1 F2, the part in this change's own tests); the shared Vitest time-zone pin and `CourseStudents.test.tsx` went to #911 as a comment. Undo: revert the fix commit.
 
 ### Research
 
