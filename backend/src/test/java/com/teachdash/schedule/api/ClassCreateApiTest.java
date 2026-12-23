@@ -11,14 +11,23 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+
+import javax.sql.DataSource;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
+import com.teachdash.answers.support.HeldLock;
 import com.teachdash.schedule.support.ScheduleApiTest;
 import com.teachdash.support.Parallel;
 import com.teachdash.support.TestClient;
@@ -31,11 +40,32 @@ class ClassCreateApiTest extends ScheduleApiTest {
 	private static final List<String> NULLABLE_WHEN_NOT_SENT = List.of("meetingUrl", "whiteboardUrl", "comment",
 			"status", "originalStartsAt", "seriesId");
 
+	private static final String LOCK_TEACHER = "select 1 from users where id = ? for update";
+
+	private static final String REMOVE_STUDENT = "delete from teacher_students where teacher_id = ? and student_id = ?";
+
+	@Autowired
+	private DataSource dataSource;
+
 	private static Map<String, Object> created(Response response) {
 		response.then().statusCode(201).header("Cache-Control", equalTo("no-store"));
 		Map<String, Object> created = response.jsonPath().getMap("$");
 		assertEquals(TEACHER_KEYS, created.keySet());
 		return created;
+	}
+
+	/** Sends a create, commits the held transaction once the create waits behind it, and returns the answer. */
+	private Response createBehind(HeldLock lock, TestClient client, Map<String, Object> body) throws Exception {
+		ExecutorService pool = Executors.newSingleThreadExecutor();
+		try {
+			Future<Response> request = pool.submit(() -> create(client, body));
+			lock.awaitNewWaiter(jdbc, new HashSet<>(), "the create", request);
+			lock.commit();
+			return request.get(30, TimeUnit.SECONDS);
+		}
+		finally {
+			pool.shutdownNow();
+		}
 	}
 
 	@Test
@@ -415,6 +445,27 @@ class ClassCreateApiTest extends ScheduleApiTest {
 	}
 
 	@Test
+	@DisplayName("[schedule/R1-S9] A create that waits for the student's removal is 404 and stores no class")
+	void aCreateThatWaitsForTheStudentsRemovalIs404AndStoresNoClass() throws Exception {
+		// given a logged-in teacher A with a student "Анна"
+		UUID teacher = teacher("Teacher A", "a@example.com");
+		UUID anna = student(teacher, "Анна", "anna@example.com");
+		TestClient client = loggedInAs("a@example.com");
+
+		// when a removal holds teacher A's row, teacher A sends a create for her, and the removal commits
+		Response response;
+		try (HeldLock removal = new HeldLock(dataSource, LOCK_TEACHER, teacher)) {
+			removal.execute(REMOVE_STUDENT, teacher, anna);
+			response = createBehind(removal, client, body(anna));
+		}
+
+		// then the create is 404 NOT_FOUND
+		response.then().statusCode(404).body("code", equalTo("NOT_FOUND"));
+		// and no class is stored
+		assertEquals(0, countRows("classes"));
+	}
+
+	@Test
 	@DisplayName("[schedule/R1-S10] Creating in parallel with the teacher's deactivation leaves no class")
 	void creatingInParallelWithTheTeachersDeactivationLeavesNoClass() throws Exception {
 		// given a logged-in admin and a logged-in teacher A with a student
@@ -450,5 +501,27 @@ class ClassCreateApiTest extends ScheduleApiTest {
 		}
 		// and no class of teacher A is stored
 		assertEquals(0, countClassesOfTeacher(teacherA));
+	}
+
+	@Test
+	@DisplayName("[schedule/R1-S10] A create that waits for the teacher's deactivation is 401 and stores no class")
+	void aCreateThatWaitsForTheTeachersDeactivationIs401AndStoresNoClass() throws Exception {
+		// given a logged-in teacher A with a student
+		UUID teacher = teacher("Teacher A", "a@example.com");
+		UUID anna = student(teacher, "Anna", "anna@example.com");
+		TestClient client = loggedInAs("a@example.com");
+
+		// when a deactivation holds teacher A's row, teacher A sends a create, and the deactivation commits
+		Response response;
+		try (HeldLock deactivation = new HeldLock(dataSource, LOCK_TEACHER, teacher)) {
+			deactivation.execute("update users set active = false where id = ?", teacher);
+			deactivation.execute(REMOVE_STUDENT, teacher, anna);
+			response = createBehind(deactivation, client, body(anna));
+		}
+
+		// then the create is 401 UNAUTHENTICATED
+		response.then().statusCode(401).body("code", equalTo("UNAUTHENTICATED"));
+		// and no class is stored
+		assertEquals(0, countRows("classes"));
 	}
 }

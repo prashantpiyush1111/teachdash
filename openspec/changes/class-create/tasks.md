@@ -17,6 +17,8 @@
 - [x] 3.4 Write one test each for `schedule` R2-S8 and R3-S6 in `ClassListQueryApiTest`, sending the query strings without re-encoding and checking the captured logs; in the same class one test (no scenario ID) that an endpoint outside `schedule`, the teacher's student list, answers an undecodable query with 400 `MALFORMED_REQUEST`, no `errors`, nothing echoed or logged, since the error handler is shared; confirm each fails at its THEN step. Existing tests unchanged. Then request the tests gate again.
 - [x] 3.5 Engineer approves these test changes in the PR. HARD STOP
 - [x] 3.6 Fix the two review findings (design decision 7): the controllers read `getParameterValues`, and `ApiExceptionHandler` maps `InvalidParameterException`. Done when the full backend suite and `scripts/check-scenario-coverage.sh` are green.
+- [x] 3.7 Add two deterministic race tests for `schedule` R1-S9 and R1-S10 to `ClassCreateApiTest` (code review finding F1): the test holds the teacher row with `HeldLock`, removes the enrolment (for R1-S10 also sets the teacher inactive), waits until the create is blocked, commits, and expects 404 or 401 and no class. Existing tests and production code unchanged. Proven by a mutation run, not a red run: with the locking teacher read in `ScheduleService` replaced by a read without a lock, both tests fail at their THEN (500 instead of 404 and 401); the mutation was then removed.
+- [ ] 3.8 Engineer approves these test changes in the PR
 
 ## 4. Review
 
