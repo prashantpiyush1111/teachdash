@@ -4,11 +4,11 @@ Frontend-only change: no "Failing tests" section and no test review task. Each g
 
 ## 1. The parser, the copy, the view and the projection
 
-- [ ] 1.1 Add `web-item-video` to `FRONTEND_CAPABILITIES` in `scripts/check-scenario-coverage.sh`; verify the script runs and lists the new scenarios as uncovered.
-- [ ] 1.2 `frontend/src/items/video/youtube.ts` (design.md decision 1), `limits.ts` (2000, 200) and `project` with `outlineText` (decision 7); Vitest tests of web-item-video/R3-S6, R3-S7 and R4-S4, with the tables of item-video R1-S8, R1-S9 and R2-S4 to R2-S8.
-- [ ] 1.3 The keys of design.md "Copy" in `en.json` and `ru.json` under `items.video`; the `INVALID_FORMAT` text is that of D19; verify the bundle parity and copy-rule tests pass and a test reads the U+00A0 by character code.
-- [ ] 1.4 `frontend/src/items/video/View.tsx` and its CSS module (decision 6, design.md "Visual plan": UI `lang` on the link and the empty line, the link start-aligned); Vitest tests of web-item-video/R3-S1, R3-S2, R3-S3, R3-S5 and the component part of R3-S4 (`load` fired by the test).
-- [ ] 1.5 Run lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh`.
+- [x] 1.1 Add `web-item-video` to `FRONTEND_CAPABILITIES` in `scripts/check-scenario-coverage.sh`; verify the script runs and lists the new scenarios as uncovered.
+- [x] 1.2 `frontend/src/items/video/youtube.ts` (design.md decision 1), `limits.ts` (2000, 200) and `project` with `outlineText` (decision 7); Vitest tests of web-item-video/R3-S6, R3-S7 and R4-S4, with the tables of item-video R1-S8, R1-S9 and R2-S4 to R2-S8.
+- [x] 1.3 The keys of design.md "Copy" in `en.json` and `ru.json` under `items.video`; the `INVALID_FORMAT` text is that of D19; verify the bundle parity and copy-rule tests pass and a test reads the U+00A0 by character code.
+- [x] 1.4 `frontend/src/items/video/View.tsx` and its CSS module (decision 6, design.md "Visual plan": UI `lang` on the link and the empty line, the link start-aligned); Vitest tests of web-item-video/R3-S1, R3-S2, R3-S3, R3-S5 and the component part of R3-S4 (`load` fired by the test).
+- [x] 1.5 Run lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh`.
 
 ## 2. The editor, the registration and the tests it breaks
 
