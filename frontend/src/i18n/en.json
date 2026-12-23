@@ -728,6 +728,28 @@
         "TOO_LONG": "The text is too long: at most 20,000 characters."
       }
     },
+    "video": {
+      "urlLabel": "YouTube address",
+      "urlHint": "The address of one video, for example https://youtu.be/dQw4w9WgXcQ",
+      "recognised": "Recognised: video {{id}}",
+      "recognisedAt": "Recognised: video {{id}}, starts at {{time}}",
+      "titleLabel": "Video title (optional)",
+      "errors": {
+        "url": {
+          "REQUIRED": "Enter the address of the video.",
+          "TOO_LONG": "The address is longer than {{max}} characters. Use a shorter one.",
+          "INVALID_FORMAT": "Enter the address of one YouTube video, starting with https://. For another site, add a Link item."
+        },
+        "title": {
+          "REQUIRED": "Enter a title or clear the field.",
+          "TOO_LONG": "The video title is longer than {{max}} characters. Shorten it."
+        }
+      },
+      "frameTitle": "YouTube video",
+      "outline": "YouTube video",
+      "watch": "Watch on YouTube",
+      "previewEmpty": "The video appears here once the address is recognised."
+    },
     "dropdown": {
       "label": "Text with gaps",
       "hint": "Write each gap in square brackets, separate its options with a slash and put a star after the correct one, for example: The cat [is/was*/are] here. To use [ ] / * or \\ as plain text, put a backslash before it.",
@@ -872,7 +894,7 @@
       "removeQuestionFor": "Remove question {{number}}",
       "removeDialog": {
         "title": "Remove question {{number}}?",
-        "body": "The question and its answer are removed. This cannot be undone.",
+        "body": "Question {{number}} and its answer are removed from the editor. The item changes when you save.",
         "cancel": "Keep question",
         "confirm": "Remove question"
       },
@@ -1261,7 +1283,9 @@
     "close": "Close the lessons",
     "noParts": "No parts yet.",
     "loading": "Loading…",
-    "loadFailed": "The parts could not be loaded."
+    "loadFailed": "The parts could not be loaded.",
+    "partCount_one": "{{count, number}}\u00a0part",
+    "partCount_other": "{{count, number}}\u00a0parts"
   },
   "courseStudents": {
     "title": "Students",

@@ -172,7 +172,7 @@ async function openDraft() {
   fireEvent.click(
     within(
       screen.getByRole('list', { name: bundle().items.picker.label }),
-    ).getAllByRole('button')[1],
+    ).getAllByRole('button')[2],
   )
   await within(
     await screen.findByRole('region', { name: /^(Item|Элемент)$/ }),

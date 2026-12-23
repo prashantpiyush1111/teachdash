@@ -515,44 +515,46 @@ test('[web-content-items/R2-S19] The Russian picker and its limit banner fit at 
     const entry = entries.first()
     await expect(entry).toContainText(ru.items.types.theory.full)
     await expect(entry).toContainText(ru.items.types.theory.description)
-    await expect(entries.nth(1)).toContainText(ru.items.types.gapFill.full)
-    await expect(entries.nth(1)).toContainText(
+    await expect(entries.nth(1)).toContainText(ru.items.types.video.full)
+    await expect(entries.nth(1)).toContainText(ru.items.types.video.description)
+    await expect(entries.nth(2)).toContainText(ru.items.types.gapFill.full)
+    await expect(entries.nth(2)).toContainText(
       ru.items.types.gapFill.description,
     )
-    await expect(entries.nth(2)).toContainText(ru.items.types.dropdown.full)
-    await expect(entries.nth(2)).toContainText(
+    await expect(entries.nth(3)).toContainText(ru.items.types.dropdown.full)
+    await expect(entries.nth(3)).toContainText(
       ru.items.types.dropdown.description,
     )
-    await expect(entries.nth(3)).toContainText(
+    await expect(entries.nth(4)).toContainText(
       ru.items.types.gapFillWordBox.full,
     )
-    await expect(entries.nth(3)).toContainText(
+    await expect(entries.nth(4)).toContainText(
       ru.items.types.gapFillWordBox.description,
     )
-    await expect(entries.nth(4)).toContainText(ru.items.types.test.full)
-    await expect(entries.nth(4)).toContainText(ru.items.types.test.description)
-    await expect(entries.nth(5)).toContainText(ru.items.types.trueFalse.full)
-    await expect(entries.nth(5)).toContainText(
+    await expect(entries.nth(5)).toContainText(ru.items.types.test.full)
+    await expect(entries.nth(5)).toContainText(ru.items.types.test.description)
+    await expect(entries.nth(6)).toContainText(ru.items.types.trueFalse.full)
+    await expect(entries.nth(6)).toContainText(
       ru.items.types.trueFalse.description,
     )
-    await expect(entries.nth(6)).toContainText(ru.items.types.numeric.full)
-    await expect(entries.nth(6)).toContainText(
+    await expect(entries.nth(7)).toContainText(ru.items.types.numeric.full)
+    await expect(entries.nth(7)).toContainText(
       ru.items.types.numeric.description,
     )
-    await expect(entries.nth(7)).toContainText(ru.items.types.freeText.full)
-    await expect(entries.nth(7)).toContainText(
+    await expect(entries.nth(8)).toContainText(ru.items.types.freeText.full)
+    await expect(entries.nth(8)).toContainText(
       ru.items.types.freeText.description,
     )
-    await expect(entries.nth(8)).toContainText(ru.items.types.matching.full)
-    await expect(entries.nth(8)).toContainText(
+    await expect(entries.nth(9)).toContainText(ru.items.types.matching.full)
+    await expect(entries.nth(9)).toContainText(
       ru.items.types.matching.description,
     )
-    await expect(entries.nth(9)).toContainText(ru.items.types.reorder.full)
-    await expect(entries.nth(9)).toContainText(
+    await expect(entries.nth(10)).toContainText(ru.items.types.reorder.full)
+    await expect(entries.nth(10)).toContainText(
       ru.items.types.reorder.description,
     )
-    await expect(entries.nth(10)).toContainText(ru.items.types.sort.full)
-    await expect(entries.nth(10)).toContainText(ru.items.types.sort.description)
+    await expect(entries.nth(11)).toContainText(ru.items.types.sort.full)
+    await expect(entries.nth(11)).toContainText(ru.items.types.sort.description)
     // the group labels are there, each naming its list, and are not clipped
     for (const label of [
       ru.items.groups.material,
@@ -591,6 +593,7 @@ test('[web-content-items/R2-S19] The Russian picker and its limit banner fit at 
       entries.nth(8),
       entries.nth(9),
       entries.nth(10),
+      entries.nth(11),
       banner,
     ]) {
       const cut = await cell.evaluate((el) => el.scrollWidth - el.clientWidth)

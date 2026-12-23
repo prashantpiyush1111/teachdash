@@ -40,8 +40,11 @@ public class ImportCropService {
 		return saved;
 	}
 
-	/** The page is scoped by the teacher; its stream is closed before the result is stored. */
-	private byte[] cut(UUID teacherId, UUID importId, int n, CropRect rect) {
+	/**
+	 * The rectangle of the page as JPEG bytes; nothing is stored. The page is scoped by the teacher, and its stream is
+	 * closed before the result is given.
+	 */
+	public byte[] cut(UUID teacherId, UUID importId, int n, CropRect rect) {
 		ImportService.PageImage page = imports.openPage(teacherId, importId, n);
 		try (InputStream content = sanitisedOnClose(page.content())) {
 			return cropper.crop(() -> content, rect);

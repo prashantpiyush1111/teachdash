@@ -1358,10 +1358,14 @@ test('[web-content-items/R2-S19] The picker reads «Добавить элеме�
     })
     fireEvent.click(add)
     const picker = await screen.findByRole('list', { name: 'Тип элемента' })
-    const [entry, gapFill] = within(picker).getAllByRole('button')
+    const [entry, video, gapFill] = within(picker).getAllByRole('button')
     expect(
       within(picker).getByRole('list', { name: 'Материал' }).contains(entry),
     ).toBe(true)
+    expect(
+      within(picker).getByRole('list', { name: 'Материал' }).contains(video),
+    ).toBe(true)
+    expect(video.textContent).toContain('Видео')
     expect(
       within(picker).getByRole('list', { name: 'Пропуски' }).contains(gapFill),
     ).toBe(true)

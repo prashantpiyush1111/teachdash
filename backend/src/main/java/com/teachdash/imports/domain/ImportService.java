@@ -187,10 +187,7 @@ public class ImportService {
 	/** The bytes of a page; a page that does not exist, or whose bytes are missing, is a 404. The caller closes the stream. */
 	public PageImage openPage(UUID teacherId, UUID id, int n) {
 		Detail detail = get(teacherId, id);
-		ImportPage page = detail.pages().stream()
-				.filter(candidate -> candidate.n() == n)
-				.findFirst()
-				.orElseThrow(ApiException::notFound);
+		ImportPage page = page(detail, n);
 		try {
 			if (!storage.exists(page.storageKey())) {
 				throw missingBytes(id);
@@ -206,6 +203,18 @@ public class ImportService {
 		catch (IOException e) {
 			throw storageFailure(e);
 		}
+	}
+
+	/** A 404 unless the teacher has this page; its bytes are not opened. */
+	public void requirePage(UUID teacherId, UUID id, int n) {
+		page(get(teacherId, id), n);
+	}
+
+	private static ImportPage page(Detail detail, int n) {
+		return detail.pages().stream()
+				.filter(candidate -> candidate.n() == n)
+				.findFirst()
+				.orElseThrow(ApiException::notFound);
 	}
 
 	/** The IOException message can hold the storage path, so only its class name reaches the 500 log. */

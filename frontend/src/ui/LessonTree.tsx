@@ -9,7 +9,13 @@ import styles from './LessonTree.module.css'
 import { scrollCurrentIntoView } from './scrollToCurrent'
 import { StatusMessage } from './StatusMessage'
 
-export type TreeLesson = { id: string; title: string }
+export type TreeLesson = {
+  id: string
+  title: string
+  // A row has its count line only when both are known.
+  partCount?: number
+  itemCount?: number
+}
 export type TreePart = { id: string; title: string }
 
 // What one lesson's list under its chevron shows.
@@ -151,6 +157,13 @@ export function LessonTree({
                     {lesson.title}
                   </Link>
                 </div>
+                {lesson.partCount !== undefined &&
+                lesson.itemCount !== undefined ? (
+                  // No i18n key for the join: a Russian string needs a Cyrillic letter.
+                  <p className={styles.counts}>
+                    {`${t('tree.partCount', { count: lesson.partCount })}, ${t('items.count', { count: lesson.itemCount })}`}
+                  </p>
+                ) : null}
                 <div
                   id={panel}
                   hidden={!open}
