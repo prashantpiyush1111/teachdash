@@ -36,6 +36,11 @@ Tests phase (decided by the main agent on the engineer's delegation):
 - The existing test support `LogCapture.text()` also returns the key-value pairs of a log event (reviewer F1), so R17-S10 sees a rectangle logged that way. Every test that uses it gets stricter; no existing test is edited.
 - `RecordingImageReaders` never recorded a JPEG read, because its PNG provider replaced the JPEG one in the registry. Fixed with the D13 extension; the tests that use it are unedited and stay green.
 
+Code phase (decided by the main agent on the engineer's delegation):
+
+- Four tests added after the tests approval (reviewer F2-F5), no approved assertion changed: a JPEG whose data ends early but has an end marker (R17-S7), an invalid colour profile without an end marker (R17-S7), an empty string for a number (R17-S5), a page stream that fails to close (R17-S10).
+- A failed close of the page stream reports only the class name of the error, so no storage key or path reaches the log.
+
 Research (two angles, decided by the main agent on the engineer's delegation):
 
 - Code seams on `main`: only the status `ready` exists; `ImportService.openPage` is reusable (missing bytes are 404); `MediaService` and `MediaSniffer` widen from `MultipartFile` to `InputStreamSource`; there is no error-code registry, so `PAGE_UNREADABLE` is an `ApiException` factory and a spec line; `RecordingImageReaders` exists.
