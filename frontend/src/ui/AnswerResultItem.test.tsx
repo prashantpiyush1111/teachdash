@@ -14,6 +14,7 @@ import { freeTextEntry } from '../items/free-text/entry'
 import { gapFillEntry } from '../items/gapFill/entry'
 import { matchingEntry } from '../items/matching/entry'
 import { testEntry } from '../items/test/entry'
+import { trueFalseEntry } from '../items/true-false/entry'
 import { AnswerResultItem } from './AnswerResultItem'
 
 afterEach(async () => {
@@ -57,6 +58,7 @@ const registry: readonly AnyItemTypeEntry[] = [
   gapFillEntry,
   freeTextEntry,
   testEntry,
+  trueFalseEntry,
   projectThrows,
   resultThrows,
   noResult,
@@ -347,3 +349,49 @@ test('[web-item-test/R6-S9] A wrong test item shows the same rows with no conten
   )
   expect(view.container.querySelectorAll('[lang]')).toHaveLength(0)
 })
+
+test.each([
+  { lang: '', expected: [] as string[] },
+  { lang: 'en', expected: ['en', 'en', 'en'] },
+])(
+  '[web-item-true-false/R6-S9] The teacher results page shows the true-false rows, content language "$lang"',
+  ({ lang, expected }) => {
+    const view = render(
+      <ItemTypesContext value={registry}>
+        <AnswerResultItem
+          type="true-false"
+          title="Facts"
+          payload={{
+            allowNotStated: true,
+            statements: [
+              { text: 'London is the capital of France.', answer: 'false' },
+              { text: 'Water boils at 100 degrees.', answer: 'true' },
+              { text: 'The guide speaks Italian.', answer: 'not-stated' },
+            ],
+          }}
+          result="wrong"
+          answer={['true', 'true', null]}
+          marks={['wrong', 'correct', 'wrong']}
+          acceptedAnswers={[['false'], ['true'], ['not-stated']]}
+          lang={lang}
+        />
+      </ItemTypesContext>,
+      { onCaughtError },
+    )
+    const rows = screen
+      .getByRole('list', { name: 'Result per statement' })
+      .querySelectorAll('li')
+    expect(Array.from(rows).map((row) => row.textContent)).toEqual([
+      'Not correctLondon is the capital of France.Your answer: TrueRight answer: False',
+      'CorrectWater boils at 100 degrees.Your answer: True',
+      'Not correctThe guide speaks Italian.No answerRight answer: Not stated',
+    ])
+    expect(
+      Array.from(view.container.querySelectorAll('[lang]')).map((node) =>
+        node.getAttribute('lang'),
+      ),
+    ).toEqual(expected)
+    // the answer's code words never leak into the content
+    expect(view.container.textContent).not.toContain('not-stated')
+  },
+)

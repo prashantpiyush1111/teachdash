@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { App } from '../../App'
@@ -151,7 +157,7 @@ test.each([
     pick: 'Не указано',
   },
 ])(
-  '[web-item-true-false/R4-S10] A student sees the live statements and no Send button, UI language $ui',
+  '[web-item-true-false/R4-S10] A student sees the live statements and the answer form with one Send button, UI language $ui',
   async ({ ui, target, bundle, first, second, legends, words, pick }) => {
     // given a student's lesson page with two true-false items, a theory and an unregistered item
     await setUiLanguage(ui)
@@ -176,7 +182,7 @@ test.each([
     fireEvent.click(start.querySelector('span')!)
 
     // then each item shows its statements in exactly the order received, "Not stated" only
-    // where `allowNotStated` is true, and no "Send" button
+    // where `allowNotStated` is true, each item in one form with exactly one "Send" button
     expect(sets.map((s) => s.querySelector('legend')!.textContent)).toEqual(
       legends,
     )
@@ -185,9 +191,23 @@ test.each([
         Array.from(s.querySelectorAll('label')).map((l) => l.textContent),
       ),
     ).toEqual(words)
+    const forms = sets.map((set) => set.closest('form'))
+    expect(forms.every((form) => form !== null)).toBe(true)
+    // the fieldsets of one item share one form (the last fieldset is the second item's, which
+    // has its own), all in the received order
+    const own = forms[forms.length - 1]
+    expect(forms.slice(0, -1).every((form) => form === forms[0])).toBe(true)
+    expect(own).not.toBe(forms[0])
     expect(
-      screen.queryByRole('button', { name: bundle.studentLesson.send }),
-    ).toBeNull()
+      screen.getAllByRole('button', { name: bundle.studentLesson.send }),
+    ).toHaveLength(2)
+    for (const form of new Set(forms)) {
+      expect(
+        within(form!).getAllByRole('button', {
+          name: bundle.studentLesson.send,
+        }),
+      ).toHaveLength(1)
+    }
 
     // and the pick is shown as a checked input and no request is sent for it
     expect((start.querySelector('input') as HTMLInputElement).checked).toBe(
