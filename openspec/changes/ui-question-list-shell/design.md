@@ -38,17 +38,17 @@ RowList<R extends { id: number }>({
   rows, min, max, focus,
   onMove(next, focusName), onAdd(), onRemove(id),
   removing, setRemoving,        // the editor owns it: its resync closes the dialog
-  copy: { label, hint, add, remove, removeFor(n), heading(n),
-          dialog(n): { title, body, cancel, confirm } },
+  copy: { label, hint, add, remove, removeFor(index), heading(index),
+          dialog(index): { title, body, cancel, confirm } },
   counters: { text: string; over?: boolean }[],
   messages: string[], status?: string, before?: ReactNode,
   listProps?: OlHTMLAttributes, describedBy?(row): string | undefined,
   endGap?: 'group' | 'adjacent', headClassName?, blockClassName?,
-  children(row, index, number, heading): ReactNode })
+  children(row, index, headingId): ReactNode })
 ```
 
 - The copy is passed as translated strings, not key names (the issue says "copy keys as props"): each key stays a literal at its call site, so it stays greppable and no `items.${type}` template appears. `items.move.*` is used inside the shell.
-- Each editor passes `number` and counter strings formatted as it formats them today (decision 3), so no number is formatted twice.
+- `index` is the row's 0-based position (for `dialog`, that of the row being removed). All five editors number a row the same way, so there is no `number` prop or argument: each copy function and `children` call the editor's own `format.format(index + 1)`, and the shell formats nothing. Counter strings are passed formatted as today (decision 3). `headingId` is the id of the row's `h3` (true-false names its radios with it).
 - `status` absent means no status region: numeric and sort must not gain a `role="status"`.
 - Add and remove state changes stay in the editor (the test editor clears its note, true-false drops notes, numeric writes `latest`).
 
@@ -113,15 +113,15 @@ Row content, the id reuse (`withIds`, the shapes differ), the resync compare and
 
 - Test dialog body (O3): `items.test.removeDialog.body` in `en.json` and `ru.json`, with `{{number}}`, the value the title already gets.
 - Reorder: `.count` `gap: var(--space-inline)` (the counter comes with the shell); `.chip { align-items: flex-start }` and `.chip > svg { flex: none; margin-top: calc((var(--text-base) * var(--line-height) - var(--icon-size-small)) / 2) }`, as `wordBox/Editor.module.css`. No scenario states these measures (O6).
-- `items/test/entry.tsx`: drop the `useLayoutEffect` on `errors`, its comment, the `view` ref and the import, none used elsewhere. `ui/AnswerFrame.tsx` reads `offsetHeight`, focuses the marked unit and scrolls it into view. web-item-test R5-S9 covers the focus.
+- `items/test/entry.tsx`: drop the `useLayoutEffect` on `errors`, its comment, the `view` ref and the import, none used elsewhere. `ui/AnswerFrame.tsx` reads `offsetHeight`, focuses the marked unit and scrolls it into view. web-item-test R5-S9 covers the focus (`e2e/itemTestAnswer.spec.ts`, run on `phone-safari` too, since the difference can only show on WebKit).
 
 ### 9. Existing tests
 
-No assertion changes except the two body texts of `items/test/Editor.test.tsx`. The only files that change, and how:
+No expected value changes except the two body texts of `items/test/Editor.test.tsx`, and one assertion is added there (below). The only files that change, and how:
 
 | File (under `items/`) | Change |
 |---|---|
-| `test/Editor.test.tsx` | import of the shell's classes (`rowStyles`); the group hint and question counter class; the two dialog body strings (en, ru) |
+| `test/Editor.test.tsx` | import of the shell's classes (`rowStyles`); the group hint and question counter class; the two dialog body strings (en, ru) and the added raw-text assertion |
 | `numeric/Editor.test.tsx` | import; the hint class |
 | `true-false/Editor.test.tsx` | import; the group hint and statement counter class |
 | `reorder/Editor.test.tsx` | import; `css` reads the editor's and the shell's CSS files; the classes now owned by the shell (`hint` of the group, `block`, `head`, `counter`, `over` of the total counter, `listEnd`) |
@@ -129,10 +129,19 @@ No assertion changes except the two body texts of `items/test/Editor.test.tsx`. 
 
 `css` holds both files joined, so a negative assertion (no container query, no width media query, no raw length) still covers the editor's file and also covers the shell's.
 
-Two places need more than an import or path change, because of O5's CSS ownership. Each keeps the expected values and the strength:
+Every use of a shell-owned class reads `rowStyles`, in helpers (`counters()`, `listLines`) and in negative assertions too. A negative assertion left on the editor's module would pass vacuously (Vitest's CSS-module proxy returns a name for any key, and the editor keeps its own `.over` for `.count`), so the tests would not show it. These move to the shell's class:
+
+- `reorder/Editor.test.tsx` about lines 607 and 1762: `not.toContain(styles.over)` on the total counter becomes `rowStyles.over`; about line 1795, the `toBeNull` query on `styles.listEnd` becomes `rowStyles.listEnd`.
+- `sort/Editor.test.tsx` about lines 525, 542 and 1573: `not.toContain(styles.over)` on the total counter becomes `rowStyles.over`; the `listLines()` equals `[]` assertions (about lines 1598, 1907, 2097) follow their helper.
+
+The other negative class assertions name row-content classes (`chipOver`, `over` of `.count`) and stay on the editor's module.
+
+Two more places need more than an import or path change, because of O5's CSS ownership. Each keeps the expected values and the strength:
 
 1. `test/Editor.test.tsx` (about line 638): one loop asserts `styles.counter` for both the question counter and the option counter, which now come from two modules; it becomes two class expectations, one per module.
 2. `reorder/Editor.test.tsx` (about lines 503-506) and `sort/Editor.test.tsx` (about lines 457-460): the CSS-text patterns name `.entry + .entry` and `.column + .column`; the selector name in the pattern becomes `.row + .row`, the declarations unchanged.
+
+One assertion is added: in R1-S11 the raw `textContent` of the dialog body equals the expected string, because `getByText` turns U+00A0 in the DOM into a space and so cannot prove the no-break space of the `ru` text.
 
 The messages, entry, preview and other test files, and the e2e specs (they use roles and names), do not change.
 
@@ -141,7 +150,7 @@ The messages, entry, preview and other test files, and the e2e specs (they use r
 - [`scrollIntoView` given to every editor] → the flag is per editor (decision 3); unit test in `RowList.test.tsx`; live check.
 - [An empty status region for numeric or sort would make `getByRole('status')` match two] → no `status` prop, no region; unit test.
 - [`removing` without the resync reset removes the wrong row after "Load saved version"] → it stays in the editor with the reset.
-- [Numbers formatted twice] → the shell formats nothing; it gets strings.
+- [A number formatted differently] → the shell formats nothing; it gets strings.
 - [#863 edits `ru.json` and `reorder/Editor.test.tsx`] → merge `main`; the new body already has U+00A0.
 - [One large PR: about +900 / -1700 lines] → one commit per editor after the shell, the slips separately.
 
@@ -202,8 +211,7 @@ Route for all: `/teacher/courses/:courseId/lessons/:lessonId` with the item sele
 - 1280 and 360, `ru`: test dialog body (wrapping of the longer text). Reason: other locale.
 - Reorder and sort, Add at a scrolled pane and a phone: the new field is not under the sticky footer; test, numeric and true-false Add as before. Reason: scroll is not visible in a shot.
 - All five, keyboard: Add, Up/Down at both ends, Remove then Escape, Remove then confirm. Reason: focus behaviour, no look change.
-- Sort, Save with one column state or a stubbed list error: line distance under Add unchanged. Reason: hard to reach for a shot.
-- Student page `/student/...` lesson with a multiple-choice item on Safari, role student, Send with a bad answer: first marked question scrolls into view. Reason: WebKit behaviour, no look change.
+- Student lesson page `/student/courses/:courseId/lessons/:lessonId` on Safari, role student, state: a saved multiple choice item whose answer gets a 400 (the teacher changes a question after the student's page loaded), Send: the first marked question scrolls into view. Reason: WebKit behaviour, no look change.
 
 ### Design rules in play
 
@@ -221,7 +229,7 @@ valid for this change only; on a conflict `design-code.md` wins.
 - "The icon is aligned to the first text line." (design-code.md#Components/Banner)
 - "Edit actions on part and item heads (Rename, Up, Down, Delete) are words only, in muted text colour"; "Their icon is `plus`." for repeated create actions (design-code.md#Buttons, icons and tooltips/Button roles)
 - "The safe choice comes first ... First focus skips the head close button and goes to ... the safe choice when there are no fields." (design-code.md#Components/Dialog)
-- "When the pressed control disappears, focus moves to a named target, never to `<body>`" (design-code.md#Accessibility)
+- "When the pressed control disappears, focus moves to a named target, never to `<body>`" (design-code.md#Accessibility, the "Focus after actions" bullet)
 - "At 360 every page fits without horizontal scroll" (design-code.md#Layout and screens)
 - "UI copy is neutral, sentence case, second person, no apologies" (design-code.md#Copy and languages)
 - "Always write ё"; "Verb forms: action buttons are verbs in the infinitive" (design-code.md#Copy and languages)
@@ -237,8 +245,11 @@ valid for this change only; on a conflict `design-code.md` wins.
 
 | Shot | What | Reason |
 |---|---|---|
-| 1-5 | full screens, after only: test, numeric, true-false, reorder, sort, each with two rows | no regression of the shell, one per editor |
+| 1-5 | full screens, before and after: test, numeric, true-false, reorder, sort, each with two rows | no regression of the shell, one per editor |
 | C1 | test remove dialog, before and after | copy changes |
 | C2 | reorder entry with more than 25 units: count line, before and after | gap |
 | C3 | reorder total counter over 200, before and after | gap |
 | C4 | reorder wrapped chip over 100 characters, before and after | icon |
+| C5 | sort, list-level error under "Add column" (a stubbed 400 on Save for `payload.columns`), before and after | the adjacent list-end gap |
+| C6 | multiple choice, list-level error under "Add question" (a stubbed 400 on Save for `payload.questions`), before and after | the group list-end gap |
+| C7 | multiple choice with one question (the list at its minimum, "Remove question" disabled), before and after | a moved disabled state |

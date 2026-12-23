@@ -18,7 +18,7 @@ Decided in the unattended run:
 - **O2** Two PRs. PR 1: the shell for five editors, the test dialog body, the CSS gaps, the reorder chip icon, the redundant layout effect. PR 2: the preview picks by stable ids and the numeric dialog body.
 - **O3** Test dialog body: en "Question {{number}} and its options are removed from the editor. The item changes when you save."; ru «Вопрос {{number}} и его варианты удаляются из редактора. Задание изменится, когда вы сохраните.» with U+00A0 after «и» from the start, so that it also passes the rule of open PR #863. Title, buttons, order and focus are unchanged.
 - **O4** The gap between the Add row and the list-level lines stays per editor (sort `--space-adjacent`, the others `--space-group`): no visible change (M1).
-- **O5** The shell owns its CSS module (`items/rowList/RowList.module.css`); existing editor tests change only class imports and CSS file paths, no assertion, except two edits the CSS move forces with the same expected values: the counter class check in `test/Editor.test.tsx` is split per module, and the row-divider patterns in the reorder and sort tests name the shell class `.row` (`design.md`, decision 9). A change of existing tests is a run decision; a fresh reviewer checks the test diff at the code phase.
+- **O5** The shell owns its CSS module (`items/rowList/RowList.module.css`); existing editor tests change only class imports and CSS file paths, no assertion, except the edits the CSS move forces with the same expected values: the counter class check in `test/Editor.test.tsx` is split per module, the row-divider patterns in the reorder and sort tests name the shell class `.row`, and every negative class assertion on a shell-owned class reads the shell's module, so that none passes vacuously; one assertion is added for the U+00A0 of R1-S11 (`design.md`, decision 9). A change of existing tests is a run decision; a fresh reviewer checks the test diff at the code phase.
 - **O6** No scenario for the gap and chip slips: they are measures no spec states, as in PR #806 and #818. The only spec delta is web-item-test R1 (R1-S11). No ADDED requirement.
 - **O7** Mapper: each editor keeps its `messages.ts` and its own resync compare and reset; only the identical helpers (`generic`, `addOnce`, `firstCode` with the code list as a parameter) move to `items/rowList/`. The existing messages tests stay byte-identical.
 - **O8** These differences stay parameters: min/max, focus target after Add and remove, fallback selector, scroll after Add (reorder and sort only), status region (none in numeric and sort), group `aria-describedby`, before-list slot, `ol` events, over-limit counter, list-end gap. `removing` stays owned by the editor, whose resync closes the dialog.
@@ -26,6 +26,7 @@ Decided in the unattended run:
 - **O10** PR 2 only: picks by a side map inside `items/test/`, because the Editor does not render the preview (`ui/EditorPane.tsx`), so the way described in the issue comment is not possible. Nothing in PR 1 prepares for it.
 - **O11** If #863, #860, #882 or #878 lands first, the branch merges `main` (no force-push) and resolves the small overlaps. `items/numeric/entry.tsx` and `items/true-false/entry.tsx` are not edited.
 - **O12** This PR does not finish #753: PR 2 has the preview picks and the numeric dialog body. The issue must stay open (or be reopened) after the merge.
+- **O13** (critic F3). The flow scripts write `Closes #753` into the PR and orchestrators do not edit the description by hand, so the merge closes the issue; the main agent reopens #753 right after the merge (as done for the first PR of #817) or changes the line to "Part of #753" itself before the merge. Written in the proposal and in "Decisions to check".
 
 ## Research
 
@@ -78,6 +79,6 @@ Whatever lands first, the branch merges `main` (O11).
 
 ## Impact
 
-- Frontend only: `items/rowList/` (new), the five `items/*/Editor.tsx` and their CSS modules, the five remove dialogs (deleted), `items/test/entry.tsx`, `i18n/en.json` and `ru.json` (`items.test.removeDialog.body`), five `Editor.test.tsx` files (imports, CSS paths, the two dialog bodies).
+- Frontend only: `items/rowList/` (new), the five `items/*/Editor.tsx` and their CSS modules, the five remove dialogs (deleted), `items/test/entry.tsx`, `i18n/en.json` and `ru.json` (`items.test.removeDialog.body`), five `Editor.test.tsx` files (imports, CSS paths, shell-owned classes, the two dialog bodies, one added assertion).
 - No backend, API, schema or dependency change.
-- The PR must not close #753 for good (O12): it says "Part of #753", with no closing keyword.
+- This change does not finish #753 (O12). The PR description carries `Closes #753` from the flow scripts, so the main agent reopens #753 after the merge, or changes the line to "Part of #753" itself before it (O13).
