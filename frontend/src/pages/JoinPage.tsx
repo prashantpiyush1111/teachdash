@@ -1,6 +1,7 @@
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type FormEvent,
@@ -386,7 +387,6 @@ function StudentJoin({
         onJoined(teacher)
       },
       (failure) => {
-        endRequest()
         if (!(failure instanceof ApiError)) {
           return false
         }
@@ -403,6 +403,7 @@ function StudentJoin({
         }
         return false
       },
+      endRequest,
     )
   }
 
@@ -470,8 +471,9 @@ function JoinForm({
   const announcer = useHintAnnouncement(password, confirm)
 
   // An email that has an account is a banner, not a field message: focus goes to the field
-  // once the request has ended and the fields can take it.
-  useEffect(() => {
+  // once the request has ended and the fields can take it. A layout effect: it runs before the
+  // focus restore of the same render, which then leaves the focus on the email field.
+  useLayoutEffect(() => {
     if (emailTaken && !submitting) {
       emailRef.current?.focus()
     }
@@ -529,12 +531,10 @@ function JoinForm({
         })
       },
       (failure) => {
-        // Focus goes to the email field, not back to where it was.
         if (failure instanceof ApiError && failure.code === 'EMAIL_TAKEN') {
           setEmailTaken(true)
           return true
         }
-        fieldErrors.endRequest()
         if (!(failure instanceof ApiError)) {
           return false
         }
@@ -544,6 +544,7 @@ function JoinForm({
         }
         return fieldErrors.place(failure)
       },
+      fieldErrors.endRequest,
     )
   }
 
