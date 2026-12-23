@@ -62,7 +62,7 @@ The email field's `onChange` also calls `setEmailTaken(false)`. One flag drives 
 
 ### 4. Panel retry (D8)
 
-In `JoinLinkPanel.load` remove `setLoadFailed(false)`, and pass `busy={running === 'load'}` to `ErrorWithRetry`. A loaded link wins over `loadFailed` in the render. The `focusTarget` `'retry'` goes: the button stays on the page and `ErrorWithRetry` takes and keeps its focus since #889, so a failed retry moves no focus, and a control the person moved to keeps it (C8).
+In `JoinLinkPanel.load` remove `setLoadFailed(false)`, and pass `busy={running === 'load'}` to `ErrorWithRetry`. A loaded link wins over `loadFailed` in the render. The existing `focusTarget` `'retry'` focuses the only button after a failed retry, now only when the shared `focusUnmoved` says that the person has not moved focus elsewhere (C8).
 
 ### 5. The pending copy moves with the focus memory (D9, D10)
 
