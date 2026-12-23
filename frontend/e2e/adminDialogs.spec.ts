@@ -193,6 +193,8 @@ test('[web-client/R32-S3] A running create or deactivate request prevents or rec
         })
       }
     })
+    await dialog.focus()
+    await expect(dialog).toBeFocused()
     for (let press = 0; press < 3; press += 1) {
       await page.keyboard.press('Escape')
     }
