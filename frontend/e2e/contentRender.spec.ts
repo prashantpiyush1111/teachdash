@@ -1879,6 +1879,175 @@ for (const lang of ['en', 'ru'] as const) {
   })
 }
 
+// An inline formula with no break point (a fraction): wider than the 360 px column, narrower
+// than the one at 1280.
+const TERMS = Array.from({ length: 18 }, (_, i) => `a_{${i + 1}}`).join(' + ')
+const WIDE_FRACTION = String.raw`\frac{${TERMS}}{b_1 + b_2}`
+const INLINE_FORMULAS = [
+  `Before $${WIDE_FRACTION}$ and after it.`,
+  'A short $x^2$ formula.',
+  `[a link $${WIDE_FRACTION}$ end](https://example.com)`,
+].join('\n\n')
+
+for (const lang of ['en', 'ru'] as const) {
+  test(`[web-content-items/R6-S8] An inline formula wider than its line is a keyboard-reachable scroll region (${lang})`, async ({
+    page,
+    browserName,
+  }) => {
+    await page.setViewportSize(PHONE)
+    await mountContent(page, { text: INLINE_FORMULAS, lang, content: lang })
+    const tab =
+      browserName === 'webkit' && process.platform === 'darwin'
+        ? 'Alt+Tab'
+        : 'Tab'
+    const name = (lang === 'en' ? en : ru).content.scroll.formula
+    const formulas = root(page).locator('[data-formula=inline]')
+    await expect(formulas).toHaveCount(3)
+    const [wide, fits, inLink] = [0, 1, 2].map((i) => formulas.nth(i))
+    await expect(inLink.locator('xpath=ancestor::a')).toHaveCount(1)
+
+    // the wide one is a named group and a tab stop, the one that fits is neither, and the
+    // one in a link has none of the three attributes
+    await expect(wide).toHaveAttribute('tabindex', '0')
+    await expect(wide).toHaveAttribute('role', 'group')
+    await expect(wide).toHaveAttribute('aria-label', name)
+    await expect(page.getByRole('group', { name, exact: true })).toHaveCount(1)
+    await expect(fits).toHaveAttribute('tabindex', '-1')
+    await expect(fits).not.toHaveAttribute('role', /.*/)
+    await expect(fits).not.toHaveAttribute('aria-label', /.*/)
+    for (const attribute of ['tabindex', 'role', 'aria-label']) {
+      await expect(inLink).not.toHaveAttribute(attribute, /.*/)
+    }
+    // the wide one shows the cue of R6-S7 on its cut edge
+    await expect(wide).toHaveAttribute('data-more', 'end')
+    expect(
+      await wide.evaluate(
+        (element) => getComputedStyle(element).backgroundImage,
+      ),
+    ).toContain('linear-gradient')
+    await expect(fits).toHaveAttribute('data-more', 'none')
+
+    // Tab reaches the wide one first and once, with the global ring; the arrow keys scroll it
+    const ringWidth = await token(
+      page,
+      'outline-width',
+      '--border-width-strong',
+      'outline-style: solid',
+    )
+    const ringColour = await token(page, 'color', '--color-focus-ring')
+    await page.keyboard.press(tab)
+    await expect(wide).toBeFocused()
+    await expect(wide).toHaveCSS('outline-style', 'solid')
+    await expect(wide).toHaveCSS('outline-width', ringWidth)
+    await expect(wide).toHaveCSS('outline-color', ringColour)
+    await expect
+      .poll(async () => {
+        await page.keyboard.press('ArrowRight')
+        return wide.evaluate((element) => element.scrollLeft)
+      })
+      .toBeGreaterThan(0)
+    const link = root(page).getByRole('link')
+    await page.keyboard.press(tab)
+    await expect(wide).not.toBeFocused()
+    await expect(link).toBeFocused()
+    // after the link only a browser's own stop (Chromium adds one for the formula in the
+    // link) may follow before focus leaves the content; the formulas are never visited again
+    for (let press = 0; press < 2; press++) {
+      await page.keyboard.press(tab)
+      const inside = await page.evaluate(
+        () =>
+          document.activeElement?.closest('[data-testid=column]') !== null &&
+          document.activeElement !== document.body,
+      )
+      if (!inside) break
+      await expect(wide).not.toBeFocused()
+      await expect(fits).not.toBeFocused()
+    }
+
+    // widened until the formula fits: an unfocused one goes back to -1 without role and name
+    await page.evaluate(() => (document.activeElement as HTMLElement).blur())
+    await page.setViewportSize(DESKTOP)
+    await expect(wide).toHaveAttribute('tabindex', '-1')
+    await expect(wide).not.toHaveAttribute('role', /.*/)
+    await expect(wide).not.toHaveAttribute('aria-label', /.*/)
+    await expect(wide).toHaveAttribute('data-more', 'none')
+    await expect(page.getByRole('group', { name, exact: true })).toHaveCount(0)
+
+    // narrowed again it is a group again; a focused one keeps its attributes and focus when
+    // the window is widened, and goes back when it loses focus
+    await page.setViewportSize(PHONE)
+    await expect(wide).toHaveAttribute('tabindex', '0')
+    await expect(wide).toHaveAttribute('role', 'group')
+    await wide.focus()
+    await expect(wide).toBeFocused()
+    await page.setViewportSize(DESKTOP)
+    await expect(wide).toHaveAttribute('data-more', 'none')
+    await expect(wide).toBeFocused()
+    await expect(wide).toHaveAttribute('tabindex', '0')
+    await expect(wide).toHaveAttribute('role', 'group')
+    await expect(wide).toHaveAttribute('aria-label', name)
+    await page.evaluate(() => (document.activeElement as HTMLElement).blur())
+    await expect(wide).toHaveAttribute('tabindex', '-1')
+    await expect(wide).not.toHaveAttribute('role', /.*/)
+    await expect(wide).not.toHaveAttribute('aria-label', /.*/)
+  })
+}
+
+test('[web-content-items/R4-S19] A wide formula in a link at 360 px has no attribute of its own and is not clipped', async ({
+  page,
+  browserName,
+}) => {
+  await page.setViewportSize(PHONE)
+  const tab =
+    browserName === 'webkit' && process.platform === 'darwin'
+      ? 'Alt+Tab'
+      : 'Tab'
+  await mountContent(page, {
+    text: `[$$${WIDE_FRACTION}$$](https://example.com)`,
+  })
+  const link = root(page).getByRole('link')
+  await expect(link).toHaveCount(1)
+  const formula = link.locator('[data-formula=inline]')
+  await expect(formula).toHaveCount(1)
+  // nothing inside the link has a tabindex, a group role or a name of its own
+  expect(
+    await link.evaluate(
+      (element) =>
+        element.querySelectorAll('[tabindex], [role="group"], [aria-label]')
+          .length,
+    ),
+  ).toBe(0)
+  // the formula is wider than its column, and the part beyond it can be scrolled to
+  await expect(formula).toHaveAttribute('data-more', 'end')
+  const result = await scrollToEnd(formula, '.katex')
+  expect(result.scrollWidth).toBeGreaterThan(result.clientWidth)
+  expect(result.contentRight).toBeLessThanOrEqual(result.regionRight + 1)
+  await expectPageNotScrolling(page, PHONE.width)
+  // the link is reached by Tab with the global focus ring
+  await page.keyboard.press(tab)
+  await expect(link).toBeFocused()
+  await expect(link).toHaveCSS('outline-style', 'solid')
+  await expect(link).toHaveCSS(
+    'outline-width',
+    await token(
+      page,
+      'outline-width',
+      '--border-width-strong',
+      'outline-style: solid',
+    ),
+  )
+  await expect(link).toHaveCSS(
+    'outline-color',
+    await token(page, 'color', '--color-focus-ring'),
+  )
+  // the plain text keeps tabindex -1 for a formula that fits (R5-S26)
+  await mountContent(page, { text: 'A $a$ formula.' })
+  await expect(root(page).locator('[data-formula=inline]')).toHaveAttribute(
+    'tabindex',
+    '-1',
+  )
+})
+
 for (const lang of ['en', 'ru'] as const) {
   test(`[web-content-items/R6-S4] A wide table, code line and formula do not scroll the page at 360 px (${lang})`, async ({
     page,
