@@ -27,6 +27,7 @@ Issue #454. The issue text is the scope. The engineer delegated all gates and qu
 | 19 | More scenarios than the issue's "about 20"? | Yes, because edge cases found later than the spec cost a new tests gate. The workflow does not limit scenarios. The three-requirement limit holds. | decided by the main agent on the engineer's delegation |
 | 20 | Why is `api-errors` R2 modified? | `TITLE_TAKEN` has field `name` for a group (fixed by the issue), where the main spec knows only `title`. | decided by the main agent on the engineer's delegation |
 | 21 | Tests stricter than the scenarios? | The pass-1 review found three cases the requirements demand and the scenarios do not spell out: an add to another teacher's group that already has that member or is full (404, R3), `memberCount` 0 in the rename answer of an empty group (R2), and a zero-width space trimmed at a rename (R2, "under R1's name rules"). They are tested under R3-S6, R2-S2 and R2-S1; the spec is unchanged. | decided by the main agent on the engineer's delegation |
+| 22 | Tests added after the tests approval? | The slice review of the code found three behaviours of the design that no test proves: a failure of the group cleanup rolls the teacher's deactivation back (D6), `createdAt` is returned as stored, in whole milliseconds (D2), and a limit below 1 is refused at start. Tests are added, no approved test is changed or weakened, the code already behaves so and the spec is unchanged. The tests gate is requested again. | decided by the main agent on the engineer's delegation |
 
 ## Research angles
 
