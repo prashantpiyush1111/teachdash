@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import {
+  courseDeleteImpact,
   itemDeleteImpact,
   lessonDeleteImpact,
   partDeleteImpact,
@@ -96,4 +97,21 @@ test('an aborted read rejects with the abort, not as a failed count', async () =
   const read = lessonDeleteImpact('c1', 'l1', controller.signal)
   controller.abort()
   await expect(read).rejects.toMatchObject({ name: 'AbortError' })
+})
+
+test('the course count is read from its delete-impact path with the signal', async () => {
+  const signal = new AbortController().signal
+  answer({ affectedStudents: 5 })
+
+  expect(await courseDeleteImpact('c 1', signal)).toBe(5)
+  expect(lastCall()).toEqual({
+    url: '/api/teacher/courses/c%201/delete-impact',
+    method: 'GET',
+    signal,
+  })
+
+  answer({ affectedStudents: -1 })
+  await expect(courseDeleteImpact('c1', signal)).rejects.toThrow(
+    'not a delete impact',
+  )
 })

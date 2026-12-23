@@ -16,7 +16,7 @@ The client SHALL register the item type `video` as a type with no starting paylo
 #### Scenario: web-item-video/R1-S1 The video entry
 - **GIVEN** the application's registry (a unit test of the entry)
 - **WHEN** the entry of the code `video` is read, `initialPayload` is called and `draftPayload` is called twice
-- **THEN** it is the last entry of the registry (the twelfth, index 11, after Gap fill with a word box), its names are the keys `items.types.video.short`, `.full` and `.description` ("Video", "Video", "A YouTube video."; «Видео», «Видео», «Видео с YouTube.») and its icon is `tVideo`
+- **THEN** it is the twelfth entry of the registry (index 11, after Gap fill with a word box), its names are the keys `items.types.video.short`, `.full` and `.description` ("Video", "Video", "A YouTube video."; «Видео», «Видео», «Видео с YouTube.») and its icon is `tVideo`
 - **AND** `initialPayload` returns `null`, and each call of `draftPayload` returns a new object `{"url": ""}`, whatever the content language is
 - **AND** the entry has no `AnswerResult`, no `check` and no `answerBody`, and the picker lists it in the group "Material" after "Theory"
 

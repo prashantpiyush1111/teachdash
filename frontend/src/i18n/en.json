@@ -400,8 +400,21 @@
     "errors": {
       "titleTaken": "You already have a course with this title. Choose a different title.",
       "languageRequired": "Choose the language of the course.",
-      "languageUnsupported": "This language cannot be used for a course. Choose another one."
-    }
+      "languageUnsupported": "This language cannot be used for a course. Choose another one.",
+      "gone": "This course no longer exists. The list has been updated."
+    },
+    "delete": {
+      "action": "Delete",
+      "actionFor": "Delete: {{title}}",
+      "title": "Delete “{{title}}”?",
+      "body": "The course and everything in it are deleted, including students' answers. Every student assigned to it loses access. This cannot be undone.",
+      "cancel": "Keep course",
+      "confirm": "Delete course",
+      "confirming": "Deleting…",
+      "impact_one": "{{count, number}}\u00a0student with an open lesson loses access to this course.",
+      "impact_other": "{{count, number}}\u00a0students with an open lesson lose access to this course."
+    },
+    "deleted": "Course “{{title}}” deleted."
   },
   "deleteImpact": {
     "loading": "Counting students…",
@@ -1265,6 +1278,28 @@
         "textTooLong": "The text before gap {{number}} is longer than {{max}} characters. Add a gap or shorten it.",
         "textTooLongLast": "The text after the last gap is longer than {{max}} characters. Add a gap or shorten it.",
         "textTooLongNoGap": "The text is longer than {{max}} characters. Add a gap or shorten it."
+      }
+    },
+    "link": {
+      "urlLabel": "Web address",
+      "urlHint": "Starts with http:// or https://",
+      "titleLabel": "Link title",
+      "noteLabel": "Note (optional)",
+      "errors": {
+        "url": {
+          "REQUIRED": "Enter the web address.",
+          "TOO_LONG": "The address is longer than {{max, number}} characters. Use a shorter one.",
+          "noScheme": "Start the address with http:// or https://.",
+          "space": "The address has a space or a hidden character. Delete it, and check the start and the end.",
+          "INVALID_FORMAT": "Check the address. It needs a site name, no \\ anywhere, no @ before the first /, and a port, if any, from 1 to 65535."
+        },
+        "title": {
+          "REQUIRED": "Enter the link title.",
+          "TOO_LONG": "The link title is longer than {{max, number}} characters. Shorten it."
+        },
+        "note": {
+          "TOO_LONG": "The note is longer than {{max, number}} characters. Shorten it."
+        }
       }
     },
     "discard": {
