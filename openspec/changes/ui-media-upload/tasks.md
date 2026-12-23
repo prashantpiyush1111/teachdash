@@ -25,10 +25,10 @@ This is a frontend-only change: no "Failing tests" section and no test review ta
 
 ## 4. The control: errors, limits and the library line
 
-- [ ] 4.1 The size checks (audio as picked, image as prepared, a GIF as picked, only when limits are known), the limits states (loading, failed, slow) and the library line refreshed after success, keeping its last values when the refresh fails. Cover web-media/R3-S1, R3-S2, R3-S3, R3-S11 and R3-S12.
-- [ ] 4.2 The error mapping under the control: 415 (per kind), 413 (with `limitBytes`, from the limits, unknown), 409 (teacher quota, student quota and cap), network failure and any other failure, both with the file name kept and "Try again" sending the same prepared Blob, clearing on the next pick. Cover web-media/R3-S4 to R3-S10.
-- [ ] 4.3 Playwright cases for R3-S1 to R3-S12 in `mediaUpload.spec.ts` (en and ru for the copy scenarios, `phone-chrome` and `phone-safari` for the long Russian error at 360 px).
-- [ ] 4.4 Run lint, format check, unit tests, build, `scripts/check-scenario-coverage.sh --strict`, and `mediaPrepare` and `mediaUpload` on `desktop-chromium` with `--grep-invert zshots`, then `mediaUpload` once on `phone-chrome` and `phone-safari`.
+- [x] 4.1 The size checks (audio as picked, image as prepared, a GIF as picked, only when limits are known), the limits states (loading, failed, slow) and the library line refreshed after success, keeping its last values when the refresh fails. Cover web-media/R3-S1, R3-S2, R3-S3, R3-S11 and R3-S12.
+- [x] 4.2 The error mapping under the control: 415 (per kind), 413 (with `limitBytes`, from the limits, unknown), 409 (teacher quota, student quota and cap), network failure and any other failure, both with the file name kept and "Try again" sending the same prepared Blob, clearing on the next pick. Cover web-media/R3-S4 to R3-S10.
+- [x] 4.3 Playwright cases for R3-S1 to R3-S12 in `mediaUpload.spec.ts` (en and ru for the copy scenarios, `phone-chrome` and `phone-safari` for the long Russian error at 360 px).
+- [x] 4.4 Run lint, format check, unit tests, build, `scripts/check-scenario-coverage.sh --strict`, and `mediaPrepare` and `mediaUpload` on `desktop-chromium` with `--grep-invert zshots`, then `mediaUpload` once on `phone-chrome` and `phone-safari`.
 
 ## 5. Shots and live check
 

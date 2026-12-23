@@ -1163,3 +1163,491 @@ test.describe('MediaUpload', () => {
     ).toBeVisible()
   })
 })
+
+const PROBLEM = 'application/problem+json'
+const STUDENT_IMAGE: ControlConfig = { kind: 'image', endpoint: 'student' }
+
+// A 3000 x 2000 JPEG of colored blocks drawn in the page, optionally padded after its end
+// marker (a decoder ignores the padding) to a size in bytes.
+async function bigJpeg(page: Page, padTo = 0) {
+  const base64 = await page.evaluate(async () => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 3000
+    canvas.height = 2000
+    const context = canvas.getContext('2d')!
+    for (let i = 0; i < 6000; i += 1) {
+      context.fillStyle = `hsl(${(i * 37) % 360} 70% ${20 + ((i * 11) % 60)}%)`
+      context.fillRect((i * 97) % 3000, (i * 53) % 2000, 120, 80)
+    }
+    const blob = await new Promise<Blob>((resolve) =>
+      canvas.toBlob((b) => resolve(b!), 'image/jpeg', 0.95),
+    )
+    const bytes = new Uint8Array(await blob.arrayBuffer())
+    let binary = ''
+    for (const byte of bytes) binary += String.fromCharCode(byte)
+    return btoa(binary)
+  })
+  const jpeg = Buffer.from(base64, 'base64')
+  return padTo > jpeg.length
+    ? Buffer.concat([jpeg, Buffer.alloc(padTo - jpeg.length)])
+    : jpeg
+}
+
+const alertOf = (control: Locator) => control.getByRole('alert')
+
+test.describe('web-media R3 errors and limits', () => {
+  test('[web-media/R3-S1] An audio file over the limit is refused before sending', async ({
+    page,
+  }) => {
+    await setup(page, [AUDIO])
+    const control = group(page, en.media.upload.labelAudio)
+    await expect(control.getByText('Library: 120 MB of 1 GB')).toBeVisible()
+    const audio = (size: number) => ({
+      name: 'big.mp3',
+      mimeType: 'audio/mpeg',
+      buffer: Buffer.alloc(size, 1),
+    })
+
+    // when a file one byte over is picked
+    await fileInput(control).setInputFiles(audio(31457281))
+
+    // then no request is sent and the alert names the limit
+    await expect(alertOf(control)).toHaveText('The file is larger than 30 MB')
+    expect(await xhrCount(page)).toBe(0)
+
+    // and a file at the limit is sent
+    await fileInput(control).setInputFiles(audio(31457280))
+    await expect.poll(() => xhrCount(page)).toBe(1)
+    expect((await xhrSent(page, 0)).fileSize).toBe(31457280)
+    await expect(alertOf(control)).toHaveCount(0)
+  })
+
+  test('[web-media/R3-S2] An image is checked as resized, a GIF as picked', async ({
+    page,
+  }) => {
+    await setup(page, [IMAGE])
+    const control = group(page, en.media.upload.labelImage)
+
+    // when a 15 MB JPEG that is small after resizing is picked
+    const padded = await bigJpeg(page, 15 * 1048576)
+    await fileInput(control).setInputFiles({
+      name: 'big.jpg',
+      mimeType: 'image/jpeg',
+      buffer: padded,
+    })
+
+    // then it is sent and the control shows the resized size
+    await expect.poll(() => xhrCount(page)).toBe(1)
+    const sent = await xhrSent(page, 0)
+    expect(sent.fileSize).toBeLessThan(10485760)
+    await expect(control.getByText(/after resizing/)).toBeVisible()
+    await xhrAnswer(page, 0, 201, RESULT)
+    await expect(control.getByText(/Uploaded: /)).toBeVisible()
+
+    // and a 12 MB GIF is checked as picked, and refused with no request
+    const gif = Buffer.concat([GIF, Buffer.alloc(12 * 1048576)])
+    await fileInput(control).setInputFiles({
+      name: 'a.gif',
+      mimeType: 'image/gif',
+      buffer: gif,
+    })
+    await expect(alertOf(control)).toHaveText('The file is larger than 10 MB')
+    expect(await xhrCount(page)).toBe(1)
+
+    // and a small GIF is sent unchanged
+    await fileInput(control).setInputFiles({
+      name: 's.gif',
+      mimeType: 'image/gif',
+      buffer: GIF,
+    })
+    await expect.poll(() => xhrCount(page)).toBe(2)
+    expect((await xhrSent(page, 1)).fileSize).toBe(GIF.length)
+  })
+
+  test('[web-media/R3-S2] An image still over the limit after resizing is refused', async ({
+    page,
+  }) => {
+    // a limit small enough that the resized JPEG is over it
+    await setup(page, [IMAGE], {
+      limits: [{ ...LIMITS, image: { ...LIMITS.image, maxBytes: 51200 } }],
+    })
+    const control = group(page, en.media.upload.labelImage)
+    await expect(control.getByText(/up to 50\skB/)).toBeVisible()
+    await fileInput(control).setInputFiles({
+      name: 'big.jpg',
+      mimeType: 'image/jpeg',
+      buffer: await bigJpeg(page),
+    })
+    await expect(alertOf(control)).toHaveText('The file is larger than 50 kB')
+    expect(await xhrCount(page)).toBe(0)
+  })
+
+  for (const mode of ['failed', 'held'] as const) {
+    test(`[web-media/R3-S3] A ${mode} limits request does not block an upload`, async ({
+      page,
+    }) => {
+      // given the limits request answering 500, or held while the file is picked
+      const limits = await setup(page, [IMAGE], {
+        limits: [mode === 'failed' ? 500 : 'hold'],
+      })
+      const control = group(page, en.media.upload.labelImage)
+      await expect.poll(() => limits.count()).toBe(1)
+
+      // when a file is picked
+      await fileInput(control).setInputFiles(png())
+
+      // then it is sent with no size check, and the text names the formats only
+      await expect.poll(() => xhrCount(page)).toBe(1)
+      await expect(control.getByText('JPEG, PNG, WebP or GIF.')).toBeVisible()
+      await expect(control.getByText(/up to /)).toHaveCount(0)
+      await expect(control.getByText(/Library/)).toHaveCount(0)
+      await expect(alertOf(control)).toHaveCount(0)
+
+      // and the server's answer still applies
+      await xhrAnswer(page, 0, 413, {}, 'text/html')
+      await expect(alertOf(control)).toHaveText('The file is too large')
+    })
+  }
+
+  for (const lang of ['en', 'ru'] as const) {
+    const texts = {
+      en: { image: 'Use JPEG, PNG, WebP or GIF', audio: 'Use MP3 or M4A' },
+      ru: {
+        image: 'Выберите JPEG, PNG, WebP или GIF',
+        audio: 'Выберите MP3 или M4A',
+      },
+    }[lang]
+    const labels = lang === 'en' ? en.media.upload : ru.media.upload
+    test(`[web-media/R3-S4] An unsupported type shows the fix for its kind (${lang})`, async ({
+      page,
+    }) => {
+      await setup(page, [IMAGE, AUDIO], { lang })
+      for (const [kind, name, file] of [
+        ['image', labels.labelImage, png()],
+        ['audio', labels.labelAudio, mp3()],
+      ] as const) {
+        const control = group(page, name)
+        const before = await xhrCount(page)
+        await choose(control, labels.choose).focus()
+        await fileInput(control).setInputFiles(file)
+        await expect.poll(() => xhrCount(page)).toBe(before + 1)
+        await xhrAnswer(
+          page,
+          before,
+          415,
+          { code: 'UNSUPPORTED_FILE_TYPE' },
+          PROBLEM,
+        )
+
+        // then the alert reads the fix, the file row is gone and focus is on "Choose file"
+        await expect(alertOf(control)).toHaveText(texts[kind])
+        await expect(control.getByText(file.name)).toHaveCount(0)
+        await expect(
+          control.getByRole('button', { name: labels.choose }),
+        ).toBeFocused()
+      }
+    })
+  }
+
+  test('[web-media/R3-S5] A file too large shows the limit', async ({
+    page,
+  }) => {
+    await setup(page, [IMAGE])
+    const control = group(page, en.media.upload.labelImage)
+    await expect(control.getByText(/up to 10\sMB/)).toBeVisible()
+    const run = async (
+      index: number,
+      body: unknown,
+      type: string,
+      text: string,
+    ) => {
+      await fileInput(control).setInputFiles(png())
+      await expect.poll(() => xhrCount(page)).toBe(index + 1)
+      await xhrAnswer(page, index, 413, body, type)
+      await expect(alertOf(control)).toHaveText(text)
+    }
+    // with `limitBytes` the alert uses that number
+    await run(
+      0,
+      { code: 'FILE_TOO_LARGE', limitBytes: 5242880 },
+      PROBLEM,
+      'The file is larger than 5 MB',
+    )
+    // a bare 413, and one without `limitBytes`, use the limits request
+    await run(1, {}, 'text/html', 'The file is larger than 10 MB')
+    await run(
+      2,
+      { code: 'FILE_TOO_LARGE' },
+      PROBLEM,
+      'The file is larger than 10 MB',
+    )
+  })
+
+  test('[web-media/R3-S5] Without any number the alert reads "too large"', async ({
+    page,
+  }) => {
+    // the limits request failed
+    await setup(page, [IMAGE], { limits: [500] })
+    const teacher = group(page, en.media.upload.labelImage)
+    await fileInput(teacher).setInputFiles(png())
+    await expect.poll(() => xhrCount(page)).toBe(1)
+    await xhrAnswer(page, 0, 413, { code: 'FILE_TOO_LARGE' }, PROBLEM)
+    await expect(alertOf(teacher)).toHaveText('The file is too large')
+  })
+
+  test('[web-media/R3-S5] The student endpoint reads "too large" with no number', async ({
+    page,
+  }) => {
+    await setup(page, [STUDENT_IMAGE])
+    const control = group(page, en.media.upload.labelImage)
+    await fileInput(control).setInputFiles(png())
+    await expect.poll(() => xhrCount(page)).toBe(1)
+    await xhrAnswer(page, 0, 413, { code: 'FILE_TOO_LARGE' }, PROBLEM)
+    await expect(alertOf(control)).toHaveText('The file is too large')
+  })
+
+  for (const lang of ['en', 'ru'] as const) {
+    test(`[web-media/R3-S6] A full library shows the quota (${lang})`, async ({
+      page,
+    }) => {
+      await setup(page, [IMAGE], {
+        lang,
+        limits: [{ ...LIMITS, usedBytes: 1072693248 }],
+      })
+      const labels = lang === 'en' ? en.media.upload : ru.media.upload
+      const control = group(page, labels.labelImage)
+      await fileInput(control).setInputFiles(png())
+      await expect.poll(() => xhrCount(page)).toBe(1)
+      await xhrAnswer(
+        page,
+        0,
+        409,
+        { code: 'MEDIA_QUOTA_EXCEEDED', limitBytes: 1073741824 },
+        PROBLEM,
+      )
+      await expect(alertOf(control)).toHaveText(
+        lang === 'en'
+          ? 'Your library is full: 1023 MB of 1 GB. New files cannot be added.'
+          : 'Библиотека заполнена: 1023 МБ из 1 ГБ. Новые файлы добавить нельзя.',
+      )
+      // the alert wraps inside the viewport with no sideways scroll
+      const overflow = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      )
+      expect(overflow).toBeLessThanOrEqual(0)
+    })
+  }
+
+  test('[web-media/R3-S6] An unknown used size reads "library is full"', async ({
+    page,
+  }) => {
+    await setup(page, [IMAGE], { limits: [500] })
+    const control = group(page, en.media.upload.labelImage)
+    await fileInput(control).setInputFiles(png())
+    await expect.poll(() => xhrCount(page)).toBe(1)
+    await xhrAnswer(
+      page,
+      0,
+      409,
+      { code: 'MEDIA_QUOTA_EXCEEDED', limitBytes: 1073741824 },
+      PROBLEM,
+    )
+    await expect(alertOf(control)).toHaveText('Your library is full.')
+  })
+
+  test('[web-media/R3-S7] On the student endpoint both 409 answers read one message', async ({
+    page,
+  }) => {
+    await setup(page, [STUDENT_IMAGE])
+    const control = group(page, en.media.upload.labelImage)
+    const bodies = [
+      { code: 'MEDIA_QUOTA_EXCEEDED', limitBytes: 5242880 },
+      { code: 'MEDIA_QUOTA_EXCEEDED' },
+    ]
+    for (const [index, body] of bodies.entries()) {
+      await fileInput(control).setInputFiles(png())
+      await expect.poll(() => xhrCount(page)).toBe(index + 1)
+      await xhrAnswer(page, index, 409, body, PROBLEM)
+      await expect(alertOf(control)).toHaveText(
+        'There is no space left for answer files',
+      )
+    }
+  })
+
+  test('[web-media/R3-S8] A network failure keeps the file for a retry', async ({
+    page,
+    browserName,
+  }) => {
+    await setup(page, [IMAGE])
+    // count the preparations
+    await page.evaluate(() => {
+      const original = window.createImageBitmap.bind(window)
+      const state = window as unknown as { __decoded: number }
+      state.__decoded = 0
+      window.createImageBitmap = ((...args: Parameters<typeof original>) => {
+        state.__decoded += 1
+        return original(...args)
+      }) as typeof window.createImageBitmap
+    })
+    const control = group(page, en.media.upload.labelImage)
+    await fileInput(control).setInputFiles(png())
+    await expect.poll(() => xhrCount(page)).toBe(1)
+
+    // when the request fails with status 0
+    await xhrFail(page, 0)
+
+    // then the name and the error with "Try again" show, focus is on "Choose file"
+    await expect(control.getByText('photo.png', { exact: true })).toBeVisible()
+    await expect(alertOf(control)).toHaveText(
+      'The connection was lost. The file was not uploaded.',
+    )
+    const retry = control.getByRole('button', { name: en.ui.tryAgain })
+    await expect(choose(control)).toBeFocused()
+    // and "Try again" is the next tab stop
+    await page.keyboard.press(tabKey(browserName))
+    await expect(retry).toBeFocused()
+
+    // and "Try again" sends the same prepared file again with no second preparation
+    const first = await xhrSent(page, 0)
+    await page.keyboard.press('Enter')
+    await expect.poll(() => xhrCount(page)).toBe(2)
+    expect((await xhrSent(page, 1)).fileSize).toBe(first.fileSize)
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { __decoded: number }).__decoded,
+      ),
+    ).toBe(1)
+    await xhrAnswer(page, 1, 201, RESULT)
+    await expect(
+      control.getByText('Uploaded: photo.png, 1.2 MB.'),
+    ).toBeVisible()
+    await expect(alertOf(control)).toHaveCount(0)
+  })
+
+  test('[web-media/R3-S9] Any other failure shows a generic error with a retry', async ({
+    page,
+  }) => {
+    await setup(page, [IMAGE])
+    const control = group(page, en.media.upload.labelImage)
+    const answers: Array<[number, unknown, string]> = [
+      [500, {}, PROBLEM],
+      [400, { code: 'VALIDATION_FAILED' }, PROBLEM],
+      [404, 'nothing', 'text/html'],
+    ]
+    for (const [index, [status, body, type]] of answers.entries()) {
+      await fileInput(control).setInputFiles(png())
+      await expect.poll(() => xhrCount(page)).toBe(index * 2 + 1)
+      await xhrAnswer(page, index * 2, status, body, type)
+
+      // then the name stays and the alert reads the generic text, never the code
+      await expect(
+        control.getByText('photo.png', { exact: true }),
+      ).toBeVisible()
+      await expect(alertOf(control)).toHaveText(
+        'The file could not be uploaded. Try again.',
+      )
+      await expect(control.getByText('VALIDATION_FAILED')).toHaveCount(0)
+
+      // and "Try again" sends the same Blob again
+      const first = await xhrSent(page, index * 2)
+      await control.getByRole('button', { name: en.ui.tryAgain }).click()
+      await expect.poll(() => xhrCount(page)).toBe(index * 2 + 2)
+      expect((await xhrSent(page, index * 2 + 1)).fileSize).toBe(first.fileSize)
+      await xhrAnswer(page, index * 2 + 1, 201, RESULT)
+      await expect(control.getByText(/Uploaded: /)).toBeVisible()
+    }
+  })
+
+  test('[web-media/R3-S10] An error clears when the next file is taken', async ({
+    page,
+  }) => {
+    await setup(page, [AUDIO])
+    const control = group(page, en.media.upload.labelAudio)
+    const settle = [
+      async (i: number) => xhrAnswer(page, i, 415, {}, PROBLEM),
+      async (i: number) => xhrAnswer(page, i, 201, RESULT),
+      async () => cancelButton(control).click(),
+    ]
+    for (const [index, end] of settle.entries()) {
+      await fileInput(control).setInputFiles(mp3(`f${index}.mp3`))
+      await expect.poll(() => xhrCount(page)).toBe(index + 1)
+      // the previous message is gone and the new state shows alone
+      await expect(alertOf(control)).toHaveCount(0)
+      await expect(control.getByText(/Uploaded: |canceled/)).toHaveCount(0)
+      await expect(
+        control.getByText(`f${index}.mp3`, { exact: true }),
+      ).toBeVisible()
+      await end(index)
+      await expect(
+        control.getByRole('alert').or(control.getByText(/Uploaded: |canceled/)),
+      ).toBeVisible()
+    }
+  })
+
+  for (const lang of ['en', 'ru'] as const) {
+    test(`[web-media/R3-S11] The teacher sees the library line (${lang})`, async ({
+      page,
+    }) => {
+      await setup(page, [IMAGE, STUDENT_IMAGE], {
+        lang,
+        limits: [LIMITS, { ...LIMITS, usedBytes: 127139411 }],
+      })
+      const labels = lang === 'en' ? en.media.upload : ru.media.upload
+      const [teacher, student] = [
+        page.getByRole('group', { name: labels.labelImage }).first(),
+        page.getByRole('group', { name: labels.labelImage }).nth(1),
+      ]
+      const before =
+        lang === 'en' ? 'Library: 120 MB of 1 GB' : 'Библиотека: 120 МБ из 1 ГБ'
+      const after =
+        lang === 'en'
+          ? 'Library: 121.2 MB of 1 GB'
+          : 'Библиотека: 121,2 МБ из 1 ГБ'
+      await expect(teacher.getByText(before)).toBeVisible()
+      await expect(student.getByText(/ibrary|иблиотека/)).toHaveCount(0)
+      await fileInput(teacher).setInputFiles(png())
+      await expect.poll(() => xhrCount(page)).toBe(1)
+      await xhrAnswer(page, 0, 201, RESULT)
+      await expect(teacher.getByText(after)).toBeVisible()
+    })
+  }
+
+  test('[web-media/R3-S11] With the limits request failed no library line shows', async ({
+    page,
+  }) => {
+    await setup(page, [IMAGE], { limits: [500] })
+    const control = group(page, en.media.upload.labelImage)
+    await expect(control.getByText('JPEG, PNG, WebP or GIF.')).toBeVisible()
+    await expect(control.getByText(/Library/)).toHaveCount(0)
+  })
+
+  test('[web-media/R3-S12] A failed limits refresh after a success keeps the last library line', async ({
+    page,
+  }) => {
+    const limits = await setup(page, [AUDIO], { limits: [LIMITS, 500] })
+    const control = group(page, en.media.upload.labelAudio)
+    await expect(control.getByText('Library: 120 MB of 1 GB')).toBeVisible()
+
+    await fileInput(control).setInputFiles(mp3())
+    await expect.poll(() => xhrCount(page)).toBe(1)
+    await xhrAnswer(page, 0, 201, { ...RESULT, kind: 'audio' })
+
+    // the success line shows, the callback ran once, the library line is unchanged
+    await expect(control.getByText(/Uploaded: clip.mp3/)).toBeVisible()
+    await expect.poll(() => limits.count()).toBe(2)
+    expect((await log(page)).uploaded).toHaveLength(1)
+    await expect(control.getByText('Library: 120 MB of 1 GB')).toBeVisible()
+    await expect(alertOf(control)).toHaveCount(0)
+
+    // the size check still uses the last known limits
+    await fileInput(control).setInputFiles({
+      name: 'big.mp3',
+      mimeType: 'audio/mpeg',
+      buffer: Buffer.alloc(31457281, 1),
+    })
+    await expect(alertOf(control)).toHaveText('The file is larger than 30 MB')
+    await expect(control.getByText(/Uploaded: /)).toHaveCount(0)
+  })
+})
