@@ -17,7 +17,7 @@ Scenario IDs below are of `specs/vocabulary/spec.md`. Spec first: a behaviour th
 
 ## 3. Answer check (backend)
 
-- [ ] 3.1 Add the practice repository (entry lock, pair translations, upsert), the service and the result endpoint in place of its stub, with the request and response records (design D-2, D-3); verify R6-S1 to R6-S9 pass
+- [x] 3.1 Add the practice repository (entry lock, pair translations, upsert), the service and the result endpoint in place of its stub, with the request and response records (design D-2, D-3); verify R6-S1 to R6-S9 pass
 
 ## 4. Batch (backend)
 
@@ -27,7 +27,7 @@ Scenario IDs below are of `specs/vocabulary/spec.md`. Spec first: a behaviour th
 ## 5. Lists (backend)
 
 - [x] 5.1 Add the left join to `findPage`, the list-item type and the list-only response record for both lists (design D-6); verify R8-S1 to R8-S4, R2-S1 and R4-S1 pass and the other list tests are unchanged
-- [ ] 5.2 Run `./gradlew cleanTest test` and `scripts/check-scenario-coverage.sh`; verify the full suite is green and the approved tests are unchanged
+- [x] 5.2 Run `./gradlew cleanTest test` and `scripts/check-scenario-coverage.sh`; verify the full suite is green and the approved tests are unchanged except for D18 (proposal.md)
 - [ ] 5.3 Before the merge, check that V38 is still free on `main`; if it is taken, renumber the migration and run the backend tests and CI again
 
 ## Workflow follow-up
