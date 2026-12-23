@@ -11,9 +11,9 @@
 
 ## 3. Backend
 
-- [ ] 3.1 `CreateClassRequest`, the strict instant parser and its constraint, `ScheduledClassRepository`, `ScheduleService` and the create endpoint (design decisions 3 to 6). Done when the R1 scenarios pass, R1-S3 after 3.2.
-- [ ] 3.2 The teacher list with the range rules and the student list (design decisions 7 and 8). Done when the R1, R2 and R3 scenarios pass.
-- [ ] 3.3 Run `./gradlew spotlessApply`, the full backend suite and `scripts/check-scenario-coverage.sh`: all green, approved tests unchanged, no URL or comment in any log call. Recheck that V41 is still free on `origin/main`.
+- [x] 3.1 `CreateClassRequest`, the strict instant parser and its constraint, `ScheduledClassRepository`, `ScheduleService` and the create endpoint (design decisions 3 to 6). Done when the R1 scenarios pass, R1-S3 after 3.2.
+- [x] 3.2 The teacher list with the range rules and the student list (design decisions 7 and 8). Done when the R1, R2 and R3 scenarios pass.
+- [x] 3.3 Run `./gradlew spotlessApply`, the full backend suite and `scripts/check-scenario-coverage.sh`: all green, approved tests unchanged, no URL or comment in any log call. Recheck that V41 is still free on `origin/main`.
 
 ## 4. Review
 
