@@ -19,6 +19,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.validation.method.ParameterErrors;
 import org.springframework.validation.method.ParameterValidationResult;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingPathVariableException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -177,6 +178,20 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 			return ResponseEntity.status(status).body(problem(status, "MALFORMED_REQUEST"));
 		}
 		return validationFailed(status, List.of(new FieldErrorDetail(field, FieldErrorCodes.INVALID_TYPE)));
+	}
+
+	/** A blank encoded path id (%20) converts to null; it is a malformed id, so not found. */
+	@Override
+	protected ResponseEntity<Object> handleMissingPathVariable(
+			MissingPathVariableException ex,
+			HttpHeaders headers,
+			HttpStatusCode status,
+			WebRequest request) {
+		if (ex.isMissingAfterConversion()) {
+			return ResponseEntity.status(HttpStatus.NOT_FOUND)
+					.body(problem(HttpStatus.NOT_FOUND, "NOT_FOUND"));
+		}
+		return super.handleMissingPathVariable(ex, headers, status, request);
 	}
 
 	@Override
