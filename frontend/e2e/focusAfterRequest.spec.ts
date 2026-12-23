@@ -190,12 +190,12 @@ test('[web-client/R29-S9] Create course keeps focus in the dialog after a failed
   await failedSubmit(page, {
     ...request,
     submit: () => submit.click(),
+    held: () => clickBlankSpace(dialog),
     focused: submit,
   })
   await failedSubmit(page, {
     ...request,
     submit: () => title.press('Enter'),
-    held: () => clickBlankSpace(dialog),
     focused: title,
   })
 })
@@ -242,12 +242,12 @@ test('[web-client/R29-S9] Rename course keeps focus in the dialog after a failed
   await failedSubmit(page, {
     ...request,
     submit: () => submit.click(),
+    held: () => clickBlankSpace(dialog),
     focused: submit,
   })
   await failedSubmit(page, {
     ...request,
     submit: () => title.press('Enter'),
-    held: () => clickBlankSpace(dialog),
     focused: title,
   })
 })
@@ -275,12 +275,12 @@ test('[web-client/R29-S9] The lesson title dialog keeps focus in the dialog afte
   await failedSubmit(page, {
     ...request,
     submit: () => submit.click(),
+    held: () => clickBlankSpace(dialog),
     focused: submit,
   })
   await failedSubmit(page, {
     ...request,
     submit: () => title.press('Enter'),
-    held: () => clickBlankSpace(dialog),
     focused: title,
   })
 })
