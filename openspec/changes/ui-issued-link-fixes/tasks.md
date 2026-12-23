@@ -26,7 +26,7 @@ Process rules for every Playwright or stack run: wait for a free Playwright queu
 ## 4. Checks
 
 - [ ] 4.1 `npm --prefix frontend run lint`, the unit tests, the build and `scripts/check-scenario-coverage.sh` pass.
-- [ ] 4.2 Take the final shots of the agreed set per `.agents/zshots.md`, all of them (a `src/ui` change retakes the full set), into `frontend/screenshots/ui-issued-link-fixes/`, keeping `before/`: `students-join-link-created-en` (full), `students-join-link-off-en` (full), `students-join-link-loading-en` (crop), `students-join-link-load-error-en` (crop), `students-join-link-replace-failed-en` (crop), `students-join-link-copied-en` (crop), `admin-issued-link-copy-failed-en` (crop, with a link longer than its field).
+- [x] 4.2 Take the final shots of the agreed set per `.agents/zshots.md`, all of them (a `src/ui` change retakes the full set), into `frontend/screenshots/ui-issued-link-fixes/`, keeping `before/`: `students-join-link-created-en` (full), `students-join-link-off-en` (full), `students-join-link-loading-en` (crop), `students-join-link-load-error-en` (crop), `students-join-link-replace-failed-en` (crop), `students-join-link-copied-en` (crop), `admin-issued-link-copy-failed-en` (crop, with a link longer than its field).
 - [ ] 4.3 The test-runner runs the full local Playwright suite on all 3 projects.
 - [ ] 4.4 Publish the "Live check" block (`scripts/flow/pr-block live-check <file>`) with the text below. The checks are a person's and are not done in this run.
 - [ ] 4.5 Publish the "Decisions to check" block (`scripts/flow/pr-block decisions <file>`) with the text below.
