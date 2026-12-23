@@ -116,7 +116,7 @@ New files under `backend/src/test/java/com/teachdash/imports/`:
 
 - `support/ImportExtractApiTest`: base (extends `ImportApiTest`): courses, the request body, answers, reset of the fake.
 - `support/TestNoteExtractorConfig`: `@TestConfiguration` with an extractor for the existing `test-note` item type, `hasAnswers` true, imported only where needed so other contexts hold only the real extractors (decision 18; no test pins the full list); also the duplicate `theory` and unknown-code extractors as separate configurations.
-- `support/HeldProvider`: holds provider calls of the spied fake on latches with bounded waits, for the limit and cap tests.
+- `support/HeldProvider`: holds provider calls of the spied fake on latches with bounded waits, for the answer, limit and cap tests.
 - `api/ImportExtractRequestTest`: R6-S1 to S6.
 - `api/ImportExtractAnswerTest`: R7-S1, S2, S3, S5 to S10.
 - `api/ImportExtractAnswerSourceTest`: R7-S4 (`@Import` of the test extractor).
