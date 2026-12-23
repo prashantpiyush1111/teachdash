@@ -56,13 +56,13 @@ The email field's `onChange` also calls `setEmailTaken(false)`. One flag drives 
 
 ### 3. Focus and disabled fields on the join form and the signed-in button (D6, D7)
 
-- Join form: `fieldErrors.rememberFocus(event.currentTarget)` after the client checks, before `run`. Pass `fieldErrors.endRequest` to `run` as its `onEnd`, as the course and lesson dialogs do since #889 (C7). After `EMAIL_TAKEN` the page's own effect, declared after the one of `useFieldErrors`, focuses the email field last. A 410 and a join that worked remove the form and a placed field error drops the restore, so none needs a branch of its own.
+- Join form: `fieldErrors.rememberFocus(event.currentTarget)` after the client checks, before `run`. Pass `fieldErrors.endRequest` to `run` as its `onEnd`, as the course and lesson dialogs do since #889 (C7). After `EMAIL_TAKEN` the page's own layout effect focuses the email field before the restore runs (an effect of the same render), and the restore leaves a focus that has moved. A 410 and a join that worked remove the form and a placed field error drops the restore, so none needs a branch of its own.
 - Signed-in button: wrap the alert and the button in `<Form onSubmit>`, make the button `type="submit"` (`preventDefault`, no `onClick`), and use `useFieldErrors([])` for `rememberFocus` and `endRequest` the same way.
 - The six fields of the join form get `disabled={submitting}`; the password "Show" buttons follow their field.
 
 ### 4. Panel retry (D8)
 
-In `JoinLinkPanel.load` remove `setLoadFailed(false)`, and pass `busy={running === 'load'}` to `ErrorWithRetry`. A loaded link wins over `loadFailed` in the render. The existing `focusTarget` `'retry'` focuses the only button after a failed retry.
+In `JoinLinkPanel.load` remove `setLoadFailed(false)`, and pass `busy={running === 'load'}` to `ErrorWithRetry`. A loaded link wins over `loadFailed` in the render. The `focusTarget` `'retry'` goes: the button stays on the page and `ErrorWithRetry` takes and keeps its focus since #889, so a failed retry moves no focus, and a control the person moved to keeps it (C8).
 
 ### 5. The pending copy moves with the focus memory (D9, D10)
 

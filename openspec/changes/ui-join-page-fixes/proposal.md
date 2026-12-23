@@ -46,6 +46,7 @@ After the merge of `main` (#889 and #880, merge commit 4f593996):
 
 - **C6** `main` was merged with a normal merge commit. The only conflict was the end of `JoinPage.test.tsx`; both sides are kept. web-auth R7 and R8, web-teacher-students R4 and web-admin-teachers R3 are unchanged on `main` since the branch started, so the approved delta stands as it is. #889 brought the "every form" sentence, so C5 is done, and its "email field on a taken email at join" is what D6 does.
 - **C7** #889 gave `useSubmit.run` an `onEnd` argument. The join form and the signed-in button end the focus request through it, as the course and lesson dialogs do, not in their own error callback. This replaces the second half of O1 and D6's "in the page's own error callback"; the behaviour of the scenarios is the same.
+- **C8** The join-link panel no longer focuses "Try again" itself after a failed retry: the button is kept (D8) and `ErrorWithRetry` of #889 keeps its focus, also in Safari. A person who moved focus while the retry ran is not pulled back. After a retry that loads, focus moves as R4-S10 says, as before.
 
 ## Research
 
