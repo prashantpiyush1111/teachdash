@@ -2,14 +2,14 @@
 
 ### Requirement: R1 The teacher adds and edits a link item
 
-The client SHALL register the type `link` as the twelfth entry (group "Material", after Theory). A pick opens a local draft; the first Save creates the item (web-content-items R15, R16). The Editor SHALL have "Web address", "Link title" and "Note (optional)", and send `{url, title, note?}` as typed, never trimmed or normalised, without a blank `note`. The fields SHALL take the payload's values again when it differs from what they would send (Discard, "Load saved version").
+The client SHALL register the type `link` as the thirteenth entry (group "Material", after Video). A pick opens a local draft; the first Save creates the item (web-content-items R15, R16). The Editor SHALL have "Web address", "Link title" and "Note (optional)", and send `{url, title, note?}` as typed, never trimmed or normalised, without a blank `note`. The fields SHALL take the payload's values again when it differs from what they would send (Discard, "Load saved version").
 
 #### Scenario: web-item-link/R1-S1 The registry entry of the type
 - **GIVEN** the application's registry (a unit test), the UI language `en` and in a second run `ru`
 - **WHEN** the entry of `link` is read
-- **THEN** it is the twelfth entry (index 11), its names are the keys `items.types.link.short`, `.full` and `.description` ("Link", "Link", "A link to a page on another site."; «Ссылка», «Ссылка», «Ссылка на страницу другого сайта.») and its icon is `tLink`
+- **THEN** it is the thirteenth entry (index 12), its names are the keys `items.types.link.short`, `.full` and `.description` ("Link", "Link", "A link to a page on another site."; «Ссылка», «Ссылка», «Ссылка на страницу другого сайта.») and its icon is `tLink`
 - **AND** `initialPayload("en")` and `initialPayload("ru")` return `null`, `draftPayload` returns `{url: "", title: ""}`, and the entry has no `answerBody` and no `AnswerResult`
-- **AND** the picker lists it in the group "Material" («Материал») right after "Theory"
+- **AND** the picker lists it in the group "Material" («Материал») right after "Video"
 
 #### Scenario: web-item-link/R1-S2 A pick opens a draft with the three fields
 - **GIVEN** the lesson page of a course with the content language `en`, a part with no item and the picker open, UI language `en`, and in a second run `ru`

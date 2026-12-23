@@ -6,7 +6,7 @@ The registry (`items/registry.ts`), the draft flow (web-content-items R15 to R17
 
 ## Goals / Non-Goals
 
-Goals: the twelfth entry with its Editor and View; a client check by the address, blank and length rules of item-link R2 (NUL and lone surrogates in the title or note are left to the backend: 400 at `payload`, shown in the banner). Non-goals: proposal.md "Out of scope".
+Goals: the thirteenth entry (index 12, after Video, D16) with its Editor and View; a client check by the address, blank and length rules of item-link R2 (NUL and lone surrogates in the title or note are left to the backend: 400 at `payload`, shown in the banner). Non-goals: proposal.md "Out of scope".
 
 ## Decisions
 
@@ -24,17 +24,17 @@ No new dependency. No Flyway migration.
 
 ## Existing tests this change edits
 
-Rule: only the expected lists and counts gain "Link", the positions of picker entries after "Theory" move up by one, and picker viewport heights grow by 70 CSS px. No assertion is dropped and no THEN weakened.
+The base is `main` with Video (#901). Rule: only the expected lists and counts gain "Link" (twelve entries become thirteen), the positions of picker entries after "Video" move up by one, and picker viewport heights are raised for the thirteenth entry with a margin for Linux fonts (the implementer measures the values). Every assertion on Video stays as on `main`; no assertion is dropped and no THEN weakened (D17).
 
-- Unit: `ui/ItemPicker.test.tsx` (R2-S2, R2-S20, the Russian names test, R7-S17, R12-S9), `items/registry.test.tsx` (R7-S9), `items/testOnlySetup.test.ts` (R13-S4), `pages/ItemEditor.test.tsx` (R7-S1), `ruPages.test.tsx` (web-content-items/R2-S19), `items/{free-text,true-false,reorder,sort,wordBox}/registered.test.tsx`.
-- E2E: `items.spec.ts` (R2-S2, R2-S3, R2-S9, R2-S13, R2-S20; heights 1210 to 1280, 1110 to 1180 and, in R2-S3, 910 to 980), `russianFit.spec.ts` (R2-S19; 1010 to 1080), `itemWordBox.spec.ts` (R4-S1: 12 entries, "Sorting into columns" at index 11, height 910 to 1000), `itemSort.spec.ts` and `itemReorder.spec.ts` (the group "Material" has 2 entries).
-- The list may be incomplete: the registration slice runs the specs and names any other edit under the same rule. `e2e/fixtures/typeCatalogue` and `typeCatalogueFit.spec.ts` build from the catalogue and are expected unchanged.
+- Unit: `ui/ItemPicker.test.tsx` (R2-S2, R2-S20, the Russian names test, R7-S17, R12-S9), `items/registry.test.tsx` (R7-S9), `items/testOnlySetup.test.ts` (R13-S4), `pages/ItemEditor.test.tsx` (R7-S1), `ruPages.test.tsx` (web-content-items/R2-S19), `items/{free-text,true-false,reorder,sort,wordBox}/registered.test.tsx`, `items/video/entry.test.tsx` (the registry length only; Video stays at index 11). In `reorder` and `sort` the group "Material" has 3 entries.
+- E2E: `items.spec.ts` (R2-S2, R2-S3, R2-S9, R2-S13, R2-S20), `russianFit.spec.ts` (R2-S19), `itemWordBox.spec.ts` (R4-S1: 13 entries, "Sorting into columns" at index 12), `itemSort.spec.ts` and `itemReorder.spec.ts` (the group "Material" has 3 entries).
+- The list may be incomplete: the merge runs the specs and names any other edit under the same rule. `e2e/fixtures/typeCatalogue` and `typeCatalogueFit.spec.ts` build from the catalogue and are expected unchanged.
 
 ## UI design
 
 ### Screens touched
 
-- The teacher's lesson page: the type picker (a new entry "Link" after "Theory" in "Material"), the outline row, the editor pane and its "How students see it" box.
+- The teacher's lesson page: the type picker (a new entry "Link" after "Video" in "Material"), the outline row, the editor pane and its "How students see it" box.
 - The lesson preview page and the student's lesson page: the View.
 
 ### Layout (desktop and 360 px)
@@ -112,7 +112,7 @@ View (student page column and preview box, 360 px to the reading width):
 
 Outline row: type icon `tLink`, short name "Link" («Ссылка»), text "Title (host)", wrapping, never clamped.
 
-Picker: one more entry, "Link" after "Theory" in "Material".
+Picker: one more entry, "Link" after "Video" in "Material".
 
 Departure: D5 (no right-hand metadata in the row).
 
@@ -172,10 +172,11 @@ Crops
 4. Preview box, full item (the fourth part of the editor, may be below the fold).
 5. Address field: missing scheme; space message (also shows link-title and note TOO_LONG if in the same crop).
 6. Preview with an invalid address (plain title, no link).
-7. Picker "Material" group, before and after (the group gains an entry). Also two crops: the address field with the general "Check the address…" message, and the preview link with keyboard focus.
+7. Picker "Material" group, before (Theory, Video) and after (Theory, Video, Link). Also two crops: the address field with the general "Check the address…" message, and the preview link with keyboard focus.
 
 ## Risks / Trade-offs
 
+- web-item-video/R1-S1 on `main` calls Video "the last entry of the registry"; with Link after it (D16) that is no longer so. This change does not edit that spec; it is an open question to the main agent.
 - A View that links any stored string could render `javascript:`. Guard: the anchor exists only when the check passes (web-item-link/R3-S3).
 - Other orchestrators add types to the same registry and picker tests; a later merge needs new lists, counts and heights.
 - A Cyrillic host can imitate a Latin one. The issue chose raw display; not reopened.

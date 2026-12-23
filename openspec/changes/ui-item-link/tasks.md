@@ -33,6 +33,14 @@ Frontend only: no "Failing tests" section and no test review. Each group lands i
 - [x] 5.3 Write the live-check content of design.md "Live-check items" for the PR block. The live check itself is not run in the unattended run; it is left to the engineer and the final review.
 - [x] 5.4 Code review gate: `code-gate-reviewer` and `visual-reviewer`; a fresh `reviewer` checks the diff of the existing tests against their scenarios.
 
+## 6. Merge of main (#901)
+
+- [x] 6.1 Copy the delta specs again from `main` (web-content-items R2, R7, R12, R13 plus this change's words; D16, D17).
+- [ ] 6.2 Merge `origin/main`: both types in the registry (`linkEntry` last), lists, counts and picker heights (design.md "Existing tests this change edits"); run lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh --strict`.
+- [ ] 6.3 The `test-runner` runs the full suite on all 3 projects.
+- [ ] 6.4 Retake the shots that show the picker or were changed by the merge.
+- [ ] 6.5 Code review gate again: `code-gate-reviewer`, `visual-reviewer`, and a fresh `reviewer` on the diff of the existing tests.
+
 ## Workflow follow-up
 
 - Run the code review gate as 5.4 says.

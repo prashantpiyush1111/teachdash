@@ -14,11 +14,13 @@ Unattended run (orchestrator mode). The issue's Decisions, Scope and Contract (#
 - **D8 The copy of design.md "Copy"** ("Web address", "Link title", "Note (optional)", no counters). Decided by the main agent on the engineer's delegation. Reason: siblings show limits only in errors. Undo: copy only.
 - **D9 A blank note is omitted from the payload; the typed text stays in the field.** Decided by the main agent on the engineer's delegation. Options: omit; send and get `REQUIRED` for an optional field. Undo: send it.
 - **D10 (O1) The student view shows the title and host, not the full address;** "a long address wraps" means a long host or title. Decided by the main agent on the engineer's delegation. Reason: the issue lists what the view shows. Undo: add the address line.
-- **D11 (O2) The MODIFIED deltas of `web-content-items` and `web-item-word-box` and the listed registry and picker tests of other types are in scope; no assertion is weakened,** only the lists and counts gain "Link". `linkEntry` is appended last in `ITEM_TYPES` (twelfth). Decided by the main agent on the engineer's delegation. Undo: revert them with the entry.
+- **D11 (O2) The MODIFIED deltas of `web-content-items` and `web-item-word-box` and the listed registry and picker tests of other types are in scope; no assertion is weakened,** only the lists and counts gain "Link". `linkEntry` is appended last in `ITEM_TYPES` (twelfth; since the merge of `main` thirteenth, D16). Decided by the main agent on the engineer's delegation. Undo: revert them with the entry.
 - **D12 The host element has `dir="ltr"` and `translate="no"`; the host is the raw string rule of the issue,** not `URL().hostname`. Decided by the main agent on the engineer's delegation. Undo: drop the attributes.
 - **D13 Outline text and `project` for incomplete values.** A blank or non-string title with a usable address gives the host alone as outline text (as the View does); neither gives "" (the row then shows its type name alone, the existing fallback of `ItemRows`). `project` returns `url` and `title` as strings ("" for a non-string) and `note` only when it is a non-blank string. Decided by the main agent on the engineer's delegation. Undo: change the two functions.
 - **D14 The first Save's create body has no `title` key when the item title is empty** (R1-S3 is corrected to exactly `{"type", "payload"}`). Decided by the main agent on the engineer's delegation. Options: correct the delta to web-content-items R16; change the shared create request (breaks R16-S1). Reason: the delta contradicted R16; the `PATCH` of R1-S4 keeps title `null`. Undo: revert the THEN of R1-S3.
 - **D15 In the Russian "too long" messages U+00A0 stands between the number and «символов».** Decided by the main agent on the engineer's delegation. Options: U+00A0; a plain space. Reason: web-client R15 and the sibling strings have it, and the shipped `ru.json` does. Undo: replace it with a space in the copy, the scenarios and `ru.json`.
+- **D16 After the merge of `main` (asked for by the engineer on 2026-12-23) both types are registered; `linkEntry` stays last in `ITEM_TYPES`.** Video is the twelfth entry (index 11, as on `main`), Link the thirteenth (index 12); the picker group "Material" is Theory, Video, Link (catalogue order). Decided by the main agent on the engineer's delegation. Options: Link last; Link before Video in the registry. Reason: the second would change the video spec and tests. Undo: move `linkEntry` before the video entry and edit them.
+- **D17 The `web-content-items` R2, R7, R12 and R13 deltas are copied again from `main` with only this change's words added; the picker heights that tests set grow again for the thirteenth entry; every assertion on Video stays as on `main`; no THEN is weakened.** Decided by the main agent on the engineer's delegation. Options: copy again; keep the old deltas. Reason: a MODIFIED delta replaces the whole requirement, so archiving the old ones would delete the video text. Undo: revert with the entry.
 
 ## Research
 
@@ -30,7 +32,7 @@ The backend type `link` (#226) is done and the catalogue (#545) names it, but no
 
 ## What Changes
 
-- The registry entry `link` (twelfth, group "Material" after Theory): names and icon from the catalogue, `initialPayload` `null`, `draftPayload` `{url: "", title: ""}`, `outlineText`, `Editor`, `project`, `View`; no answer.
+- The registry entry `link` (thirteenth, group "Material" after Video): names and icon from the catalogue, `initialPayload` `null`, `draftPayload` `{url: "", title: ""}`, `outlineText`, `Editor`, `project`, `View`; no answer.
 - The Editor: "Web address", "Link title", "Note (optional)", sent exactly as typed, a blank note omitted.
 - A client check on Save by the address, blank and length rules of item-link R2 (NUL and lone surrogates in the title or note are left to the backend and shown in the banner), and the messages of a 400 at their fields.
 - The View (student page, preview box, lesson preview page): a new-tab link with a visible hint, the host from the stored string, the note; an anchor only for an address that passes the check. The outline row "title (host)".
@@ -45,7 +47,7 @@ The backend type `link` (#226) is done and the catalogue (#545) names it, but no
 ### Modified Capabilities
 
 - `web-content-items`: R2 (S2, S4, S19, S20, S21), R7 (S1), R12 (S6, S9) and R13 (S4) list or count the registered types.
-- `web-item-word-box`: R1 (R1-S5) and R4 (R4-S1): their GIVEN states the picker does not scroll inside at a viewport height of 840 CSS px, which twelve entries make false; R4-S1 takes 1000, R1-S5 drops the claim.
+- `web-item-word-box`: R1 (R1-S5) and R4 (R4-S1): their GIVEN states the picker does not scroll inside at a viewport height of 840 CSS px, which the added entries (Video, Link) make false; R4-S1 takes a height set by the test, high enough that no assertion depends on it, R1-S5 drops the claim.
 - `web-item-sort`: R1 (R1-S5): the same claim at 1280 x 800, dropped from the GIVEN.
 
 ## Impact
