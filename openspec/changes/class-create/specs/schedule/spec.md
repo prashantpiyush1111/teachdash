@@ -54,7 +54,7 @@
 - **THEN** the deactivation succeeds, each create is 201 or 401 `UNAUTHENTICATED` and none is a 500, and no class of teacher A is stored
 
 ### Requirement: R2 A teacher lists own classes in a time range
-`GET /api/teacher/classes?from=&to=` SHALL answer 200 `no-store`, unpaginated: own classes with `from <= startsAt < to`, by `startsAt`, `id`. `from`, `to`: required, as `startsAt` but years 0001-9999, `from < to`, max 62x24 h apart; else 400 `VALIDATION_FAILED`: single blank `REQUIRED`; repeated or malformed `INVALID_FORMAT`; bad range so at `to`. Undecodable query: 400 `MALFORMED_REQUEST`, no `errors`, sent text not answered or logged. Other parameters of any name are ignored. 401, 403 first.
+`GET /api/teacher/classes` SHALL answer 200 `no-store`, unpaged: own classes with `from <= startsAt < to`, by `startsAt`, `id`. `from`, `to`: required, as `startsAt` but years 0001-9999, `from < to`, max 62x24 h apart; else 400 `VALIDATION_FAILED`: single blank `REQUIRED`; repeated, malformed `INVALID_FORMAT`; bad range so at `to`. Refused query (undecodable, empty name, over 1000 parameters): 400 `MALFORMED_REQUEST`, no `errors`, nothing echoed or logged; else extras ignored. 401, 403 first.
 
 #### Scenario: schedule/R2-S1 The range is inclusive at from, exclusive at to, and ordered by start then id
 - **GIVEN** a logged-in teacher A with the students "Anna Smith" and "Анна Иванова", classes (inserted out of order) starting just before `from`, at `from`, two overlapping at one later instant, at `to` minus 1 ms and at `to`, and "Anna Smith" then renamed to "Anna Brown"

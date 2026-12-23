@@ -62,7 +62,7 @@ One small parser in `schedule.domain`, used by the body constraint and both quer
 
 The controllers read `HttpServletRequest.getParameterValues("from")` and `getParameterValues("to")`, so a repeated parameter is seen and no other name is looked at (D12). Not `MultiValueMap<String, String>`: it reads the parameter map, where the firewall checks every name, so a control or unassigned character in any name gives a 500. Not `@RequestParam List<String>`: it splits a single value on commas.
 
-A query string that cannot be decoded makes Tomcat throw `InvalidParameterException` while the parameters are read. `common/ApiExceptionHandler` maps it to 400 `MALFORMED_REQUEST` with no `errors`, and logs it without its message, which quotes the sent name and value (D11). The handler is shared, so this holds for every endpoint that reads query parameters.
+A query string the container refuses (undecodable, a parameter with an empty name, more than 1000 parameters) makes Tomcat throw `InvalidParameterException` while the parameters are read. `common/ApiExceptionHandler` maps it to 400 `MALFORMED_REQUEST` with no `errors`, and logs it without its message, which quotes the sent name and value (D11). The handler is shared, so this holds for every endpoint that reads query parameters.
 
 Each of `from` and `to`: more than one value, blank ones too, is `INVALID_FORMAT`; otherwise absent or blank is `REQUIRED` and a failed parse is `INVALID_FORMAT`; when both parse, `to <= from` or `Duration.between(from, to).compareTo(Duration.ofDays(62)) > 0` is `INVALID_FORMAT` at `to`.
 
@@ -76,7 +76,7 @@ An item is about 6 KB at most in ASCII (two URLs and a comment of 2000 character
 
 ## Observability
 
-The only new log line is for an undecodable query, without the exception's message (decision 7). URLs, comments and sent query text are never put into logs, traces or metrics.
+The only new log line is for a refused query, without the exception's message (decision 7). URLs, comments and sent query text are never put into logs, traces or metrics.
 
 ## Dependencies
 
