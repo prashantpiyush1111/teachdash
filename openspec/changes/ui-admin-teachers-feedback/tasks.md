@@ -22,10 +22,10 @@ A frontend-only change: no "Failing tests" section and no test review task. Desi
 
 ## 3. Checks, shots and live check
 
-- [ ] 3.1 The `test-runner` runs the full Playwright suite on all 3 projects. Verify: its summary has no failure caused by this change.
+- [x] 3.1 The `test-runner` runs the full Playwright suite on all 3 projects. Verify: its summary has no failure caused by this change.
 - [x] 3.2 Take the shots of design.md "Shot list" in `frontend/screenshots/ui-admin-teachers-feedback/` by `.agents/zshots.md`. Verify: the images exist and match design.md.
 - [ ] 3.3 Put design.md "Live-check items" into the PR's live-check block and "Engineer must look" under "Decisions to check". Verify: every item is there.
-- [ ] 3.4 A fresh `reviewer` checks the diff of the existing tests against design.md "Existing tests that change" and the scenarios. Verify: its report has no open finding.
+- [x] 3.4 A fresh `reviewer` checks the diff of the existing tests against design.md "Existing tests that change" and the scenarios. Verify: its report has no open finding.
 
 ## Workflow follow-up
 
