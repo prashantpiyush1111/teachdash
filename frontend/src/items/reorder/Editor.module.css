@@ -65,7 +65,7 @@
 
 .chip {
   display: inline-flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-adjacent);
   max-inline-size: 100%;
   padding: var(--space-adjacent) var(--space-inline);
@@ -80,10 +80,18 @@
   background: var(--color-danger-background);
 }
 
+/* The alert icon of a chip over 100 characters stays on the first text line. */
+.chip > svg {
+  flex: none;
+  margin-top: calc(
+    (var(--text-base) * var(--line-height) - var(--icon-size-small)) / 2
+  );
+}
+
 .count {
   display: flex;
   align-items: center;
-  gap: var(--space-adjacent);
+  gap: var(--space-inline);
   margin: 0;
   font-size: var(--text-small);
   line-height: var(--line-height-small);
