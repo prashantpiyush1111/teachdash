@@ -6,8 +6,8 @@
 
 ## 2. Product fixes
 
-- [ ] 2.1 `frontend/src/ui/ItemPicker.tsx`: add `useMediaQuery(TREE_IN_PLACE_QUERY)` to the dependencies of the placement effect. The new R2-S22 test passes
-- [ ] 2.2 `frontend/src/ui/MediaUpload.tsx`: clear `focusRef` only in the two branches that use it. The new R3-S8 test passes; record both passing outputs
+- [x] 2.1 `frontend/src/ui/ItemPicker.tsx`: add `useMediaQuery(TREE_IN_PLACE_QUERY)` to the dependencies of the placement effect. The new R2-S22 test passes
+- [x] 2.2 `frontend/src/ui/MediaUpload.tsx`: clear `focusRef` only in the two branches that use it. The new R3-S8 test passes; record both passing outputs
 
 ## 3. Test fixes
 

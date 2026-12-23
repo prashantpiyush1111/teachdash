@@ -18,6 +18,7 @@ import styles from './ItemPicker.module.css'
 import { placePicker } from './pickerPlacement'
 import { StatusMessage } from './StatusMessage'
 import { useIsWide } from './useIsWide'
+import { TREE_IN_PLACE_QUERY, useMediaQuery } from './useMediaQuery'
 
 // Converts a `--space-*` token (rem) to CSS pixels with the root font size.
 function tokenPx(name: string): number {
@@ -182,6 +183,10 @@ export function ItemPicker({
     latest.current.onOpenChange(false)
   }
 
+  // The tree leaving the layout moves the button without resizing it, and only after the
+  // resize event, so neither listener below sees it.
+  const treeInPlace = useMediaQuery(TREE_IN_PLACE_QUERY)
+
   // The popover is placed against its button and placed again on scroll and resize. When
   // idle, a scroll that takes the button out of the visible area closes it (PK5); while a
   // create runs it stays open, off screen with its button (PK7b).
@@ -248,7 +253,7 @@ export function ItemPicker({
       window.removeEventListener('scroll', onScroll, true)
       window.removeEventListener('resize', onResize)
     }
-  }, [popover])
+  }, [popover, treeInPlace])
 
   // Opening focuses the first entry.
   useLayoutEffect(() => {
