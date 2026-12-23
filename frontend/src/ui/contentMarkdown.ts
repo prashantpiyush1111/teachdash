@@ -162,7 +162,8 @@ function mapHeadings(state: StateCore) {
   }
 }
 
-/** Whether the `$$` at `at` is a delimiter: an even number of backslashes stands before it. */
+/** Whether an even number of backslashes stands before `at`, so they escape nothing there:
+ * a `$$` at `at` is then a delimiter. */
 function isDelimiter(src: string, at: number): boolean {
   let backslashes = 0
   while (src[at - 1 - backslashes] === '\\') backslashes++
@@ -334,7 +335,9 @@ function mathRule(state: StateInline, silent: boolean): boolean {
   if (source === '' || source.length > MAX_FORMULA_LENGTH) return false
   if (!silent) {
     const token = state.push('math_inline', '', 0)
-    token.content = content
+    // KaTeX gets the string that was counted: it draws white space `trim()` removes, such
+    // as a no-break space. A last odd backslash keeps one space (the control space `\ `).
+    token.content = isDelimiter(source, source.length) ? source : `${source} `
   }
   state.pos = end + (double ? 2 : 1)
   return true

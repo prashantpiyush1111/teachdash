@@ -928,6 +928,22 @@ test('[web-content-items/R5-S15] The cap counts the source without the white spa
   }
 }, 60000)
 
+test('[web-content-items/R5-S15] The white space around an inline source is neither counted nor drawn', () => {
+  // `trim()` takes no-break spaces off the count, so KaTeX must not be given them either
+  const start = performance.now()
+  const padded = show(`a $$${'\u00a0'.repeat(90000)}x$$ b`)
+  expect(performance.now() - start).toBeLessThan(1000)
+  expectInline(padded)
+  expect(sources(padded)).toEqual(['x'])
+  cleanup()
+
+  // control: a source that ends in a control space keeps it, and draws with no error
+  const spaced = show('x $$a\\ $$ y')
+  expectInline(spaced)
+  expect(errorNodes(spaced)).toHaveLength(0)
+  expect(sources(spaced)).toEqual(['a\\ '])
+}, 60000)
+
 test('[web-content-items/R5-S16] A macro defined in one formula does not reach another', () => {
   const root = show('$\\gdef\\q{1}$ then $\\q$')
   expect(root.querySelectorAll('.katex')).toHaveLength(1)
