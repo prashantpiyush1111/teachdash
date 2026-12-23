@@ -1275,6 +1275,101 @@
         "other": "Gap {{number, number}}: {{message}}"
       }
     },
+    "labelPictures": {
+      "mode": {
+        "legend": "Mode",
+        "type": "Type the label",
+        "pick": "Pick from a list",
+        "drag": "Put labels on pictures",
+        "hint": {
+          "type": "Students type a label under each picture.",
+          "pick": "Students pick a label from a list under each picture.",
+          "drag": "Students select a label, then a picture."
+        }
+      },
+      "label": "Pictures",
+      "hint": "Add 2 to 12 pictures. Each label must differ.",
+      "rowName": "Picture {{number}}",
+      "file": "Picture file",
+      "replace": "Replace picture",
+      "keep": "Keep the current picture",
+      "uploaded": "Picture {{number}} uploaded.",
+      "pictureLabel": "Label",
+      "alt": "Alt text (optional)",
+      "altHint": "Read by screen readers. Do not name the label.",
+      "add": "Add picture",
+      "remove": "Remove picture",
+      "removeFor": "Remove picture {{number}}",
+      "counter": "Pictures: {{count}} of {{max}}",
+      "removeDialog": {
+        "title": "Remove picture {{number}}?",
+        "body": "Picture {{number}}, its label and alt text are removed from the editor. The item changes when you save.",
+        "cancel": "Keep picture",
+        "confirm": "Remove picture"
+      },
+      "outline_one": "{{count}} picture",
+      "outline_other": "{{count}} pictures",
+      "view": {
+        "pictureName": "Picture {{number}}",
+        "answer": "Label for picture {{number}}",
+        "choose": "Choose",
+        "empty": "The pictures appear here as students will see them.",
+        "loadFailed": "The picture could not be loaded.",
+        "hint": "Select a label, then a picture. Select a placed label to take it back.",
+        "bankName": "Labels",
+        "bankEmpty": "All labels are placed.",
+        "target": "Put here",
+        "targetFor": "Put here: picture {{number}}",
+        "placedFor": "{{label}}, picture {{number}}",
+        "live": {
+          "selected": "“{{label}}” selected. Select a picture.",
+          "unselected": "“{{label}}” is no longer selected.",
+          "placed": "“{{label}}” put on picture {{number}}.",
+          "taken": "“{{label}}” taken back from picture {{number}}.",
+          "allPlaced": "Every picture has a label.",
+          "reset": "Started again. No labels placed."
+        },
+        "startAgain": "Start again"
+      },
+      "extra": {
+        "label": "Extra labels",
+        "item": "Extra label {{number}}",
+        "add": "Add extra label",
+        "counter": "Extra labels: {{count}} of {{max}}",
+        "remove": "Remove label",
+        "willRemove": "The typing mode removes the extra labels.",
+        "cleared": "Extra labels were removed: typing mode has none. Switch back to restore them."
+      },
+      "errors": {
+        "mode": {
+          "REQUIRED": "Choose a mode.",
+          "INVALID_FORMAT": "Choose one of the available modes."
+        },
+        "pictures": {
+          "tooFew": "Add at least {{min}} pictures.",
+          "tooMany": "Use at most {{max}} pictures."
+        },
+        "media": {
+          "REQUIRED": "Upload a picture.",
+          "INVALID_FORMAT": "Upload this picture again.",
+          "notReplaced": "The new picture was not uploaded. Upload it or keep the current one."
+        },
+        "label": {
+          "REQUIRED": "Enter the label.",
+          "TOO_LONG": "The label is longer than {{max}} characters. Shorten it.",
+          "INVALID_FORMAT": "This label repeats an earlier one. Each label must differ."
+        },
+        "alt": {
+          "TOO_LONG": "The alt text is longer than {{max}} characters. Shorten it."
+        },
+        "extra": {
+          "REQUIRED": "Enter the label or remove it.",
+          "TOO_LONG": "The label is longer than {{max}} characters. Shorten it.",
+          "INVALID_FORMAT": "This label is already used. Extra labels must differ from all labels.",
+          "tooMany": "Use at most {{max}} extra labels."
+        }
+      }
+    },
     "gapFill": {
       "label": "Text with gaps",
       "hint": "Write each gap in square brackets and separate its accepted answers with a slash, for example: I have a [kitty/cat]. To use [ ] / or \\ as plain text, put a backslash before it.",

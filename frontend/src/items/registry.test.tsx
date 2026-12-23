@@ -14,6 +14,7 @@ import {
 import { catalogueRowOf } from './catalogue'
 import { dropdownEntry } from './dropdown/entry'
 import { embedEntry } from './embed/entry'
+import { labelPicturesEntry } from './labelPictures/entry'
 import { freeTextEntry } from './free-text/entry'
 import { gapFillEntry } from './gapFill/entry'
 import { linkEntry } from './link/entry'
@@ -153,7 +154,7 @@ test.each([
     // when the Theory entry is read
     const theory = entryFor('theory')
 
-    // then it is the first of the fourteen entries, with its code, name keys and the Theory type icon
+    // then it is the first of the fifteen entries, with its code, name keys and the Theory type icon
     expect(ITEM_TYPES.map((entry) => entry.code)).toEqual([
       'theory',
       'gap-fill',
@@ -169,6 +170,7 @@ test.each([
       'video',
       'link',
       'embed',
+      'label-pictures',
     ])
     expect(theory).toBe(theoryEntry)
     expect(theory?.code).toBe('theory')
@@ -264,6 +266,11 @@ test.each([
         'Embed',
         'A Wordwall game or a LearningApps app inside the lesson.',
       ],
+      'label-pictures': [
+        'Picture labels',
+        'Labels',
+        'The student gives each picture its label.',
+      ],
     },
   },
   {
@@ -324,6 +331,11 @@ test.each([
         'Вставка',
         'Игра Wordwall или приложение LearningApps внутри урока.',
       ],
+      'label-pictures': [
+        'Подписи к картинкам',
+        'Подписи',
+        'Ученик подписывает каждую картинку.',
+      ],
     },
   },
 ])(
@@ -332,7 +344,7 @@ test.each([
     // given the application's registry and the UI language
     await i18next.changeLanguage(ui)
 
-    // when the entries of theory, gap-fill, dropdown, matching, test, numeric, free-text, true-false, reorder, sort, gap-fill-word-box, video, link and embed are read
+    // when the entries of theory, gap-fill, dropdown, matching, test, numeric, free-text, true-false, reorder, sort, gap-fill-word-box, video, link, embed and label-pictures are read
     for (const entry of [
       theoryEntry,
       gapFillEntry,
@@ -348,6 +360,7 @@ test.each([
       videoEntry,
       linkEntry,
       embedEntry,
+      labelPicturesEntry,
     ]) {
       const row = catalogueRowOf(entry.code)
 
@@ -362,7 +375,7 @@ test.each([
       ]).toEqual(texts[entry.code as keyof typeof texts])
     }
 
-    // and the keys stay items.types.theory.*, items.types.gapFill.* items.types.dropdown.*, items.types.matching.*, items.types.test.*, items.types.numeric.*, items.types.freeText.*, items.types.trueFalse.*, items.types.reorder.*, items.types.sort.*, items.types.gapFillWordBox.*, items.types.video.*, items.types.link.* and items.types.embed.*
+    // and the keys stay items.types.theory.*, items.types.gapFill.* items.types.dropdown.*, items.types.matching.*, items.types.test.*, items.types.numeric.*, items.types.freeText.*, items.types.trueFalse.*, items.types.reorder.*, items.types.sort.*, items.types.gapFillWordBox.*, items.types.video.*, items.types.link.*, items.types.embed.* and items.types.labelPictures.*
     expect(theoryEntry.names).toEqual({
       short: 'items.types.theory.short',
       full: 'items.types.theory.full',
@@ -432,6 +445,11 @@ test.each([
       short: 'items.types.embed.short',
       full: 'items.types.embed.full',
       description: 'items.types.embed.description',
+    })
+    expect(labelPicturesEntry.names).toEqual({
+      short: 'items.types.labelPictures.short',
+      full: 'items.types.labelPictures.full',
+      description: 'items.types.labelPictures.description',
     })
   },
 )
