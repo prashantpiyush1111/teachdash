@@ -193,7 +193,7 @@ An answered item that is not locked SHALL have a muted "Start again" button afte
 - **WHEN** the student presses "Send"
 - **THEN** the item shows the locked state of R8-S8 at once: the `View` is disabled and holds the typed text, "Send" and "Start again" are gone, the line "This item is in homework you sent" is shown, and the second run's result block stays; no banner is shown and no `GET` is sent
 - **AND** focus moves to the line (a focusable wrapper that is not a tab stop), never to `<body>`, and no second send is possible, as the item has no "Send"
-- **AND** the item frame reports its change to the page at once, so that a stored answer the frame has sent or has locked is counted as the lesson button of R9-S1 needs, with no read
+- **AND** the item frame reports its change to the page at once, so that a stored answer the frame has sent or has locked is counted as the lesson button of R9-S1 needs; the page does no read of its own and the frame reports the change
 
 ### Requirement: R9 A student starts the lesson again, in Russian, on phones and by keyboard
 
