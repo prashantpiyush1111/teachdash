@@ -11,15 +11,15 @@ Frontend only: no "Failing tests" section and no test review. Each group lands i
 - [x] 1.4a PR #925 is merged (proposal Clarifications 26 and 27): `origin/main` merged with a plain merge commit; registry, catalogue, i18n and `FRONTEND_CAPABILITIES` hold both Embed and Picture labels.
 - [x] 1.4b The deltas are redone on the merged main specs (with `web-client` R24, Clarifications 28) and the spec gate is requested again (`frontend-spec-critic` on the new deltas, gate request "spec", GATE spec); go on only after approval.
 - [x] 1.5 Edit the existing unit and e2e tests of design.md "Existing tests this change edits" (web-content-items R2, R7-S1, R12-S6, R12-S9, R13-S4; web-item-sort/R4-S1; web-item-word-box/R4-S1) under its rule; name any further edit.
-- [ ] 1.6 `frontend/e2e/itemLabelPictures.spec.ts` against the real backend: R1-S5, R1-S14.
-- [ ] 1.7 Run lint, format check, unit tests, build, `scripts/check-scenario-coverage.sh` and targeted Playwright: `itemLabelPictures`, `items`, `russianFit`, `itemWordBox`, `itemSort`, `typeCatalogueFit`.
+- [x] 1.6 `frontend/e2e/itemLabelPictures.spec.ts` against the real backend: R1-S5, R1-S14.
+- [x] 1.7 Run lint, format check, unit tests, build, `scripts/check-scenario-coverage.sh` and targeted Playwright: `itemLabelPictures`, `items`, `russianFit`, `itemWordBox`, `itemSort`, `typeCatalogueFit`.
 
 ## 2. Modes, extra labels, uploads and Save (R2)
 
-- [ ] 2.1 Mode group, extra label rows, warning, removal, restore and payload shape (design.md decision 10). Tests: web-item-label-pictures/R2-S1 to R2-S6.
-- [ ] 2.2 `messages.ts`, the registered check, the 400 mapping, upload areas (decisions 6, 7, 9) and the busy rules. Tests: R2-S7 to R2-S20 (mocked 400s for R2-S18 and R2-S19).
-- [ ] 2.3 Real backend: R2-S21.
-- [ ] 2.4 Run lint, format check, unit tests, build, `scripts/check-scenario-coverage.sh` and `itemLabelPictures` on `desktop-chromium`.
+- [x] 2.1 Mode group, extra label rows, warning, removal, restore and payload shape (design.md decision 10). Tests: web-item-label-pictures/R2-S1 to R2-S6.
+- [x] 2.2 `messages.ts`, the registered check, the 400 mapping, upload areas (decisions 6, 7, 9) and the busy rules. Tests: R2-S7 to R2-S20 (mocked 400s for R2-S18 and R2-S19).
+- [x] 2.3 Real backend: R2-S21.
+- [x] 2.4 Run lint, format check, unit tests, build, `scripts/check-scenario-coverage.sh` and `itemLabelPictures` on `desktop-chromium`.
 
 ## 3. View of the type and pick modes (R3)
 

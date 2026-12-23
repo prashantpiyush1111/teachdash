@@ -1,0 +1,177 @@
+import { isBlank } from '../isBlank'
+import { addOnce, firstCode, generic } from '../rowList/messageHelpers'
+import {
+  MAX_EXTRA_LABELS,
+  MAX_PICTURES,
+  MAX_TEXT_LENGTH,
+  MIN_PICTURES,
+} from './limits'
+import type { LabelPicturesMode } from './project'
+
+// The check and the messages of the picture labels Editor (web-item-label-pictures R2): one
+// mapper for the errors of the registered check and for a backend 400, built once, when the
+// errors arrive, from the snapshot the Editor took when the Save was pressed (design.md
+// decisions 6 and 7).
+
+// The rows as they stood at the Save press, so a message goes to a row by its id.
+export type Snapshot = {
+  mode: LabelPicturesMode
+  pictures: readonly {
+    id: number
+    mediaId: string
+    label: string
+    // an open replacement that ended without a new file
+    notReplaced: boolean
+  }[]
+  extraLabels: readonly { id: number; text: string }[]
+}
+
+// The client's own code for that; the backend never sends it.
+const NOT_REPLACED = 'NOT_REPLACED'
+
+export type Message = { key: string; values: Record<string, string> }
+
+export type Placed = {
+  mode?: Message
+  // by the id of a picture row
+  media: Map<number, Message>
+  label: Map<number, Message>
+  alt: Map<number, Message>
+  list: Message[]
+  // by the id of an extra label row
+  extra: Map<number, Message>
+  extraList: Message[]
+}
+
+// The codes the check finds in the payload Save would send, under the backend's paths. Fewer
+// than 2 pictures: the list alone. Otherwise a row without a file or with a failed open
+// replacement, a blank label or extra label, and an exact repeat (no trim, no case fold) of
+// an earlier one, at the later one. A text over 100 UTF-16 units has the server's error and is
+// neither compared nor kept for later.
+export function labelPicturesErrors({
+  mode,
+  pictures,
+  extraLabels,
+}: Snapshot): Record<string, string[]> | null {
+  if (pictures.length < MIN_PICTURES) {
+    return {
+      'payload.pictures': [pictures.length === 0 ? 'REQUIRED' : 'TOO_SHORT'],
+    }
+  }
+  const found: Record<string, string[]> = {}
+  const seen = new Set<string>()
+  function text(path: string, value: string) {
+    if (isBlank(value)) found[path] = ['REQUIRED']
+    else if (value.length > MAX_TEXT_LENGTH) return
+    else if (seen.has(value)) found[path] = ['INVALID_FORMAT']
+    else seen.add(value)
+  }
+  pictures.forEach(({ mediaId, label, notReplaced }, index) => {
+    const path = `payload.pictures[${index}]`
+    if (mediaId === '') found[`${path}.mediaId`] = ['REQUIRED']
+    else if (notReplaced) found[`${path}.mediaId`] = [NOT_REPLACED]
+    text(`${path}.label`, label)
+  })
+  // the typing mode sends no extra labels
+  if (mode !== 'type') {
+    extraLabels.forEach((extra, index) =>
+      text(`payload.extraLabels[${index}]`, extra.text),
+    )
+  }
+  return Object.keys(found).length > 0 ? found : null
+}
+
+const PATH =
+  /^payload\.(?:(mode)|pictures(?:\[(\d+)\](?:\.(mediaId|label|alt))?)?|extraLabels(?:\[(\d+)\])?)$/
+
+const KEY = 'items.labelPictures.errors.'
+const TEXT_CODES = ['REQUIRED', 'TOO_LONG', 'INVALID_FORMAT']
+
+const own = (name: string, values: Record<string, string> = {}): Message => ({
+  key: `${KEY}${name}`,
+  values,
+})
+
+// The message of a control: its own for a code in `codes`, else the generic one.
+function controlMessage(
+  name: string,
+  codes: readonly string[],
+  code: string,
+): Message {
+  return codes.includes(code)
+    ? own(`${name}.${code}`, { max: String(MAX_TEXT_LENGTH) })
+    : generic(code)
+}
+
+function mediaMessage(code: string): Message {
+  if (code === NOT_REPLACED) return own('media.notReplaced')
+  if (code === 'INVALID_TYPE') return own('media.INVALID_FORMAT')
+  return controlMessage('media', ['REQUIRED', 'INVALID_FORMAT'], code)
+}
+
+function listMessage(code: string): Message {
+  if (code === 'REQUIRED' || code === 'TOO_SHORT') {
+    return own('pictures.tooFew', { min: String(MIN_PICTURES) })
+  }
+  if (code === 'TOO_LONG') {
+    return own('pictures.tooMany', { max: String(MAX_PICTURES) })
+  }
+  return generic(code)
+}
+
+const extraListMessage = (code: string): Message =>
+  code === 'TOO_LONG'
+    ? own('extra.tooMany', { max: String(MAX_EXTRA_LABELS) })
+    : generic(code)
+
+// The messages for `errors` (backend paths to codes) against `snapshot`. A path the Editor
+// cannot place gives no message, so the footer banner says it. A picture-level path (a null
+// picture) goes under the label when that has none of its own.
+export function labelPicturesMessages(
+  errors: Readonly<Record<string, readonly string[]>>,
+  snapshot: Snapshot,
+): Placed {
+  const placed: Placed = {
+    media: new Map(),
+    label: new Map(),
+    alt: new Map(),
+    list: [],
+    extra: new Map(),
+    extraList: [],
+  }
+  const pictureLevel = new Map<number, Message>()
+  for (const [path, codes] of Object.entries(errors)) {
+    const match = PATH.exec(path)
+    const code = firstCode(codes, TEXT_CODES)
+    if (!match || code === undefined) continue
+    const [, mode, pictureAt, field, extraAt] = match
+    if (mode !== undefined) {
+      placed.mode = controlMessage('mode', ['REQUIRED', 'INVALID_FORMAT'], code)
+    } else if (pictureAt !== undefined) {
+      const row = snapshot.pictures[Number(pictureAt)]
+      if (row === undefined) continue
+      if (field === 'mediaId') placed.media.set(row.id, mediaMessage(code))
+      else if (field === 'label') {
+        placed.label.set(row.id, controlMessage('label', TEXT_CODES, code))
+      } else if (field === 'alt') {
+        placed.alt.set(row.id, controlMessage('alt', ['TOO_LONG'], code))
+      } else pictureLevel.set(row.id, generic(code))
+    } else if (extraAt !== undefined) {
+      const extra = snapshot.extraLabels[Number(extraAt)]
+      if (extra === undefined) continue
+      placed.extra.set(extra.id, controlMessage('extra', TEXT_CODES, code))
+    } else {
+      const extras = path === 'payload.extraLabels'
+      for (const each of codes) {
+        addOnce(
+          extras ? placed.extraList : placed.list,
+          extras ? extraListMessage(each) : listMessage(each),
+        )
+      }
+    }
+  }
+  for (const [id, message] of pictureLevel) {
+    if (!placed.label.has(id)) placed.label.set(id, message)
+  }
+  return placed
+}

@@ -15,6 +15,7 @@ import { App } from '../../App'
 import en from '../../i18n/en.json'
 import ru from '../../i18n/ru.json'
 import { setWide } from '../../test-viewport'
+import { labelPicturesErrors } from './messages'
 
 // The picture labels Editor on the lesson page with the backend answered by `fetch` stubs and
 // the uploads by a fake XHR (web-item-label-pictures R1). The images are not resized in jsdom.
@@ -43,6 +44,10 @@ class FakeXhr {
   send() {}
   abort() {
     this.aborted = true
+  }
+  fail() {
+    this.onerror?.()
+    this.onloadend?.()
   }
   answer(id: string) {
     this.status = 201
@@ -713,4 +718,816 @@ test('[web-item-label-pictures/R1-S15] "Load saved version" shows the server pic
   expect(pane().querySelector('input[type=file]')).toBeNull()
   expect(pane().querySelector('[aria-invalid]')).toBeNull()
   expect(footer()).toContain(bundle().items.editor.note.saved)
+})
+
+// R2: modes, extra labels, uploads and Save.
+
+const radio = (mode: 'type' | 'pick' | 'drag') =>
+  within(pane()).getByRole('radio', {
+    name: copy().mode[mode],
+  }) as HTMLInputElement
+const modeGroup = () =>
+  within(pane()).getByRole('group', { name: copy().mode.legend })
+const extrasGroup = () =>
+  within(pane()).queryByRole('group', { name: copy().extra.label })
+const extraName = (number: number) =>
+  i18next.t('items.labelPictures.extra.item', { number })
+const extraInputs = () => {
+  const found = extrasGroup()
+  return found
+    ? (within(found).queryAllByRole('textbox') as HTMLInputElement[])
+    : []
+}
+const extras = () => extraInputs().map((input) => input.value)
+const removeExtra = (context: string) =>
+  button(`${copy().extra.remove}: ${context}`)
+const type = (input: HTMLInputElement, value: string) =>
+  fireEvent.change(input, { target: { value } })
+const press = async (element: HTMLElement) => {
+  element.focus()
+  await act(async () => {
+    fireEvent.click(element)
+  })
+}
+const save = () => press(saveButton())
+const uploadArea = (number: number) =>
+  within(row(number)).getByRole('group', {
+    name: `${rowName(number)} ${copy().file}`,
+  })
+const describedText = (element: Element) =>
+  (element.getAttribute('aria-describedby') ?? '')
+    .split(' ')
+    .map((id) => document.getElementById(id)?.textContent ?? '')
+    .join(' ')
+const message = (element: Element) =>
+  element.getAttribute('aria-invalid') === 'true'
+    ? describedText(element).trim()
+    : null
+const areaMessage = (number: number) => message(uploadArea(number))
+const banner = () => within(pane()).queryByRole('alert')
+const pickStored = (
+  pictures: Picture[] = [A, B],
+  extraLabels = ['a ferry', 'a tram'],
+) => stored(pictures, { mode: 'pick', extraLabels })
+const refused = (errors: { field: string; code: string }[]) => () =>
+  new Response(
+    JSON.stringify({ status: 400, code: 'VALIDATION_FAILED', errors }),
+    { status: 400, headers: { 'Content-Type': 'application/problem+json' } },
+  )
+const failing = async () => {
+  await waitFor(() => expect(FakeXhr.instances.length).toBeGreaterThan(0))
+  await act(async () => FakeXhr.instances.at(-1)!.fail())
+}
+const switchLanguage = (language: string) =>
+  act(async () => {
+    await i18next.changeLanguage(language)
+  })
+const confirmRemove = (number: number) => {
+  fireEvent.click(
+    inRow(
+      number,
+      i18next.t('items.labelPictures.removeFor', { number }) as string,
+    ),
+  )
+  fireEvent.click(
+    within(screen.getByRole('dialog')).getByRole('button', {
+      name: copy().removeDialog.confirm,
+    }),
+  )
+}
+async function discard() {
+  await press(button(bundle().items.editor.discard))
+  await press(
+    await screen.findByRole('button', {
+      name: bundle().items.discard.confirm,
+    }),
+  )
+}
+
+test.each(['en', 'ru'])(
+  '[web-item-label-pictures/R2-S1] The mode group and its hint, UI language %s',
+  async (ui) => {
+    await openStored(stored([A, B]), {}, ui)
+    expect(
+      within(modeGroup())
+        .getAllByRole('radio')
+        .map((input) => input.parentElement!.textContent),
+    ).toEqual([copy().mode.type, copy().mode.pick, copy().mode.drag])
+    for (const mode of ['pick', 'drag', 'type'] as const) {
+      fireEvent.click(radio(mode))
+      expect(radio(mode).checked).toBe(true)
+      for (const other of ['type', 'pick', 'drag'] as const) {
+        expect(
+          within(pane()).queryByText(copy().mode.hint[other]) !== null,
+        ).toBe(other === mode)
+      }
+      const found = extrasGroup()
+      if (mode === 'type') {
+        expect(found).toBeNull()
+        continue
+      }
+      expect(follows(group(), found!)).toBe(true)
+      expect(
+        within(found!).getByRole('button', { name: copy().extra.add }),
+      ).toBeTruthy()
+      expect(found!.textContent).toContain(
+        i18next.t('items.labelPictures.extra.counter', { count: 0, max: 5 }),
+      )
+    }
+  },
+)
+
+test('[web-item-label-pictures/R2-S2] Extra labels are added and removed', async () => {
+  await openStored(pickStored([A, B], []))
+  const add = button(copy().extra.add)
+  for (let number = 1; number <= 5; number += 1) {
+    await press(add)
+    const input = extraInputs()[number - 1]
+    expect(
+      within(extrasGroup()!).getByRole('textbox', { name: extraName(number) }),
+    ).toBe(input)
+    expect(document.activeElement).toBe(input)
+    expect(input.lang).toBe('en')
+  }
+  expect(add.disabled).toBe(true)
+  expect(extrasGroup()!.textContent).toContain('Extra labels: 5 of 5')
+  type(extraInputs()[0], 'a ferry')
+  for (const [at, value] of ['b', 'c', 'd'].entries()) {
+    type(extraInputs()[at + 1], value)
+  }
+  // the input that took its place
+  await press(removeExtra('a ferry'))
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(extras()).toEqual(['b', 'c', 'd', ''])
+  expect(document.activeElement).toBe(extraInputs()[0])
+  // the last one: the one before
+  await press(removeExtra(extraName(4)))
+  expect(extras()).toEqual(['b', 'c', 'd'])
+  expect(document.activeElement).toBe(extraInputs()[2])
+  await press(removeExtra('c'))
+  expect(document.activeElement).toBe(extraInputs()[1])
+  await press(removeExtra('b'))
+  await press(removeExtra('d'))
+  expect(extras()).toEqual([])
+  expect(document.activeElement).toBe(button(copy().extra.add))
+})
+
+test.each(['en', 'ru'])(
+  '[web-item-label-pictures/R2-S3] The mode group warns before extra labels are removed, UI language %s',
+  async (ui) => {
+    await openStored(pickStored([A, B], []), {}, ui)
+    for (const mode of ['pick', 'drag'] as const) {
+      fireEvent.click(radio(mode))
+      const warning = () => within(pane()).queryByText(copy().extra.willRemove)
+      expect(warning()).toBeNull()
+      expect(modeGroup().hasAttribute('aria-describedby')).toBe(false)
+      await press(button(copy().extra.add))
+      expect(describedText(modeGroup())).toBe(copy().extra.willRemove)
+      expect(warning()).not.toBeNull()
+      await press(removeExtra(extraName(1)))
+      expect(warning()).toBeNull()
+      expect(modeGroup().hasAttribute('aria-describedby')).toBe(false)
+    }
+  },
+)
+
+test.each(['en', 'ru'])(
+  '[web-item-label-pictures/R2-S4] The typing mode removes the extra labels and switching back restores them, UI language %s',
+  async (ui) => {
+    await openStored(pickStored(), {}, ui)
+    const note = () =>
+      Array.from(pane().querySelectorAll('p')).find(
+        (element) => element.textContent === copy().extra.cleared,
+      )
+    fireEvent.click(radio('type'))
+    expect(extrasGroup()).toBeNull()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(note()!.querySelector('svg')).not.toBeNull()
+    expect(statuses()).toContain(copy().extra.cleared)
+    fireEvent.click(radio('pick'))
+    expect(note()).toBeUndefined()
+    expect(statuses()).not.toContain(copy().extra.cleared)
+    expect(extras()).toEqual(['a ferry', 'a tram'])
+    expect(footer()).toContain(bundle().items.editor.note.saved)
+    fireEvent.click(radio('drag'))
+    fireEvent.click(radio('pick'))
+    expect(note()).toBeUndefined()
+    expect(extras()).toEqual(['a ferry', 'a tram'])
+  },
+)
+
+test('[web-item-label-pictures/R2-S5] A Save in the type mode sends no extra labels, and what is kept after it', async () => {
+  const saved = () =>
+    waitFor(() => expect(footer()).toContain(bundle().items.editor.note.saved))
+  // kept after the Save
+  await openStored(pickStored(), { [patch]: savesAs })
+  fireEvent.click(radio('type'))
+  await save()
+  await saved()
+  expect(patchBody().mode).toBe('type')
+  expect(patchBody()).not.toHaveProperty('extraLabels')
+  fireEvent.click(radio('pick'))
+  expect(extras()).toEqual(['a ferry', 'a tram'])
+  expect(footer()).toContain(bundle().items.editor.note.unsaved)
+  cleanup()
+
+  // dropped by a Discard after the Save
+  fetchMock.mockClear()
+  await openStored(pickStored(), { [patch]: savesAs })
+  fireEvent.click(radio('type'))
+  await save()
+  await saved()
+  type(labelInput(1), 'changed')
+  await discard()
+  await saved()
+  fireEvent.click(radio('pick'))
+  expect(extras()).toEqual([])
+  cleanup()
+
+  // Discard right after the switch
+  await openStored(pickStored())
+  fireEvent.click(radio('type'))
+  await discard()
+  await saved()
+  expect(radio('pick').checked).toBe(true)
+  expect(extras()).toEqual(['a ferry', 'a tram'])
+})
+
+test('[web-item-label-pictures/R2-S6] The payload omits a blank alt and empty extra labels', async () => {
+  await openStored(
+    stored(
+      [
+        { mediaId: 'm-A', label: 'A' },
+        { mediaId: 'm-B', label: 'B', alt: '   ' },
+        { mediaId: 'm-C', label: 'C', alt: '\u00a0' },
+      ],
+      { mode: 'pick' },
+    ),
+    { [patch]: savesAs },
+  )
+  expect(altInput(2).value).toBe('')
+  type(altInput(2), '   ')
+  type(labelInput(1), '  Spaced  ')
+  type(labelInput(2), '<b>Ёж</b>')
+  type(labelInput(3), 'Еж')
+  await save()
+  await waitFor(() => expect(writes()).toEqual([patch]))
+  expect(patchBody()).toEqual({
+    mode: 'pick',
+    pictures: [
+      { mediaId: 'm-A', label: '  Spaced  ' },
+      { mediaId: 'm-B', label: '<b>Ёж</b>' },
+      { mediaId: 'm-C', label: 'Еж', alt: '\u00a0' },
+    ],
+  })
+  expect(Object.keys(patchBody())).toEqual(['mode', 'pictures'])
+  expect(labelInput(1).value).toBe('  Spaced  ')
+  expect(altInput(2).value).toBe('   ')
+})
+
+test.each(['en', 'ru'])(
+  '[web-item-label-pictures/R2-S7] Save of the empty draft shows the messages and sends nothing, UI language %s',
+  async (ui) => {
+    await openDraft(ui)
+    await save()
+    expect(writes()).toEqual([])
+    const errors = copy().errors
+    for (const number of [1, 2]) {
+      expect(message(labelInput(number))).toBe(errors.label.REQUIRED)
+      expect(areaMessage(number)).toBe(errors.media.REQUIRED)
+      // under the control
+      const control = within(row(number)).getByRole('group', {
+        name: copy().file,
+      })
+      expect(
+        follows(
+          control,
+          within(uploadArea(number)).getByText(errors.media.REQUIRED),
+        ),
+      ).toBe(true)
+    }
+    expect(document.activeElement).toBe(labelInput(1))
+
+    type(labelInput(1), 'cat')
+    await save()
+    expect(document.activeElement).toBe(uploadArea(1))
+    expect(uploadArea(1).getAttribute('aria-invalid')).toBe('true')
+
+    pick(2)
+    await succeed('F2')
+    expect(areaMessage(2)).toBeNull()
+    expect(within(row(2)).queryByText(errors.media.REQUIRED)).toBeNull()
+    expect(message(labelInput(2))).toBe(errors.label.REQUIRED)
+    expect(areaMessage(1)).toBe(errors.media.REQUIRED)
+    expect(writes()).toEqual([])
+  },
+)
+
+test('[web-item-label-pictures/R2-S8] Blank and repeated labels are found at the later one, by exact match', async () => {
+  const snapshot = (labels: string[], extraLabels: string[]) => ({
+    mode: 'pick' as const,
+    pictures: labels.map((label, id) => ({
+      id,
+      mediaId: 'm',
+      label,
+      notReplaced: false,
+    })),
+    extraLabels: extraLabels.map((text, id) => ({ id, text })),
+  })
+  const long = 'x'.repeat(101)
+  expect(labelPicturesErrors(snapshot([long, long], [long]))).toBeNull()
+  expect(labelPicturesErrors(snapshot(['cat'], []))).toEqual({
+    'payload.pictures': ['TOO_SHORT'],
+  })
+
+  await openStored(pickStored([A, B, C], ['fish', 'cat', 'fish', ' ']), {
+    [patch]: savesAs,
+  })
+  for (const number of [1, 2, 3]) type(labelInput(number), 'cat')
+  await save()
+  expect(writes()).toEqual([])
+  const { label, extra } = copy().errors
+  expect([1, 2, 3].map((number) => message(labelInput(number)))).toEqual([
+    null,
+    label.INVALID_FORMAT,
+    label.INVALID_FORMAT,
+  ])
+  expect(extraInputs().map(message)).toEqual([
+    null,
+    extra.INVALID_FORMAT,
+    extra.INVALID_FORMAT,
+    extra.REQUIRED,
+  ])
+  cleanup()
+
+  fetchMock.mockClear()
+  await openStored(pickStored([A, B, C], ['CAT', 'Ёлка', 'елка']), {
+    [patch]: savesAs,
+  })
+  for (const [at, text] of ['Cat', 'cat', ' cat'].entries()) {
+    type(labelInput(at + 1), text)
+  }
+  await save()
+  await waitFor(() => expect(writes()).toEqual([patch]))
+})
+
+test('[web-item-label-pictures/R2-S9] Messages stay with their rows, and a file message goes with a new file', async () => {
+  const { label, media } = copy().errors
+  await openDraft()
+  await press(button(copy().add))
+  await save()
+  type(labelInput(1), 'first')
+  // the message stays while typing and moves with the row
+  expect(message(labelInput(1))).toBe(label.REQUIRED)
+  await press(inRow(1, `${bundle().items.move.down}: ${rowName(1)}`))
+  expect(labelInput(2).value).toBe('first')
+  expect(message(labelInput(2))).toBe(label.REQUIRED)
+  expect(areaMessage(2)).toBe(media.REQUIRED)
+  // the third row goes with its messages
+  confirmRemove(3)
+  expect(rows()).toHaveLength(2)
+  pick(2)
+  await succeed('F1')
+  expect(areaMessage(2)).toBeNull()
+  expect(message(labelInput(2))).toBe(label.REQUIRED)
+  expect(areaMessage(1)).toBe(media.REQUIRED)
+  await save()
+  // built anew
+  expect(message(labelInput(2))).toBeNull()
+  expect(message(labelInput(1))).toBe(label.REQUIRED)
+  expect(areaMessage(1)).toBe(media.REQUIRED)
+  cleanup()
+
+  // Discard and "Load saved version" remove them
+  let lists = 0
+  await openStored(pickStored(), {
+    [patch]: () => problem(409, 'VERSION_CONFLICT'),
+    [`GET ${itemsPath}`]: () => {
+      lists += 1
+      return json([
+        lists === 1 ? pickStored() : { ...pickStored(), version: 5 },
+      ])
+    },
+  })
+  type(labelInput(1), '')
+  await save()
+  expect(message(labelInput(1))).toBe(label.REQUIRED)
+  await discard()
+  await waitFor(() => expect(labelInput(1).value).toBe('A'))
+  expect(pane().querySelector('[aria-invalid]')).toBeNull()
+  type(labelInput(1), 'other')
+  await save()
+  const load = await screen.findByRole('button', {
+    name: bundle().items.editor.conflict.load,
+  })
+  type(labelInput(2), '')
+  await save()
+  expect(message(labelInput(2))).toBe(label.REQUIRED)
+  await press(load)
+  await press(
+    await screen.findByRole('button', {
+      name: bundle().items.discard.confirm,
+    }),
+  )
+  await waitFor(() => expect(labelInput(2).value).toBe('B'))
+  expect(pane().querySelector('[aria-invalid]')).toBeNull()
+})
+
+test('[web-item-label-pictures/R2-S10] A running upload holds Save', async () => {
+  await openStored(stored([A, B]), { [patch]: savesAs })
+  type(labelInput(1), 'changed')
+  fireEvent.click(inRow(2, copy().replace))
+  pick(2)
+  await waitFor(() => expect(FakeXhr.instances).toHaveLength(1))
+  expect(saveButton().disabled).toBe(true)
+  expect(footer()).toContain(bundle().items.editor.note.busy)
+  await save()
+  await act(async () => {
+    fireEvent.submit(labelInput(1).closest('form')!)
+  })
+  expect(writes()).toEqual([])
+  expect(labelInput(1).disabled).toBe(false)
+  expect(labelInput(1).readOnly).toBe(false)
+  expect(inRow(1, `${bundle().items.move.down}: ${rowName(1)}`).disabled).toBe(
+    false,
+  )
+  expect(pane().querySelector('[aria-invalid]')).toBeNull()
+  expect(within(row(2)).getByRole('progressbar')).toBeTruthy()
+})
+
+test('[web-item-label-pictures/R2-S11] Two uploads at once', async () => {
+  await openDraft()
+  pick(1)
+  pick(2)
+  await waitFor(() => expect(FakeXhr.instances).toHaveLength(2))
+  await act(async () => FakeXhr.instances[0].answer('F1'))
+  expect(saveButton().disabled).toBe(true)
+  await act(async () => FakeXhr.instances[1].answer('F2'))
+  expect(saveButton().disabled).toBe(false)
+})
+
+test('[web-item-label-pictures/R2-S12] A row removed during its upload', async () => {
+  await openStored(stored([A, B, C]), { [patch]: savesAs })
+  fireEvent.click(inRow(3, copy().replace))
+  pick(3)
+  await waitFor(() => expect(FakeXhr.instances).toHaveLength(1))
+  confirmRemove(3)
+  expect(FakeXhr.instances[0].aborted).toBe(true)
+  await waitFor(() => expect(saveButton().disabled).toBe(false))
+  const before = statuses()
+  await act(async () => FakeXhr.instances[0].answer('F9'))
+  expect(images()).toEqual(['/api/media/m-A', '/api/media/m-B'])
+  expect(statuses()).toEqual(before)
+  await save()
+  await waitFor(() => expect(writes()).toEqual([patch]))
+  expect(patchBody().pictures).toEqual([A, B])
+})
+
+test('[web-item-label-pictures/R2-S13] Rows replaced by Discard or "Load saved version" during an upload', async () => {
+  const held = async () => {
+    fireEvent.click(inRow(1, copy().replace))
+    pick(1)
+    await waitFor(() => expect(FakeXhr.instances).toHaveLength(1))
+  }
+  const dropped = async () => {
+    await waitFor(() => expect(FakeXhr.instances[0].aborted).toBe(true))
+    await act(async () => FakeXhr.instances[0].answer('F9'))
+    expect(pane().querySelector('input[type=file]')).toBeNull()
+    expect(saveButton().disabled).toBe(false)
+    expect(images()).toEqual(['/api/media/m-A', '/api/media/m-B'])
+  }
+  // Discard
+  await openStored(stored([A, B]), { [patch]: savesAs })
+  type(labelInput(1), 'changed')
+  await held()
+  await discard()
+  await dropped()
+  expect(labelInput(1).value).toBe('A')
+  await save()
+  await waitFor(() => expect(writes()).toEqual([patch]))
+  expect(patchBody().pictures).toEqual([A, B])
+  cleanup()
+
+  // "Load saved version"
+  FakeXhr.instances = []
+  await openStored(stored([A, B]), {
+    [patch]: () => problem(409, 'VERSION_CONFLICT'),
+  })
+  type(labelInput(1), 'changed')
+  await save()
+  const load = await screen.findByRole('button', {
+    name: bundle().items.editor.conflict.load,
+  })
+  await held()
+  await press(load)
+  await press(
+    await screen.findByRole('button', {
+      name: bundle().items.discard.confirm,
+    }),
+  )
+  await waitFor(() => expect(labelInput(1).value).toBe('A'))
+  await dropped()
+  cleanup()
+
+  // only the Title changed
+  FakeXhr.instances = []
+  await openStored(stored([A, B]))
+  const title = () =>
+    within(pane()).getByRole('textbox', {
+      name: bundle().items.editor.titleLabel,
+    }) as HTMLInputElement
+  type(title(), 'changed')
+  await held()
+  await discard()
+  await dropped()
+  expect(title().value).toBe('')
+  expect(footer()).toContain(bundle().items.editor.note.saved)
+})
+
+test('[web-item-label-pictures/R2-S14] An upload follows its row through "Up" and "Down"', async () => {
+  await openStored(stored([{ ...A, label: 'cat' }, B, C]))
+  fireEvent.click(inRow(1, copy().replace))
+  pick(1)
+  await waitFor(() => expect(FakeXhr.instances).toHaveLength(1))
+  for (const number of [1, 2]) {
+    await press(
+      inRow(number, `${bundle().items.move.down}: ${rowName(number)}`),
+    )
+  }
+  expect(labelInput(3).value).toBe('cat')
+  expect(within(row(3)).getByRole('progressbar')).toBeTruthy()
+  await succeed('F9')
+  expect(images()).toEqual([
+    '/api/media/m-B',
+    '/api/media/m-C',
+    '/api/media/F9',
+  ])
+  expect(statuses()).toContain(uploadedText(3))
+})
+
+test.each(['fails', 'is canceled'])(
+  '[web-item-label-pictures/R2-S15] A first upload that %s',
+  async (run) => {
+    const { media } = copy().errors
+    await openDraft()
+    pick(1)
+    if (run === 'fails') await failing()
+    else {
+      await waitFor(() => expect(FakeXhr.instances).toHaveLength(1))
+      await press(inRow(1, bundle().media.upload.cancel))
+    }
+    expect(row(1).textContent).toContain(
+      run === 'fails'
+        ? bundle().media.upload.errorNetwork
+        : bundle().media.upload.canceled,
+    )
+    expect(images()[0]).toBeNull()
+    expect(saveButton().disabled).toBe(false)
+    await save()
+    expect(writes()).toEqual([])
+    expect(areaMessage(1)).toBe(media.REQUIRED)
+    pick(1)
+    await waitFor(() => expect(FakeXhr.instances).toHaveLength(2))
+    await succeed('F1')
+    expect(areaMessage(1)).toBeNull()
+  },
+)
+
+test.each([
+  { ui: 'en', run: 'fails', then: 'keep' },
+  { ui: 'en', run: 'is canceled', then: 'upload' },
+  { ui: 'ru', run: 'fails', then: 'upload' },
+  { ui: 'ru', run: 'is canceled', then: 'keep' },
+])(
+  '[web-item-label-pictures/R2-S16] A replacement that $run blocks Save while it is open, then $then ($ui)',
+  async ({ ui, run, then }) => {
+    await openStored(stored([A, B]), { [patch]: savesAs }, ui)
+    // open with no upload tried: does not block
+    fireEvent.click(inRow(1, copy().replace))
+    fireEvent.click(inRow(2, copy().replace))
+    type(labelInput(1), 'changed')
+    pick(2)
+    if (run === 'fails') await failing()
+    else {
+      await waitFor(() => expect(FakeXhr.instances).toHaveLength(1))
+      await press(inRow(2, bundle().media.upload.cancel))
+    }
+    expect(images()[1]).toBe('/api/media/m-B')
+    await save()
+    expect(writes()).toEqual([])
+    expect(areaMessage(2)).toBe(copy().errors.media.notReplaced)
+    expect(areaMessage(1)).toBeNull()
+    expect(document.activeElement).toBe(uploadArea(2))
+    if (then === 'keep') {
+      await press(inRow(2, copy().keep))
+    } else {
+      pick(2)
+      await waitFor(() => expect(FakeXhr.instances).toHaveLength(2))
+      await succeed('F9')
+    }
+    expect(areaMessage(2)).toBeNull()
+    await save()
+    await waitFor(() => expect(writes()).toEqual([patch]))
+    expect(patchBody().pictures[1].mediaId).toBe(then === 'keep' ? 'm-B' : 'F9')
+  },
+)
+
+test('[web-item-label-pictures/R2-S17] "Keep the current picture" during an upload', async () => {
+  await openStored(stored([A, B]), { [patch]: savesAs })
+  fireEvent.click(inRow(2, copy().replace))
+  pick(2)
+  await waitFor(() => expect(FakeXhr.instances).toHaveLength(1))
+  await press(inRow(2, copy().keep))
+  expect(FakeXhr.instances[0].aborted).toBe(true)
+  await waitFor(() =>
+    expect(document.activeElement).toBe(inRow(2, copy().replace)),
+  )
+  await act(async () => FakeXhr.instances[0].answer('F9'))
+  expect(images()[1]).toBe('/api/media/m-B')
+  expect(saveButton().disabled).toBe(false)
+  await save()
+  await waitFor(() => expect(writes()).toEqual([patch]))
+  expect(patchBody().pictures).toEqual([A, B])
+})
+
+test.each(['en', 'ru'])(
+  '[web-item-label-pictures/R2-S18] A refused file is named at its picture, UI language %s',
+  async (ui) => {
+    const route = {
+      [patch]: refused([
+        { field: 'payload.pictures[1].mediaId', code: 'INVALID_FORMAT' },
+      ]),
+    }
+    const other = ui === 'en' ? 'ru' : 'en'
+    for (const run of ['replace', 'keep', 'replace then fail']) {
+      cleanup()
+      FakeXhr.instances = []
+      await openStored(stored([A, B]), route, ui)
+      const text = copy().errors.media.INVALID_FORMAT
+      await save()
+      await waitFor(() => expect(areaMessage(2)).toBe(text))
+      expect(document.activeElement).toBe(uploadArea(2))
+      expect(banner()).toBeNull()
+      fireEvent.click(inRow(2, copy().replace))
+      if (run === 'keep') await press(inRow(2, copy().keep))
+      else {
+        pick(2)
+        await succeed('F9')
+      }
+      expect(areaMessage(2)).toBeNull()
+      expect(within(row(2)).queryByText(text)).toBeNull()
+      await switchLanguage(other)
+      expect(pane().querySelector('[aria-invalid]')).toBeNull()
+      await switchLanguage(ui)
+      expect(pane().querySelector('[aria-invalid]')).toBeNull()
+      if (run !== 'replace then fail') continue
+      fireEvent.click(inRow(2, copy().replace))
+      pick(2)
+      await waitFor(() => expect(FakeXhr.instances).toHaveLength(2))
+      await failing()
+      expect(row(2).textContent).toContain(bundle().media.upload.errorNetwork)
+      expect(pane().querySelector('[aria-invalid]')).toBeNull()
+    }
+  },
+)
+
+type Errors = typeof en.items.labelPictures.errors
+type Case = {
+  field: string
+  code: string
+  // where the message stands; `null` for an unknown path
+  at: (() => Element) | 'list' | 'extraList' | null
+  text: (errors: Errors) => string
+  banner: boolean
+}
+const marked = (
+  field: string,
+  code: string,
+  at: () => Element,
+  text: (errors: Errors) => string,
+): Case => ({ field, code, at, text, banner: false })
+const picture1 = () => labelInput(1)
+const extra1 = () => extraInputs()[0]
+const CASES: Case[] = [
+  ...(['REQUIRED', 'TOO_LONG', 'INVALID_FORMAT'] as const).flatMap((code) => [
+    marked('payload.pictures[0].label', code, picture1, (e) =>
+      e.label[code].replace('{{max}}', '100'),
+    ),
+    marked('payload.extraLabels[0]', code, extra1, (e) =>
+      e.extra[code].replace('{{max}}', '100'),
+    ),
+  ]),
+  marked(
+    'payload.pictures[0].alt',
+    'TOO_LONG',
+    () => altInput(1),
+    (e) => e.alt.TOO_LONG.replace('{{max}}', '100'),
+  ),
+  marked(
+    'payload.pictures[1].mediaId',
+    'REQUIRED',
+    () => uploadArea(2),
+    (e) => e.media.REQUIRED,
+  ),
+  ...(['REQUIRED', 'INVALID_FORMAT'] as const).map((code) =>
+    marked(
+      'payload.mode',
+      code,
+      () => radio('pick'),
+      (e) => e.mode[code],
+    ),
+  ),
+  {
+    field: 'payload.extraLabels',
+    code: 'TOO_LONG',
+    at: 'extraList',
+    text: (e) => e.extra.tooMany.replace('{{max}}', '5'),
+    banner: true,
+  },
+  {
+    field: 'payload.pictures',
+    code: 'TOO_SHORT',
+    at: 'list',
+    text: (e) => e.pictures.tooFew.replace('{{min}}', '2'),
+    banner: true,
+  },
+  {
+    field: 'payload.pictures',
+    code: 'TOO_LONG',
+    at: 'list',
+    text: (e) => e.pictures.tooMany.replace('{{max}}', '12'),
+    banner: true,
+  },
+  {
+    field: 'payload.unknown',
+    code: 'REQUIRED',
+    at: null,
+    text: () => '',
+    banner: true,
+  },
+]
+
+test.each(CASES)(
+  '[web-item-label-pictures/R2-S19] Another server error: $field $code',
+  async ({ field, code, at, text, banner: shownBanner }) => {
+    // a REQUIRED file message stands only on a row without a file
+    const pictures =
+      field === 'payload.pictures[1].mediaId'
+        ? [A, { mediaId: '', label: 'B' }]
+        : [A, B]
+    await openStored(pickStored(pictures, ['a ferry']), {
+      [patch]: refused([{ field, code }]),
+    })
+    // the client check would stop a row without a file
+    if (field === 'payload.pictures[1].mediaId') {
+      pick(2)
+      await succeed('F2')
+      return
+    }
+    await save()
+    await waitFor(() => expect(writes()).toEqual([patch]))
+    const expected = text(copy().errors)
+    if (typeof at === 'function') {
+      // the alt input is described by its hint too
+      await waitFor(() => expect(message(at())).toContain(expected))
+      expect(document.activeElement).toBe(at())
+    } else if (at !== null) {
+      const container = at === 'list' ? group() : extrasGroup()!
+      expect(await within(container).findByText(expected)).toBeTruthy()
+    }
+    if (shownBanner) await waitFor(() => expect(banner()).not.toBeNull())
+    else expect(banner()).toBeNull()
+  },
+)
+
+test('[web-item-label-pictures/R2-S20] Leaving the item during an upload', async () => {
+  await openStored(stored([A, B]))
+  fireEvent.click(inRow(1, copy().replace))
+  pick(1)
+  await waitFor(() => expect(FakeXhr.instances).toHaveLength(1))
+  await press(await otherItem())
+  expect(screen.queryByRole('dialog')).toBeNull()
+  await waitFor(() => expect(FakeXhr.instances[0].aborted).toBe(true))
+  expect(within(pane()).queryByRole('group', { name: copy().label })).toBeNull()
+  expect(saveButton().disabled).toBe(false)
+})
+
+test('[web-item-label-pictures/R2-S18] A refused file message also goes with "Discard changes" and the row', async () => {
+  const route = {
+    [patch]: refused([
+      { field: 'payload.pictures[1].mediaId', code: 'INVALID_FORMAT' },
+    ]),
+  }
+  for (const run of ['discard', 'remove']) {
+    cleanup()
+    await openStored(stored([A, B, C]), route)
+    type(labelInput(1), 'changed')
+    await save()
+    const text = copy().errors.media.INVALID_FORMAT
+    await waitFor(() => expect(areaMessage(2)).toBe(text))
+    if (run === 'discard') await discard()
+    else confirmRemove(2)
+    await waitFor(() => expect(within(pane()).queryByText(text)).toBeNull())
+    expect(pane().querySelector('[aria-invalid]')).toBeNull()
+  }
 })

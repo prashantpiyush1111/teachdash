@@ -1280,7 +1280,12 @@
         "legend": "Mode",
         "type": "Type the label",
         "pick": "Pick from a list",
-        "drag": "Put labels on pictures"
+        "drag": "Put labels on pictures",
+        "hint": {
+          "type": "Students type a label under each picture.",
+          "pick": "Students pick a label from a list under each picture.",
+          "drag": "Students select a label, then a picture."
+        }
       },
       "label": "Pictures",
       "hint": "Add 2 to 12 pictures. Each label must differ.",
@@ -1308,6 +1313,44 @@
         "pictureName": "Picture {{number}}",
         "empty": "The pictures appear here as students will see them.",
         "loadFailed": "The picture could not be loaded."
+      },
+      "extra": {
+        "label": "Extra labels",
+        "item": "Extra label {{number}}",
+        "add": "Add extra label",
+        "counter": "Extra labels: {{count}} of {{max}}",
+        "remove": "Remove label",
+        "willRemove": "The typing mode removes the extra labels.",
+        "cleared": "Extra labels were removed: typing mode has none. Switch back to restore them."
+      },
+      "errors": {
+        "mode": {
+          "REQUIRED": "Choose a mode.",
+          "INVALID_FORMAT": "Choose one of the available modes."
+        },
+        "pictures": {
+          "tooFew": "Add at least {{min}} pictures.",
+          "tooMany": "Use at most {{max}} pictures."
+        },
+        "media": {
+          "REQUIRED": "Upload a picture.",
+          "INVALID_FORMAT": "Upload this picture again.",
+          "notReplaced": "The new picture was not uploaded. Upload it or keep the current one."
+        },
+        "label": {
+          "REQUIRED": "Enter the label.",
+          "TOO_LONG": "The label is longer than {{max}} characters. Shorten it.",
+          "INVALID_FORMAT": "This label repeats an earlier one. Each label must differ."
+        },
+        "alt": {
+          "TOO_LONG": "The alt text is longer than {{max}} characters. Shorten it."
+        },
+        "extra": {
+          "REQUIRED": "Enter the label or remove it.",
+          "TOO_LONG": "The label is longer than {{max}} characters. Shorten it.",
+          "INVALID_FORMAT": "This label is already used. Extra labels must differ from all labels.",
+          "tooMany": "Use at most {{max}} extra labels."
+        }
       }
     },
     "gapFill": {
