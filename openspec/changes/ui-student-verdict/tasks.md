@@ -9,10 +9,10 @@ A frontend-only change: no "Failing tests" section and no test review task. Desi
 
 ## 2. The components and the copy
 
-- [ ] 2.1 The four keys in `en.json` and `ru.json` (decision 6) and the date helper (decision 5). Verify: `copyRules.test.ts` and `parity.test.ts` pass, and a unit test covers a valid date, an invalid string and the UTC zone for `en` and `ru`.
-- [ ] 2.2 `ResultLine` with the optional `checkedAt` (decision 2). Verify: Vitest passes for the text and presence of web-student-content/R6-S1, R6-S3 and the date half of R6-S5; the tests of R5-S1 and R5-S8 pass unchanged.
-- [ ] 2.3 `TeacherComment` and its CSS (decision 3). Verify: Vitest passes for the comment half of web-student-content/R6-S5 and the text and box of R6-S7 (as far as jsdom can).
-- [ ] 2.4 Verify: lint, format check, unit tests and build pass.
+- [x] 2.1 The four keys in `en.json` and `ru.json` (decision 6) and the date helper (decision 5). Verify: `copyRules.test.ts` and `parity.test.ts` pass, and a unit test covers a valid date, an invalid string and the UTC zone for `en` and `ru`.
+- [x] 2.2 `ResultLine` with the optional `checkedAt` (decision 2). Verify: Vitest passes for the text and presence of web-student-content/R6-S1, R6-S3 and the date half of R6-S5; the tests of R5-S1 and R5-S8 pass unchanged.
+- [x] 2.3 `TeacherComment` and its CSS (decision 3). Verify: Vitest passes for the comment half of web-student-content/R6-S5 and the text and box of R6-S7 (as far as jsdom can).
+- [x] 2.4 Verify: lint, format check, unit tests and build pass.
 
 ## 3. The lesson page
 
