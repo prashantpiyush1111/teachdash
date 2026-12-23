@@ -95,7 +95,7 @@ A pure class in `vocabulary/domain`: normalise every translation of the pair onc
 ### D-7 Tests
 
 - Two existing test methods change with the MODIFIED scenarios (D2): `ListVocabularyTest.theListHasTheExactPropertiesAndTheTotal` and `TeacherListVocabularyTest.theListShowsTheStudentsAndTheTeachersOwnEntriesWithTheExactProperties`. Their items are checked against a new set `LIST_ITEM_PROPERTIES` (`ENTRY_PROPERTIES` plus `practice`) with `practice` null. `ENTRY_PROPERTIES` stays for create, edit, import and wordlist add. R5-S1's test needs no change.
-- States and `last_practised_at` ties are set by inserting `vocabulary_practice` rows; `createdAt` ties by `insertEntry`.
+- States and `last_practised_at` ties are set by inserting `vocabulary_practice` rows; `createdAt` ties by `insertEntry`. R7-S11 alone gets its states through the answer endpoint, so that the upsert is proven to store a wrong and a right answer, first and later.
 - R6-S8 uses `Parallel`; R6-S10 captures the log output as item-wordlist R3-S11 does; R7-S8 checks invariants on each answer and variation over 50 requests (D14).
 - The frontend calls none of these endpoints, so no full e2e run is needed.
 

@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: R6 A student checks a trainer answer
-A student SHALL check `POST /api/student/vocabulary/{id}/practice` `{mode, answer}` (`CHOOSE` or `TYPE`; 1-500): `TYPE` against `text`, `CHOOSE` against `translation`, normalised as gap-fill for the entry's pair. 200 `{correct, expected, streak, learned}`, `Cache-Control: no-store`. Right adds 1 to the streak; 3 is learned. Wrong resets. Only this state is stored. Not an own entry: 404. `CHOOSE` with under 4 different translations in the pair: 409 `NOT_ENOUGH_ENTRIES`.
+A student SHALL check `POST /api/student/vocabulary/{id}/practice` `{mode, answer}` (`CHOOSE` or `TYPE`; 1-500): `TYPE` against `text`, `CHOOSE` against `translation`, normalised as gap-fill for the entry's pair. 200 `{correct, expected, streak, learned}`, `Cache-Control: no-store`. Right adds 1 to the streak, up to 3 (learned). Wrong resets. Only this state is stored. Not an own entry: 404. `CHOOSE` with under 4 different translations in the pair: 409 `NOT_ENOUGH_ENTRIES`.
 
 #### Scenario: vocabulary/R6-S1 A right and a wrong answer in both modes have the exact body
 - **GIVEN** a student with native language `ru` and the `en` to `ru` entries "apple" / "яблоко", "pear" / "груша", "plum" / "слива" and "fig" / "инжир", and a second student with native language `en` and the `ru` to `en` entries "Ёлка" / "fir tree", "Дом" / "house", "Кот" / "cat" and "Мёд" / "honey", none practised
@@ -66,7 +66,7 @@ A student SHALL check `POST /api/student/vocabulary/{id}/practice` `{mode, answe
 - **AND** no 400, 404 or 409 body contains any of them
 
 ### Requirement: R7 A student gets the next trainer batch
-A student SHALL get `GET /api/student/vocabulary/practice` (`mode` `CHOOSE` or `TYPE`; `size` 1-20, default 10; `sourceLanguage` and `translationLanguage`, both or none): 200 `{mode, sourceLanguage, translationLanguage, pairs, tasks}` of one pair, `Cache-Control: no-store`. Tasks are not-learned entries: never practised, then last answer wrong, then the rest. `CHOOSE` offers the translation and 3 other different ones of the pair; with under 4 it is 409 `NOT_ENOUGH_ENTRIES`. Nothing is stored.
+A student SHALL `GET /api/student/vocabulary/practice` (`mode` `CHOOSE`/`TYPE`; `size` 1-20, default 10; `sourceLanguage`, `translationLanguage` both or none): 200 `{mode, sourceLanguage, translationLanguage, pairs, tasks}`, `no-store`. No pair named: the one with most entries. Tasks, unlearned: never practised (newest first), last wrong, rest (both oldest practice first). `CHOOSE` offers 4 different pair translations, one right; under 4 with a task: 409 `NOT_ENOUGH_ENTRIES`. Nothing is stored.
 
 #### Scenario: vocabulary/R7-S1 A batch has the exact shape for each mode
 - **GIVEN** a student with four never practised `en` to `ru` entries, from newest to oldest "  apple " / "Яблоко.", "pear" / "груша", "plum" / "слива" and "fig" / "инжир", each with a context, and a second student with a `ru` to `en` entry "Ёлка" / "fir tree"
@@ -77,10 +77,10 @@ A student SHALL get `GET /api/student/vocabulary/practice` (`mode` `CHOOSE` or `
 - **AND** the second student's task has `prompt` "fir tree", `sourceLanguage` "ru" and `translationLanguage` "en", and the body does not contain "Ёлка"
 
 #### Scenario: vocabulary/R7-S2 Never practised first, then wrong, then the rest, and the same again
-- **GIVEN** a student with entries of one pair, with states and times set by the test fixture: two never practised N1 (older) and N2 (newer), two never practised T1 and T2 with equal `createdAt` older than N1; wrong W1 and W2 and W3, where W1 was practised before W2 and W2 and W3 at the same time; correct and not learned C1 (streak 2) practised before every W, C2 (streak 1) after; and a learned entry L
-- **WHEN** the student gets a `TYPE` batch with `size` 20 twice, then one with `size` 3, and a `CHOOSE` batch with `size` 20
-- **THEN** the tasks are N2, N1, T1 and T2 in ascending order of their `id` in canonical lower-case form, W1, W2 and W3 in ascending order of `id`, C1, C2, and not L
-- **AND** the second `TYPE` batch and the `CHOOSE` batch have the same entries in the same order (only `options` may differ), and the `size` 3 batch is the first three
+- **GIVEN** a student with entries of one pair, with states and times set by the test fixture: two never practised N1 (older) and N2 (newer), two never practised T1 and T2 with equal `createdAt` older than N1; wrong W1 and W2 and W3, where W1 was practised before W2 and W2 and W3 at the same time; correct and not learned C1 (streak 2) practised before every W, C2 (streak 1) after; and a learned entry L practised before C1; the fixture gives W1 the highest `id` of the three W
+- **WHEN** the student gets a `TYPE` batch with `size` 20 twice, then one with `size` 3 and one with `size` 8, and a `CHOOSE` batch with `size` 20
+- **THEN** the tasks are N2, N1, T1 and T2 in ascending order of their `id` in canonical lower-case form, W1, then W2 and W3 in ascending order of `id`, C1, C2, and not L
+- **AND** the second `TYPE` batch and the `CHOOSE` batch have the same entries in the same order (only `options` may differ), the `size` 3 batch is the first three and the `size` 8 batch the first eight, ending with C1
 
 #### Scenario: vocabulary/R7-S3 The size has a default and bounds, and bad parameters are named
 - **GIVEN** a student with 25 never practised entries of one pair
@@ -132,8 +132,14 @@ A student SHALL get `GET /api/student/vocabulary/practice` (`mode` `CHOOSE` or `
 - **THEN** the teacher and the admin get 403 `FORBIDDEN`, the others get 401 `UNAUTHENTICATED`, and none gets 400
 - **AND** an active student's `TYPE` batch is 200
 
+#### Scenario: vocabulary/R7-S11 Answers through the endpoint decide the next batch
+- **GIVEN** a student with six never practised `en` to `ru` entries A to F, whose states come only by answers, `TYPE` posts with the test clock moved forward before each
+- **WHEN** the student answers B wrong, A right, D wrong and then right, E right and then wrong, and C right three times, gets a `TYPE` batch, then answers C wrong and gets another
+- **THEN** the first batch is F, B, E, A, D, without the learned C
+- **AND** the second is F, B, E, C, A, D: the learned entry answered wrong is back
+
 ### Requirement: R8 The dictionary lists show the learning state
-Every item of the student's (R2) and the teacher's (R4) dictionary list SHALL have `practice`: `{streak, learned, lastPractisedAt}`, or null when the entry was never practised. The teacher sees it only for entries R4 shows, read only. An edit keeps the state; it goes with its entry. Answers of create, edit and import have no `practice`. Practising changes no `updatedAt`, order or filter of a list.
+Every item of the student's (R2) and the teacher's (R4) dictionary list SHALL have `practice`: `{streak, learned, lastPractisedAt}`, or null when the entry was never practised. The teacher sees it only for entries R4 shows, read only. An edit keeps the state; it goes with its entry. Answers of create, edit, import and wordlist add have no `practice`. Practising changes no `updatedAt`, order or filter of a list.
 
 #### Scenario: vocabulary/R8-S1 Both lists show null, then the state after answers
 - **GIVEN** a student of teacher A with the entries "apple" / "яблоко", "pear" / "груша", "plum" / "слива" and "Ёлка" / "fir tree" with `teacher_id` A, and an entry "fig" / "инжир" with `teacher_id` B, stored by the test fixture
@@ -212,7 +218,7 @@ A teacher SHALL list an own student's entries with `GET /api/teacher/students/{s
 #### Scenario: vocabulary/R4-S1 The list shows the student's and the teacher's own entries with the exact properties
 - **GIVEN** teacher A, a student of A with native language `ru`, a course of A with target language `en` and a course of A with target language `ru` for a second student of A with native language `en`, an entry "apple" / "яблоко" added by the first student, an entry "pear" / "груша" added by A, and for the second student an entry "Ёлка" / "fir tree" added by A
 - **WHEN** A lists the entries of each student
-- **THEN** both responses are 200 with `Cache-Control` containing `no-store`; the first has `total` 2 and 2 items, "apple" with `addedBy` "STUDENT" and "pear" with `addedBy` "TEACHER", each with exactly the properties of a student's list item (`id`, `text`, `translation`, `context`, `sourceLanguage`, `translationLanguage`, `course`, `lesson`, `itemId`, `addedBy`, `createdAt`, `updatedAt`) and `practice`, null; the second has `total` 1, "Ёлка" unchanged, `sourceLanguage` "ru" and `translationLanguage` "en"
+- **THEN** both responses are 200 with `Cache-Control` containing `no-store`; the first has `total` 2 and 2 items, "apple" with `addedBy` "STUDENT" and "pear" with `addedBy` "TEACHER", each with exactly the properties of an R1 response (`id`, `text`, `translation`, `context`, `sourceLanguage`, `translationLanguage`, `course`, `lesson`, `itemId`, `addedBy`, `createdAt`, `updatedAt`) and `practice`, null; the second has `total` 1, "Ёлка" unchanged, `sourceLanguage` "ru" and `translationLanguage` "en"
 
 #### Scenario: vocabulary/R4-S2 Paging, search, filters and order follow R2
 - **GIVEN** a student of teacher A with 25 entries, among them the entries "pineapple" / "ананас" with context "A sweet fruit", "Ёлка" and "ЕЛЬ", and entries of two lessons of an assigned course in the groups and with the ties of R2-S5
