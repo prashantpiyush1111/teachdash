@@ -124,6 +124,45 @@ test('[web-student-teachers/R1-S4] A mouse press on the pending Try again keeps 
   release()
 })
 
+test('[web-student-teachers/R1-S4] The first mouse press on Try again leaves focus on it in WebKit', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  test.skip(
+    test.info().project.name !== 'phone-safari',
+    'only WebKit does not focus a button the mouse presses',
+  )
+  // given a failed first load, focus nowhere and a retry that is held
+  await createTeacherAndLoginInUi(page, playwright, baseURL, 'Anna Smith')
+  let requests = 0
+  let release!: () => void
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await actAsStudent(page, async (route) => {
+    requests += 1
+    if (requests > 1) await gate
+    await route.fulfill(failure)
+  })
+  await page.goto('/student/teachers')
+  const button = page.getByRole('button', { name: en.ui.tryAgain })
+  await expect(button).toBeVisible()
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur())
+  expect(
+    await page.evaluate(() => document.activeElement === document.body),
+  ).toBe(true)
+
+  // when
+  await button.click()
+
+  // then the pending button has focus
+  await expect(button).toHaveAttribute('aria-disabled', 'true')
+  await expect(button).toBeFocused()
+  expect(requests).toBe(2)
+  release()
+})
+
 for (const [code, texts] of [
   ['en', en],
   ['ru', ru],

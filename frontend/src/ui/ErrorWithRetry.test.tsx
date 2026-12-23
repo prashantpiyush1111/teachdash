@@ -28,3 +28,36 @@ test('[web-student-teachers/R1-S4] A mouse press is cancelled only while the ret
   fireEvent.click(button)
   expect(onRetry).not.toHaveBeenCalled()
 })
+
+test('[web-student-teachers/R1-S4] A press from nowhere takes focus to the button before the retry starts', () => {
+  let focused: Element | null = null
+  render(
+    <ErrorWithRetry
+      message="x"
+      retryVariant="secondary"
+      onRetry={() => {
+        focused = document.activeElement
+      }}
+    />,
+  )
+  const button = screen.getByRole('button', { name: en.ui.tryAgain })
+  // Safari does not focus a clicked button, and fireEvent does not either
+  expect(document.activeElement).toBe(document.body)
+  fireEvent.click(button)
+  expect(focused).toBe(button)
+})
+
+test('[web-student-teachers/R1-S4] A press leaves focus on a heading outside the error', () => {
+  const onRetry = vi.fn()
+  render(
+    <>
+      <h1 tabIndex={-1}>Title</h1>
+      <ErrorWithRetry message="x" retryVariant="secondary" onRetry={onRetry} />
+    </>,
+  )
+  const heading = screen.getByRole('heading')
+  heading.focus()
+  fireEvent.click(screen.getByRole('button', { name: en.ui.tryAgain }))
+  expect(onRetry).toHaveBeenCalledOnce()
+  expect(document.activeElement).toBe(heading)
+})
