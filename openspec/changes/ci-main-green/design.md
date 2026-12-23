@@ -105,7 +105,7 @@ No visible change: no screenshots (D7 holds).
 
 - The new R3-S8 test relies on React yielding before passive effects. A React upgrade could change that and the test would pass without proving anything. -> It must be seen failing on the old code.
 - The new R2-S22 test proves nothing on a page that can scroll. -> It asserts that nothing can.
-- The ItemPicker fix does not cover other pure shifts of the button. -> No such path was found that keeps the panel open; the tooltip pattern is reported (D11).
+- The ItemPicker fix does not cover other pure shifts of the button. -> One is known by reading, not reproduced: "Hide" or "Show lessons" in the lesson tree at 80rem and wider while a create holds the panel open. It is older than this change and goes to #952, with the tooltip pattern (D11).
 - `ItemPicker` now knows the builder's breakpoint. -> Its only user is the lesson page.
 - R1-S1 has an unexplained part. -> Two full runs of the final code head, both all green, are required (D13).
 
