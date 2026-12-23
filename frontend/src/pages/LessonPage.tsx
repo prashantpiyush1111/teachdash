@@ -41,6 +41,7 @@ import { BuilderHeader } from '../ui/BuilderHeader'
 import { Button } from '../ui/Button'
 import { ButtonLink } from '../ui/ButtonLink'
 import { ErrorWithRetry } from '../ui/ErrorWithRetry'
+import { focusUnmoved } from '../ui/focusUnmoved'
 import { LessonTree, type TreeParts } from '../ui/LessonTree'
 import {
   EDITOR_HEADING_ID,
@@ -171,6 +172,12 @@ function withCreated(
         : withLesson(next, lesson),
     list,
   )
+}
+
+// The person moved focus: it is on an element that is not `pressed`, not <body> or <main> and
+// not disabled, so a part that leaves or moves does not take it away (R11-S15).
+function focusMoved(pressed: Element | null) {
+  return !focusUnmoved(pressed) && !document.activeElement?.matches(':disabled')
 }
 
 // The backend numbers positions 1..n without gaps, so a local removal renumbers the rest.
@@ -475,9 +482,10 @@ function LessonView({
   function focusAfterGone(list: Part[], goneId: string) {
     const index = list.findIndex((part) => part.id === goneId)
     const neighbour = list[index + 1] ?? list[index - 1]
-    pendingFocus.set(() =>
-      ((neighbour && heads.get(neighbour.id)) || addButton.current)?.focus(),
-    )
+    pendingFocus.set(() => {
+      if (focusMoved(null)) return
+      ;((neighbour && heads.get(neighbour.id)) || addButton.current)?.focus()
+    })
   }
 
   // Removes a part that the backend no longer has and says so; the caller reloads the list.
@@ -513,9 +521,12 @@ function LessonView({
       return false
     }
     if (result.some((part) => part.id === partId)) return false
+    // The part is still on screen: focus inside it goes with it, so it moves on also after a
+    // first load (R1-S38).
+    const inPart = document.activeElement?.closest(`[data-part-id="${partId}"]`)
     if (!keepGoneOfPart(partId, shown)) {
       dropSelectionOf(partId)
-      if (moveFocus) focusAfterGone(shown, partId)
+      if (moveFocus || inPart) focusAfterGone(shown, partId)
     }
     setStatus({ kind: 'gone' })
     setSettled((count) => count + 1)
@@ -658,6 +669,7 @@ function LessonView({
       const other = direction === 'up' ? 'down' : 'up'
       pendingFocus.set(() => {
         const pressed = partButton(direction, part.id)
+        if (focusMoved(pressed ?? null)) return
         ;(pressed && !pressed.disabled
           ? pressed
           : (partButton(other, part.id) ?? addButton.current)

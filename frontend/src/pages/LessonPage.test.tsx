@@ -2171,6 +2171,54 @@ test('[web-content-items/R1-S38] A first items request answered 404 reloads the 
   expect(document.activeElement).toBe(focused)
 })
 
+test('[web-content-items/R1-S38] Focus inside a part that leaves after its first items load goes to the next head', async () => {
+  for (const run of ['button', 'outside', 'head while listing']) {
+    // given "Words" deleted elsewhere, its first items request held, and in the last run the
+    // parts request after the 404 held too
+    const words = held(() => problem(404))
+    const list = held(() =>
+      json([row('p1', 'Vocabulary', 1), row('p3', 'Dialogues', 2)]),
+    )
+    let lists = 0
+    backend({
+      'teacher/courses/c1/lessons/l1/parts': () => {
+        lists++
+        if (lists === 1) return json(wordsParts)
+        if (run === 'head while listing') return list.route()
+        return json([row('p1', 'Vocabulary', 1), row('p3', 'Dialogues', 2)])
+      },
+      [itemsOf('p1')]: () => json([theory('i1', 'A')]),
+      [itemsOf('p2')]: words.route,
+      [itemsOf('p3')]: () => json([theory('i3', 'C')]),
+    })
+    open(lessonPath, linkState)
+    const rows = await rowsOfPart('Dialogues')
+
+    // when focus is on a button of the head of "Words", or outside "Words", and the items
+    // request answers 404
+    const outside = rows[0]
+    if (run === 'button') headButton('Words', 'Rename')!.focus()
+    if (run === 'outside') outside.focus()
+    await words.release()
+    if (run === 'head while listing') {
+      await waitFor(() => expect(lists).toBe(2))
+      h2('Words')!.focus()
+      expect(document.activeElement).toBe(h2('Words'))
+      await list.release()
+    }
+
+    // then "Words" leaves; focus inside it is on the head of "Dialogues", else it stays
+    await waitFor(() => expect(h2('Words')).toBeNull())
+    expect(within(main()).getByText(en.parts.errors.gone)).toBeTruthy()
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        run === 'outside' ? outside : h2('Dialogues'),
+      ),
+    )
+    cleanup()
+  }
+})
+
 test('[web-content-items/R1-S38] "Try again" of a part answered 404 reloads the parts list: the part leaves, or the lesson is not found', async () => {
   for (const lessonGone of [false, true]) {
     // given the items of "Words" failed with 500, then "Words" (or the lesson) deleted
@@ -4727,6 +4775,92 @@ test('[web-content-items/R1-S42] A part found gone by its rename keeps the unsav
       expect(await screen.findByText(en.items.editor.empty)).toBeTruthy()
       await waitFor(() => expect(document.activeElement).toBe(h2('Dialogues')))
     }
+    cleanup()
+  }
+})
+
+test('[web-content-structure/R11-S15] Focus stays where the person moved it while a part leaves or moves', async () => {
+  const gone = [row('p1', 'Vocabulary', 1), row('p3', 'Quiz', 2)]
+  const moved = [
+    row('p1', 'Vocabulary', 1),
+    row('p3', 'Quiz', 2),
+    row('p2', 'Dialogues', 3),
+  ]
+  for (const run of ['moved', 'gone', 'create', 'list held']) {
+    // given three parts with items, "Down" pressed on "Dialogues" (in the third run "Add
+    // item" of it) and the request held
+    const answer = held(() =>
+      run === 'gone' || run === 'create'
+        ? problem(404)
+        : json(row('p2', 'Dialogues', 3)),
+    )
+    const list = held(() => json(moved))
+    let lists = 0
+    let dialogues = 0
+    backend({
+      'teacher/courses/c1/lessons/l1/parts': () => {
+        lists++
+        if (lists === 1) return json(partsOfL1)
+        if (run === 'list held') return list.route()
+        return json(run === 'moved' ? moved : gone)
+      },
+      [itemsOf('p1')]: () => json([theory('i1', 'A')]),
+      [itemsOf('p2')]: () => {
+        dialogues++
+        return dialogues === 1 ? json([theory('i3', 'C')]) : answer.route()
+      },
+      [itemsOf('p3')]: () => json([theory('i4', 'D')]),
+      'teacher/courses/c1/lessons/l1/parts/p2/position': answer.route,
+    })
+    open(lessonPath, linkState)
+    const quiz = (await rowsOfPart('Quiz'))[0]
+    await rowsOfPart('Dialogues')
+    if (run === 'create') {
+      fireEvent.click(
+        within(partItem('Dialogues')).getByRole('button', {
+          name: en.items.add,
+        }),
+      )
+      fireEvent.click(
+        within(
+          screen.getByRole('list', { name: en.items.picker.label }),
+        ).getAllByRole('button')[0],
+      )
+    } else {
+      act(() => partItem('Dialogues').querySelector('h2')!.focus())
+      const button = headButton('Dialogues', 'Down')!
+      button.focus()
+      fireEvent.click(button)
+    }
+
+    // when the teacher chooses a row of "Quiz" by its press, and the request answers
+    if (run === 'list held') {
+      await answer.release()
+      await waitFor(() => expect(lists).toBe(2))
+    }
+    fireEvent.click(quiz)
+    await waitFor(() => expect(seen.location?.search).toBe('?item=i4'))
+    expect(document.activeElement).toBe(quiz)
+    if (run === 'list held') await list.release()
+    else await answer.release()
+
+    // then the rows and the message are as ever, and focus stays on the chosen row
+    if (run === 'gone' || run === 'create') {
+      expect(await within(main()).findByText(en.parts.errors.gone)).toBeTruthy()
+      expect(h2('Dialogues')).toBeNull()
+    } else {
+      expect(
+        await within(main()).findByText(
+          '“Dialogues” moved to position 3 of 3.',
+        ),
+      ).toBeTruthy()
+    }
+    expect(lists).toBe(2)
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    expect(document.activeElement).toBe(quiz)
+    expect(seen.location?.search).toBe('?item=i4')
     cleanup()
   }
 })
