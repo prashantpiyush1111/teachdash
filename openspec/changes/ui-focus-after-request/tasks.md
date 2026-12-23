@@ -24,10 +24,10 @@ Frontend-only change: no "Failing tests" section and no test review task. Three 
 
 ## 3. Browser proof of move, delete and the phone retry
 
-- [ ] 3.1 `e2e/lessons.spec.ts` `[web-content-structure/R7-S3]`, mocked lesson list, all three projects: moves at both edges, a second press during a held move sends one `PATCH`, a failed list request keeps focus, "Try again" held then answered focuses "Add lesson"; repeated in `ru` at 360 and 1024. Done when it passes on `desktop-chromium`.
-- [ ] 3.2 `e2e/lessons.spec.ts` `[web-content-structure/R7-S8]`: delete a middle, the last and the only lesson and check focus. Done when it passes on `desktop-chromium`.
-- [ ] 3.3 `e2e/itemsPhone.spec.ts` `[web-content-items/R8-S18]`: 409, the list fails, `click()` (not a tap) on "Try again", the list answers, "Save again" is focused; do not assert focus on "Try again" after the click. Share or copy the `openConflicting` mocks of `items.spec.ts`. Done when it passes on `phone-safari`.
-- [ ] 3.4 Item 4 of the issue (focus on Reactivate after deactivate): no code; proven by the existing `[web-client/R32-S4]` test in `e2e/adminDialogs.spec.ts`. Done when that test passes.
+- [x] 3.1 `e2e/lessons.spec.ts` `[web-content-structure/R7-S3]`, mocked lesson list, all three projects: moves at both edges, a second press during a held move sends one `PATCH`, a failed list request keeps focus, "Try again" held then answered focuses "Add lesson"; repeated in `ru` at 360 and 1024. Done when it passes on `desktop-chromium`.
+- [x] 3.2 `e2e/lessons.spec.ts` `[web-content-structure/R7-S8]`: delete a middle, the last and the only lesson and check focus. Done when it passes on `desktop-chromium`.
+- [x] 3.3 `e2e/itemsPhone.spec.ts` `[web-content-items/R8-S18]`: 409, the list fails, `click()` (not a tap) on "Try again", the list answers, "Save again" is focused; do not assert focus on "Try again" after the click. Share or copy the `openConflicting` mocks of `items.spec.ts`. Done when it passes on `phone-safari`.
+- [x] 3.4 Item 4 of the issue (focus on Reactivate after deactivate): no code; proven by the existing `[web-client/R32-S4]` test in `e2e/adminDialogs.spec.ts`. Done when that test passes.
 
 ## 4. Full suite, shots and live check
 
