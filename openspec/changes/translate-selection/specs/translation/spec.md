@@ -30,7 +30,7 @@ The student and teacher translate endpoints SHALL accept `{selection, context}` 
 - **WHEN** the student sends the selections `don't`, `mother-in-law`, `it’s`, `our` and `CAFÉ` (typed with a combining accent) with the sentence as context, and `молоко́` with the Russian sentence; then `don`, `mother` and `молоко` (no stress mark) with the same contexts; then a 10-word selection that counts `mother-in-law` as one word; then `example` with the context "example"
 - **THEN** the first group, the 10-word selection and `example` give 200, and `don`, `mother` and `молоко` give 400 `NOT_IN_ITEM` on `selection`
 - **AND** in general a word is a run of letters, combining marks and decimal digits, with apostrophes and hyphens kept between letters; words are compared in NFC and without case
-- **AND** selection, context and every item string are cleaned the same way before matching, in this order: NFC, then every format character (`\p{Cf}`) is removed and every other code point outside letters, marks, decimal digits, punctuation, separators, whitespace and math or currency signs becomes a space
+- **AND** selection, context and every item string are cleaned the same way before matching, in this order: NFC, then every format character (`\p{Cf}`) is removed and every other code point outside letters, marks, digits and other numbers (`\p{No}`, such as `½`), punctuation, separators, whitespace, math or currency signs, `°` and `№` becomes a space
 
 #### Scenario: translation/R1-S6 The selection must be a contiguous run of the context words
 - **GIVEN** a student with an open lesson
@@ -73,8 +73,8 @@ A miss SHALL call the metered `llm` client with a fixed prompt holding only the 
 
 #### Scenario: translation/R2-S1 The call carries the two language names, the context and the selection, and nothing else
 - **GIVEN** student "Anna Smith" (native `ru`), teacher A (native `ru`), an item of an `en`/`en` course, and a provider answering "  зелёные яблоки \n"
-- **WHEN** Anna and the teacher each translate, with different selections; Anna's selection and context also carry tag characters (U+E0000 block) spelling an instruction, a soft hyphen and an emoji
-- **THEN** each provider request names English as the source and Russian as the target, holds the context and the selection cleaned (R1-S5) and in NFC, with no tag character, soft hyphen or emoji, has the feature `translation`, the caller's user id, 600 maximum output tokens and no image, and holds no id of a course, lesson, part, item or user and no person's name; the translation is "зелёные яблоки"
+- **WHEN** Anna and the teacher each translate, with different selections; Anna's selection and context also carry tag characters (U+E0000 block) spelling an instruction, a soft hyphen and an emoji, and her context holds the item's `½` and `°`
+- **THEN** each provider request names English as the source and Russian as the target, holds the context and the selection cleaned (R1-S5) and in NFC, with no tag character, soft hyphen or emoji and with the `½` and `°` kept, has the feature `translation`, the caller's user id, 600 maximum output tokens and no image, and holds no id of a course, lesson, part, item or user and no person's name; the translation is "зелёные яблоки"
 
 #### Scenario: translation/R2-S2 The pair follows the course and the reader
 - **GIVEN** a `ru`/`ru` course read by a student with native `en`, and an `en`/`en` course read by students with native `uk` and `de`
