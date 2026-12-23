@@ -60,7 +60,7 @@ The controller adds nothing else; steps 2 to 9 live in the service apart from th
 `Optional<ExtractionAnswer> parse(String answer, ItemExtractor extractor)` with `ExtractionAnswer(Status status, String answerSource, Map<String, Object> payload)`. It never throws and keeps no exception:
 
 1. `strip()`; when it starts and ends with three backticks, drop the first line and the closing backticks (one fence only).
-2. Read with an own `JsonMapper` with `FAIL_ON_TRAILING_TOKENS`; the root must be an object.
+2. Read with an own `JsonMapper` with `FAIL_ON_TRAILING_TOKENS`; the root must be an object. The answer is untrusted, so the read is bounded: over 1,000,000 characters, a nesting deeper than 50 or a number longer than 1000 characters is a rejected answer (a valid one is far below: 4000 output tokens, depth 2 for `theory`). Of duplicate keys the last wins; the checks and the payload read the same tree.
 3. `status` is `ok`, `empty` or `other_type`. For the last two nothing else is read.
 4. Unknown keys of the envelope, as of `item`, are ignored (decision 19). `ok`: `item` must be an object. Every string value and key in it has no control character other than LF and CR LF (so no tab, form feed, backspace or lone CR) and no unpaired surrogate.
 5. When `extractor.hasAnswers()`, `answerSource` is `page` or `suggested`; otherwise it is null whatever was sent.
