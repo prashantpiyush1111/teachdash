@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../ui/Button'
 import { ChoiceInput } from '../../ui/Choice'
@@ -169,15 +169,6 @@ function TestView({
     picks: number[][] | null
     changed: readonly number[]
   }>({ errors, picks: null, changed: [] })
-  // The frame focuses the first marked fieldset in the commit that applies `errors`, which also
-  // draws the messages and so leaves the layout dirty. WebKit then defers the scroll of that
-  // focus until a later layout and sometimes drops it, leaving the fieldset out of view.
-  // Reading the layout here, in the child's effect that runs before the frame's, settles it
-  // first, so the focus scrolls at once (R5-S9; the matching View does the same).
-  const view = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => {
-    void view.current?.offsetHeight
-  }, [errors])
   const latest = useRef({ answer, onAnswer })
   useEffect(() => {
     latest.current = { answer, onAnswer }
@@ -272,7 +263,7 @@ function TestView({
   }
 
   return (
-    <div className={styles.view} ref={view}>
+    <div className={styles.view}>
       {questions.map((question, q) => {
         const own = shown ? shown[q] : (live[q] ?? [])
         const hintId = `${base}-hint-${q}`
