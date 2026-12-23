@@ -4,12 +4,12 @@
 
 ### Requirement: R2 Routing by login state and role
 
-On start the web client SHALL load the current user, showing a loading state meanwhile.
-A failure other than 401, or no answer in 10 seconds, SHALL show an error with a retry
-button, not anonymity. An anonymous user SHALL be sent to `/login` from `/` and cabinet
-paths; a logged-in user from `/`, `/login` and another role's cabinet to their own.
-After a 403 `FORBIDDEN` it SHALL check who is logged in: another role is routed by these
-rules, else one message shows.
+On start the web client SHALL load the current user.
+A failure other than 401, or no answer in 10 seconds, SHALL show a retryable error, not
+anonymity; except on `/set-password` and `/join`, a retry keeps it until the answer. From
+`/` and cabinet paths an anonymous user SHALL go to `/login`; from `/`, `/login` and
+another role's cabinet a logged-in one to their own. After a 403 `FORBIDDEN` it SHALL
+recheck the user: another role is routed likewise, else one message shows.
 
 #### Scenario: web-auth/R2-S1 Anonymous user opening a cabinet goes to login
 - **GIVEN** the current-user request returns 401
@@ -49,6 +49,7 @@ rules, else one message shows.
 - **AND** while that retry is pending on `/teacher`, `/`, `/login` or another guarded page, the error and the secondary "Try again" button stay with no loading text, and the button is marked `aria-disabled="true"` (not natively disabled), keeps focus and ignores presses; `/set-password` and `/join` behave as R5-S12 and R7-S15 say
 - **AND** a retry that fails too keeps the error and the button, with focus still on "Try again"
 - **AND** after a successful retry focus is on the h1 of the page that opens, also when `/` or `/login` redirects to it, unless the person moved focus to another control meanwhile
+- **AND** a successful retry answered 401, pressed on `/login`, `/` or a cabinet path, opens the login page with focus on its h1
 
 #### Scenario: web-auth/R2-S8 A current-user request that never answers ends in the error
 - **GIVEN** the current-user request gets no answer, or answers with headers and a body that never completes

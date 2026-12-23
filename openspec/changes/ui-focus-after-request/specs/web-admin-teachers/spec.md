@@ -12,7 +12,7 @@ The admin page SHALL show one localized Teachers heading, the count of the last 
 - **THEN** there is one main heading, "Teachers", with count 3, and a table named "Teachers" with Name, Status, Time zone and Actions column headers
 - **AND** each teacher has a table row with their name, email and time zone
 - **AND** their statuses read "Active", "Waiting for password" and "Deactivated"
-- **AND** Active has the success tone and right icon, Waiting for password has the neutral tone and clock icon, and Deactivated has the neutral tone and ban icon
+- **AND** Active has the success tone and right icon, Waiting for password has the neutral tone and clock icon, and Deactivated has the neutral tone and ban icon, each icon decorative (hidden from assistive technology) beside its text
 - **AND** each teacher's name is a link to `/admin/teachers/<id>` in accent text, whose accessible name is the teacher's name
 - **AND** the name link comes before the row's badges and actions in the tab order, the rest of the row is unchanged, and the UI text comes from the translation resources
 
@@ -400,6 +400,7 @@ The page SHALL show a labelled search field with `q` in the URL (a search replac
 - **AND** pressing "Try again" loads page 2, and when it succeeds focus is on the search field, not on `<body>`, unless the admin moved focus to another control meanwhile
 - **AND** while that retry is pending the alert and that same button stay, marked `aria-disabled="true"` (not natively disabled), with focus kept and presses ignored
 - **AND** a retry that fails too leaves focus on that same button
+- **AND** a search, a page change or any other reload started while the alert is shown removes it at once: only a "Try again" press keeps it
 
 #### Scenario: web-admin-teachers/R6-S24 The pager fits a phone screen
 - **GIVEN** the backend has 45 teachers and `/admin` is shown 360 pixels wide, in English and in Russian

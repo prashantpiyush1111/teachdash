@@ -8,7 +8,7 @@ See proposal.md, "Why". The restore exists in `ui/useFieldErrors.ts` (`rememberF
 
 **Goals:** the behaviour of the spec deltas with the two existing mechanisms; no new one.
 
-**Non-Goals:** see proposal.md, "Deferred" and "Out of scope". No change to the restore logic of `useFieldErrors`, and none to `AppFrame`.
+**Non-Goals:** see proposal.md, "Deferred" and "Out of scope". One addition only to the restore of `useFieldErrors` (D19), and no change to `AppFrame`.
 
 No Flyway migration and no new dependency.
 
@@ -21,18 +21,20 @@ No Flyway migration and no new dependency.
 - `useRefocusAfterError` stays as the fallback. It is declared after `useFieldErrors`, so the restore's effect runs first and the fallback then finds focus inside the dialog and does nothing.
 - "Add teacher": its local focus effect is replaced by `useRefocusAfterError(nameRef, error, submitting)` plus a small effect for the 403 case that focuses the submit button. That effect is declared after `useFieldErrors`, so it wins over the restore (web-auth/R2-S12). `refused.current` is not read during render.
 - Teaching `useSubmit` about forms was rejected: a second restore implementation.
-- No special case for `<dialog>`: after a WebKit click the dialog is already what was focused at the start, so the existing condition accepts it.
+- One addition to the restore (D19): `rememberFocus` also records `form.closest('dialog')`, and `restoreFocus` treats focus on that element as "not moved". A scripted close and reopen (web-client/R32-S3), or a click on blank dialog space while pending, leaves focus on the `<dialog>`, which is not a control the person chose; without this the restore gives up and the fallback focuses Name or Title. Nothing changes for the forms already opted in: the profile forms and the item editor are in no `<dialog>` (only `Dialog` and `TreePane` render one, and neither holds them). Unit test `[web-client/R29-S9]` in `ui/useFieldErrors.test.tsx`.
 - Fields (D9): native `disabled` while pending on the inputs and selects of login, set-password and "Add teacher" (`PasswordInput` then also disables "Show"). `TitleDialog` keeps `readOnly`.
 
-Files: `pages/LoginPage.tsx`, `pages/SetPasswordPage.tsx`, `pages/AdminTeachersPage.tsx`, `pages/CourseDialogs.tsx`, `pages/LessonDialogs.tsx`, `pages/useSubmit.ts`.
+Files: `pages/LoginPage.tsx`, `pages/SetPasswordPage.tsx`, `pages/AdminTeachersPage.tsx`, `pages/CourseDialogs.tsx`, `pages/LessonDialogs.tsx`, `pages/useSubmit.ts`, `ui/useFieldErrors.ts`.
 
 ### Pending retry on lists (D11, D12)
 
-- Each caller keeps its error until the answer arrives, keeps a `retrying` flag, passes `busy` and `retryRef`, and clears the error on success. No new shared mechanism; moving the focus from `ErrorWithRetry`'s unmount was rejected because the alert would still vanish while pending.
+- Each caller keeps its error until the answer arrives only for a retry press (D21), keeps a `retrying` flag, passes `busy` and `retryRef`, and clears the error on success. No new shared mechanism; moving the focus from `ErrorWithRetry`'s unmount was rejected because the alert would still vanish while pending.
+- `load()` tells a retry press from every other call (first load, search, page change, row action, create, move, delete). Those others clear the error at the start, as today, so "Loading…" shows and a second failure is announced again.
+- The answer of the newest load always clears `retrying`, success or failure (D20), so a retry superseded by another load leaves no pending button.
+- `CoursePage` `onCreated` and `onRenamed` supersede a load without starting one (`loadSeq.current++`). They also clear `retrying`; the error stays and "Try again" works again. The other pages have no such path while an error is shown.
 - Focus after success moves only when `document.activeElement` is nothing, `<body>`, `<main>` or the retry button (in a dialog, also the dialog frame). A repeated failure needs no code: the button stays mounted.
 - Targets: `CoursePage` "Add lesson"; `CoursesPage` and `StudentsPage` the h1; `AdminTeachersPage` the search field.
 - `AdminTeachersPage.load()` today tests `activeElement === document.body` before the state commits. With the button kept, it is still focused then, so the test must accept the button too, or the move is silently lost.
-- `load()` is shared with non-retry reloads (row actions, a search or page change): the old error stays until the answer and is cleared on success, so no stale alert stays over fresh rows.
 
 Files: `pages/CoursePage.tsx`, `pages/CoursesPage.tsx`, `pages/StudentsPage.tsx`, `pages/AdminTeachersPage.tsx`.
 
@@ -60,6 +62,8 @@ Checked against `auth/guards.tsx`, `auth/AuthProvider.tsx`, `App.tsx` and `ui/Ap
 - Every guarded page renders an h1 with `tabIndex={-1}` on its first render (`TitleBar`, `PageHeader`, `BuilderHeader`, the login `Title`). Should a page have none at mount, the flag is still consumed and focus stays where it is.
 - The flag cannot move focus later: it is armed only by a successful answer on the path of the press, and is consumed by the page mounted from that answer (at once, or after the redirect chain). A person who pressed Back during the retry gets no arming.
 
+- The same `startup.error` on `/set-password` and `/join` stays as it is (D23): a primary button, "Loading…" during the retry and focus on the page title. They are not guards, and the join files belong to #888.
+
 Files: `auth/AuthProvider.tsx`, `auth/guards.tsx`.
 
 ### `design-code.md`
@@ -68,17 +72,17 @@ In "Focus after actions", the sentence that starts "After a form request ends" i
 
 > After a form request ends, in every form, focus returns to the control that had it when the request started (the field that submitted by Enter, or the submit button), else to the submit button, because Safari, Firefox on macOS and touch do not focus a clicked button; after a password change succeeds it goes to the submit button; a field error keeps the focus on that field (web-client R17), and where a spec names another target for a failure, that target wins (the Name field in "Add student", the email field on a taken email at join, "Assign" in "Assign student"); nothing is restored to a control that has left the page, and nothing is restored when the person moved focus to another control during the request.
 
-The join form and the "Join" button do not follow "every form" yet (D3). This is a follow-up, logged on the issue's area as E5 says.
+The join form and the "Join" button do not follow "every form" yet (D3). This is a follow-up, commented on #563.
 
 ## Risks / Trade-offs
 
 - [`endRequest` after the re-enabling render] The restore never runs. → The call order above and the per-form e2e.
 - [Effect order between the restore, `useRefocusAfterError` and the 403 effect] A wrong order moves focus to Title, Name or the wrong button. → Declaration order as above; web-auth/R2-S12 and the per-form e2e.
 - [Enter in a field that becomes disabled] Focus is on `<body>` while the request runs, then returns, as in the profile forms. → Tests assert the focus after the request, not during it.
-- [WebKit leaving focus on the dialog after a disabled field] The restore condition would not match. → The per-form e2e on `phone-safari`; report it, do not widen the hook silently.
+- [WebKit leaving focus somewhere else after a disabled field, other than `<body>`, the dialog or what was focused at the start] The restore condition would not match. → The per-form e2e on `phone-safari`; report it, do not widen the hook further.
 - [The admin list's `activeElement === body` check] See above. → R6-S23 and R1-S3 tests assert the search field.
 - [A kept `role="alert"` is not announced again when the retry fails too] Accepted, as on the pages that already use `busy`.
-- [web-client R31 says guarded startup shows loading text "while the session is being checked"] During a startup retry the error stays instead. R31 is owned by #880, so it is not edited here; R31-S4 and S5 stay true.
+- [web-client R31 says guarded startup shows loading text "while the session is being checked"] During a startup retry the error stays instead, which web-auth R2 now states (D22). R31 is owned by #880, so it is not edited here; R31-S4 and S5 stay true.
 - [Real Safari may differ from Playwright WebKit] → Live check.
 - [h1 targets on pages that already move focus after a retry ignore a moved focus] Existing behaviour, out of scope.
 
@@ -90,7 +94,7 @@ Static frontend deploy; rollback by reverting the PR.
 
 ### Screens touched
 
-`/login`, `/set-password`, `/admin` (list, "Add teacher"), `/teacher` (list, "Create course", "Rename course"), `/teacher/courses/:id` (lesson list, lesson and part dialogs), `/teacher/students`, the language selects (course dialogs, "Add teacher", "Add student", profile, join) and the startup error of the guarded routes.
+`/login`, `/set-password`, `/admin` (list, "Add teacher"), `/teacher` (list, "Create course", "Rename course"), `/teacher/courses/:id` (lesson list, lesson and part dialogs), `/teacher/students`, the language selects (course dialogs, "Add teacher", "Add student", profile, join) and the startup error of the guarded routes (not of `/set-password` or `/join`, D23).
 
 ### Layout (desktop and 360 px)
 
@@ -128,7 +132,7 @@ No new tokens, components, keys or layout. Hierarchy and density of every screen
 - Courses, Students, admin teacher list, "Try again" pending: heading and header action unchanged; the alert and the secondary button stay (label and edge dimmed, ring kept). No "Loading…" in place of the alert; no height change. 360 px: same stack.
 - Same screens, success: ring on the named target; failure: ring stays on "Try again".
 - Language retry (dialogs, profile, join): as above under the select(s); success: ring on the select.
-- Startup error: the button becomes secondary; pending is dimmed; success: ring on the h1.
+- Startup error of the guarded routes: the button becomes secondary; pending is dimmed; success: ring on the h1.
 
 ### Live-check items
 
@@ -145,8 +149,11 @@ No new tokens, components, keys or layout. Hierarchy and density of every screen
 | `/teacher`, `/teacher/students`, teacher, 360 px and ru | "Try again" pending, failed again, succeeded | phone width, ru |
 | `/admin`, admin, Safari | list retry by click and by Enter; ring on search field | real Safari |
 | `/teacher/courses/:id`, teacher, desktop Safari | mouse press on the pending "Try again" keeps focus | real Safari; no desktop WebKit project |
-| course, Add teacher, Add student dialogs; `/profile`; `/join`, en | language retry by keyboard, focus stays then lands on the select | focus path |
-| `/teacher` with the current-user request failing | startup retry: failed again, then succeeded | focus path |
+| `/teacher` course dialogs and `/teacher/students` "Add student", teacher, en, with `/api/languages` blocked in DevTools, then unblocked | language retry by keyboard: focus stays, then lands on the select | focus path |
+| `/admin` "Add teacher", admin, en, same blocking | the same | focus path |
+| `/profile`, teacher, en, same blocking | the same | focus path |
+| `/join#token=<token of a teacher's join link>`, signed out, en, same blocking | the same | focus path |
+| `/teacher`, teacher, en, with `/api/me` blocked before a reload, then unblocked | startup retry: failed again, then succeeded | focus path |
 
 ### Design rules in play
 
@@ -180,6 +187,6 @@ Desktop 1280x800, en. Folder `frontend/screenshots/ui-focus-after-request/`.
 6. Crop: course page load error, "Try again" pending and focused; "before" crop (today it gives way to "Loading…").
 7. Crop: admin language-list error, Retry pending and focused.
 8. Crop: the row's focused "Reactivate" after deactivate.
-9. Crop: the startup error, before and after (primary to secondary).
+9. Crop: the startup error of a guarded route, before and after (primary to secondary).
 
 No shots for the course, lesson and part dialogs or for move and delete (no look changes), nor for the courses, students and admin lists (the same component as shot 6).

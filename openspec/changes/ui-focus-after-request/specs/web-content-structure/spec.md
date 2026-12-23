@@ -94,6 +94,7 @@ The teacher's page `/teacher` SHALL be the Courses page: the `h1` "Courses", the
 - **AND** while that retry is pending the alert and the "Try again" button stay, and the button is marked `aria-disabled="true"` (not natively disabled), keeps focus and ignores presses
 - **AND** a retry that fails too keeps the alert and the button, with focus still on "Try again"
 - **AND** after a successful retry focus is on "Add lesson", not on `<body>`, unless the teacher moved focus to another control meanwhile
+- **AND** when a lesson is created or renamed while a retry after a failed reload is pending, the late answer of that retry is ignored and "Try again" is no longer marked `aria-disabled`
 
 #### Scenario: web-content-structure/R5-S6 An unknown or foreign course is not found
 - **GIVEN** the backend answers `GET /api/teacher/courses/{id}` and the lesson request with 404 `NOT_FOUND` for the id of another teacher's course, in a second run for the id `not-a-uuid`, in a third run only the course request with 404 and the lesson request with 200, and in a fourth run only the lesson request with 404 and the course request with 200

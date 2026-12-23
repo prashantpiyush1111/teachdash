@@ -4,12 +4,11 @@
 
 ### Requirement: R29 Busy button
 
-A button whose request is in flight SHALL be natively disabled, have `aria-busy="true"`
-and show its own busy label, with no spinner and the same width idle and busy (the longer
-label is reserved while idle). This covers the form submits, the deactivate "Confirm" and the pressed
-row button, and no other button (not "Try again"). The Log out menu item has its own
-busy state (R36-S30). A busy label ends with "…" and, in Russian, is a noun. Starting a
-request SHALL announce nothing.
+A button whose request is in flight SHALL be natively disabled, with `aria-busy="true"`,
+its own busy label, no spinner and an unchanged width. This covers form submits, the
+deactivate "Confirm" and the pressed row button, no other (not "Try again"); Log out has
+its own state (R36-S30). A busy label ends with "…"; in Russian it is a noun. Login, set-password and "Add teacher" fields SHALL be
+disabled while their request runs; after a failure focus follows R29-S9.
 
 #### Scenario: web-client/R29-S1 A busy button is disabled, marked busy and named by its busy label
 - **GIVEN** a `Button` with an idle label and a busy label, rendered idle and then busy (a unit test)
@@ -68,6 +67,7 @@ request SHALL announce nothing.
 - **THEN** focus is on the control that had it when the request started (such as the field that submitted by Enter), else on the submit button, also after a click in a browser that does not focus a clicked button
 - **AND** focus is never on `<body>` or on the dialog itself
 - **AND** a control the person moved focus to while the request ran keeps it (on the login page, the interface language select)
+- **AND** a click on blank space of a dialog while the request runs, which focuses the dialog itself, is not such a move: focus still returns as above
 - **AND** while the request runs, the fields of the login, set-password and "Add teacher" forms are disabled, with the "Show" buttons of the password fields
 - **AND** where another scenario names a target for a failure, that target wins (web-auth/R2-S12)
 

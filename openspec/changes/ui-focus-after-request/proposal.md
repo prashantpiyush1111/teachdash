@@ -21,10 +21,10 @@ Each was decided by the main agent on the engineer's delegation.
 1. D1. Q: Where does focus go on a banner failure in "Add teacher"? A: the control that had it when the request started, else "Create teacher", not Name; the 403 case keeps the submit button. Reason: the design-code rule for focus after a form request.
 2. D2. Q: The same in the course, lesson and part dialogs? A: the same rule, not Title; `TitleDialog` keeps `readOnly` (the issue does not name it); the part dialogs share `TitleDialog`, so they get it too. Reason: the same design-code rule.
 3. D3. Q: Are the join form and join button included? A: no; a follow-up comment. The design-code text states the rule for every form, with "where a spec names another target for a failure, that target wins". Reason: they are not in the issue's list, and open PR #888 is about the join page.
-4. D4. Q: How are the forms wired? A: `rememberFocus` and `endRequest` at the forms; `useSubmit.run` gets an optional `onEnd`, called before submitting turns false; `useRefocusAfterError` stays as the fallback; the hook's logic is unchanged. Reason: no change for the other forms.
+4. D4. Q: How are the forms wired? A: `rememberFocus` and `endRequest` at the forms; `useSubmit.run` gets an optional `onEnd`, called before submitting turns false; `useRefocusAfterError` stays as the fallback; the hook's logic is unchanged except for the one addition of D19. Reason: no change for the other forms.
 5. D5. Q: Focus after a successful login or set-password? A: not in this change; logged, follow-up comment. Reason: the issue does not ask for it.
 6. D6. Q: The stale "#317" sentence in `accessibility-patterns.md`? A: not edited; logged, comment on #816. Reason: E1 allows only `design-code.md`.
-7. D7. Q: The issue's first comment? A: (1) Save across 64rem is an item editor remount, out of scope, follow-up comment (#753); (2) it follows the rule, no change. The second comment (a phone R8-S18 run) is in scope, test only. Reason: (1) is not a form to opt in (E4).
+7. D7. Q: The issue's first comment? A: (1) Save across 64rem is an item editor remount, out of scope, follow-up comment (posted on #612); (2) it follows the rule, no change. The second comment (a phone R8-S18 run) is in scope, test only. Reason: (1) is not a form to opt in (E4).
 8. D8. Q: How many per-form tests? A: one e2e test per form component (login, set-password, "Add teacher", "Create course", "Rename course", `TitleDialog`), on all three projects, by click and by Enter. Reason: one per component covers the wiring.
 9. D9. Q: How are the inputs locked while pending? A: native `disabled` in login, set-password and "Add teacher"; no new copy, keys or tokens. Reason: issue item 5 and `design-code.md#Space and shape`.
 
@@ -41,6 +41,16 @@ Each was decided by the main agent on the engineer's delegation.
 7. D16. Q: Where are the rules specified? A: the shared form focus rule is one new scenario in a free web-client requirement, not repeated per capability; the language retry is in web-admin-teachers R2-S13, naming the other places of the shared select; scenarios that become false are edited in place (web-client R29-S7, R32-S5). Reason: fewer deltas, fewer conflicts with other pipelines.
 8. D17. Q: Which requirement hosts the shared scenario? A: web-client R29, as R29-S9. Reason: R29-S7 changes anyway and R31 is owned by #880.
 9. D18. Q: How does the startup retry reach the h1? A: the retry keeps the error state with a pending flag and sets a one-shot ref; the auth gate that renders a page with an h1 consumes it (a gate that only redirects does not); no change in the app frame. Reason: `/` has no frame.
+
+### Decisions after spec critic round 1
+
+Each was decided by the main agent on the engineer's delegation.
+
+1. D19. Q: A focused `<dialog>` drops the focus restore? A: the restore in `useFieldErrors` treats focus on the enclosing `<dialog>` as "not moved"; D4 becomes "only this addition". Reason: a dialog frame is not a control the person chose.
+2. D20. Q: Who clears the pending flag of a superseded retry? A: the answer of the newest load, always. Reason: "Try again" must never stay pending.
+3. D21. Q: Which loads keep the old error until the answer? A: only a retry press; searches, page changes and other reloads clear it at once, as today. Reason: the other loads keep their behaviour.
+4. D22. Q: A startup retry against web-client R31's loading text? A: web-auth R2 says that a retry keeps the error until the answer; R31 is not touched. Reason: #880 owns R31.
+5. D23. Q: The startup error on `/set-password` and `/join`? A: it stays primary and keeps its own focus on the title. Reason: they are not guards, and the join files belong to #888.
 
 ### Research angles
 
@@ -61,21 +71,22 @@ After a request, a retry or a refused submit, keyboard focus often falls to `<bo
 
 - Login, set-password, "Add teacher" and the course, lesson and part dialogs return focus to a control of the form after a failed request. The fields of login, set-password and "Add teacher" are disabled while it runs.
 - A pending "Try again" keeps its error, its button and focus on the courses, course, students and admin teacher pages, on the language selects and on the startup error; success moves focus to a named target. A mouse press in Safari keeps focus on the button.
-- The startup error's button becomes secondary.
+- The startup error's button becomes secondary on the guarded routes.
 - `design-code.md` states the focus rule after a form request for every form.
 - Browser tests prove move focus, delete focus and the phone item-conflict retry. Item 4 (Reactivate focus) is already done.
 
 ## Deferred
 
-- The join-link panel's retry (web-teacher-students R4 is owned by #888).
-- The join form and the "Join" button.
-- Focus after a successful login or set-password.
-- The stale "#317" sentence in `.agents/design/accessibility-patterns.md`.
-- The item editor's remount when a Save crosses 64rem.
+- The join-link panel's retry (web-teacher-students R4 is owned by #888; commented on #563).
+- The join form and the "Join" button (commented on #563).
+- Focus after a successful login or set-password (commented on #340).
+- The stale "#317" sentence in `.agents/design/accessibility-patterns.md` (commented on #816).
+- The item editor's remount when a Save crosses 64rem (commented on #612).
 
 ## Out of scope
 
 - Any backend change, new copy, key, token or dependency.
+- The startup error of `/set-password` and `/join` (D23).
 - `EditorPane`'s own "Try again" button and other `aria-disabled` buttons outside `ErrorWithRetry`.
 
 ## Capabilities
@@ -95,5 +106,5 @@ None.
 
 ## Impact
 
-- `frontend/` only: forms and dialogs, `useSubmit`, `ErrorWithRetry`, `Button`, `useLanguages`, `LanguageSelect`, `AuthProvider`, guards, four list pages, unit and e2e tests.
+- `frontend/` only: forms and dialogs, `useSubmit`, `useFieldErrors`, `ErrorWithRetry`, `Button`, `useLanguages`, `LanguageSelect`, `AuthProvider`, guards, four list pages, unit and e2e tests.
 - `.agents/design/design-code.md`, one sentence.

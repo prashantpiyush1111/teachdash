@@ -37,6 +37,7 @@
 - **WHEN** the refresh fails
 - **THEN** the last successful list and its count stay visible with an error alert and "Try again" in the list area, and the issued link row stays after its student and is not counted
 - **AND** pressing that "Try again" keeps the alert, the button and focus on it while pending and after a repeated failure, and after success focus is on the h1, as in R1-S4
+- **AND** when a student is added while that retry is pending, the old alert goes at once, and if the new load fails the alert returns with a "Try again" that is not marked `aria-disabled` and sends a request when pressed
 
 #### Scenario: web-teacher-students/R1-S6 A student without a language
 - **GIVEN** the backend returns a student without `nativeLanguage` and another with the code "sv", which the translation resources do not name
