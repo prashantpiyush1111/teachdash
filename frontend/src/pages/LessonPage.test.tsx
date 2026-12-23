@@ -4674,6 +4674,63 @@ test('[web-content-items/R1-S39] A part move answered 404 gives an edited saved 
   await expectGoneThenClosed(sent, 'X typed')
 })
 
+test('[web-content-items/R1-S42] A part found gone by its rename keeps the unsaved changes of its item', async () => {
+  for (const edited of [true, false]) {
+    // given the item X of "Words" open, with unsaved text in the first run, and "Words"
+    // deleted elsewhere
+    const sent = wordsBackend(
+      {
+        [itemsOf('p1')]: () => json([theory('i1', 'A')]),
+        [itemsOf('p2')]: () => json([theory('x', 'X')]),
+        [itemsOf('p3')]: () => json([theory('i3', 'C')]),
+        'teacher/courses/c1/lessons/l1/parts/p2': () => problem(404),
+      },
+      () => 'partGone',
+    )
+    open(`${lessonPath}?item=x`, linkState)
+    await rowsOfPart('Words')
+    await rowsOfPart('Dialogues')
+    await waitFor(() => expect(editorText()).toBeTruthy())
+    const editorTitle = () =>
+      within(
+        screen.getByRole('region', { name: en.items.editor.label }),
+      ).getByRole<HTMLInputElement>('textbox', {
+        name: en.items.editor.titleLabel,
+      })
+    if (edited) {
+      fireEvent.change(editorTitle(), { target: { value: 'Typed title' } })
+      fireEvent.change(editorText(), { target: { value: 'X typed' } })
+    }
+
+    // when the teacher presses "Rename" of "Words" and submits, answered 404
+    fireEvent.click(headButton('Words', 'Rename')!)
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: en.parts.rename.submit,
+      }),
+    )
+
+    // then the dialog closes and "Words" leaves with its message
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    if (edited) {
+      // and the editor shows the gone state with the typed text, "Close item" focused; it
+      // then focuses the head of "Dialogues"
+      await waitFor(() => expect(h2('Words')).toBeNull())
+      expect(editorTitle().value).toBe('Typed title')
+      await expectGoneThenClosed(sent, 'X typed')
+    } else {
+      // and ?item goes by a replace, the prompt shows and the head of "Dialogues" has focus
+      expect(await within(main()).findByText(en.parts.errors.gone)).toBeTruthy()
+      expect(h2('Words')).toBeNull()
+      await waitFor(() => expect(seen.location?.search).toBe(''))
+      expect(seen.navigation).toBe('REPLACE')
+      expect(await screen.findByText(en.items.editor.empty)).toBeTruthy()
+      await waitFor(() => expect(document.activeElement).toBe(h2('Dialogues')))
+    }
+    cleanup()
+  }
+})
+
 test('[web-content-items/R15-S1] D27 A draft pick while the open item has unsaved changes asks first', async () => {
   // given the item i1 of "Vocabulary" open, the picker of "Dialogues" opened, then i1 typed in
   const arrange = async () => {

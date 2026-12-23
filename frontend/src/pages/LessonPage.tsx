@@ -553,13 +553,18 @@ function LessonView({
   }
 
   // Delete answered 404 or rename answered 404: the part is already gone.
-  function onPartGone(goneId: string, close: () => void) {
+  function onPartGone(goneId: string, close: () => void, renamed = false) {
     if (!mounted.current) return
     lock.current = 'reload'
     // An edited draft of the part is no row the delete answer takes: it shows the gone state
     // with its typed text (R17-S10).
-    dropSelectionOf(goneId, true)
+    if (!renamed) dropSelectionOf(goneId, true)
     dropGone(goneId)
+    // A rename takes no item away: an edited one keeps its text in the gone state, whose
+    // focus replaces the head's (web-content-items R1-S42).
+    if (renamed && !(parts && keepGoneOfPart(goneId, parts))) {
+      dropSelectionOf(goneId)
+    }
     close()
     void reloadParts()
     void releaseLock('reload')
@@ -2907,7 +2912,7 @@ function LessonView({
             onCancel={() => setRenaming(undefined)}
             onRenamed={onRenamed}
             onGone={() =>
-              onPartGone(renaming.part.id, () => setRenaming(undefined))
+              onPartGone(renaming.part.id, () => setRenaming(undefined), true)
             }
           />
         ) : null}
