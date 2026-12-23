@@ -235,6 +235,26 @@ test('[web-content-items/R4-S8] An image is shown as its alt text', () => {
   expect(root.querySelector('img, em, a')).toBeNull()
   expect(root.innerHTML).not.toContain('example.com')
   expect(root.innerHTML).not.toContain('AAAA')
+  cleanup()
+
+  // a formula in a one-line alt is left out of the shown text
+  const formulas = show(
+    ['![area $x^2$](i.png)', '![$x$](i.png)', '![$$a$$](i.png)'].join('\n\n'),
+  )
+  expect(
+    Array.from(formulas.querySelectorAll('p'), (p) => p.textContent),
+  ).toEqual(['area ', '', ''])
+  expect(formulas.querySelector('[data-formula], .katex, img')).toBeNull()
+  cleanup()
+
+  // a `$$` line inside an alt wins as a block
+  const block = show('![see\n$$a$$\n](i.png)')
+  expect(shape(block)).toEqual(['P', 'G', 'P'])
+  expect(block.children[0].textContent).toBe('![see')
+  expect(block.children[2].textContent).toBe('](i.png)')
+  expect(formulaGroups(block)).toHaveLength(1)
+  expect(sources(block)).toEqual(['a'])
+  expect(block.querySelector('img, em, a')).toBeNull()
 })
 
 test('[web-content-items/R4-S9] Heading levels follow the level given by the caller', () => {
@@ -342,7 +362,7 @@ test('[web-content-items/R4-S14] Table alignment markers become classes, not sty
   }
 })
 
-test('[web-content-items/R4-S16] A link whose label holds a display formula is shown as its label', () => {
+test('[web-content-items/R4-S16] A link whose label holds a `$$` formula stays a link with an inline formula', () => {
   const texts: [string, string[]][] = [
     ['Before.\n\n[$$\\frac{a}{b}$$](https://example.com)\n\nAfter.', []],
     ['See [the proof $$a$$ here](https://example.com).', ['the proof', 'here']],
@@ -577,7 +597,7 @@ test('[web-content-items/R5-S1] An inline formula is rendered inside a sentence'
   expect(p.querySelector('.katex-html')?.textContent).not.toContain('{')
 })
 
-test('[web-content-items/R5-S2] A display formula is its own block', () => {
+test('[web-content-items/R5-S2] A display formula on its own line between paragraphs is a block with the reference gap', () => {
   const between = show('gypsy jug\n\n$$\\frac{a}{b}$$\n\nЁлка Йод')
   const alone = show('$$E = mc^2$$')
   for (const root of [between, alone]) {
@@ -822,7 +842,7 @@ test('[web-content-items/R5-S13] A formula of 990 nested brace pairs does not th
   )
 }, 60000)
 
-test('[web-content-items/R5-S14] A display formula may span lines inside one paragraph', () => {
+test('[web-content-items/R5-S14] A display formula may span lines, interrupt a paragraph and hold lines that look like block syntax', () => {
   const root = show('before\n$$\nE = mc^2\n$$\nafter')
   expect(root.querySelectorAll('.katex-display')).toHaveLength(1)
   expect(root.textContent).not.toContain('$')
@@ -879,6 +899,35 @@ test('[web-content-items/R5-S15] A formula over the length cap stays text', () =
   expect(p6.textContent).toBe('i')
 })
 
+test('[web-content-items/R5-S15] The cap counts the source without the white space around it on every path', () => {
+  const forms: [(source: string) => string, 'display' | 'inline'][] = [
+    [(s) => `$$ ${s} $$`, 'display'],
+    [(s) => `a $$ ${s} $$ b`, 'inline'],
+    [(s) => `$$\n${s}\n$$`, 'display'],
+    [(s) => `a $$\n${s}\n$$ b`, 'inline'],
+  ]
+  for (const [form, kind] of forms) {
+    const at = form('x'.repeat(2000))
+    expect(markdownMs(at)).toBeLessThan(1000)
+    const drawn = show(at)
+    const placeholders = drawn.querySelectorAll('[data-formula]')
+    expect(placeholders, at.slice(0, 6)).toHaveLength(1)
+    expect(placeholders[0].getAttribute('data-formula')).toBe(kind)
+    expect(placeholders[0].querySelector('.katex')).not.toBeNull()
+    expect(drawn.querySelectorAll('[role="group"]')).toHaveLength(
+      kind === 'display' ? 1 : 0,
+    )
+    cleanup()
+
+    const over = form('x'.repeat(2001))
+    expect(markdownMs(over)).toBeLessThan(1000)
+    const text = show(over)
+    expect(text.querySelector('[data-formula], [role="group"]')).toBeNull()
+    expect(text.textContent).toBe(over)
+    cleanup()
+  }
+}, 60000)
+
 test('[web-content-items/R5-S16] A macro defined in one formula does not reach another', () => {
   const root = show('$\\gdef\\q{1}$ then $\\q$')
   expect(root.querySelectorAll('.katex')).toHaveLength(1)
@@ -926,6 +975,18 @@ test('[web-content-items/R5-S14] Lines that start with `- `, `+ `, `>` or `#` in
     expect(root.querySelector('ul, ol, li, blockquote')).toBeNull()
     expect(SHOWN(root)).not.toContain('$')
   }
+
+  // a last line that does not start with `$$` closes the block when it ends with `$$`
+  const inner = show('$$\na\nb $$c$$')
+  expect(formulaGroups(inner)).toHaveLength(1)
+  expect(errorNodes(inner).map((n) => n.lastChild?.textContent)).toEqual([
+    'a\nb $$c',
+  ])
+
+  // a `$$` after an odd number of backslashes is formula text, and the search goes on
+  const escaped = show('$$\na \\$$\nb$$')
+  expect(shape(escaped)).toEqual(['G'])
+  expect(sources(escaped)).toEqual(['a \\$$\nb'])
 })
 
 /** The tag names of an element's children, the formula group written as `G`. */
@@ -1256,6 +1317,166 @@ test('[web-content-items/R5-S31] A `$$` that does not make a formula stays text'
   expect(
     blank.querySelector('.katex, [data-formula], [role="group"]'),
   ).toBeNull()
+  cleanup()
+
+  // a later line that starts with `$$` and is not bare opens no block from the first line
+  for (const [text, paragraph, source] of [
+    ['$$\na\n$$b$$', '$$\na', 'b'],
+    ['$$a\nb\n$$c$$', '$$a\nb', 'c'],
+  ]) {
+    const root = show(text)
+    expect(shape(root)).toEqual(['P', 'G'])
+    expect(root.children[0].textContent).toBe(paragraph)
+    expect(root.children[0].querySelector('[data-formula]')).toBeNull()
+    expect(formulaGroups(root)).toHaveLength(1)
+    expect(sources(root)).toEqual([source])
+    cleanup()
+  }
+
+  for (const [text, after] of [
+    ['$$\na\n$$$', '$'],
+    ['$$\na\n$$$$', '$$'],
+    ['$$\na\n$$ $$', ' $$'],
+  ]) {
+    const root = show(text)
+    expect(shape(root)).toEqual(['P'])
+    expectInline(root)
+    expect(sources(root).map((source) => source?.trim())).toEqual(['a'])
+    expect(root.firstElementChild?.lastChild?.textContent).toBe(after)
+    expect(root.querySelector('[role="group"]')).toBeNull()
+    cleanup()
+  }
+})
+
+test('[web-content-items/R5-S34] A backslash before `$$`', () => {
+  for (const [text, source] of [
+    ['$$x = 5\\$$$', 'x = 5\\$'],
+    ['$$\\$$$', '\\$'],
+    ['$$a\\\\$$', 'a\\\\'],
+    ['$$\na\\\\$$', 'a\\\\'],
+    ['$$\na\\$$$', 'a\\$'],
+    ['$$\nx = \\$$\n$$', 'x = \\$$'],
+    ['$$a\\$$\nb$$', 'a\\$$\nb'],
+  ]) {
+    const root = show(text)
+    expect(shape(root), text).toEqual(['G'])
+    expect(formulaGroups(root)).toHaveLength(1)
+    expect(sources(root)).toEqual([source])
+    cleanup()
+  }
+  // the last two are sources KaTeX refuses
+  for (const text of ['$$\nx = \\$$\n$$', '$$a\\$$\nb$$']) {
+    expect(errorNodes(show(text))).toHaveLength(1)
+    cleanup()
+  }
+
+  for (const [text, shown] of [
+    ['$$a\\$$', '$$a$$'],
+    ['x $$a\\$$ y', 'x $$a$$ y'],
+    ['$$\na\\$$', '$$\na$$'],
+  ]) {
+    const root = show(text)
+    expect(shape(root), text).toEqual(['P'])
+    expect(root.textContent).toBe(shown)
+    expect(root.querySelector('[data-formula]')).toBeNull()
+    cleanup()
+  }
+
+  for (const [text, source] of [
+    ['x $$x = 5\\$$$ y', 'x = 5\\$'],
+    ['x $$a\\\\$$ y', 'a\\\\'],
+    ['$a\\$$', 'a\\$'],
+    ['$x = 5\\$$', 'x = 5\\$'],
+  ]) {
+    const root = show(text)
+    expect(shape(root), text).toEqual(['P'])
+    expectInline(root)
+    expect(sources(root)).toEqual([source])
+    cleanup()
+  }
+
+  const stopped = show('$$\na\n$$b\\$$')
+  expect(shape(stopped)).toEqual(['P'])
+  expectInline(stopped)
+  expect(sources(stopped).map((source) => source?.trim())).toEqual(['a'])
+  expect(stopped.firstElementChild?.lastChild?.textContent).toBe('b$$')
+  expect(stopped.querySelector('[role="group"]')).toBeNull()
+})
+
+test('[web-content-items/R5-S35] A display-only source drawn inline shows the error node', () => {
+  for (const source of [
+    '\\tag{1}x',
+    '\\begin{align}a\\end{align}',
+    '\\begin{gather}a\\end{gather}',
+    '\\begin{equation}a\\end{equation}',
+  ]) {
+    const inline = show(`a $$${source}$$ b`)
+    expect(shape(inline)).toEqual(['P'])
+    const [error] = errorNodes(inline)
+    expect(error.lastChild?.textContent).toBe(source)
+    expect(error.closest('[data-formula="inline"]')).not.toBeNull()
+    expect(inline.firstElementChild?.firstChild?.textContent).toBe('a ')
+    expect(inline.firstElementChild?.lastChild?.textContent).toBe(' b')
+    expect(inline.querySelector('[role="group"]')).toBeNull()
+    cleanup()
+
+    const block = show(`$$${source}$$`)
+    expect(formulaGroups(block)).toHaveLength(1)
+    expect(block.querySelector('.katex-display')).not.toBeNull()
+    expect(errorNodes(block)).toHaveLength(0)
+    cleanup()
+  }
+})
+
+test('[web-content-items/R5-S36] An outdented `$$` line after a list item', () => {
+  // the line is a lazy line of the item: the formula is inline there
+  for (const [text, outer, item] of [
+    ['10.  Solve:\n    $$x^2 = 4$$', 'OL', 'Solve:'],
+    ['100. Solve:\n    $$x^2 = 4$$', 'OL', 'Solve:'],
+    ['-    c\n    $$x^2 = 4$$', 'UL', 'c'],
+    ['> 10.  Solve:\n>     $$x^2 = 4$$', 'BLOCKQUOTE', 'Solve:'],
+  ]) {
+    const root = show(text)
+    expect(shape(root), text).toEqual([outer])
+    if (outer === 'BLOCKQUOTE')
+      expect(shape(root.firstElementChild!)).toEqual(['OL'])
+    const li = root.querySelector('li')!
+    expect(li.textContent).toContain(item)
+    expect(li.querySelector('[data-formula="inline"]')).not.toBeNull()
+    expectInline(root)
+    expect(sources(root)).toEqual(['x^2 = 4'])
+    expect(root.querySelector('pre, code, [role="group"]')).toBeNull()
+    expect(SHOWN(root)).not.toContain('$')
+    cleanup()
+  }
+
+  // at column 1 the block ends the list, in the multi-line form as in the one-line form
+  for (const text of [
+    '- a\n   - b\n $$\nx\n$$',
+    '- a\n   - b\n $$x$$',
+    '- a\n $$\nx\n$$',
+  ]) {
+    const root = show(text)
+    expect(shape(root), text).toEqual(['UL', 'G'])
+    expect(formulaGroups(root)).toHaveLength(1)
+    expect(sources(root)).toEqual(['x'])
+    cleanup()
+  }
+
+  const nested = show('- a\n   - b\n  $$\nx\n$$')
+  const inner = nested.querySelector('li li')!
+  expect(inner.querySelector('[data-formula="inline"]')).not.toBeNull()
+  expect(inner.textContent).toContain('b')
+  expectInline(nested)
+  expect(sources(nested).map((source) => source?.trim())).toEqual(['x'])
+  expect(nested.querySelector('[role="group"]')).toBeNull()
+  cleanup()
+
+  const oneLine = show('- a\n   - b\n  $$x$$')
+  const [group] = formulaGroups(oneLine)
+  expect(group.parentElement).toBe(
+    oneLine.querySelector(':scope > ul')!.children[0],
+  )
 })
 
 test('[web-content-items/R5-S31] An unclosed `$$` in a list item takes no following item', () => {
