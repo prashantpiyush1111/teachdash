@@ -117,15 +117,14 @@ function edges(page: Page, index: number) {
         .map((child) => child.getBoundingClientRect())
         .filter((box) => box.height > 1)
       const send = button.getBoundingClientRect()
-      const last = children.at(-1)!
+      // the result block is the child with the rows; "Start again" follows it (R8-S1)
+      const result = children.find((child) => child.querySelector('ol'))
       return {
         viewEnd: Math.max(...view.map((box) => box.bottom)),
         banner: banner?.getBoundingClientRect().toJSON() as DOMRect | undefined,
         sendTop: send.top,
         sendBottom: send.bottom,
-        resultTop: last.querySelector('ol')
-          ? last.getBoundingClientRect().top
-          : undefined,
+        resultTop: result?.getBoundingClientRect().top,
       }
     })
 }

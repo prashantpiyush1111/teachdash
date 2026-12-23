@@ -24,10 +24,10 @@ A frontend-only change: no "Failing tests" section and no test review task. Each
 
 ## 4. Real browser
 
-- [ ] 4.1 `frontend/e2e/studentLesson.spec.ts` (stubbed requests): R8-S1 (looks and spacing at 1280 and 360), R8-S3, R8-S4 (focus and no re-read), R8-S9 (focus on the line), R9-S3, R9-S6 (360 and 320, `en` and `ru`), R9-S7 (Tab order, Escape, second Escape while held).
-- [ ] 4.2 The locked state over the real backend (D11): the student answers, the teacher creates a homework with the item (`POST /api/teacher/courses/{c}/students/{s}/homework`), the student sends it (`POST /api/student/homework/{id}/send`); the page shows the line, no "Send" and no "Start again" (R8-S8), and a lesson restart keeps that answer and removes the others (R9-S3).
-- [ ] 4.3 Change the existing `[web-student-content/R4-S15]` e2e test (the order gains "Start again" after "Send" where an answered item shows it) and the `[web-student-content/R4-S1]` test (primary buttons are counted per item that is not locked), as D16 modifies both scenarios; no assertion is loosened; log both under "Engineer must look".
-- [ ] 4.4 Lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh --strict` pass; the e2e files pass on `desktop-chromium` with `--workers=2`, and the new tests once on `phone-chrome` and `phone-safari`.
+- [x] 4.1 `frontend/e2e/studentLesson.spec.ts` (stubbed requests): R8-S1 (looks and spacing at 1280 and 360), R8-S3, R8-S4 (focus and no re-read), R8-S9 (focus on the line), R9-S3, R9-S6 (360 and 320, `en` and `ru`), R9-S7 (Tab order, Escape, second Escape while held).
+- [x] 4.2 The locked state over the real backend (D11): the student answers, the teacher creates a homework with the item (`POST /api/teacher/courses/{c}/students/{s}/homework`), the student sends it (`POST /api/student/homework/{id}/send`); the page shows the line, no "Send" and no "Start again" (R8-S8), and a lesson restart keeps that answer and removes the others (R9-S3).
+- [x] 4.3 Change the existing `[web-student-content/R4-S15]` e2e test (the order gains "Start again" and the lesson button after "Send" where an answered item shows it); the `[web-student-content/R4-S1]` e2e test does not exist (not needed: R4-S1 has only Vitest tests, changed in slice 3, and the real-backend R8-S8 test counts one primary button per item that is not locked); `e2e/answerResultLayout.spec.ts` `edges` takes the result block as the child with the rows, not the last child ("Start again" now follows it); no assertion is loosened; log them under "Engineer must look".
+- [x] 4.4 Lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh --strict` pass; the e2e files pass on `desktop-chromium` with `--workers=2`, and the new tests once on `phone-chrome` and `phone-safari`.
 
 ## 5. Full run, shots and live check
 
