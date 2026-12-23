@@ -55,14 +55,16 @@ class TeacherListVocabularyTest extends TeacherVocabularyApiTest {
 		assertEquals(2, firstList.jsonPath().getList("items").size());
 		assertEquals("STUDENT", itemWithText(firstList, "apple").get("addedBy"));
 		assertEquals("TEACHER", itemWithText(firstList, "pear").get("addedBy"));
-		// and each item has exactly the properties of a student's list item
+		// and each item has exactly the properties of an R1 response and practice, null
 		for (Map<String, Object> item : firstList.jsonPath().<Map<String, Object>>getList("items")) {
-			assertEquals(ENTRY_PROPERTIES, item.keySet());
+			assertEquals(LIST_ITEM_PROPERTIES, item.keySet());
+			assertNull(item.get("practice"));
 		}
 		// and the second has total 1, "Ёлка" unchanged with ru and en
 		assertEquals(1, secondList.jsonPath().getInt("total"));
 		assertEquals(List.of("Ёлка"), textsOf(secondList));
-		assertEquals(ENTRY_PROPERTIES, itemWithText(secondList, "Ёлка").keySet());
+		assertEquals(LIST_ITEM_PROPERTIES, itemWithText(secondList, "Ёлка").keySet());
+		assertNull(itemWithText(secondList, "Ёлка").get("practice"));
 		assertEquals("fir tree", itemWithText(secondList, "Ёлка").get("translation"));
 		assertEquals("ru", itemWithText(secondList, "Ёлка").get("sourceLanguage"));
 		assertEquals("en", itemWithText(secondList, "Ёлка").get("translationLanguage"));
