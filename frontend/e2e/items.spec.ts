@@ -2662,8 +2662,10 @@ test('[web-content-items/R2-S3] The popover flips up near the bottom edge: its b
   // ui-item-video: the twelfth entry adds 49 px, about 888 px on Linux, and the level edges need
   // at most the height - 28, so raised from 910 to 960; ui-item-link: the thirteenth entry, about
   // 937 px on Linux, so raised to 1010; ui-item-embed: the fourteenth entry, 928 px on macOS and
-  // about 1004 px on Linux, so raised to 1080)
-  const viewportHeight = 1080
+  // about 1004 px on Linux, so raised to 1080; ui-item-label-pictures: the fifteenth entry adds
+  // 49 px, 976 px on macOS and about 1053 on Linux, which needs a height of 1053 + 28 = 1081:
+  // raised to 1150, 69 px to spare)
+  const viewportHeight = 1150
   await page.setViewportSize({ width: 1280, height: viewportHeight })
   await openLesson(page, manyItems(30))
   const add = addOf(page)
@@ -2698,6 +2700,80 @@ test('[web-content-items/R2-S6] The popover closes when "Add item" scrolls out o
   await expect(add).toHaveAttribute('aria-expanded', 'false')
   await expect(add).toBeFocused()
   expect(await page.evaluate(() => window.scrollY)).toBe(0)
+})
+
+test('[web-content-items/R2-S4] The wheel and Tab reach the last entry of a panel taller than the window', async ({
+  page,
+  browserName,
+  isMobile,
+}) => {
+  await page.route('**/api/teacher/media/limits', (route) =>
+    route.fulfill({
+      json: {
+        image: { maxBytes: 10485760, types: ['image/png'] },
+        audio: { maxBytes: 1, types: ['audio/mpeg'] },
+        usedBytes: 0,
+        quotaBytes: 1073741824,
+      },
+    }),
+  )
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await openLesson(page, [item('i1', 'Hello', 1)])
+  await addOf(page).click()
+  const panel = pickerPanel(page)
+  const last = pickerEntries(page).last()
+  const scrolled = () => panel.evaluate((element) => element.scrollTop)
+  const inPanel = async () => {
+    await expect(last).toBeInViewport({ ratio: 1 })
+    const [entry, frame] = [await box(last), await box(panel)]
+    expect(entry.y).toBeGreaterThanOrEqual(frame.y)
+    expect(entry.y + entry.height).toBeLessThanOrEqual(frame.y + frame.height)
+  }
+  await expect(pickerEntry(page)).toBeFocused()
+  // the panel is taller than the window: the last entry starts below its lower edge
+  expect(
+    await panel.evaluate(
+      (element) => element.scrollHeight - element.clientHeight,
+    ),
+  ).toBeGreaterThan(0)
+  const count = await pickerEntries(page).count()
+  for (let at = 1; at < count; at += 1) {
+    await page.keyboard.press(tabKey(browserName))
+  }
+  await expect(last).toBeFocused()
+  await inPanel()
+  // mobile WebKit has no mouse wheel: the rest is the desktop's pointer
+  if (isMobile && browserName === 'webkit') return
+
+  await page.keyboard.press('Escape')
+  await addOf(page).click()
+  await expect.poll(scrolled).toBe(0)
+  const frame = await box(panel)
+  await page.mouse.move(frame.x + frame.width / 2, frame.y + frame.height / 2)
+  await expect
+    .poll(async () => {
+      await page.mouse.wheel(0, 200)
+      return panel.evaluate(
+        (element) =>
+          element.scrollHeight - element.clientHeight - element.scrollTop,
+      )
+    })
+    .toBeLessThan(1)
+  await inPanel()
+  // a resize places the panel again and keeps where it was scrolled to
+  await page.setViewportSize({ width: 1280, height: 780 })
+  await expect.poll(async () => (await box(panel)).height).toBeLessThan(780)
+  await settle(page)
+  expect(await scrolled()).toBeGreaterThan(0)
+  await last.evaluate((element) => element.scrollIntoView({ block: 'nearest' }))
+  const entry = await box(last)
+  await page.mouse.click(entry.x + entry.width / 2, entry.y + entry.height / 2)
+  await expect(
+    page.getByRole('group', {
+      name: en.items.labelPictures.label,
+      exact: true,
+    }),
+  ).toBeVisible()
 })
 
 test('[web-content-items/R2-S8] Escape closes the popover and focus returns to "Add item"', async ({

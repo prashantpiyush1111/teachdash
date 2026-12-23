@@ -208,6 +208,8 @@ export function ItemPicker({
         closeToTrigger()
         return
       }
+      // without the limit the panel is measured whole, and loses where it was scrolled to
+      const { scrollTop } = element
       element.style.removeProperty('max-height')
       const size = element.getBoundingClientRect()
       if (!inView) {
@@ -229,10 +231,15 @@ export function ItemPicker({
       if (placement.maxHeight !== undefined) {
         element.style.setProperty('max-height', `${placement.maxHeight}px`)
       }
+      element.scrollTop = scrollTop
       element.dataset.side = placement.side
     }
 
-    const onScroll = () => update(true)
+    // the panel's own scroll moves nothing it is placed against
+    const onScroll = (event: Event) => {
+      if (event.target instanceof Node && element.contains(event.target)) return
+      update(true)
+    }
     const onResize = () => update(false)
     const observer =
       typeof ResizeObserver === 'function'

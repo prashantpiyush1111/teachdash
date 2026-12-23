@@ -486,7 +486,7 @@ test('[web-content-items/R2-S19] The Russian picker and its limit banner fit at 
   playwright,
   baseURL,
 }) => {
-  // 1150 high, not 800: the ninth to the fifteenth entry make the panel taller (#766,
+  // 1220 high, not 800: the ninth to the fifteenth entry make the panel taller (#766,
   // ui-item-reorder: 765.3 px with the limit banner, measured on macOS, 19 px under the 800;
   // ui-item-sort: the tenth entry, raised by 70 again from 870; ui-item-word-box: the eleventh
   // entry, raised by 70 again; ui-item-link: the thirteenth, raised by 70 again from 1010; with the banner it is 978 px

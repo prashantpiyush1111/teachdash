@@ -101,8 +101,6 @@ for (const [lang, labels] of [
     baseURL,
   }) => {
     const { itemsPath, url } = await setup(page, playwright, baseURL, lang)
-    // high enough for the fifteen-entry picker: phone-safari cannot scroll inside it
-    await page.setViewportSize({ width: 1280, height: 1440 })
     await page.goto(url)
     await expect(page.getByText(copy(lang).items.empty)).toBeVisible()
     await page
@@ -368,6 +366,12 @@ test('[web-item-label-pictures/R3-S6] The picture frame while loading and on a f
   await expect(message).toHaveAttribute('lang', 'en')
   await expect(failed.locator('svg')).toBeVisible()
   await expect(failed.locator('img')).toHaveCount(0)
+  // no alt text: the name it had stays, in the UI language
+  const name = en.items.labelPictures.view.pictureName.replace(
+    '{{number}}',
+    '2',
+  )
+  await expect(failed.getByRole('img', { name })).toHaveAttribute('lang', 'en')
   await expect(failed.getByRole('button')).toHaveCount(0)
   await failed.getByRole('textbox').fill('ёж')
   await expect(failed.getByRole('textbox')).toHaveValue('ёж')
@@ -390,8 +394,6 @@ test('[web-item-label-pictures/R3-S8] The preview appears after the first Save',
   baseURL,
 }) => {
   const { url } = await setup(page, playwright, baseURL)
-  // high enough for the fifteen-entry picker: phone-safari cannot scroll inside it
-  await page.setViewportSize({ width: 1280, height: 1440 })
   await page.goto(url)
   await page.getByRole('button', { name: en.items.add }).first().click()
   await page

@@ -453,7 +453,7 @@ test('[web-content-items/R2-S20] The panel follows its button in the DOM, so Tab
   const controls = Array.from(document.querySelectorAll('button')).map(
     (button) => button.textContent,
   )
-  expect(controls.slice(0, 16)).toEqual([
+  expect(controls.slice(0, 17)).toEqual([
     'Row',
     en.items.add,
     expect.stringContaining(en.items.types.theory.full),
@@ -470,6 +470,7 @@ test('[web-content-items/R2-S20] The panel follows its button in the DOM, so Tab
     expect.stringContaining(en.items.types.matching.full),
     expect.stringContaining(en.items.types.reorder.full),
     expect.stringContaining(en.items.types.sort.full),
+    expect.stringContaining(en.items.types.labelPictures.full),
   ])
   expect(controls.at(-1)).toBe('Next')
   // Enter and Space are the native button's: only a click picks, a key down alone does not
