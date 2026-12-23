@@ -29,9 +29,9 @@ record Rect(@NotNull @DecimalMin("0") @DecimalMax("1") Double x,            // y
             @NotNull @DecimalMin(value = "0", inclusive = false) @DecimalMax("1") Double width) // height the same
 ```
 
-- The `@RequestBody` parameter is declared before the path variables, so the body shape and ranges are checked first and a malformed id behaves as an unknown one (D2). The one exception is the sum rule below, checked in the method body: a malformed id with a sum over 1 is 404.
+- The `@RequestBody` parameter is declared before the path variables, so the body shape and ranges are checked first and a malformed id behaves as an unknown one (D2). The one exception is the sum rule below, checked in the method body: a malformed id with a sum over 1 is 404, an unknown well-formed one 400 (D2).
 - The sum rule (`x + width <= 1 + 1e-9`, `y + height <= 1 + 1e-9`) is checked by hand after bean validation and before the service, as `ApiException.fields` (class-level constraints are not supported).
-- A new `StrictNumberJsonConfig` in `common` fails the coercion of a string, a boolean and an empty string to `Double` / `double`, which gives `INVALID_TYPE` (D3). A JSON integer stays valid.
+- A new `StrictNumberJsonConfig` in `common` fails the coercion of a string, a boolean and an empty string to `Double` / `double`, which gives `INVALID_TYPE` (D3). A JSON integer stays valid. The strings "NaN", "Infinity", "-Infinity" and "INF" are taken as numbers by Jackson before any coercion rule; they fail the range, `INVALID_FORMAT` (D3).
 - A huge number such as `1e400` becomes infinity and fails the range. No `BigDecimal` arithmetic is done on request numbers (D4).
 
 ### D-2 Crop helper
@@ -47,11 +47,11 @@ It needs no import row and no media store (#440 uses the bytes as they are). It 
 
 1. Take a permit of a `Semaphore(2)` (D9); release it in `finally`. The permit is taken before the source is read, so a waiting request holds no image data.
 2. `MemoryCacheImageInputStream` over the source (no temp file), the first `ImageIO` reader, `setInput(stream, true, true)`, `getWidth(0)`, `getHeight(0)`. No reader or a failure: 422.
-3. Pixel rectangle (D5): `x0 = round(x*W)`, `x1 = min(W, round((x+width)*W))`, the same for `y`. A side under 32: 400, both fields when both are short.
+3. Pixel rectangle (D5): `x0 = round(x*W)`, `x1 = min(W, round((x+width)*W))`, the same for `y`; each edge is rounded, the side is never `round(width*W)`. A side under 32: 400, both fields when both are short.
 4. `ImageReadParam.setSourceRegion`; when the long side is over `2 * cap`, `setSourceSubsampling(f, f, 0, 0)` with `f = floor(long / cap)` (D6). The decoded long side is then still at least the cap.
-5. `reader.read` with a warning listener. A warning containing "premature end of data segment" means 422 (D7). "Truncated File - Missing EOI marker" alone is accepted. An exception from the read is 422, unless its cause chain holds an `OutOfMemoryError`, which is rethrown.
+5. `reader.read` with a warning listener. All warnings are collected. 422 when one contains "premature end of data segment", or when the "Truncated File - Missing EOI marker" one comes with any other decoder warning, such as "Corrupt JPEG data: ... extraneous bytes" or "unknown JFIF revision": libjpeg reports only its first warning, so a later early end is not said (D7). The reader's own "Embedded color profile is invalid; ignored" is not a decoder warning. A missing end marker alone, or a decoder warning alone, is accepted. An exception from the read is 422, unless its cause chain holds an `OutOfMemoryError`, which is rethrown.
 6. Output size: the rectangle's size, or, when its long side is over the cap, long = cap and short = `max(1, round(short * cap / long))`.
-7. Draw onto a white `TYPE_INT_RGB` image of that size with bilinear interpolation. Exception: grey with alpha, which `drawImage` renders too light (128 becomes 188); its raw samples are composed over white by hand first. `getRGB` on grey is never used (it shifts the values). No EXIF handling: stored pixels are used.
+7. Draw onto a white `TYPE_INT_RGB` image of that size with bilinear interpolation. Exception: grey with alpha, which `drawImage` renders too light (128 becomes 188); its raw samples, scaled to 8 bits by their bit depth (8 or 16), are composed over white by hand first. `getRGB` on grey is never used (it shifts the values). No EXIF handling: stored pixels are used.
 8. Write with the JDK JPEG writer at `quality / 100`, `write(null, new IIOImage(image, null, null), param)`, so no metadata or ICC profile is written (D8).
 
 The reader is disposed and the streams are closed on every path.
@@ -80,13 +80,14 @@ From research (Temurin 25, macOS): only the region divided by the factor is mate
 - One extra context for crop tests with the production media limits: R17-S1 to S4, S7, S8, S10, R18-S1 to S4, S6. A scenario that needs no large crop may sit in either.
 - R18-S5 starts the application with other properties, as the tests of content-import/R3-S13.
 - R18-S2: `RecordingImageReaders` also records the source region, the subsampling and the size of the returned raster, and its wrapper forwards `addIIOReadWarningListener` to the wrapped reader, or the helper would miss warnings while the recorder is installed (D13). Close it after the test: the registry is global.
-- R18-S6 calls the helper with blocking `InputStreamSource`s; no sleeps beyond a short bounded wait that the third stream stays unread.
+- R18-S6 calls the helper with blocking `InputStreamSource`s; no sleeps beyond a short bounded wait that the third stream stays unread. After the three failures, two more blocking calls must both reach their read before either is released, so a permit leaked on any failure path fails the test.
 - R18-S5 compares the quantisation tables with those of a JDK-written JPEG at the same quality.
 - Pages with colour pixels are PNG, so the source colours are exact.
 
 ## Risks / Trade-offs, limits not covered
 
 - [A damaged JPEG that the JDK decodes without a warning, also a progressive one cut exactly between scans] -> 201 with a wrong or blurred picture; the teacher sees the result (D7).
+- [A complete JPEG with a decoder warning and no end marker] -> 422 although it could be drawn (D7). Accepted: the two faults together cannot be told from a cut file.
 - [CMYK JPEG without a profile] -> colours may be wrong (D8).
 - [Subsampling drops pixels] -> lines of 1 px in a region over twice the cap may vanish. Accepted: such a region is over 4000 px.
 - [A disk read error during the decode] -> reported as 422, not 500; it cannot be told apart from a failed read reliably.

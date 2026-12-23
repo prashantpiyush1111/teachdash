@@ -20,23 +20,23 @@
 
 #### Scenario: content-import/R17-S4 A crop needs at least 32 pixels on each side after rounding
 - **GIVEN** a logged-in teacher A with a 200 by 200 pixel page
-- **WHEN** teacher A crops, with x 0 and y 0, the width and height pairs (0.16, 0.16), (0.159, 0.159), (0.155, 0.5), (0.5, 0.155) and (0.155, 0.155)
-- **THEN** the first two are 201 with 32 by 32 pixel JPEGs; the others are 400 `VALIDATION_FAILED` with `errors` exactly `[{field: "rect.width", code: "INVALID_FORMAT"}]`, `[{field: "rect.height", code: "INVALID_FORMAT"}]` and both, `rect.height` first; nothing is stored for them
+- **WHEN** teacher A crops, with x 0 and y 0, the width and height pairs (0.16, 0.16), (0.159, 0.159), (0.155, 0.5), (0.5, 0.155) and (0.155, 0.155), and then {x 0.012, y 0, width 0.156, height 0.16} and {x 0, y 0.012, width 0.16, height 0.156}
+- **THEN** the first two are 201 with 32 by 32 pixel JPEGs; the next three are 400 `VALIDATION_FAILED` with `errors` exactly `[{field: "rect.width", code: "INVALID_FORMAT"}]`, `[{field: "rect.height", code: "INVALID_FORMAT"}]` and both, `rect.height` first; nothing is stored for them; the last two are 201 with 32 by 32 pixel JPEGs (edges 2 and 34)
 
 #### Scenario: content-import/R17-S5 A body that is missing, mistyped or out of range is refused and names the field
 - **GIVEN** a logged-in teacher A with an import of one page
-- **WHEN** teacher A sends the body `{}`; a `rect` with only `y` 0 and `width` 1; `x` as the string "0.1"; `width` as `true`; `rect` as the string "all"; `x` -0.1; `width` 0; `height` 1.1; `x` 0.5 with `width` 0.6; `y` 0.5 with `height` 0.6 (the other numbers valid); the body `{"rect":`; and `x` -0.1 for an unknown import id and for "not-a-uuid"
-- **THEN** each is 400, `VALIDATION_FAILED` with `errors` exactly: `rect` `REQUIRED`; `rect.height` and `rect.x` `REQUIRED`; `rect.x` `INVALID_TYPE`; `rect.width` `INVALID_TYPE`; `rect` `INVALID_TYPE`; `rect.x`, `rect.width`, `rect.height`, `rect.width`, `rect.height` `INVALID_FORMAT`; the broken JSON is `MALFORMED_REQUEST`; the unknown and the malformed id both give `rect.x` `INVALID_FORMAT`; nothing is stored
+- **WHEN** teacher A sends the body `{}`; a `rect` with only `y` 0 and `width` 1; `x` as the string "0.1"; `width` as `true`; `rect` as the string "all"; `x` -0.1; `width` 0; `height` 1.1; `x` as the string "Infinity"; `x` 0.5 with `width` 0.6; `y` 0.5 with `height` 0.6 (the other numbers valid); the body `{"rect":`; `x` -0.1 for an unknown import id and for "not-a-uuid"; and `x` 0.5 with `width` 0.6 for both of these ids
+- **THEN** each is 400, except the sum over 1 for "not-a-uuid": `VALIDATION_FAILED` with `errors` exactly: `rect` `REQUIRED`; `rect.height` and `rect.x` `REQUIRED`; `rect.x` `INVALID_TYPE`; `rect.width` `INVALID_TYPE`; `rect` `INVALID_TYPE`; `rect.x`, `rect.width`, `rect.height`, `rect.x`, `rect.width`, `rect.height` `INVALID_FORMAT`; the broken JSON is `MALFORMED_REQUEST`; with `x` -0.1 the unknown and the malformed id both give `rect.x` `INVALID_FORMAT`; with the sum over 1 the unknown id is 400 `rect.width` `INVALID_FORMAT` and the malformed one 404 `NOT_FOUND`; nothing is stored
 
 #### Scenario: content-import/R17-S6 Only the owning teacher can crop an import
-- **GIVEN** an import I of teacher A with one page, a second import of teacher A whose stored bytes are removed, teacher B with an import, an admin, a student of teacher A and a client with no session, all with a valid `rect`
-- **WHEN** the client, the admin and the student crop I; teacher A crops I without the CSRF header; teacher B crops I; teacher A crops a random unknown id, "not-a-uuid", pages 2, 0 and "x" of I, and the import with no bytes
-- **THEN** the answers are 401 `UNAUTHENTICATED`, 403 `FORBIDDEN`, 403 `FORBIDDEN`, 403 `CSRF_INVALID` and then 404 `NOT_FOUND` with no `errors` for all the rest, teacher B's equal to the unknown id's apart from `instance`; no `media_files` row exists
+- **GIVEN** an import I of teacher A with one page, a second import of teacher A whose stored bytes are removed, teacher B with an import, an admin, a student of teacher A, a client with no session and teacher D with an import, deactivated while the session is open, all with a valid `rect`
+- **WHEN** the client, the admin and the student crop I; teacher D crops the own import; teacher A crops I without the CSRF header; teacher B crops I; teacher A crops a random unknown id, "not-a-uuid", pages 2, 0 and "x" of I, and the import with no bytes
+- **THEN** the answers are 401 `UNAUTHENTICATED`, 403 `FORBIDDEN`, 403 `FORBIDDEN`, 401 `UNAUTHENTICATED`, 403 `CSRF_INVALID` and then 404 `NOT_FOUND` with no `errors` for all the rest, teacher B's equal to the unknown id's apart from `instance`; no `media_files` row exists
 
 #### Scenario: content-import/R17-S7 A page that cannot be decoded is refused, a JPEG that lacks only its end marker is not
-- **GIVEN** a logged-in teacher A with stored imports of a PNG and of a JPEG, each cut off in the middle of its pixel data with a valid header, of the 3 bytes `FF D8 FF`, and of a JPEG whose last two bytes (the end marker) are removed
-- **WHEN** teacher A crops the whole of each of the first three, then a rectangle under 32 px of the cut JPEG and of the 3-byte page, and then the whole of the JPEG without the end marker
-- **THEN** the first three are 422 `PAGE_UNREADABLE` with no `errors`; the small rectangle is 400 for the cut JPEG and 422 `PAGE_UNREADABLE` for the 3-byte page; the last is 201 with a JPEG of the page size, and its file is the only `media_files` row and stored media file
+- **GIVEN** a logged-in teacher A with stored imports of a PNG and of a JPEG, each cut off in the middle of its pixel data with a valid header, of the 3 bytes `FF D8 FF`, of a JPEG with three extra bytes before its scan marker (`FF DA`), one whole and one cut off like the others, and of a JPEG whose last two bytes (the end marker) are removed
+- **WHEN** teacher A crops the whole of the cut PNG, the cut JPEG, the 3 bytes and the cut JPEG with extra bytes, then a rectangle under 32 px of the cut JPEG and of the 3-byte page, and then the whole of the JPEG without the end marker and of the whole JPEG with extra bytes
+- **THEN** the first four are 422 `PAGE_UNREADABLE` with no `errors`; the small rectangle is 400 for the cut JPEG and 422 `PAGE_UNREADABLE` for the 3-byte page; the last two are 201 with JPEGs of the page size, and their files are the only `media_files` rows and stored media files
 
 #### Scenario: content-import/R17-S8 An import deleted while its crop is running still gives the image
 - **GIVEN** a logged-in teacher A with an import, and a page stream that blocks on its first read until released
@@ -54,7 +54,7 @@
 - **THEN** one line names the import id and the new media id, one names the import id of the cut-off page and `PAGE_UNREADABLE`, and no line holds one of the four numbers, a `width` or `height` key, a size in the form `<w>x<h>`, a storage key, or bytes of the page or the crop in hexadecimal or base64
 
 ### Requirement: R18 The crop helper and the storing of image bytes
-The crop helper SHALL decode only the rectangle (subsampled if large), ignore EXIF orientation, put it on white, scale it down, never up, to `extract-max-side` (2000, min 32) and give an RGB JPEG of `extract-jpeg-quality` (85, 1-100) without source metadata; a bad value stops the start. It stores nothing. At most 2 crops decode at once; others wait. `MediaService.storeBytes` SHALL store image bytes as a library file with the checks of an upload.
+The crop helper SHALL decode only the rectangle (each edge rounded to a pixel; subsampled if large), ignore EXIF orientation, put it on white, scale it down, never up, to `extract-max-side` (2000, min 32) and give an RGB JPEG of `extract-jpeg-quality` (85, 1-100) without source metadata; a bad value stops the start. It stores nothing. At most 2 crops decode at once; others wait. `MediaService.storeBytes` SHALL store image bytes as a library file with the checks of an upload.
 
 #### Scenario: content-import/R18-S1 The long side is capped and a small crop is not enlarged
 - **GIVEN** the default cap of 2000 and a logged-in teacher A with a page 400 pixels wide and 2400 high
@@ -67,9 +67,9 @@ The crop helper SHALL decode only the rectangle (subsampled if large), ignore EX
 - **THEN** the decodes are: region (250, 500, 250, 250), subsampling 1, raster 250 by 250; region 100 by 4000, subsampling 1; region 300 by 9000, subsampling 4, raster 75 by 2250 with a result of 67 by 2000; and no `media_files` row or stored media file exists
 
 #### Scenario: content-import/R18-S3 The result is opaque RGB with the right colours
-- **GIVEN** PNG pages of 64 by 64 pixels: transparent RGBA, palette with a transparent entry, opaque palette of red, grey with alpha (half grey 128 opaque, half fully transparent), and 16-bit RGB of a known colour
+- **GIVEN** PNG pages of 64 by 64 pixels: transparent RGBA, palette with a transparent entry, opaque palette of red, 8-bit and 16-bit grey with alpha (half grey 128, in 16 bits 32896, opaque, half fully transparent), and 16-bit RGB of a known colour
 - **WHEN** the helper crops each whole page
-- **THEN** each result is a 3-component JPEG; the transparent pixels are white, the palette red is red, the grey is 128 and the 16-bit colour is its 8-bit value, each channel within 10
+- **THEN** each result is a 3-component JPEG; the transparent pixels are white, the palette red is red, the grey is 128 in both and the 16-bit colour is its 8-bit value, each channel within 10
 
 #### Scenario: content-import/R18-S4 EXIF orientation is ignored and no metadata is carried over
 - **GIVEN** a JPEG page of 200 by 100 pixels, left half red and right half blue, with an EXIF segment of orientation 6 and an ICC profile segment
@@ -83,8 +83,8 @@ The crop helper SHALL decode only the rectangle (subsampled if large), ignore EX
 
 #### Scenario: content-import/R18-S6 At most two crops decode at once, and the others wait
 - **GIVEN** three helper calls whose page streams block on the first read until released
-- **WHEN** they run in parallel and are then released; and later one call fails with `PAGE_UNREADABLE`, one has its decode fail with an error caused by `OutOfMemoryError`, and another call follows
-- **THEN** while blocked only two streams are being read; after the release all three return a JPEG with no error; the out-of-memory call fails with an error that is not `PAGE_UNREADABLE`, and the call after the two failures returns a JPEG
+- **WHEN** they run in parallel and are then released; and later one call fails with `PAGE_UNREADABLE`, one has its decode fail with an error caused by `OutOfMemoryError`, one is refused for the 32 px minimum, and two more calls with blocking streams run in parallel
+- **THEN** while blocked only two streams are being read; after the release all three return a JPEG with no error; the out-of-memory call fails with an error that is not `PAGE_UNREADABLE`; after the three failures both new streams are being read at once, and both calls return a JPEG
 
 #### Scenario: content-import/R18-S7 Bytes that an upload would refuse are not stored
 - **GIVEN** the test media image limit of 1000 bytes, teacher A, and a deactivated teacher C
