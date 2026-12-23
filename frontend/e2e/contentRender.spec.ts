@@ -1712,24 +1712,34 @@ test('[web-content-items/R6-S1] Prose uses the reading typography', async ({
   ).toEqual(['2px', '0px', '0px', '0px'])
 })
 
-test('[web-content-items/R6-S2] Code uses the body font, the sunken fill, a divider edge and the page radius', async ({
+test('[web-content-items/R6-S2] Code uses the code font at 0.9 of its text, keeps the sunken fill, a divider edge and the page radius', async ({
   page,
 }) => {
   await page.setViewportSize(DESKTOP)
-  await mountContent(page, { sample: 'maths' })
+  const mounted = await mountContent(page, {
+    text: [
+      'A paragraph with `x = y + 1` as inline code.',
+      '```js\nfunction add(a, b) {\n  return a + b\n}\n// a long line that scrolls sideways in its own region, not the page, and so on and on\n```',
+      '## A heading with `code` in it',
+      'A paragraph with `inline code` in it, [a link with `code`](https://example.com/guide) and more text around.',
+      'A paragraph with inline code in it, a link with code and more text around.',
+      '| Name | Note |\n|--|--|\n| Apples | the `fresh` ones |',
+    ].join('\n\n'),
+  })
 
-  const body = await token(page, 'font-family', '--font-body')
+  const code = await token(page, 'font-family', '--font-code')
+  expect(code).toContain('monospace')
   const fill = await token(page, 'color', '--color-surface-sunken')
   const edge = await token(page, 'color', '--color-divider')
   const radius = await token(page, 'border-radius', '--radius')
-  const inline = root(page).locator('p code')
+  const inline = root(page).locator('p code').first()
   const block = root(page).locator('pre')
   const blockBox = block.locator('xpath=..')
   for (const [element, box] of [
     [inline, inline],
     [block, blockBox],
   ] as const) {
-    await expect(element).toHaveCSS('font-family', body)
+    await expect(element).toHaveCSS('font-family', code)
     await expect(box).toHaveCSS('background-color', fill)
     await expect(box).toHaveCSS('border-top-color', edge)
     await expect(box).toHaveCSS('border-top-width', '1px')
@@ -1751,6 +1761,59 @@ test('[web-content-items/R6-S2] Code uses the body font, the sunken fill, a divi
   })
   expect(lines.count).toBe(4)
   expect(lines.rows).toBe(lines.count)
+
+  // the code block is 0.9 of its host text, and its own code is that size, not 0.81
+  const sizes = await block.evaluate((element) => {
+    const size = (node: Element) => parseFloat(getComputedStyle(node).fontSize)
+    return {
+      block: size(element),
+      inner: size(element.querySelector('code')!),
+      host: size(element.parentElement!),
+    }
+  })
+  expect(sizes.block).toBeCloseTo(sizes.host * 0.9, 1)
+  expect(sizes.inner).toBeCloseTo(sizes.block, 1)
+
+  const small = parseFloat(await token(page, 'font-size', '--text-small'))
+  const measured = await root(page)
+    .locator(':not(pre) > code')
+    .evaluateAll((elements) =>
+      elements.map((element) => {
+        const parent = element.parentElement!
+        return {
+          where: parent.tagName.toLowerCase(),
+          family: getComputedStyle(element).fontFamily,
+          size: parseFloat(getComputedStyle(element).fontSize),
+          parent: parseFloat(getComputedStyle(parent).fontSize),
+        }
+      }),
+    )
+  expect(measured.map((entry) => entry.where)).toEqual([
+    'p',
+    'h2',
+    'p',
+    'a',
+    'td',
+  ])
+  for (const entry of measured) {
+    expect(entry.family).toBe(code)
+    expect(entry.size).toBeCloseTo(entry.parent * 0.9, 1)
+    expect(entry.size).toBeGreaterThanOrEqual(small)
+  }
+
+  // the code font does not make its line taller
+  const heights = await root(page)
+    .locator('p')
+    .evaluateAll((elements) =>
+      elements.map((element) => element.getBoundingClientRect().height),
+    )
+  expect(heights).toHaveLength(3)
+  expect(heights[1]).toBe(heights[2])
+
+  // nothing is loaded from the network for the code font
+  expect(
+    mounted.requests.filter((url) => /\.(woff2?|ttf|otf)(\?|$)/.test(url)),
+  ).toEqual([])
 })
 
 const REGION_NAMES = {

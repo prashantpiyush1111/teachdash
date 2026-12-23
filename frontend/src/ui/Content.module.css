@@ -134,14 +134,14 @@
   border-block-end: var(--border-width) solid currentColor;
 }
 
-/* Inline code and the code block (the body font, D9). */
+/* Inline code and the code block (the code font at 0.9 of the text around, E1). */
 .content code {
   padding: 0 var(--space-adjacent);
   background: var(--color-surface-sunken);
   border: var(--border-width) solid var(--color-divider);
   border-radius: var(--radius);
-  font-family: var(--font-body);
-  font-size: inherit;
+  font-family: var(--font-code);
+  font-size: var(--text-code);
   hyphens: none;
   overflow-wrap: normal;
 }
@@ -152,7 +152,8 @@
   min-inline-size: 100%;
   margin: 0;
   padding: var(--space-group);
-  font-family: var(--font-body);
+  font-family: var(--font-code);
+  font-size: var(--text-code);
   white-space: pre;
   overflow-wrap: normal;
   hyphens: none;
@@ -163,6 +164,7 @@
   background: none;
   border: 0;
   border-radius: 0;
+  font-size: inherit;
 }
 
 /* Scroll regions: a table, a code block or a display formula in a focusable group; the

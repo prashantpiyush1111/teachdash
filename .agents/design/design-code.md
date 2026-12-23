@@ -49,11 +49,13 @@ All values live in `frontend/src/styles/tokens.css` and are the only place custo
 | Token | Value | Use |
 |---|---|---|
 | `--font-body` | `system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif` | all text (project rules C4) |
+| `--font-code` | `ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace` | inline code and code blocks in lesson content only; system fonts, nothing loaded |
 | `--text-small` | `0.8125rem` | the smallest size, never undercut: metadata, hints, table headers, badges, rail labels, item type names |
 | `--text-base` | `1rem` | default |
 | `--text-reading` | `1.0625rem` | student lesson and homework text, the builder preview |
 | `--text-large` | `1.25rem` | dialog title and section heading, course name, item editor title, lesson text headings, phone title bar, question numbers |
 | `--text-title` | `1.5rem` | page title |
+| `--text-code` | `0.9em` | inline code and code blocks: 0.9 of the text around them (a code block's own `code` inherits it, so it is not applied twice) |
 | `--weight-regular` / `--weight-strong` | `400` / `600` | the only two weights |
 | `--line-height` | `1.45` | default |
 | `--line-height-small` | `1.4` | with `--text-small` |
@@ -176,7 +178,7 @@ Done across all `src/ui` CSS in one PR with before and after screenshots; no ali
 - Body and field text: `--text-base`. Student reading text (lesson, homework, builder preview): `--text-reading` with `--line-height-reading`.
 - Never below `--text-small`. It is the size for hints, table headers, badges, rail labels, item type names, metadata and tooltips; student content is never small.
 - Labels are 600 at base size. Headings use `text-wrap: balance`, paragraphs `text-wrap: pretty`. Numbers in columns and counters use `font-variant-numeric: tabular-nums`.
-- Hierarchy comes from size, weight and colour, never a second typeface (project rules C4, C23). Sentence case, no all-caps (C1, C2).
+- Hierarchy comes from size, weight and colour, never a second typeface (project rules C4, C23). The one exception is code in lesson content (inline code and code blocks): `--font-code` at `--text-code`, system monospace fonts only. Sentence case, no all-caps (C1, C2).
 
 ## Space and shape
 

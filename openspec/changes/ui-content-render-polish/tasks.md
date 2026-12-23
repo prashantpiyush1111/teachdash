@@ -4,9 +4,9 @@ Frontend change: no "Failing tests" section and no test review task. Each group 
 
 ## 1. Code font (item 1; slice 1)
 
-- [ ] 1.1 Add `--font-code` and `--text-code` to `frontend/src/styles/tokens.css` (design decision 1), and in `Content.module.css` use them for inline code and `pre` (`pre code` with `font-size: inherit`); verify with `frontend` lint (`check-design-tokens`) and build passing.
-- [ ] 1.2 Record the code-font exception in `.agents/design/design-code.md`: the two token rows in "Tokens > Type" and the exception in "Type" ("never a second typeface"); nothing else under `.agents/design/` (design decision 7); verify with `git diff --stat .agents/design` showing only that file and only those two sections.
-- [ ] 1.3 Add `[web-content-items/R6-S2]` in `contentRender.spec.ts` (computed font family and 0.9 size in a paragraph, heading, cell and link; `pre code` not smaller than the block; paragraph with code as high as one without; no font request; code block keeps its line breaks); verify with the targeted run on desktop-chromium and that the test fails on the old CSS.
+- [x] 1.1 Add `--font-code` and `--text-code` to `frontend/src/styles/tokens.css` (design decision 1), and in `Content.module.css` use them for inline code and `pre` (`pre code` with `font-size: inherit`); verify with `frontend` lint (`check-design-tokens`) and build passing.
+- [x] 1.2 Record the code-font exception in `.agents/design/design-code.md`: the two token rows in "Tokens > Type" and the exception in "Type" ("never a second typeface"); nothing else under `.agents/design/` (design decision 7); verify with `git diff --stat .agents/design` showing only that file and only those two sections.
+- [x] 1.3 Add `[web-content-items/R6-S2]` in `contentRender.spec.ts` (computed font family and 0.9 size in a paragraph, heading, cell and link; `pre code` not smaller than the block; paragraph with code as high as one without; no font request; code block keeps its line breaks); verify with the targeted run on desktop-chromium and that the test fails on the old CSS.
 
 ## 2. Scroll cue and table sizing (items 2 and 3; slice 2)
 
