@@ -1,8 +1,8 @@
 ## 1. Failing tests of the two product bugs
 
-- [ ] 1.1 In `frontend/e2e/items.spec.ts` add a second test titled `[web-content-items/R2-S22] ...` with a phrase of its own for `--grep`, on a page with nothing to scroll, resizing 1280 to 1100 and back (design.md decision 4). In the present test, resize to 1100x1440 and assert "Add item" is in view after it; every present assertion stays (D12)
-- [ ] 1.2 In `frontend/e2e/mediaUpload.spec.ts` add a second test titled `[web-media/R3-S8] ...`, where the request fails as soon as the row `photo.png` appears (design.md decision 5), with the THEN assertions of the present test. The present test stays
-- [ ] 1.3 On a stack built from the old product code, run both new tests and see them fail for the expected reason (a gap of 228; "Choose file" not focused). Record the output. If either passes, STOP: the cause is wrong and is searched again (D3)
+- [x] 1.1 In `frontend/e2e/items.spec.ts` add a second test titled `[web-content-items/R2-S22] ...` with a phrase of its own for `--grep`, on a page with nothing to scroll, resizing 1280 to 1100 and back (design.md decision 4). In the present test, resize to 1100x1440 and assert "Add item" is in view after it; every present assertion stays (D12)
+- [x] 1.2 In `frontend/e2e/mediaUpload.spec.ts` add a second test titled `[web-media/R3-S8] ...`, where the request fails as soon as the row `photo.png` appears (design.md decision 5), with the THEN assertions of the present test. The present test stays
+- [x] 1.3 On a stack built from the old product code, run both new tests and see them fail for the expected reason (a gap of 228; "Choose file" not focused). Record the output. If either passes, STOP: the cause is wrong and is searched again (D3)
 
 ## 2. Product fixes
 

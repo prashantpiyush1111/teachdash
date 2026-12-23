@@ -1513,12 +1513,7 @@ test.describe('web-media R3 errors and limits', () => {
     }
   })
 
-  test('[web-media/R3-S8] A network failure keeps the file for a retry', async ({
-    page,
-    browserName,
-  }) => {
-    await setup(page, [IMAGE])
-    // count the preparations
+  async function countPreparations(page: Page) {
     await page.evaluate(() => {
       const original = window.createImageBitmap.bind(window)
       const state = window as unknown as { __decoded: number }
@@ -1528,13 +1523,14 @@ test.describe('web-media R3 errors and limits', () => {
         return original(...args)
       }) as typeof window.createImageBitmap
     })
-    const control = group(page, en.media.upload.labelImage)
-    await fileInput(control).setInputFiles(png())
-    await expect.poll(() => xhrCount(page)).toBe(1)
+  }
 
-    // when the request fails with status 0
-    await xhrFail(page, 0)
-
+  // The THEN of web-media/R3-S8, the same whenever the request fails.
+  async function expectKeptForRetry(
+    page: Page,
+    browserName: string,
+    control: Locator,
+  ) {
     // then the name and the error with "Try again" show, focus is on "Choose file"
     await expect(control.getByText('photo.png', { exact: true })).toBeVisible()
     await expect(alertOf(control)).toHaveText(
@@ -1561,6 +1557,59 @@ test.describe('web-media R3 errors and limits', () => {
       control.getByText('Uploaded: photo.png, 1.2 MB.'),
     ).toBeVisible()
     await expect(alertOf(control)).toHaveCount(0)
+  }
+
+  test('[web-media/R3-S8] A network failure keeps the file for a retry', async ({
+    page,
+    browserName,
+  }) => {
+    await setup(page, [IMAGE])
+    await countPreparations(page)
+    const control = group(page, en.media.upload.labelImage)
+    await fileInput(control).setInputFiles(png())
+    await expect.poll(() => xhrCount(page)).toBe(1)
+
+    // when the request fails with status 0
+    await xhrFail(page, 0)
+
+    await expectKeptForRetry(page, browserName, control)
+  })
+
+  test('[web-media/R3-S8] A request that fails as soon as the file shows as uploading keeps the file for a retry', async ({
+    page,
+    browserName,
+  }) => {
+    await setup(page, [IMAGE])
+    await countPreparations(page)
+    const control = group(page, en.media.upload.labelImage)
+
+    // when the request fails as soon as the row of the uploading file appears, before the
+    // passive effects of that render run (a MutationObserver callback is a microtask, they
+    // wait for a later task)
+    await page.evaluate(() => {
+      const observer = new MutationObserver(() => {
+        const uploading = [...document.querySelectorAll('p')].some(
+          (p) => p.textContent === 'photo.png',
+        )
+        if (!uploading) return
+        observer.disconnect()
+        const [xhr] = (
+          window as unknown as {
+            __xhrs: Array<{ onerror: () => void; onloadend: () => void }>
+          }
+        ).__xhrs
+        xhr.onerror()
+        xhr.onloadend()
+      })
+      observer.observe(document.body, {
+        subtree: true,
+        childList: true,
+        characterData: true,
+      })
+    })
+    await fileInput(control).setInputFiles(png())
+
+    await expectKeptForRetry(page, browserName, control)
   })
 
   test('[web-media/R3-S9] Any other failure shows a generic error with a retry', async ({
