@@ -47,7 +47,7 @@ Files: `api/useLanguages.ts`, `ui/LanguageSelect.tsx`, `pages/CourseDialogs.tsx`
 
 ### `ErrorWithRetry` and Safari (D14)
 
-`Button` gets an `onMouseDown` prop. `ErrorWithRetry` calls `preventDefault` there only while `busy`, and in the click handler calls `event.currentTarget.focus()` before `onRetry`. Never preventing unconditionally: Chromium would then stop focusing the button, and pages that test for focus on it would lose their target.
+`Button` gets an `onMouseDown` prop. `ErrorWithRetry` calls `preventDefault` there only while `busy`, and in the click handler, before `onRetry`, focuses the button when focus is nowhere or on an element that contains the button (D24). Never preventing unconditionally: Chromium would then stop focusing the button, and pages that test for focus on it would lose their target.
 
 Files: `ui/Button.tsx`, `ui/ErrorWithRetry.tsx`.
 

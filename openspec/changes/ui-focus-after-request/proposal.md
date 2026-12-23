@@ -52,6 +52,13 @@ Each was decided by the main agent on the engineer's delegation.
 4. D22. Q: A startup retry against web-client R31's loading text? A: web-auth R2 says that a retry keeps the error until the answer; R31 is not touched. Reason: #880 owns R31.
 5. D23. Q: The startup error on `/set-password` and `/join`? A: it stays primary and keeps its own focus on the title. Reason: they are not guards, and the join files belong to #888.
 
+### Decisions during implementation
+
+Each was decided by the change orchestrator (unattended run).
+
+1. D24. Q: Focusing "Try again" in every click handler (D14) moves focus off the `h1` in web-content-structure/R9-S5 ("focus stays on the `h1`"). A: the click focuses the button only when focus is nowhere or on an element that contains the button (`<body>`, `<main>`, a dialog frame), where Safari leaves it after a mouse press. Reason: it covers Safari, and the R9-S5 test stays as it is.
+2. D25. Q: Existing tests that change although tasks.md does not name them? A: changed with the same or stronger assertions: web-admin-teachers/R2-S6 (focus on "Create teacher", D1), web-content-structure/R5-S6 (waits for the alert's text, because the load error now stays while the retry is pending), web-content-structure/R9-S20 (the press now leaves focus in the part, so the test moves it out before it checks the hidden head). A fresh reviewer checks the test diff.
+
 ### Research angles
 
 1. Forms (focus restore, disabled inputs, the design-code rule): `frontend-researcher-1`. Conclusion: only the profile forms and the item editor restore focus today; the existing hook serves the other forms with wiring only, plus native `disabled` fields and a design-code sentence that lets spec-named targets win.
