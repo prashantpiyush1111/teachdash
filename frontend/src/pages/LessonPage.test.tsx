@@ -505,6 +505,46 @@ test('[web-content-structure/R9-S5] A failed load can be retried', async () => {
   await waitForFocus(() => treeButton('Show parts: Greetings'))
 })
 
+test('[web-content-structure/R9-S5] A successful retry leaves focus where the teacher moved it', async () => {
+  for (const failing of [
+    'teacher/courses/c1/lessons/l1/parts',
+    'teacher/courses/c1/lessons',
+  ]) {
+    // given the parts (or the lessons) failed, "Try again" pressed and the request held
+    const retried = held(() =>
+      json(failing.endsWith('parts') ? partsOfL1 : lessonList),
+    )
+    let broken = true
+    backend({
+      [failing]: () =>
+        broken ? problem(500, 'INTERNAL_ERROR') : retried.route(),
+    })
+    open(lessonPath, linkState)
+    await screen.findByRole('heading', { level: 1 })
+    const retry = await within(main()).findByRole('button', {
+      name: en.ui.tryAgain,
+    })
+    broken = false
+    retry.focus()
+    fireEvent.click(retry)
+
+    // when the teacher moves focus to "Hide" before the request answers
+    const hide = treeButton(en.tree.hide)
+    hide.focus()
+    await retried.release()
+
+    // then the page loads and focus stays on "Hide"
+    expect(
+      await screen.findByRole('list', { name: en.parts.listLabel }),
+    ).toBeTruthy()
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    expect(document.activeElement).toBe(hide)
+    cleanup()
+  }
+})
+
 test('[web-content-structure/R9-S5] On a phone the parent line reads "Course" when only the course request fails', async () => {
   // given a phone and a failing course request
   setViewport(400)
@@ -1202,6 +1242,39 @@ test('[web-content-items/R1-S6] A part whose items failed shows an alert and rec
       within(first).getByRole('button', { name: en.items.add }),
     ),
   )
+})
+
+test('[web-content-items/R1-S6] A retried part leaves focus where the teacher moved it', async () => {
+  // given "Vocabulary" failed, "Try again" pressed and its request held
+  const retried = held(() => json([]))
+  let sent = 0
+  backend({
+    [itemsOf('p1')]: () => {
+      sent++
+      return sent === 1 ? problem(500, 'INTERNAL_ERROR') : retried.route()
+    },
+    [itemsOf('p2')]: () => json([theory('i3', 'C')]),
+  })
+  open(lessonPath, linkState)
+  const row = (await rowsOfPart('Dialogues'))[0]
+  const retry = await within(partItem('Vocabulary')).findByRole('button', {
+    name: en.ui.tryAgain,
+  })
+  retry.focus()
+  fireEvent.click(retry)
+
+  // when the teacher moves focus to a row of "Dialogues" and the request answers
+  row.focus()
+  await retried.release()
+
+  // then "Add item" is back and focus stays on the row
+  await within(partItem('Vocabulary')).findByRole('button', {
+    name: en.items.add,
+  })
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0))
+  })
+  expect(document.activeElement).toBe(row)
 })
 
 test('[web-content-items/R3-S26] A part move holds the item retry, and an item retry holds the part actions', async () => {
@@ -4861,6 +4934,141 @@ test('[web-content-structure/R11-S15] Focus stays where the person moved it whil
     })
     expect(document.activeElement).toBe(quiz)
     expect(seen.location?.search).toBe('?item=i4')
+    cleanup()
+  }
+})
+
+// The alert of web-content-structure/R12-S8: "Quiz" is deleted and the list request that
+// follows fails. `later` answers the list requests after that one.
+async function failListAfterDelete(
+  later: Route,
+  routes: Record<string, Route> = {},
+) {
+  const sent = { lists: 0 }
+  backend({
+    'teacher/courses/c1/lessons/l1/parts': () => {
+      sent.lists++
+      if (sent.lists === 1) return json(partsOfL1)
+      return sent.lists === 2 ? problem(500, 'INTERNAL_ERROR') : later()
+    },
+    'teacher/courses/c1/lessons/l1/parts/p3': () =>
+      new Response(null, { status: 204 }),
+    'teacher/courses/c1/lessons/l1/parts/p3/delete-impact': () =>
+      json({ affectedStudents: 0 }),
+    ...routes,
+  })
+  open(lessonPath, linkState)
+  await screen.findByRole('list', { name: en.parts.listLabel })
+  await waitFor(() => expect(headButton('Quiz', 'Delete')).toBeTruthy())
+  fireEvent.click(headButton('Quiz', 'Delete')!)
+  fireEvent.click(
+    within(screen.getByRole('dialog')).getByRole('button', {
+      name: en.parts.delete.confirm,
+    }),
+  )
+  await within(main()).findByText(en.parts.loadFailed)
+  const retry = within(main()).getByRole('button', { name: en.ui.tryAgain })
+  return { sent, retry }
+}
+
+test('[web-content-structure/R12-S11] "Try again" of the parts list waits for a running item request or list read', async () => {
+  const left = () => json([row('p2', 'Dialogues', 1)])
+  for (const run of ['create 404', 'create 201', 'first load 404']) {
+    // given the list alert, and the create of an item in "Vocabulary" held (in the third
+    // run its first items request, and the parts request after its 404)
+    const answer = held(() =>
+      run === 'create 201' ? json(theory('new', 'N'), 201) : problem(404),
+    )
+    const list = held(left)
+    let items = 0
+    const { sent, retry } = await failListAfterDelete(
+      run === 'first load 404' ? list.route : left,
+      {
+        [itemsOf('p1')]: () => {
+          items++
+          if (run === 'first load 404') return answer.route()
+          return items === 1 ? json([]) : answer.route()
+        },
+      },
+    )
+    if (run !== 'first load 404') {
+      fireEvent.click(
+        within(partItem('Vocabulary')).getByRole('button', {
+          name: en.items.add,
+        }),
+      )
+      fireEvent.click(
+        within(
+          screen.getByRole('list', { name: en.items.picker.label }),
+        ).getAllByRole('button')[0],
+      )
+    } else {
+      await answer.release()
+      await waitFor(() => expect(sent.lists).toBe(3))
+    }
+    const before = sent.lists
+
+    // when the teacher presses "Try again"
+    retry.focus()
+    fireEvent.click(retry)
+
+    // then no parts request is sent and the button stays enabled with focus on it
+    expect(sent.lists).toBe(before)
+    expect(retry.hasAttribute('disabled')).toBe(false)
+    expect(retry.hasAttribute('aria-disabled')).toBe(false)
+    expect(document.activeElement).toBe(retry)
+
+    if (run === 'create 201') {
+      await answer.release()
+      await waitFor(() =>
+        expect(
+          within(partItem('Vocabulary')).getByRole('list', {
+            name: 'Items in “Vocabulary”',
+          }),
+        ).toBeTruthy(),
+      )
+      fireEvent.click(retry)
+      await waitFor(() => expect(sent.lists).toBe(before + 1))
+    } else {
+      if (run === 'create 404') await answer.release()
+      else await list.release()
+      // "Vocabulary" leaves with its message, and no generic error is shown
+      expect(await within(main()).findByText(en.parts.errors.gone)).toBeTruthy()
+      expect(h2('Vocabulary')).toBeNull()
+      expect(screen.queryByText(en.errors.generic)).toBeNull()
+      expect(sent.lists).toBe(3)
+    }
+    cleanup()
+  }
+})
+
+test('[web-content-structure/R12-S12] Focus after a successful "Try again" of the parts list', async () => {
+  for (const moved of [false, true]) {
+    // given the list alert, "Try again" pressed with focus on it and the request held
+    const list = held(() =>
+      json([row('p1', 'Vocabulary', 1), row('p2', 'Conversations', 2)]),
+    )
+    const { retry } = await failListAfterDelete(list.route, {
+      [itemsOf('p1')]: () => json([theory('i1', 'A')]),
+    })
+    const item = (await rowsOfPart('Vocabulary'))[0]
+    retry.focus()
+    fireEvent.click(retry)
+
+    // when the list answers, in the second run after focus moved to a row
+    if (moved) item.focus()
+    await list.release()
+
+    // then the alert is gone and the rows are replaced
+    await waitFor(() => expect(h2('Conversations')).toBeTruthy())
+    expect(within(main()).queryByText(en.parts.loadFailed)).toBeNull()
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        moved
+          ? item
+          : within(main()).getByRole('button', { name: en.parts.add }),
+      ),
+    )
     cleanup()
   }
 })

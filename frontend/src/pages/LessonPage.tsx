@@ -300,6 +300,8 @@ function LessonView({
   // The "Add item" buttons of the parts whose items are shown, by part id.
   const [addItems] = useState(() => new Map<string, HTMLButtonElement>())
   const listRetry = useRef<HTMLButtonElement>(null)
+  // The reads of the parts list after an items request answered 404 that still run.
+  const partListReads = useRef(0)
   const showButton = useRef<HTMLButtonElement>(null)
   const hideButton = useRef<HTMLButtonElement>(null)
   const currentLink = useRef<HTMLAnchorElement>(null)
@@ -376,12 +378,14 @@ function LessonView({
   async function retry() {
     if (retrying) return
     acted.current = true
-    const hadFocus = document.activeElement === retryButton.current
+    // Taken at the press: the ref is empty once the button has gone.
+    const button = retryButton.current
+    const hadFocus = document.activeElement === button
     setRetrying(true)
     const loaded = await load()
     if (!mounted.current) return
     setRetrying(false)
-    if (loaded && hadFocus) {
+    if (loaded && hadFocus && focusUnmoved(button)) {
       // The retry button is gone; "Add part" (or the h1 until it exists) takes the focus.
       pendingFocus.set(() => (addButton.current ?? heading.current)?.focus())
     }
@@ -455,24 +459,28 @@ function LessonView({
   // "Try again" of a part whose items failed. The button is gone once they are back: focus
   // that was on it goes to that part's "Add item".
   async function retryItems(partId: string) {
-    const hadFocus = document.activeElement === itemRetries.get(partId)
+    const button = itemRetries.get(partId) ?? null
+    const hadFocus = document.activeElement === button
     // A 404: the part may be gone, so the parts list is requested again (R1-S38).
     const loaded = await items.retry(partId, () => reloadPartsFor(partId))
-    if (!mounted.current || !loaded || !hadFocus) return
+    if (!mounted.current || !loaded || !hadFocus || !focusUnmoved(button))
+      return
     pendingFocus.set(() => addItems.get(partId)?.focus())
     setSettled((count) => count + 1)
   }
 
   // The list reload that "Try again" runs under the alert; focus on the button moves to
-  // "Add part" once the alert is gone.
+  // "Add part" once the alert is gone. Ignored while an item request runs or the list is read
+  // after an items 404: a second read would drop the answer they wait for (R12-S11).
   async function retryList() {
-    if (listRetrying) return
-    const hadFocus = document.activeElement === listRetry.current
+    if (listRetrying || items.busy() || partListReads.current > 0) return
+    const button = listRetry.current
+    const hadFocus = document.activeElement === button
     setListRetrying(true)
     const result = await reloadParts()
     if (!mounted.current) return
     setListRetrying(false)
-    if (hadFocus && Array.isArray(result)) {
+    if (hadFocus && focusUnmoved(button) && Array.isArray(result)) {
       pendingFocus.set(() => addButton.current?.focus())
       setSettled((count) => count + 1)
     }
@@ -515,7 +523,9 @@ function LessonView({
     moveFocus = true,
   ): Promise<boolean> {
     const shown = parts
+    partListReads.current++
     const result = await reloadParts()
+    partListReads.current--
     if (result === 'gone') return true
     if (!mounted.current || !Array.isArray(result) || shown === undefined) {
       return false
