@@ -56,7 +56,7 @@ const dropFailure = () => setActionError((e) => (e?.instruction ? e : undefined)
 - Instructions (`noLink`, `linkNotShown`) are set with `instruction: true`.
 - `dropFailure` is called by `closeLink`, by the `onRetry` press, and by an effect keyed on `[q, page]` (search, pager, Back, Forward).
 - A row action start already clears both. `onCreated` clears both when it shows a link, and sets `noLink` when there is none.
-- Nothing is cleared inside `load()`: the reload that follows a failed action must keep its error. For the same reason the past-the-end replace, which is part of that reload, sets a ref that makes the `[q, page]` effect skip once.
+- Nothing is cleared inside `load()`: the reload that follows a failed action must keep its error. For the same reason the past-the-end replace, which is part of that reload, stores the view it goes to in a ref, and the `[q, page]` effect skips once for exactly that view. A Back that overtakes the replace is a real view change and clears the error.
 
 Alternative, clearing in the `[load, q, page]` effect: it also reruns on a UI language change, which the decision does not list.
 
@@ -85,7 +85,7 @@ throw new LinkNotShownError()
 
 The link is a secret (constitution §5): the error has no message from the body and **no `cause`**, because a `SyntaxError` can quote the body. Nothing is logged or stored. `apiRequest` has already thrown for a network failure or a non-2xx, so those stay ordinary errors. A `mailedTo` string keeps today's generic message (#489): "create a new one" there would send repeated mails.
 
-In the catch of `runRowAction`: on `LinkNotShownError`, `dropLink(teacher.id)`, set the instruction `adminTeachers.linkNotShown` with `action` = `adminTeachers.actions.resetLink` when the pressed action is `reset`, else `inviteLink`, and, when there is an `issuer`, set `refusedIssuer.current = issuer` so the existing effect gives the button its focus back. `keepList` stays false: the list reloads.
+In the catch of `runRowAction`: on `LinkNotShownError`, `dropLink(teacher.id)`, set the instruction `adminTeachers.linkNotShown` with `action` = `adminTeachers.actions.resetLink` when the pressed action is `reset`, else `inviteLink`, and, when there is an `issuer`, set `refusedIssuer.current = issuer` so the existing effect gives the button its focus back. That effect now asks `focusUnmoved(button)` instead of comparing with `<body>` only: on phone-safari a tap leaves focus on `<main>`, so focus never returned. The 403 path (R5-S7) uses the same effect and gets the same fix. `keepList` stays false: the list reloads.
 
 The secrecy test must be able to fail: its body is one that `JSON.parse`'s own message quotes (the bare token as the whole body), and the test first asserts that.
 
@@ -101,7 +101,7 @@ The secrecy test must be able to fail: its body is one that `JSON.parse`'s own m
 | `AdminTeachersPage.test.tsx`, `[web-client/R29-S4] Confirm shows its busy label, Cancel ...` | title only: "Confirm" to "Deactivate", "Cancel" to "Keep active"; no assertion changes | the words of R29-S4 |
 | `frame.test.tsx`, `[web-client/R36-S32] A query change and Back or Forward keep the failure banner` | the stubbed teacher list gets one well-formed teacher in `items`, `total` 60 kept; no assertion changes | `{items: [], total: 60}` is a load error under R6-S31, so no pager was shown (proposal Clarification 12) |
 
-No other existing test changes. If one fails, the implementer stops and reports it.
+No other existing test changes. If another one fails, the implementer stops and reports it.
 
 ## Scenario title
 

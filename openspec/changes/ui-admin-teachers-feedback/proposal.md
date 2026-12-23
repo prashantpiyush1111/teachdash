@@ -16,6 +16,7 @@ The run was unattended. The decisions below are recorded as given.
 10. **Own reload past the end.** The past-the-end URL replace that belongs to a failed action's own reload keeps the error (R4-S10). (Decided by the main agent on the engineer's delegation.)
 11. **Language switch.** A UI language switch does not clear the action error. (Decided by the main agent on the engineer's delegation.)
 12. **Frame test fixture.** The list stub of the `[web-client/R36-S32]` test (`frame.test.tsx`), `{items: [], total: 60}`, is malformed under R6-S31. It gets one well-formed teacher, `total` 60 kept; the assertions are unchanged. (Decided by the change orchestrator on the engineer's delegation.)
+13. **Focus back to a link button on Safari.** The effect that returns focus to the pressed link button also accepts focus on `<main>` (the shared `focusUnmoved` rule), because Safari leaves a tap's focus there; found by the R5-S8 Playwright test on `phone-safari`. A control the admin moved to still keeps focus. It also makes R5-S7 hold on Safari. (Decided by the change orchestrator on the engineer's delegation.)
 
 Also given with the decisions: left as is are the empty list that still reads "No teachers yet" while the reload after a create is pending, and the focus after "Reactivate" replaces its button (not in the issue). Open PRs share no modified requirement (design.md "Open PRs").
 
