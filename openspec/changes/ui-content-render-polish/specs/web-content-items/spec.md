@@ -126,7 +126,7 @@ The shared content renderer SHALL turn a teacher's Markdown text into safe HTML:
 
 #### Scenario: web-content-items/R4-S19 No element inside a link has a tabindex
 - **GIVEN** the renderer with the UI language `en`
-- **WHEN** it renders `[$a$](https://example.com)`, `[$$\frac{a}{b}$$](https://example.com)`, `[the $a$ link](https://example.com)` and the plain text `A $a$ formula.`, and in a second run, in a column narrower than the formula, `[$$x_1 + x_2 + x_3 + x_4 + x_5 + x_6 + x_7 + x_8 + x_9 + x_{10} + x_{11} + x_{12}$$](https://example.com)`
+- **WHEN** it renders `[$a$](https://example.com)`, `[$$\frac{a}{b}$$](https://example.com)`, `[the $a$ link](https://example.com)` and the plain text `A $a$ formula.`, and in a second run, in a column narrower than the formula, `[$$\frac{a_{1} + a_{2} + a_{3} + a_{4} + a_{5} + a_{6} + a_{7} + a_{8} + a_{9} + a_{10} + a_{11} + a_{12} + a_{13} + a_{14} + a_{15} + a_{16} + a_{17} + a_{18}}{b_1 + b_2}$$](https://example.com)` (a fraction has no break point, so it does not wrap)
 - **THEN** no `a` element of the first run holds a descendant with a `tabindex` attribute, with `role="group"` or with an `aria-label`, whether the formula is wide or not
 - **AND** the inline wrapper of the plain text keeps `tabindex="-1"` as R5-S26 says
 - **AND** in the second run the link is reached by Tab with the global focus ring, and the formula is not clipped: the part beyond the column can be scrolled to (a browser may add its own tab stop after the link for it; the renderer adds none)

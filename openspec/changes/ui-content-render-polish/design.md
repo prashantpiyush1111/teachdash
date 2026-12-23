@@ -12,7 +12,7 @@ The renderer is `frontend/src/ui/Content.tsx` (one layout effect that sets the M
 
 ## Decisions
 
-Each decision: reason, and how to undo. E1 to E5 are the engineer's (proposal.md Clarifications); D1 to D13 were decided by the main agent on the engineer's delegation, D14 to D18 (decisions 11 to 15, routine) after spec critique round 1, and D19 and D20 (decisions 16 and 17, routine) after the spec gate.
+Each decision: reason, and how to undo. E1 to E5 are the engineer's (proposal.md Clarifications); D1 to D13 were decided by the main agent on the engineer's delegation, D14 to D18 (decisions 11 to 15, routine) after spec critique round 1, and D19 and D20 (decisions 16 and 17, routine) after the spec gate, D21 in the code phase, and D22 and D23 (decision 18 and Out of Scope) after the code gate.
 
 1. **Tokens (E1).** `--font-code: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace` and `--text-code: 0.9em` in `tokens.css`. Inline code and `pre` use them; `pre code` says `font-size: inherit` so 0.9 does not compound to 0.81. Reason: no token names a code face or size (project rules C3); system fonts only (constitution section 10). In a heading code is 18 px, in prose 15.3 px, in a cell 14.4 px, all above `--text-small`. Undo: remove the two tokens and the declarations.
 2. **Scroll cue (D5).** A small tracker (ResizeObserver plus a scroll listener, guarded by `typeof ResizeObserver` as `ItemPicker.tsx` and `Rail.tsx` do) writes a `data-more` state (`start`, `end`, both or none) on each region only when its value changes; the CSS paints two scroll-attached gradient layers from `--color-tree-guide` to transparent, `--space-section` wide, under the content. The code region uses `background-color`, not the `background` shorthand, so the layers survive. Measure only in the observer callback (after layout, reads then writes); a font load changes the observed child's size and is caught. Rejected: a CSS-only fade (the host fill is unknown for a table or formula), overlay pseudo-elements on a wrapper (breaks the `region.className` and `parentElement` assertions and R5-S2), `animation-timeline: scroll()` (Safari before 26 and Firefox get nothing; the token lint rejects the custom property in `@keyframes`), `mask-image` (hides the ring edge). A gradient is not a `box-shadow`, so "shadow only on overlays" holds; forced colours drop it and the classic scrollbar remains. Undo: other token or width in CSS, or remove the layers.
@@ -31,6 +31,7 @@ Each decision: reason, and how to undo. E1 to E5 are the engineer's (proposal.md
 15. **Live checks and URLs (D18).** Live-check items 2 to 7 carry route, account and state; R6-S9 says a word over the cap stays whole. Undo: drop the THEN.
 16. **web-client R24 in the delta (D19).** MODIFIED R24 is the whole requirement copied from the main spec; R24-S1 says 95 names and names `--font-code` and `--text-code` under "Type"; R24-S2 lists their values. Reason: keep R24-S1 and `tokens.test.ts` in step, as every earlier token change did (ui-buttons-fields, ui-admin-teachers-search). Undo: delete the delta file and set the test back to 93 with the two tokens removed.
 17. **tokens.test.ts (D20).** The R24-S1 test gets the two names and the count 95; no assertion dropped or weakened; a fresh `reviewer` checks the diff. Undo: as decision 16.
+18. **Cue colour kept (D22, engineer must look).** The cue stays `--color-tree-guide` to transparent as R6-S7 says. Reason: another colour needs a new token, which E1 does not allow, or a change to R6-S7. The contrast cost is measured in Risks. Undo: a lighter end stop with a new token (an engineer decision, C5/E1) and R6-S7 reworded.
 
 Size: about 190 production lines (tokens 2, CSS about 60, tracker in `Content.tsx` about 80, `contentMarkdown.ts` about 15, fixture and `EditorPane.tsx` about 12, `design-code.md` about 3) and about 330 test lines; one PR (D11). If it must be cut (E5), items 1 to 3 go first (R6-S2, S7, S9) and items 4 to 7 second (R4-S16, S19, R6-S3, S8, S10, S11); the tracker is built in the first and reused in the second.
 
@@ -76,7 +77,7 @@ No new copy and no new i18n key. The overflowing inline formula reuses `content.
 The renderer is one component with no page; the plan is per state. Existing tokens first; the only new tokens are E1's two. Density is reading density, no card, no shadow.
 
 - **Prose on the reading surface (1280, `host=surface`).** Primary: headings; secondary: body at `--text-reading`; tertiary: markers, quote rule, code edge. Inline code: `--font-code`, `--text-code`, `--color-surface-sunken` fill, `--color-divider` edge, `--radius`, padding `--space-adjacent`. Ordered list: item text starts `--space-adjacent` later than today; marker unchanged. New tokens: `--font-code`, `--text-code` (reason: no token names a code face or size, C3/E1).
-- **Prose on the sunken host (builder preview).** Inline code and the code block: `--color-surface` fill, same edge. Primary text unchanged. The only visible change is the lighter chip on `#e9f0f4`.
+- **Prose on the sunken host (builder preview).** Inline code only: `--color-surface` fill, same edge; the code block keeps its fill (D3, R6-S10). Primary text unchanged. The only visible change is the lighter chip on `#e9f0f4`.
 - **Maths, code, table at 1280.** Code block: `--font-code` at `--text-code`, `--space-group` padding, fill/edge as today (surface host). Table cells `--text-base`, header 600; five columns fit at 1280 so no cue shows; a fitting table fills the region (100% minimum). Inline formula and display formula unchanged.
 - **Scroll region with more content (table, code, display formula; 1280 and 360).** Rest at the start: cue on the end side only; mid: both; at the end: start side only; fits: none. Cue = gradient `--color-tree-guide` to transparent, `--space-section` wide, behind the content, inside the region box. The focus ring stays outside the region at `--focus-offset`; the ring colour and width are unchanged. No transition. Forced colours: no cue (gradient dropped), classic scrollbar remains.
 - **Table sizing at 360.** Table `inline-size: max-content`, `min-inline-size: 100%`, cells one line, cap `30ch` per cell (Q3). A five-column table is about 600 px wide, scrolls in its region with the end cue; row height is one line (35 px) instead of up to three.
@@ -101,7 +102,7 @@ Full screens (5):
 1. `content-prose-surface.png` (`prose`, `host=surface`): code font in inline code, list markers, links on the white reading area. Reason: item 1, item 6.
 2. `content-maths-surface.png` (`maths`, `host=surface`): inline code, display formula, code block in `--font-code`, table. Reason: items 1 and 6.
 3. `content-prose-sunken.png` (`prose`, `host=sunken`): inline code with the surface fill. Reason: item 5; replaces the old `content-sunken-host.png` look.
-4. `content-overflow-surface.png` (`overflow`, `host=surface`): code line, display formula and table overflowing, cues on, inline wide formula on its own line. Reason: item 2, 4.
+4. `content-overflow-surface.png` (`overflow`, `host=surface`): code line and display formula overflowing, cues on, inline wide formula on its own line; the five-column table fits at 1280 and shows no cue (its cue is in the narrow-container crops 6 and 14). Reason: item 2, 4.
 5. `content-lists-surface.png` (`listFormula` plus a numbered list; or `formulaLists`, `host=surface`): ordered markers and items. Reason: item 7.
 
 Element crops (state of the changed components):
@@ -111,7 +112,9 @@ Element crops (state of the changed components):
 9. `content-inline-formula-focused.png` (`overflow`, narrow container): the over-wide inline formula focused. Reason: item 4; ring against neighbouring lines.
 10. `content-formula-list-item-focused.png` (retake, named in the issue) and `content-link-list-item-focused.png` (a link opens the item): ring against the marker, at `1.` and `10.`. Reason: item 7.
 11. `content-inline-code-sunken.png` crop and its `before/` twin from `main`. Reason: item 5, look changes.
-12. `before/content-table-narrow.png` (from `main`, narrow container) against crop 6 unfocused at rest. Reason: item 3 look changes (three-line cells).
+12. `content-code-cue-end.png` (`code`, region scrolled to its end): the start cue only. Reason: the "at end" region state.
+13. `content-link-formula-focused.png` (narrow container): an over-wide inline formula inside a link, the link focused: link ring and the formula's cue. Reason: item 4, the inside-a-link state.
+14. `before/content-table-narrow.png` (from `main`, narrow container) against crop 6 unfocused at rest. Reason: item 3 look changes (three-line cells).
 No other `before` shots: the font change shows in shots 1 and 2 against `screenshots/ui-content-render/content-prose.png` and `content-maths-code-table.png`, which already exist. Phone width and Russian are not shot.
 ### Design rules in play
 
@@ -146,6 +149,7 @@ Valid for this change only; on a conflict `design-code.md` wins.
 - [The ring on an inline wrapper is 4 px outside a box that can be taller than the line (a fraction) and may touch the lines around] → not measured; the focused crop shows it.
 - [Line height with the monospace stack was measured on macOS only; CI Linux resolves `Liberation Mono`] → the paragraph-height check of R6-S2 runs in Playwright on the three projects.
 - [The gradient is dropped in forced colours (inferred from the rule)] → the classic scrollbar and the code edge remain; live check 5.
+- [Text under the cue (D22; visual review F1)] → measured: under the cue body text stays above 7:1; link text drops to about 3.6:1 and the formula error text to about 3.7:1 only in the last ~10 px strip at the cut edge, where the region edge cuts the text and it continues on scroll; the rest of the text meets 4.5:1. Undo: a lighter end stop with a new token (an engineer decision, C5/E1).
 - [An over-wide formula in a link gets an extra unnamed tab stop in Chromium] → accepted (D4); nothing is clipped.
 - [The 30ch cap is a first value] → confirmed in the narrow-container crop; undo is one line.
 - [R5 says `tabindex="-1"` for the inline wrapper, R4-S16 and R4-S19 say none inside a link] → R5-S26 to R5-S30 now say "while the formula fits its line" (D14) and the delta words R4-S16 and R4-S19 so the three agree.

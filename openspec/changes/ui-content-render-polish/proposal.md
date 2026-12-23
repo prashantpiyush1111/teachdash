@@ -6,7 +6,7 @@ Issue #573 collects the visual and keyboard leftovers of the content renderer (f
 
 ## Clarifications
 
-Items E1 to E5 are the engineer's own answers of 2026-12-22 to the main agent's stop-list batch ("По рекомендациям", as recommended). Items D1 to D13 were decided by the main agent on the engineer's delegation, in an unattended run; D1 to D4 are marked for the engineer to look at. D14 to D18 were decided by the main agent on the engineer's delegation after spec critique round 1; D19 and D20 likewise, after the spec gate, in the code phase. Reasons and undo notes are in design.md "Decisions".
+Items E1 to E5 are the engineer's own answers of 2026-12-22 to the main agent's stop-list batch ("По рекомендациям", as recommended). Items D1 to D13 were decided by the main agent on the engineer's delegation, in an unattended run; D1 to D4 are marked for the engineer to look at. D14 to D18 were decided by the main agent on the engineer's delegation after spec critique round 1; D19 and D20 likewise, after the spec gate, in the code phase; D21 in the code phase; D22 and D23 after the code gate. Reasons and undo notes are in design.md "Decisions".
 
 - E1. **Code font tokens.** Add `--font-code` (a system monospace stack only, nothing loaded) and `--text-code` (0.9em) to `frontend/src/styles/tokens.css`, used for inline code and code blocks. Added tokens only: no existing token, radius or shadow is deleted or changed.
 - E2. **Inline code on the sunken host.** Inline code on the `--color-surface-sunken` host gets the `--color-surface` fill; existing tokens only.
@@ -36,6 +36,9 @@ Items E1 to E5 are the engineer's own answers of 2026-12-22 to the main agent's 
 - D20. **Changed existing test `tokens.test.ts` (R24-S1) (decided by the main agent on the engineer's delegation, unattended run).** Two names added to its literal list and the count 93 to 95 (with its comment), because E1 adds the two tokens; no assertion dropped or weakened. A fresh `reviewer` checks the test diff in the code phase.
 - D21. **Cell cap through a wrapper (decided by the main agent on the engineer's delegation, unattended run, code phase).** Chromium and WebKit clamp a cell with `max-inline-size: 30ch` below a longer word, so the word overlapped the next column and R6-S9 failed; each `th`/`td` holds an inline-block `.cell` wrapper (`max-inline-size: 30ch; min-inline-size: min-content`), so the word widens its cell and R4-S14 alignment still shows. The changed existing tests of the code phase (R24-S1, R6-S2, R6-S3, R6-S9, R4-S16, the `contentMarkdown.test.ts` table markup) were checked by a fresh `reviewer` (`reviewer-1.md`, no findings). Undo: remove the wrapper and its rule.
 
+- D22. **Cue colour kept (decided by the main agent on the engineer's delegation, unattended run, code gate; the engineer must look).** The scroll cue stays `--color-tree-guide` to transparent as R6-S7 says; another colour would need a new token, which E1 does not allow, or a change to R6-S7. Measured in design.md Risks: body text stays above 7:1 under the cue; link text drops to about 3.6:1 and the formula error text to about 3.7:1 only in the last ~10 px strip at the cut edge, where the text is cut and continues on scroll. Undo: a lighter end stop with a new token (an engineer decision, C5/E1).
+- D23. **Wide inline formula in a heading or header cell (decided by the main agent on the engineer's delegation, unattended run, code gate).** Left out and put on #573 as a comment by the orchestrator: its group `aria-label` replaces the formula in the heading's or cell's accessible name; a fix needs a spec decision. Listed in Out of Scope.
+
 ### Research angles and conclusions
 
 - One angle, `frontend-researcher-1` (`.agents/reports/ui-content-render-polish/frontend-researcher-1.md`): visual plan, behaviour and scenarios for the seven items. All fit the existing renderer with E1's two tokens and no stop-list change. The scroll cue needs a small tracker (a CSS-only fade cannot know the host fill) that also serves the inline formula; a literal `max-content` table turns a wrapping prose table into a 1305 px scroller (D1); keeping `tabindex="-1"` as the default leaves R5 untouched (D8). About 190 production and 330 test lines: one PR.
@@ -55,6 +58,7 @@ Items E1 to E5 are the engineer's own answers of 2026-12-22 to the main agent's 
 
 - The three points of D13, and the other points of the comments on #573 (the loose-list item gap, the `a .formula` rule notch, the re-render losing focus and scroll, the refused `$$` pair, the long error node taking its own lines).
 - The code block fill on a sunken host (D3), the `design-code.md` Departures line and `project-rules.md` (D2).
+- A wide inline formula in a heading or a header cell: its group `aria-label` replaces the formula in the accessible name of the heading or cell (D23; a comment on #573; a fix needs a spec decision).
 - Right-to-left text (content languages are en and ru); Firefox and Linux or Windows fonts (live check only).
 - No backend, API, dependency, migration, copy or i18n change.
 
