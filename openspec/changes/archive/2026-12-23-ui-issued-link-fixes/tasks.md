@@ -66,6 +66,6 @@ Process rules for every Playwright or stack run: wait for a free Playwright queu
 
 ## Workflow follow-up
 
-- [ ] Code review gate (the reviewer checks the existing-test diff of 1.4).
-- [ ] Archive in the same PR.
-- [ ] Mark the PR ready for the final code owner review.
+- [x] Code review gate (the reviewer checks the existing-test diff of 1.4).
+- [x] Archive in the same PR.
+- [x] Mark the PR ready for the final code owner review.

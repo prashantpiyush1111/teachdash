@@ -260,6 +260,31 @@ Each student row SHALL have a quiet "Password reset link" action, for students w
 - **THEN** "Join link" is disabled, the panel stays open with its busy button, and no second request (no GET while a POST runs) is sent
 - **AND** when the answer arrives it is shown in the panel and "Join link" is enabled again
 
+#### Scenario: web-teacher-students/R4-S14 The focused link field shows the start of the link
+- **GIVEN** a link longer than its field, on desktop and phone widths, in one run with the panel open and no link, and in a second run after a failed load
+- **WHEN** the teacher presses "Create link", or "Try again" and the link loads
+- **THEN** the link field has focus with a caret, and no selected text, at position 0
+- **AND** the field is not scrolled sideways, so the link is read from its first character
+
+#### Scenario: web-teacher-students/R4-S15 One status element holds the panel's messages
+- **GIVEN** the panel is opened and the load is held
+- **WHEN** the link loads as none, then the teacher presses "Create link", then "Replace link", then turns the link off
+- **THEN** one empty status element is in the panel's box while it loads
+- **AND** the same element, in the same box, then holds the "created", the "replaced" and the "off" message in turn, through the changes from no link to a link and back
+- **AND** focus is as in R4-S3, R4-S7 and R4-S9
+
+#### Scenario: web-teacher-students/R4-S16 A message after an error alert uses the same status element
+- **GIVEN** the panel shows the error alert of a failed "Create link" in one run, and of a failed "Replace link" in a second run
+- **WHEN** the teacher presses "Create link" again and it succeeds, or in the second run turns the link off
+- **THEN** the alert is gone and the "created" or "off" message is in the status element that was in the panel's box before the press
+- **AND** while the alert was shown, that status element was empty
+
+#### Scenario: web-teacher-students/R4-S17 After a failed copy the link is selected and read from its start
+- **GIVEN** the panel shows a link longer than its field and the browser refuses clipboard access
+- **WHEN** the teacher presses "Copy"
+- **THEN** the field has focus with the whole link selected, from its first to its last character
+- **AND** the field is not scrolled sideways, so the start of the link is visible
+
 ### Requirement: R5 Remove a student
 
 Each student row SHALL also have a quiet "Remove" action, after "Password reset link", whose accessible name includes the student's name. It SHALL open a confirmation dialog that says what is deleted. Only a confirmed removal SHALL send `DELETE /api/teacher/students/{id}`, then drop the row and the student's link box, report the result and keep keyboard focus on the page. A 404 SHALL count as already removed; any other failure except a 401 (web-auth R6) SHALL stay in the dialog.
