@@ -3,8 +3,8 @@
  * region of a rendered text which side still has content and writes that as `data-more`
  * (`start`, `end`, `both` or `none`); the CSS paints the cue from it. It measures only in
  * the observer and scroll callbacks (never during render), reads before writes, and writes
- * an attribute only when its value changes. Later the same tracker serves the inline
- * formula (a region for the keyboard, decision 4).
+ * an attribute only when its value changes. The same tracker serves the inline formula
+ * (decision 4): a region that is a keyboard stop only while it overflows.
  */
 
 export type More = 'none' | 'start' | 'end' | 'both'
@@ -25,6 +25,12 @@ export function moreOf(
   return end ? 'end' : 'none'
 }
 
+/** What makes an overflowing region reachable by keyboard: the elements of `root` that match
+ * `selector` and are not inside a link get `tabindex="0"`, `role="group"` and `label` while
+ * they overflow, and `tabindex="-1"` without `role` and `aria-label` when they do not. A
+ * focused one keeps its attributes until it loses focus (D15). */
+export type Reach = { selector: string; label: string }
+
 /**
  * Tracks every element of `root` that matches `selector`. Returns the function that stops
  * tracking: it disconnects the observer and removes every listener, so a region that is
@@ -34,12 +40,37 @@ export function moreOf(
 export function trackScrollRegions(
   root: HTMLElement,
   selector: string,
+  reach?: Reach,
 ): () => void {
   if (typeof ResizeObserver === 'undefined') return () => {}
   const regions = [...root.querySelectorAll<HTMLElement>(selector)]
   if (regions.length === 0) return () => {}
 
-  function measure(targets: HTMLElement[]) {
+  const reached = (region: HTMLElement) =>
+    reach !== undefined &&
+    region.matches(reach.selector) &&
+    region.closest('a') === null
+
+  /** Reachable while it overflows; written only on a change, never while it has focus. */
+  function reachOf(region: HTMLElement, state: More, leaving?: HTMLElement) {
+    if (state === 'none') {
+      if (region !== leaving && region.ownerDocument.activeElement === region)
+        return
+      if (region.getAttribute('tabindex') !== '-1')
+        region.setAttribute('tabindex', '-1')
+      region.removeAttribute('role')
+      region.removeAttribute('aria-label')
+      return
+    }
+    if (region.getAttribute('tabindex') !== '0')
+      region.setAttribute('tabindex', '0')
+    if (region.getAttribute('role') !== 'group')
+      region.setAttribute('role', 'group')
+    if (region.getAttribute('aria-label') !== reach!.label)
+      region.setAttribute('aria-label', reach!.label)
+  }
+
+  function measure(targets: HTMLElement[], leaving?: HTMLElement) {
     const states = targets.map(
       (region) =>
         [
@@ -49,6 +80,7 @@ export function trackScrollRegions(
     )
     for (const [region, state] of states) {
       if (region.dataset.more !== state) region.dataset.more = state
+      if (reached(region)) reachOf(region, state, leaving)
     }
   }
 
@@ -69,8 +101,14 @@ export function trackScrollRegions(
 
   const scrolled = (event: Event) =>
     measure([event.currentTarget as HTMLElement])
+  // A formula that stopped overflowing while it had focus is restored when it loses focus.
+  const blurred = (event: Event) => {
+    const region = event.currentTarget as HTMLElement
+    measure([region], region)
+  }
   for (const region of regions) {
     region.addEventListener('scroll', scrolled, { passive: true })
+    if (reached(region)) region.addEventListener('focusout', blurred)
   }
   // A web font that arrives later changes how wide the formulas are.
   const fonts: FontFaceSet | undefined = document.fonts
@@ -79,7 +117,10 @@ export function trackScrollRegions(
 
   return () => {
     observer.disconnect()
-    for (const region of regions) region.removeEventListener('scroll', scrolled)
+    for (const region of regions) {
+      region.removeEventListener('scroll', scrolled)
+      region.removeEventListener('focusout', blurred)
+    }
     fonts?.removeEventListener?.('loadingdone', loaded)
   }
 }

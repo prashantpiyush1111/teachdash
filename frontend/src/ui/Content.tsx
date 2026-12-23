@@ -106,7 +106,8 @@ export function Content({ text, lang, headingLevel }: ContentProps) {
     () =>
       trackScrollRegions(
         root.current!,
-        `.${styles.scroll}, .${styles.formulaScroll}`,
+        `.${styles.scroll}, .${styles.formulaScroll}, .${styles.formula}`,
+        { selector: `.${styles.formula}`, label: t('content.scroll.formula') },
       ),
     [html, t],
   )

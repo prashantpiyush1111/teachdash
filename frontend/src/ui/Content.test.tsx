@@ -385,9 +385,10 @@ test('[web-content-items/R4-S16] A link whose label holds a `$$` formula stays a
     expect(formulas).toHaveLength(1)
     expect(link.contains(formulas[0])).toBe(true)
     expect(root.querySelector('.katex-display')).toBeNull()
-    expect(
-      formulas[0].closest('[data-formula]')?.getAttribute('tabindex'),
-    ).toBe('-1')
+    // the wrapper inside a link carries no `tabindex` (R4-S19)
+    const wrapper = formulas[0].closest('[data-formula]')
+    expect(wrapper).not.toBeNull()
+    expect(wrapper!.hasAttribute('tabindex')).toBe(false)
     expect(root.querySelector('[role="group"]')).toBeNull()
     cleanup()
   }
@@ -411,6 +412,29 @@ test('[web-content-items/R4-S16] A `$$` line inside a link label that spans line
     '[see',
     'here](https://example.com)',
   ])
+})
+
+test('[web-content-items/R4-S19] No element inside a link has a tabindex', () => {
+  const root = show(
+    [
+      '[$a$](https://example.com)',
+      '[$$\\frac{a}{b}$$](https://example.com)',
+      '[the $a$ link](https://example.com)',
+      'A $a$ formula.',
+    ].join('\n\n'),
+  )
+  const links = root.querySelectorAll('a')
+  expect(links).toHaveLength(3)
+  for (const link of links) {
+    expect(link.querySelector('.katex')).not.toBeNull()
+    expect(link.querySelector('[data-formula]')).not.toBeNull()
+    expect(
+      link.querySelector('[tabindex], [role="group"], [aria-label]'),
+    ).toBeNull()
+  }
+  // the wrapper of the plain text keeps `tabindex="-1"` (R5-S26)
+  const plain = root.querySelectorAll('p')[3].querySelector('[data-formula]')
+  expect(plain?.getAttribute('tabindex')).toBe('-1')
 })
 
 test('[web-content-items/R4-S17] A link inside a kept link is shown as its label', () => {
@@ -1306,6 +1330,64 @@ test('[web-content-items/R5-S30] A line that starts with `$$` and has text after
     expect(SHOWN(root)).not.toContain('$')
     cleanup()
   }
+})
+
+/** The tracker runs on the text (a stubbed observer reports every watched element, and jsdom
+ * measures nothing, so every formula fits its line): the wrapper keeps `tabindex="-1"` and
+ * gets no `role` and no `aria-label`. */
+function showTracked(text: string) {
+  class AllObserver {
+    targets: Element[] = []
+    constructor(private callback: (entries: { target: Element }[]) => void) {}
+    observe(target: Element) {
+      this.targets.push(target)
+      this.callback([{ target }])
+    }
+    disconnect() {}
+  }
+  vi.stubGlobal('ResizeObserver', AllObserver)
+  try {
+    const root = show(text)
+    expectInline(root)
+    for (const wrapper of root.querySelectorAll('[data-formula]')) {
+      expect(wrapper.getAttribute('data-more')).toBe('none')
+      expect(wrapper.hasAttribute('role')).toBe(false)
+      expect(wrapper.hasAttribute('aria-label')).toBe(false)
+    }
+    return root
+  } finally {
+    vi.unstubAllGlobals()
+  }
+}
+
+test('[web-content-items/R5-S26] A `$$` formula that fits its line keeps tabindex -1 and no role while the tracker runs', () => {
+  const root = showTracked('Before $$a^2 + b^2 = c^2$$ after')
+  expect(root.querySelector('[data-formula]')?.getAttribute('tabindex')).toBe(
+    '-1',
+  )
+  expect(root.querySelector('[role="group"]')).toBeNull()
+})
+
+test('[web-content-items/R5-S27] A `$$` formula inside emphasis that fits has no group while the tracker runs', () => {
+  const root = showTracked(`**gypsy ${FRAC} jug** x **$$a$$** y`)
+  expect(root.querySelector('[role="group"]')).toBeNull()
+})
+
+test('[web-content-items/R5-S28] A `$$` formula inside a heading that fits has no group while the tracker runs', () => {
+  const root = showTracked(`## Area ${FRAC} of Ёлка`)
+  expect(root.querySelector('[role="group"]')).toBeNull()
+})
+
+test('[web-content-items/R5-S29] A `$$` formula inside a table cell that fits leaves the table the only group while the tracker runs', () => {
+  const root = showTracked(`| Ёлка | ${FRAC} |\n|---|---|\n| gypsy | jug |`)
+  const groups = root.querySelectorAll('[role="group"]')
+  expect(groups).toHaveLength(1)
+  expect(groups[0].getAttribute('aria-label')).toBe('Table, scrolls sideways')
+})
+
+test('[web-content-items/R5-S30] A paragraph that starts with a `$$` formula that fits has no group while the tracker runs', () => {
+  const root = showTracked(`${FRAC} gypsy jug $$a$$`)
+  expect(root.querySelector('[role="group"]')).toBeNull()
 })
 
 test('[web-content-items/R5-S31] A `$$` that does not make a formula stays text', () => {

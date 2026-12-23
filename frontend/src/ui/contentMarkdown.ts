@@ -29,7 +29,7 @@ export const MAX_FORMULA_LENGTH = 2000
 /** The attribute that marks a formula placeholder; its value is `inline` or `display`. */
 export const FORMULA_ATTRIBUTE = 'data-formula'
 
-type Env = { headingLevel: HeadingLevel }
+type Env = { headingLevel: HeadingLevel; linkDepth?: number }
 
 const cache = new Map<string, Markdown>()
 
@@ -84,21 +84,28 @@ function createMarkdown(labels: ContentLabels): Markdown {
   const defaultRender = md.renderer.renderToken.bind(md.renderer)
   const rules = md.renderer.rules
 
-  rules.link_open = (tokens, idx, options, _env, self) => {
+  rules.link_open = (tokens, idx, options, env, self) => {
+    const state = env as Env
+    state.linkDepth = (state.linkDepth ?? 0) + 1
     const token = tokens[idx]
     token.attrSet('target', '_blank')
     token.attrSet('rel', 'noopener noreferrer')
     return self.renderToken(tokens, idx, options)
   }
-  rules.link_close = () =>
-    `<span class="${styles.visuallyHidden}" lang="${esc(labels.uiLang)}"> ${esc(labels.opensInNewTab)}</span></a>`
+  rules.link_close = (_tokens, _idx, _options, env) => {
+    const state = env as Env
+    state.linkDepth = (state.linkDepth ?? 1) - 1
+    return `<span class="${styles.visuallyHidden}" lang="${esc(labels.uiLang)}"> ${esc(labels.opensInNewTab)}</span></a>`
+  }
 
   // A formula is a placeholder that carries the TeX source as escaped text; the component
   // draws it with `katex.render`, so this string never holds KaTeX markup.
   // `tabindex="-1"`: Chrome makes a scroll container without a focusable child a tab stop
-  // when it overflows; an inline formula must have none (R6-S3).
-  rules.math_inline = (tokens, idx) =>
-    `<span class="${styles.formula}" tabindex="-1" ${FORMULA_ATTRIBUTE}="inline">${esc(tokens[idx].content)}</span>`
+  // when it overflows; an inline formula must have none (R6-S3). Inside a link the wrapper
+  // has no `tabindex` at all (an element of the link's content model, R4-S19); the tracker
+  // gives the other wrappers `tabindex="0"` and a name while they overflow (R6-S8).
+  rules.math_inline = (tokens, idx, _options, env) =>
+    `<span class="${styles.formula}"${(env as Env).linkDepth ? '' : ' tabindex="-1"'} ${FORMULA_ATTRIBUTE}="inline">${esc(tokens[idx].content)}</span>`
   // A display formula is its own keyboard-reachable scroll group, a block like a paragraph.
   rules.math_block = (tokens, idx) =>
     `<div class="${styles.formulaScroll}" role="group" tabindex="0" aria-label="${esc(labels.scrollFormula)}">` +

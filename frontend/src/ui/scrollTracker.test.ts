@@ -112,3 +112,84 @@ describe('trackScrollRegions', () => {
     expect(one.element.dataset.more).toBeUndefined()
   })
 })
+
+describe('the inline formula reach', () => {
+  const LABEL = 'Formula, scrolls sideways'
+
+  function mountFormulas() {
+    vi.stubGlobal('ResizeObserver', StubObserver)
+    const host = document.createElement('div')
+    const free = region({ left: 0, client: 300, scroll: 600 })
+    const fits = region({ left: 0, client: 300, scroll: 300 })
+    const inLink = region({ left: 0, client: 300, scroll: 600 })
+    for (const one of [free, fits, inLink]) {
+      one.element.className = 'f'
+    }
+    free.element.setAttribute('tabindex', '-1')
+    fits.element.setAttribute('tabindex', '-1')
+    const link = document.createElement('a')
+    link.append(inLink.element)
+    host.append(free.element, fits.element, link)
+    document.body.append(host)
+    const stop = trackScrollRegions(host, '.f', {
+      selector: '.f',
+      label: LABEL,
+    })
+    const observer = StubObserver.instances[0]
+    observer.fire(free.element, fits.element, inLink.element)
+    return { free, fits, inLink, observer, stop, host }
+  }
+
+  afterEach(() => document.body.replaceChildren())
+
+  it('[web-content-items/R6-S8] an overflowing wrapper becomes a named group and a tab stop, one that fits and one in a link do not', () => {
+    const { free, fits, inLink } = mountFormulas()
+    expect(free.element.getAttribute('tabindex')).toBe('0')
+    expect(free.element.getAttribute('role')).toBe('group')
+    expect(free.element.getAttribute('aria-label')).toBe(LABEL)
+    expect(fits.element.getAttribute('tabindex')).toBe('-1')
+    expect(fits.element.hasAttribute('role')).toBe(false)
+    expect(fits.element.hasAttribute('aria-label')).toBe(false)
+    expect(inLink.element.hasAttribute('tabindex')).toBe(false)
+    expect(inLink.element.hasAttribute('role')).toBe(false)
+    expect(inLink.element.hasAttribute('aria-label')).toBe(false)
+    // the cue state is written for all three
+    expect(inLink.element.dataset.more).toBe('end')
+  })
+
+  it('[web-content-items/R6-S8] a wrapper that fits again goes back to -1 without role and name', () => {
+    const { free, observer } = mountFormulas()
+    free.state.scroll = 300
+    observer.fire(free.element)
+    expect(free.element.getAttribute('tabindex')).toBe('-1')
+    expect(free.element.hasAttribute('role')).toBe(false)
+    expect(free.element.hasAttribute('aria-label')).toBe(false)
+    free.state.scroll = 600
+    observer.fire(free.element)
+    expect(free.element.getAttribute('tabindex')).toBe('0')
+  })
+
+  it('[web-content-items/R6-S8] a focused wrapper keeps its attributes until it loses focus', () => {
+    const { free, observer } = mountFormulas()
+    free.element.focus()
+    expect(document.activeElement).toBe(free.element)
+    free.state.scroll = 300
+    observer.fire(free.element)
+    expect(free.element.getAttribute('tabindex')).toBe('0')
+    expect(free.element.getAttribute('role')).toBe('group')
+    expect(free.element.getAttribute('aria-label')).toBe(LABEL)
+    free.element.blur()
+    expect(free.element.getAttribute('tabindex')).toBe('-1')
+    expect(free.element.hasAttribute('role')).toBe(false)
+    expect(free.element.hasAttribute('aria-label')).toBe(false)
+  })
+
+  it('[web-content-items/R6-S8] stopping removes the blur listener', () => {
+    const { free, stop } = mountFormulas()
+    free.element.focus()
+    free.state.scroll = 300
+    stop()
+    free.element.blur()
+    expect(free.element.getAttribute('tabindex')).toBe('0')
+  })
+})

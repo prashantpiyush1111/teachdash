@@ -195,12 +195,12 @@
    `scrollTracker.ts`; no `data-more`, `none` or a region that fits shows nothing. A gradient
    is not a shadow, and nothing moves, so there is no transition and reduced motion needs no
    rule. */
-:is(.scroll, .formulaScroll) {
+:is(.scroll, .formulaScroll, .formula) {
   background-repeat: no-repeat;
   background-size: var(--space-section) 100%;
 }
 
-:is(.scroll, .formulaScroll)[data-more='start'] {
+:is(.scroll, .formulaScroll, .formula)[data-more='start'] {
   background-image: linear-gradient(
     to right,
     var(--color-tree-guide),
@@ -209,7 +209,7 @@
   background-position: left top;
 }
 
-:is(.scroll, .formulaScroll)[data-more='end'] {
+:is(.scroll, .formulaScroll, .formula)[data-more='end'] {
   background-image: linear-gradient(
     to left,
     var(--color-tree-guide),
@@ -218,7 +218,7 @@
   background-position: right top;
 }
 
-:is(.scroll, .formulaScroll)[data-more='both'] {
+:is(.scroll, .formulaScroll, .formula)[data-more='both'] {
   background-image:
     linear-gradient(to right, var(--color-tree-guide), transparent),
     linear-gradient(to left, var(--color-tree-guide), transparent);
@@ -229,7 +229,7 @@
 
 /* Forced colours replace the fills: no cue; the classic scrollbar and the code edge remain. */
 @media (forced-colors: active) {
-  :is(.scroll, .formulaScroll) {
+  :is(.scroll, .formulaScroll, .formula) {
     background-image: none;
   }
 }
