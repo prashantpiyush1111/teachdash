@@ -298,6 +298,7 @@ export function StudentsPage() {
         title={title}
         phoneTitleBar
         count={count}
+        reserveCount
         action={
           <ButtonRow flush>
             <Button

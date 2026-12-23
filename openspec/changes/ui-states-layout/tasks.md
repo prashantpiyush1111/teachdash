@@ -15,8 +15,8 @@ Frontend only: no "Failing tests" section and no test review task. Each slice wr
 
 ## 3. `reserveCount`
 
-- [ ] 3.1 Add `[web-client/R42-S5]` tests: in `src/ui/PageHeader.test.tsx` (with `reserveCount` and no count there is an `aria-hidden` placeholder with no text; none without the option), in `e2e/students.spec.ts` and `e2e/adminTeacher.spec.ts` (header height at 360 in `en` and `ru` across loading, load error, retry and loaded; 404 keeps no line; 1280 unchanged). Add to `e2e/adminTeacher.spec.ts` a `[web-admin-teachers/R7-S5]` test (loading to loaded: nothing under the header moves) and a `[web-admin-teachers/R7-S8]` test (the same on the load error and after a successful retry). See the geometry red.
-- [ ] 3.2 Add `reserveCount` to `src/ui/PageHeader.tsx` and its CSS and pass it in `AdminTeacherPage.tsx` and `StudentsPage.tsx` (decision 3; only that prop in `StudentsPage.tsx`). Verify: Vitest `PageHeader`, `AdminTeacherPage`, `StudentsPage` green; Playwright `students`, `adminTeacher`, `dataTable` green; build and lint green. Commit.
+- [x] 3.1 Add `[web-client/R42-S5]` tests: in `src/ui/PageHeader.test.tsx` (with `reserveCount` and no count there is an `aria-hidden` placeholder with no text; none without the option), in `e2e/students.spec.ts` and `e2e/adminTeacher.spec.ts` (header height at 360 in `en` and `ru` across loading, load error, retry and loaded; 404 keeps no line; 1280 unchanged). Add to `e2e/adminTeacher.spec.ts` a `[web-admin-teachers/R7-S5]` test (loading to loaded: nothing under the header moves) and a `[web-admin-teachers/R7-S8]` test (the same on the load error and after a successful retry). See the geometry red.
+- [x] 3.2 Add `reserveCount` to `src/ui/PageHeader.tsx` and its CSS and pass it in `AdminTeacherPage.tsx` and `StudentsPage.tsx` (decision 3; only that prop in `StudentsPage.tsx`). Verify: Vitest `PageHeader`, `AdminTeacherPage`, `StudentsPage` green; Playwright `students`, `adminTeacher`, `dataTable` green; build and lint green. Commit.
 
 ## 4. Delete dialogs' count line
 

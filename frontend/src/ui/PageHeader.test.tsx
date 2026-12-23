@@ -34,3 +34,22 @@ test('[web-client/R42-S1] The header renders the h1, the count beside it and the
     count.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy()
 })
+
+test('[web-client/R42-S5] With reserveCount and no count there is a hidden placeholder', () => {
+  const placeholders = (container: HTMLElement) =>
+    container.querySelectorAll('span[aria-hidden="true"]:empty')
+
+  const reserved = render(<PageHeader title="Students" reserveCount />)
+  expect(placeholders(reserved.container)).toHaveLength(1)
+  expect(reserved.container.textContent).toBe('Students')
+  cleanup()
+
+  const without = render(<PageHeader title="Students" />)
+  expect(placeholders(without.container)).toHaveLength(0)
+  cleanup()
+
+  const counted = render(
+    <PageHeader title="Students" count="12" reserveCount />,
+  )
+  expect(placeholders(counted.container)).toHaveLength(0)
+})
