@@ -93,6 +93,24 @@ class ImportCropRefusalTest extends ImportCropApiTest {
 	}
 
 	@Test
+	@DisplayName("[content-import/R17-S5] A y below 0 and a missing y or width are refused and name the field")
+	void badYAndMissingYAndWidthAreRefused() {
+		// given a logged-in teacher A with an import of one page
+		UUID teacherA = createTeacher("a@example.com", "teacher-pass-1");
+		TestClient teacher = loggedInAs("a@example.com");
+		UUID id = createImport(teacherA, ImportFixtures.png(200, 200), "image/png", 200, 200).id();
+
+		// when teacher A sends y -0.1, and a rect with only x and height
+		Response belowZero = crop(teacher, id, rect("0", "-0.1", "0.5", "0.5"));
+		Response onlyXAndHeight = crop(teacher, id, "{\"rect\":{\"x\":0,\"height\":1}}");
+
+		// then each is 400 with exactly the named errors and nothing is stored
+		assertInvalid(belowZero, "rect.y", "INVALID_FORMAT");
+		assertInvalid(onlyXAndHeight, "rect.width", "REQUIRED", "rect.y", "REQUIRED");
+		assertNothingStored();
+	}
+
+	@Test
 	@DisplayName("[content-import/R17-S6] Only the owning teacher can crop an import")
 	void onlyTheOwningTeacherCanCrop() {
 		// given an import I of teacher A, a second one of A without its bytes, teacher B with an import, an admin, a
