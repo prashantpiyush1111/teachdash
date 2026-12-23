@@ -92,6 +92,7 @@ class LiveEventShutdownApiTest extends LiveEventApiTest {
 						"teachdash.media.cleanup.enabled=false",
 						"teachdash.import.cleanup.enabled=false",
 						"teachdash.llm.usage-cleanup.enabled=false",
+						"teachdash.translation.cleanup.enabled=false",
 						"teachdash.import.dir=" + environment.getProperty("teachdash.import.dir"),
 						"APP_BASE_URL=" + environment.getProperty("APP_BASE_URL"),
 						"teachdash.live.heartbeat=1s",
