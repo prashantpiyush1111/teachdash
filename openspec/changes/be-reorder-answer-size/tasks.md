@@ -11,8 +11,8 @@
 
 ## 3. Implementation (backend)
 
-- [ ] 3.1 In `ReorderItemType`, add `MAX_TOTAL_LENGTH = 10_000` next to `MAX_TOTAL_UNITS`, sum `unit.length()` over all non-null units in `extraChecks` and add the one `payload.entries` `TOO_LONG` when the unit count or the total length is over (design D3); verify R2-S1 to R2-S16 pass
-- [ ] 3.2 Run `./gradlew cleanTest test` and `scripts/check-scenario-coverage.sh`; verify the full suite is green and the approved tests are unchanged
+- [x] 3.1 In `ReorderItemType`, add `MAX_TOTAL_LENGTH = 10_000` next to `MAX_TOTAL_UNITS`, sum `unit.length()` over all non-null units in `extraChecks` and add the one `payload.entries` `TOO_LONG` when the unit count or the total length is over (design D3); verify R2-S1 to R2-S16 pass
+- [x] 3.2 Run `./gradlew cleanTest test` and `scripts/check-scenario-coverage.sh`; verify the full suite is green and the approved tests are unchanged
 
 ## 4. Review
 
