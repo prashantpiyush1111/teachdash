@@ -63,7 +63,7 @@ Lesson builder `/teacher/courses/{c}/lessons/{l}`: the tree in place (80rem and 
 | --- | --- | --- |
 | `tree.partCount` (plural) | part / parts | часть / части / частей / части (one, few, many, other) |
 | `items.count` (existing) | item / items | элемент / элемента / элементов / элемента |
-| `tree.counts` | `{{parts}}, {{items}}` | `{{parts}}, {{items}}` |
+| no key (proposal.md, Clarifications 8) | the two strings joined with ", " | the same |
 
 Each plural value is `{{count, number}}` (as `items.count`), U+00A0, the word. Examples: "3 parts, 12 items", "1 part, 1 item"; «3 части, 12 элементов», «1 часть, 1 элемент».
 
