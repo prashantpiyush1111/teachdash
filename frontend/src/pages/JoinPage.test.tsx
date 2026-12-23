@@ -1078,9 +1078,9 @@ function fieldsIn(text: typeof en) {
 }
 
 test('[web-auth/R7-S18] An empty join submit marks each empty field', async () => {
-  for (const [language, text] of [
-    ['en', en],
-    ['ru', ru],
+  for (const [language, text, languageRequired] of [
+    ['en', en, 'Choose a native language.'],
+    ['ru', ru, ru.languages.required],
   ] as const) {
     // given
     await setUiLanguage(language)
@@ -1103,9 +1103,7 @@ test('[web-auth/R7-S18] An empty join submit marks each empty field', async () =
     await waitFor(() => expect(document.activeElement).toBe(fields.name))
     for (const field of marked) {
       const message =
-        field === fields.language
-          ? text.languages.required
-          : text.fieldErrors.REQUIRED
+        field === fields.language ? languageRequired : text.fieldErrors.REQUIRED
       expect(field.getAttribute('aria-invalid')).toBe('true')
       expect(descriptions(field)).toContain(message)
     }
@@ -1122,6 +1120,12 @@ test('[web-auth/R7-S18] An empty join submit marks each empty field', async () =
     type(fields.confirm, 'x')
     type(fields.confirm, '')
     expect(fields.confirm.hasAttribute('aria-invalid')).toBe(false)
+    type(fields.email, 'anna@example.com')
+    expect(fields.email.hasAttribute('aria-invalid')).toBe(false)
+    type(fields.language, 'en')
+    expect(fields.language.hasAttribute('aria-invalid')).toBe(false)
+    type(fields.password, 'student-pass-1')
+    expect(fields.password.hasAttribute('aria-invalid')).toBe(false)
     view.unmount()
     fetchMock.mockReset()
   }
@@ -1145,7 +1149,12 @@ test('[web-auth/R7-S18] An empty join submit marks each empty field', async () =
   fireEvent.click(form.submit())
   await waitFor(() => expect(document.activeElement).toBe(form.name()))
   expect(descriptions(form.name())).toEqual([en.fieldErrors.REQUIRED])
-  for (const field of [form.email(), form.password(), form.confirm()]) {
+  for (const field of [
+    form.email(),
+    form.language(),
+    form.password(),
+    form.confirm(),
+  ]) {
     expect(field.hasAttribute('aria-invalid')).toBe(false)
   }
 
