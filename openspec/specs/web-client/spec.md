@@ -943,6 +943,15 @@ request SHALL announce nothing.
 - **THEN** no element with `role="status"` or `role="alert"` and no live region appears while the request runs, and `document.activeElement` is the same element before the press and while the request runs when the form was submitted from a field (not moved by the busy state)
 - **AND** when the request fails with field errors, the focus goes to the topmost invalid field as web-client R17 says, and when it fails without them the button is enabled again with its idle label
 
+#### Scenario: web-client/R29-S8 The shown label and its icon stay centred in the button at every width
+- **GIVEN** `Button.module.css`, read as text, and the admin page at 360 pixels in `ru`: a teacher row's "Password reset link" button, idle and then busy, and the "Add teacher" dialog's submit, busy, whose busy label is shorter than its idle one, each request held
+- **WHEN** each button is set to each of a range of widths and its visible label, its box and its icon are measured
+- **THEN** at every tested width the centre of the visible label, idle or busy, is within 2 CSS px of the button's vertical centre, also when the hidden label takes more lines
+- **AND** the row button's icon is within 2 CSS px of the centre of the visible label
+- **AND** the row button's tested widths include, idle, one where the label wraps and one where the visible label has fewer lines than the hidden one
+- **AND** the submit's tested widths include one where the visible busy label has fewer lines than the hidden idle label
+- **AND** the shared label grid rule centres its labels (`align-items: center`)
+
 ### Requirement: R30 Field focus, error and states
 
 Every interactive element SHALL show one global `:focus-visible` ring and never `outline: none`. A field with an error SHALL be `aria-invalid` and described by a message under it that has an alert icon and no `role="alert"`, with a `--border-width-strong` danger border that moves nothing; the live hints of web-client R14 take the same path. Fields SHALL have hover, disabled and read-only looks, and the password toggle SHALL be a `Button` (scenarios).
