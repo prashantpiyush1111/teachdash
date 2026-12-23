@@ -58,7 +58,7 @@ New package `com.teachdash.groups`, no `SecurityConfig` change (`/api/teacher/**
 - `domain/GroupService`, the records it returns, and `GroupDeactivationListener`.
 - `persistence/GroupRepository` on `JdbcClient`.
 
-Path ids are `UUID` and the first controller parameters, so a malformed id, a blank encoded one included (D4), is 404 before the body is read. Properties in `application.properties`: `teachdash.groups.max-per-teacher=50`, `teachdash.groups.max-members=30`. `createdAt` comes from the `Clock`, truncated to milliseconds.
+Path ids are `UUID` and the first controller parameters, so a malformed id, a blank encoded one included (D4), is 404 before the body is read. Properties in `application.properties`: `teachdash.groups.max-per-teacher=50`, `teachdash.groups.max-members=30`; a value below 1 stops the application at start. `createdAt` comes from the `Clock`, truncated to milliseconds.
 
 The student check reuses `TeacherStudentRepository.exists(teacherId, studentId)`.
 
@@ -101,7 +101,7 @@ A package-private component with a synchronous `@EventListener` on `TeacherDeact
 
 ### D8. Tests and helpers
 
-Tests extend `support.ApiTest` in `groups/api/`: `CreateGroupTest`, `ReadGroupsTest`, `RenameGroupTest`, `DeleteGroupTest`, `GroupMembersTest`, `GroupMembersCleanupTest`; `api-errors/R3-S3` goes into the existing `common/MalformedIdTest`. A `%20` request is sent with the path as written, not encoded a second time. GIVEN creates groups and memberships by direct inserts (new helpers), never through the endpoints under test. `cleanDatabase` truncates every public table, so the new ones need nothing. Race scenarios use `Parallel`.
+Tests extend `support.ApiTest` in `groups/api/`: `CreateGroupTest`, `ReadGroupsTest`, `RenameGroupTest`, `DeleteGroupTest`, `GroupMembersTest`, `GroupMembersCleanupTest`; the start check of the limits is a unit test, `groups/domain/GroupServiceTest`; `api-errors/R3-S3` goes into the existing `common/MalformedIdTest`. A `%20` request is sent with the path as written, not encoded a second time. GIVEN creates groups and memberships by direct inserts (new helpers), never through the endpoints under test. `cleanDatabase` truncates every public table, so the new ones need nothing. Race scenarios use `Parallel`.
 
 ## Dependencies
 
