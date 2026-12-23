@@ -34,13 +34,13 @@ A tooling change with `skip_specs: true`: no "Failing tests" section, no Red ste
 
 ## 4. Checks
 
-- [ ] 4.1 Proof: `npm --prefix frontend run lint`, `npm --prefix frontend run format:check`, `npm --prefix frontend run build` (type-checks `e2e` through `tsconfig.node.json`) and `scripts/check-scenario-coverage.sh` pass; `git diff --stat main...HEAD -- frontend/src` is empty; no temporary proof patch is left.
-- [ ] 4.2 Full suite on desktop-chromium, phone-chrome and phone-safari by the `test-runner`. Proof: its summary; any failure is explained.
-- [ ] 4.3 A fresh test-diff `reviewer` checks the changed approved tests: no assertion removed or loosened. Proof: its report with no open finding to fix in the PR.
-- [ ] 4.4 On the final head before the code gate run `gh workflow run ci.yml --ref e2e-phone-safari-flakes`. Proof: the run URL with green e2e jobs, noted as "no regression only, not proof that a rare flake is gone".
-- [ ] 4.5 Publish `scripts/flow/pr-block proofs <file>`: the proofs above, the strength per test and the limits. Proof: the PR description shows the block.
-- [ ] 4.6 Publish `scripts/flow/pr-block decisions <file>`: the change of approved tests and the run decisions. Proof: the PR description shows the block.
-- [ ] 4.7 One comment on #817 with `scripts/flow/issue-comment`: the unproven tests of proposal Clarifications 8 and what was learned. Proof: the comment URL.
+- [x] 4.1 Proof: `npm --prefix frontend run lint`, `npm --prefix frontend run format:check`, `npm --prefix frontend run build` (type-checks `e2e` through `tsconfig.node.json`) and `scripts/check-scenario-coverage.sh` pass; `git diff --stat main...HEAD -- frontend/src` is empty; no temporary proof patch is left.
+- [x] 4.2 Full suite on desktop-chromium, phone-chrome and phone-safari by the `test-runner`. Proof: its summary; any failure is explained.
+- [x] 4.3 A fresh test-diff `reviewer` checks the changed approved tests: no assertion removed or loosened. Proof: its report with no open finding to fix in the PR.
+- [x] 4.4 On the final head before the code gate run `gh workflow run ci.yml --ref e2e-phone-safari-flakes`. Proof: the run URL with green e2e jobs, noted as "no regression only, not proof that a rare flake is gone".
+- [x] 4.5 Publish `scripts/flow/pr-block proofs <file>`: the proofs above, the strength per test and the limits. Proof: the PR description shows the block.
+- [x] 4.6 Publish `scripts/flow/pr-block decisions <file>`: the change of approved tests and the run decisions. Proof: the PR description shows the block.
+- [x] 4.7 One comment on #817 with `scripts/flow/issue-comment`: the unproven tests of proposal Clarifications 8 and what was learned. Proof: the comment URL.
 
 ## Workflow follow-up
 
