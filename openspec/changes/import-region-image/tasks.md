@@ -21,8 +21,8 @@
 
 ## 5. Endpoint (backend)
 
-- [ ] 5.1 Replace the stub with the endpoint, the request records, the sum check, `StrictNumberJsonConfig`, the service flow and the log lines (design D-1, D-4); verify R17-S1 to S10 and R18-S1 and S5 pass
-- [ ] 5.2 Run `./gradlew cleanTest test` and `scripts/check-scenario-coverage.sh`; verify the full suite is green and the approved tests are unchanged
+- [x] 5.1 Replace the stub with the endpoint, the request records, the sum check, `StrictNumberJsonConfig`, the service flow and the log lines (design D-1, D-4); verify R17-S1 to S10 and R18-S1 and S5 pass
+- [x] 5.2 Run `./gradlew cleanTest test` and `scripts/check-scenario-coverage.sh`; verify the full suite is green and the approved tests are unchanged
 
 ## Workflow follow-up
 
