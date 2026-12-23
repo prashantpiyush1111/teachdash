@@ -6,13 +6,19 @@ import { AlertIcon } from './icons'
 // The text sits directly in the paragraph, so the description is the message alone.
 export function FieldError({
   id,
+  figures,
   children,
 }: {
   id: string
+  // The message is a counter: its digits are tabular, like the muted counter it replaces.
+  figures?: boolean
   children: ReactNode
 }) {
   return (
-    <p id={id} className={styles.error}>
+    <p
+      id={id}
+      className={figures ? `${styles.error} ${styles.limits}` : styles.error}
+    >
       <AlertIcon size="small" />
       {children}
     </p>

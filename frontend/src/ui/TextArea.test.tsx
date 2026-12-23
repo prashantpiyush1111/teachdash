@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import styles from './Field.module.css'
@@ -145,4 +147,52 @@ test('flush drops the bottom margin and hideLabel hides the label visually but k
   expect(flushed.className).toContain(styles.flush)
   expect(screen.getByText('Text').className).toContain(styles.visuallyHidden)
   expect(screen.getByRole('textbox', { name: 'Text' })).toBeTruthy()
+})
+
+test('[web-item-free-text/R5-S8] disabled makes the textarea natively disabled, and it is off by default', () => {
+  const { rerender } = render(
+    <TextArea label="Text" value="Hello" onChange={() => {}} />,
+  )
+  expect(screen.getByRole('textbox', { name: 'Text' })).toHaveProperty(
+    'disabled',
+    false,
+  )
+  rerender(<TextArea label="Text" value="Hello" disabled onChange={() => {}} />)
+  const field = screen.getByRole('textbox', { name: 'Text' })
+  expect(field).toHaveProperty('disabled', true)
+  expect(field).toHaveProperty('value', 'Hello')
+})
+
+test('[web-item-free-text/R5-S6] An error that is a counter has tabular figures, and a plain error has none', () => {
+  const { rerender } = render(
+    <TextArea
+      label="Text"
+      value=""
+      error="12 of 500, 38 more needed"
+      errorIsCounter
+      onChange={() => {}}
+    />,
+  )
+  const field = screen.getByRole('textbox', { name: 'Text' })
+  const message = () =>
+    document.getElementById(field.getAttribute('aria-describedby')!)!
+  expect(message().className).toContain(styles.limits)
+  expect(message().className).toContain(styles.error)
+  rerender(
+    <TextArea
+      label="Text"
+      value=""
+      error="Enter the text."
+      onChange={() => {}}
+    />,
+  )
+  expect(message().className).not.toContain(styles.limits)
+  // and the class carries the tabular figures
+  const css = readFileSync(
+    join(import.meta.dirname, 'Field.module.css'),
+    'utf8',
+  )
+  expect(css).toMatch(
+    /\.limits\s*\{[^}]*font-variant-numeric:\s*tabular-nums;[^}]*\}/,
+  )
 })

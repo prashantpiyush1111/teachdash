@@ -51,7 +51,8 @@ test.each([
     expect(entry.initialPayload('en')).toEqual({ prompt: placeholder })
     expect(entry.initialPayload('ru')).toEqual({ prompt: placeholder })
     expect('draftPayload' in entry).toBe(false)
-    expect(entry.AnswerResult).toBeUndefined()
+    expect(typeof entry.AnswerResult).toBe('function')
+    expect(typeof entry.check).toBe('function')
     expect(entry.answerBody).toBeUndefined()
   },
 )

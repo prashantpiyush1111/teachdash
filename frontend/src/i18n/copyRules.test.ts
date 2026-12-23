@@ -80,3 +80,30 @@ test('[web-client/R15-S5] The whole-word check on a synthetic bundle', () => {
   ).toEqual([])
   expect(problemsOf([['f', 'Latin only']])).toEqual(['f: no Cyrillic letter'])
 })
+
+test('[web-item-free-text/R5-S11] The free-text error counter joins a number and its noun by U+00A0 in every plural form', () => {
+  // the Russian plural forms of the counter without a maximum, each with the no-break space
+  const forms = ruLeaves.filter(([key]) =>
+    key.startsWith('items.freeText.counter.shortNoMax_'),
+  )
+  expect(forms.map(([key]) => key.split('_')[1]).sort()).toEqual([
+    'few',
+    'many',
+    'one',
+    'other',
+  ])
+  for (const [key, text] of forms) {
+    expect(text, key).toMatch(/^\{\{count, number\}\}\u00a0символ(а|ов)?, /u)
+  }
+  // the English forms too
+  const english = enLeaves.filter(([key]) =>
+    key.startsWith('items.freeText.counter.shortNoMax_'),
+  )
+  expect(english.map(([key]) => key.split('_')[1]).sort()).toEqual([
+    'one',
+    'other',
+  ])
+  for (const [key, text] of english) {
+    expect(text, key).toMatch(/^\{\{count, number\}\}\u00a0characters?, /u)
+  }
+})

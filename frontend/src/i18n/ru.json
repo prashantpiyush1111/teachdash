@@ -898,6 +898,13 @@
           "BELOW_MIN": "Введите максимум не меньше {{min, number}}."
         }
       },
+      "answerErrors": {
+        "REQUIRED": "Введите ответ.",
+        "INVALID_FORMAT": "В тексте есть скрытый символ, который нельзя отправить. Удалите вставленный фрагмент и введите его заново."
+      },
+      "result": {
+        "sent": "Отправленный ответ"
+      },
       "view": {
         "answerLabel": "Ваш ответ"
       },
@@ -912,7 +919,12 @@
         "min_other": "{{count, number}}\u00a0символа, не меньше {{min, number}}",
         "max": "{{n, number}} из {{max, number}}",
         "both": "{{n, number}} из {{max, number}}, не меньше {{min, number}}",
-        "over": "{{n, number}} из {{max, number}}, лишних: {{over, number}}"
+        "over": "{{n, number}} из {{max, number}}, лишних: {{over, number}}",
+        "short": "{{n, number}} из {{max, number}}, не хватает: {{short, number}}",
+        "shortNoMax_one": "{{count, number}}\u00a0символ, не хватает: {{short, number}}",
+        "shortNoMax_few": "{{count, number}}\u00a0символа, не хватает: {{short, number}}",
+        "shortNoMax_many": "{{count, number}}\u00a0символов, не хватает: {{short, number}}",
+        "shortNoMax_other": "{{count, number}}\u00a0символа, не хватает: {{short, number}}"
       },
       "status": {
         "short": "Меньше минимальной длины.",

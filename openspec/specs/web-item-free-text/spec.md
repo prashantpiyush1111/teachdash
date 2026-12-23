@@ -17,7 +17,7 @@ The client SHALL register the item type `free-text` ("Written answer", short nam
 - **WHEN** the entry of the code `free-text` is read and, in each run, `initialPayload` is called with the content language `"en"` and again with `"ru"`
 - **THEN** it is the seventh entry of the registry (index 6), after Theory, gap fill, the list choice, Matching, Multiple choice (the fifth entry, web-item-test R1) and Number answer (the sixth entry, web-item-numeric R1), and the picker lists it after Number answer in the group "Questions" because the picker takes its order from the catalogue; its names are the keys `items.types.freeText.short`, `.full` and `.description` of the catalogue ("Text", "Written answer", "The student writes an answer, the teacher reads it."; «Текст», «Письменный ответ», «Ученик пишет ответ, учитель читает его.») and its icon is `tFreeText`
 - **AND** in the run with the UI language `en` both calls return `{"prompt": "Write the task for students here."}` and in the run with the UI language `ru` both return `{"prompt": "Напишите здесь задание для учеников."}` (the key `items.placeholder.free-text`, in the UI language whatever the content language is, so the argument does not change the text), a new object on each call, with no `minLength` and no `maxLength` key, so a pick of this type creates the item at once (web-content-items R2-S29) and the entry has no `draftPayload`
-- **AND** the entry has no `AnswerResult` and no `answerBody`: the student's answer and its result are the issue #535 (ui-item-free-text-answer)
+- **AND** the entry has an `AnswerResult` and a `check`, both functions, and no `answerBody` (web-item-free-text R5 and R6: the default body `{answer: text}` carries the answer)
 
 #### Scenario: web-item-free-text/R1-S2 The editor is a task text area and two optional limit inputs with named controls
 - **GIVEN** a selected free-text item with the prompt "Describe your day in 3 to 5 sentences." and the limits 50 and 500, UI language `en`; in a second run a Russian course and UI language `ru` with the prompt «Опишите свой день в 3-5 предложениях.» and the same limits; in a third run an item whose payload is `{"prompt": "Describe your room."}` with no limit keys (a component test)
@@ -115,7 +115,7 @@ The Editor's check (web-content-items R7-S15) SHALL stop Save before any request
 
 ### Requirement: R3 The interactive view: the prompt, a text area and a live character counter
 
-The `View` of `free-text` SHALL show the student's shape `{prompt, minLength?, maxLength?}`: the prompt through `Content` and a text area with a character counter that counts UTF-16 units like the backend, reads "n characters, at least m" or "n of m" and takes the error look only over the maximum; the limits are soft. Without `onAnswer` it keeps the typed text in its own state and sends nothing. `project` returns that shape.
+The `View` of `free-text` SHALL show the student's shape `{prompt, minLength?, maxLength?}`: the prompt through `Content` and a text area with a live character counter (R3-S2, R3-S4); the limits are soft. Without `onAnswer` it keeps the typed text in its own state and sends nothing; with `onAnswer` it is controlled by `answer`, `onAnswer`, `disabled` and `errors` (R5) and a blank prompt still shows the text area. `project` returns that shape.
 
 #### Scenario: web-item-free-text/R3-S1 The view shows the prompt, a named text area and the counter
 - **GIVEN** a free-text content `{"prompt": "## Write\n\nDescribe **your day**:\n\n- when\n- where", "minLength": 50, "maxLength": 500}` (a component test of the `View`), UI language `en`, content language `en`; in a second run the UI language `ru` with the content `{"prompt": "Опишите свой день.", "minLength": 50, "maxLength": 500}`; in a third run the content `{"prompt": "Describe your room."}` with no limit; and in a fourth run the backend's own shape and the shape `project` returns, both given to the `View` in turn
@@ -162,12 +162,13 @@ The `View` of `free-text` SHALL show the student's shape `{prompt, minLength?, m
 - **AND** with the 600 characters the counter line is the error line (alert icon and danger text), its box `--space-adjacent` under the text area's box, "600 of 500, 100 too many" (Russian «600 из 500, лишних: 100») fits one line at 360 CSS px, and the ring still ends at its box (its digits are not in tabular figures: the error line is the unchanged field error)
 - **AND** in the further run the long prompt scrolls the page and not the box, the text area focused by Tab is not hidden by the sticky footer or the tab bar, and in every run at 360 CSS px the page has no horizontal scroll
 
-#### Scenario: web-item-free-text/R3-S7 A blank prompt shows the muted line, typed text is local, and the controlled props are ignored
-- **GIVEN** the `View` with the content `{"prompt": ""}`, in a second run `{"prompt": "  \n "}`, and in a third run the content of R3-S1 with `Hello` typed into the text area, then rendered again with another prompt and other limits, then with the props `answer`, `onAnswer`, `disabled` and `errors` given (a component test)
+#### Scenario: web-item-free-text/R3-S7 A blank prompt shows the muted line, and without `onAnswer` typed text is local and the controlled props are ignored
+- **GIVEN** the `View` with the content `{"prompt": ""}`, in a second run `{"prompt": "  \n "}`, and in a third run the content of R3-S1 with `Hello` typed into the text area, then rendered again with another prompt and other limits, then with the props `answer`, `disabled` and `errors` given and no `onAnswer`, and a last run with the content `{"prompt": ""}` and `onAnswer` given (a component test)
 - **WHEN** the `View` is shown, the content changes as said, and a character is typed in the last run
 - **THEN** the first two runs show the muted line "The text appears here as students will see it." («Здесь появится текст так, как его увидят ученики.») in the UI language and no text area, since a field with no task would read as an orphan
+- **AND** in the last run (the controlled mode, R5) the blank prompt shows the muted line and the text area too, so the item can be answered and the frame's focus finds the field; the uncontrolled preview is unchanged
 - **AND** in the third run the typed `Hello` stays in the text area when the prompt or the limits change (the counter follows the new limits), and is kept exactly as typed, with no request and no result or mark shown
-- **AND** with the controlled props given the `View` still works on its own state: a typed character changes the text area, `onAnswer` is not called, `disabled` does not disable it and `errors` marks nothing, until the answering issue (#535) adds the controlled mode
+- **AND** with `answer`, `disabled` and `errors` given but no `onAnswer` the `View` still works on its own state: a typed character changes the text area, `disabled` does not disable it and `errors` marks nothing, since the controlled mode needs `onAnswer` (R5); this block runs without `onAnswer`, so the old assertion that `onAnswer` is not called has nothing to call and is replaced by this one (the controlled call is covered by R5-S1 and R5-S2)
 
 #### Scenario: web-item-free-text/R3-S8 The text area is a native one: Enter, Tab and paste behave as the browser's
 - **GIVEN** the `View` of R3-S1 in the editor at 1280 CSS px and in a second run at 360 CSS px, in `en` and in `ru`, and a live check on real phones (design.md L2, L3 and L12) (a browser test)
@@ -183,7 +184,7 @@ The `View` of `free-text` SHALL show the student's shape `{prompt, minLength?, m
 
 ### Requirement: R4 The preview, the lesson preview, the student page and the outline row
 
-The "How students see it" box and the lesson preview page SHALL show the `View` over its own state: nothing is sent, and typed text is lost on Discard, on "Load saved version" and on another item. Until the answer issue (#535) a student sees the same `View`, live and with no "Send" button (web-student-content R3-S3). `outlineText` SHALL return the first line of the prompt as written, which the row shows wrapped and never clamped.
+The "How students see it" box and the lesson preview page SHALL show the `View` over its own state: nothing is sent, and typed text is lost on Discard, on "Load saved version" and on another item. A student sees the `View` in the answer form of the frame, with "Send" and the result (R5, R6). `outlineText` SHALL return the first line of the prompt as written, which the row shows wrapped and never clamped.
 
 #### Scenario: web-item-free-text/R4-S1 The preview follows the typed prompt and limits and keeps the typed answer
 - **GIVEN** a selected free-text item with the prompt "Describe your room." and the limits 50 and 500, in the editor at 80rem and wider (a component test, the preview delay passed), with `Hello` typed into the preview's text area
@@ -217,8 +218,135 @@ The "How students see it" box and the lesson preview page SHALL show the `View` 
 - **THEN** the item shows its title when it has one, the prompt as Markdown (the heading "Write" below the item title's level), the text area as wide as the reading column, and the counter, with the typed text in the field and the counter following it
 - **AND** no request is sent for the typed text, nothing is announced by the View except the status of R3-S5, there is no form and no button of the item besides the native text area, and the DOM holds no `data-*` attribute that tells an answer
 
-#### Scenario: web-item-free-text/R4-S6 Until #535 a student sees the live prompt and no Send button
+#### Scenario: web-item-free-text/R4-S6 A student sees the live prompt in a form with one Send button
 - **GIVEN** the application's registry and a student's lesson page holding a free-text item (its `content` the student's shape as the backend gives it: `{"prompt": ..., "minLength": 50, "maxLength": 500}` in one item and `{"prompt": ...}` with no limit keys in another), a theory item and an item of an unregistered type, in a component test over a stubbed lesson in `en` and in `ru`, and a browser test at 360 CSS px (the phone projects set the viewport to 360) and at 1280 CSS px (the item column measured in this change: 336 CSS px at 360 and 640 at 1280)
 - **WHEN** the page is shown and the student types a text
-- **THEN** each free-text item shows its prompt as Markdown, a text area as wide as the item column (336 and 640 CSS px within 1 CSS px) and the counter, in exactly the order received, and no "Send" button, since its entry has no `AnswerResult` (web-student-content R3-S3); the typed text is shown and no request is sent for it
-- **AND** this is the state the decision of the change accepts until #535 adds the answer frame, the controlled mode and `AnswerResult`: the line "This item cannot be shown yet." is no longer shown for this type, the unregistered item keeps its muted line and the theory item is shown as usual
+- **THEN** each free-text item is one form that holds its prompt as Markdown, a text area as wide as the item column (336 and 640 CSS px within 1 CSS px) and the counter, in exactly the order received, and exactly one "Send" button, since its entry now has an `AnswerResult` (web-student-content R3-S3 and R4-S1); the typed text is shown and no request is sent for it before "Send"
+- **AND** the unregistered item keeps its muted line and the theory item is shown as usual; the line "This item cannot be shown yet." is not shown for the free-text type
+
+### Requirement: R5 The student sends a free-text answer
+
+The `View` of `free-text` SHALL be controlled by `answer`, `onAnswer`, `disabled` and `errors` over the typed text, a string. The entry's `check` stops a send of a text the backend refuses and shows the reason at the field; the body is the default `{answer: text}`, the text as typed. A server 400 at `answer` is the frame's "item changed" banner (web-student-content R4-S11).
+
+#### Scenario: web-item-free-text/R5-S1 The controlled View shows the answer and reports a fitted one once
+- **GIVEN** the `View` of the content of R3-S1 (the limits 50 and 500) with `onAnswer` given (a component test), UI language `en`, and in a second run `ru`
+- **WHEN** it is shown with `answer` `undefined`, then on fresh mounts with `null`, the number 5, an array and an object, then on a fresh mount with the string `"Hello\n  world"`, and then rendered again with another string
+- **THEN** with `undefined` the text area is empty and `onAnswer` is called once, on mount, with `""`; with each other non-string it is empty and `onAnswer` is called once with `""` (a non-string is no text)
+- **AND** with a string the text area holds it exactly (the line break and the two spaces kept), the counter counts it ("13 of 500, at least 50"), and `onAnswer` is not called, on mount or on a rerender, since the answer already fits
+- **AND** the report is made at most once per mount and only while `answer` is not a string: a rerender with another non-string (`undefined` to `null`) calls nothing again, and the test counts the calls with and without React StrictMode (once in both); the text lives only in `answer`: the `View` keeps no text of its own while `onAnswer` is given, and a keystroke made before the report effect is not overwritten by the old answer; the hidden status of R3-S5 holds no text at the mount, whatever the stored text is
+
+#### Scenario: web-item-free-text/R5-S2 Typing reports the text as typed and the status speaks only on a change of state
+- **GIVEN** the controlled `View` of R5-S1 with `answer` `""` and the limits 5 and 10 (a component test), UI language `en`
+- **WHEN** the student sets the text by one change event each: `abc`, then `abcde`, then `  abcde  ` (a space on each side), then `abc\ndef`, then clears it, and then pastes a text of 11 characters
+- **THEN** `onAnswer` is called after each change with the text exactly as typed (`"abc"`, `"abcde"`, `"  abcde  "`, `"abc\ndef"`, `""`, the 11 characters): nothing is trimmed, a line break is kept, a cleared field is the empty string and the paste is not prevented
+- **AND** the counter and the look follow `answer` as in R3-S2 and R3-S4, and the hidden status speaks as in R3-S5 (once, on the change of state caused by typing: "Length is within the limits." at 5 characters, "Below the minimum length." when it is cleared, "Over the maximum length." at 11), so the controlled mode adds no second announcement of its own (D8)
+- **AND** the entry adds no key handler to the text area, and its `autocapitalize`, `autocorrect` and `spellcheck` attributes stay absent as in R3-S8
+
+#### Scenario: web-item-free-text/R5-S3 The client check mirrors what the backend refuses and gives the one code the backend would give
+- **GIVEN** the `check` of the entry (a unit test) with the content `{"prompt": "P", "minLength": 5, "maxLength": 10}`, then with `{"prompt": "P"}` (no limit), then with `{"prompt": "P", "minLength": 500, "maxLength": 50}` (a minimum above the maximum) and `null`
+- **WHEN** it is called with the texts: `hello`, `  hello  `, `12345`, `1234567890` (10 units), `a b\nc`, then the failing texts: `""`, `"   "`, `"\n\t "`, `"\u00a0"`, `"\u2007"`, `"\u202f"`, `"\u00a0 \u202f"`, `undefined`, `null`, the number 5 and an array; `1234567890a` (11), `😀😀😀😀😀😀` (12 units), `abcd`; `abc\u0000def`, `abc\ud800def` (a lone surrogate) and `abc\u0000`; and with no limit a text of 10,000 units and one of 10,001 units, and a text of `ab` against the minimum 5
+- **THEN** the first group gives no error; a text is measured as typed, its UTF-16 units counted before any trim, so `  hello  ` is 9 units and `😀😀😀😀😀` is 10; a blank text (empty, spaces, tabs, line breaks, and a text of U+00A0, U+2007 or U+202F, which the backend counts as whitespace) and any value that is not a string give `REQUIRED`
+- **AND** a text over the maximum gives `TOO_LONG`, a text under the minimum (only when a `minLength` is in the content) gives `TOO_SHORT`, and a text with NUL or a lone surrogate gives `INVALID_FORMAT`; the order is `REQUIRED`, then `TOO_LONG`, then `TOO_SHORT`, then `INVALID_FORMAT`, and exactly one code is returned, at the key `0` (so `abc\u0000` (4 units) gives `TOO_SHORT` and `abc\u0000def` gives `INVALID_FORMAT`)
+- **AND** with no `maxLength` the maximum is 10,000 (the text of 10,000 units passes, the one of 10,001 gives `TOO_LONG`), a minimum above the maximum is ignored as the View ignores it (R3-S4: no `TOO_SHORT` from it), a `null` content and a content with no limit never make `check` throw, and `check` never compares the text with anything else
+
+#### Scenario: web-item-free-text/R5-S4 Send sends the text as typed
+- **GIVEN** a lesson page with a free-text item with the limits 5 and 500 over the real backend, and a log of the requests (a browser test; its component part is over a stubbed lesson), UI language `en`
+- **WHEN** the student types `  First line\n\nSecond line, 😀  ` (leading and trailing spaces, an empty line and an emoji) and presses "Send"
+- **THEN** one `PUT` is sent whose body is `{"answer": "  First line\n\nSecond line, 😀  "}`, the text exactly as typed with the spaces, the line breaks and the emoji kept, and the item shows the result of R6
+- **AND** the entry has no `answerBody`, so the body is the default `{answer: value}`; the body is never `{answer: undefined}`, and a blank text never reaches a send, since the check stops it (R5-S5)
+
+#### Scenario: web-item-free-text/R5-S5 A blank text or a character that cannot be sent stops the send, is marked, and takes focus
+- **GIVEN** the item of R5-S4 on the lesson page and a log of the requests (a browser test; the component part is over a stubbed lesson), UI language `en`, and a second set of runs in `ru`; runs with an empty field, a field of spaces and line breaks, a field of U+00A0 alone, and a text with a NUL (set by script, since the field cannot take it from a keyboard) and one with a lone surrogate (pasted)
+- **WHEN** the student presses "Send" with the keyboard
+- **THEN** no request is sent; in the first three runs the text area is marked: `aria-invalid="true"`, the `--border-width-strong` `--color-danger-text` border (the padding reduced by one border width so the text does not move) and an `aria-describedby` naming the counter and the message; the counter stays the muted one ("0 of 500, at least 5" and so on) and under it stands the message "Enter your answer." («Введите ответ.») with the alert icon and danger `--text-small` text, no `role="alert"`
+- **AND** in the last two runs the message reads "The text has a hidden character that cannot be sent. Delete the pasted part and type it again." («В тексте есть скрытый символ, который нельзя отправить. Удалите вставленный фрагмент и введите его заново.»), with no "Please" and no «пожалуйста»
+- **AND** in every run focus is on the text area (the frame's first `[aria-invalid="true"]`), the typed text stays, no banner is shown, and a second press with the text unchanged is stopped again
+
+#### Scenario: web-item-free-text/R5-S6 A text under the minimum or over the maximum stops the send and the counter shows why
+- **GIVEN** the item of R5-S4 with the limits 50 and 500 on the lesson page, UI language `en` and in a second run `ru`; a third run with the limits 5 and 10; a fourth with only the minimum 50 (no maximum), a fifth with the limits 5 and 10, and a log of the requests (a browser test; the component part is over a stubbed lesson)
+- **WHEN** the student types 12 characters and presses "Send", then types more up to 60 characters, and then presses "Send"; in the third run types 11 characters, presses "Send" and deletes one character; in the fourth run types 12 characters and presses "Send"; in the fifth run types 11 spaces, presses "Send", and then types one more space
+- **THEN** while typing under the minimum nothing is an error: the muted counter reads "12 of 500, at least 50" and the text area is not marked (R3-S4 is kept); after the first press no request is sent and the counter slot becomes the error counter "12 of 500, 38 more needed" («12 из 500, не хватает: 38») with the alert icon and danger text, the text area has the strong danger border and `aria-invalid="true"`, and focus is on it, with no banner
+- **AND** at 60 characters the muted counter returns at once (the mark clears on the edit, R5-S7) and the second press sends one `PUT`
+- **AND** in the third run, at 11 characters over the maximum, the counter is already the over line "11 of 10, 1 too many" (R3-S4) and the press sends nothing and moves focus to the text area; after the deletion the muted counter returns
+- **AND** in the fourth run the error counter reads "12 characters, 38 more needed" («12 символов, не хватает: 38»), the key `items.freeText.counter.shortNoMax`: no maximum is shown, since the teacher set none (R3-S2 reads "12 characters, at least 50" when muted)
+- **AND** the check follows the backend's order (R5-S3): in the fifth run 11 spaces are over the maximum and blank, so the over counter "11 of 10, 1 too many" stands as typed (R3-S4) and the press gives `REQUIRED`: no request, the message "Enter your answer." under the over counter, focus on the text area; after one more space the over counter stays and the message and the press mark clear (R5-S7)
+
+#### Scenario: web-item-free-text/R5-S7 A mark and its message clear when the text is edited
+- **GIVEN** the `View` of the content of R3-S1 (the limits 50 and 500) with `errors` `{0: ["TOO_SHORT"]}` and an answer of 12 characters, then in a second run `errors` `{0: ["REQUIRED"]}` and an answer `""`, then `{0: ["INVALID_FORMAT"]}` with a NUL in the text, then `{0: ["TOO_LONG"]}` with an answer over the maximum, and `{0: ["REQUIRED"]}` with a blank answer longer than the maximum of 10 (a component test, `en` and `ru`)
+- **WHEN** the component shows the `View`, then the student types a character, and then the frame gives a new `errors` object with the same code
+- **THEN** at first the text area is marked with its message or error counter and `aria-describedby` naming it; after the edit it has no `aria-invalid`, no danger border and no message, and the muted counter is back with its minimum; after the new `errors` value it is marked again (the record of the edit is reset by a new `errors` value, derived in the render and not in an effect, so the frame's focus read in the same commit finds the mark)
+- **AND** over the maximum the live over counter and mark follow the text and not `errors` (R3-S4): after an edit that stays over the maximum they stay, and in the blank run the message "Enter your answer." clears while the over counter stays
+- **AND** an `errors` object with no key `0`, a code the View does not know and a value that is not an array mark nothing and never throw
+
+#### Scenario: web-item-free-text/R5-S8 While busy or held the text area is disabled and focus comes back
+- **GIVEN** the item of R5-S4 on the lesson page with a stored answer and result (so a result block is shown), and the `PUT` of a new send held (a browser test; the component part is over a stubbed lesson), and in a second run the answers read failing so that the frame is held; a component test of the shared `TextArea` with and without the new `disabled` prop
+- **WHEN** the student presses "Send" with the focus in the text area, while the request is pending, and after it ends
+- **THEN** while the `PUT` is held the text area is natively `disabled` with `--opacity-disabled` and `cursor: not-allowed` and no hover change on its border, the typed text stays readable, "Send" is disabled and reads "Sending…" («Отправка…») at its kept width, and the old result block is `aria-busy` and not dimmed
+- **AND** after the request ends the text area is enabled again and focus returns to it (the frame's restore), else to "Send"; in the held run the text area and "Send" are natively disabled with no busy label
+- **AND** `TextArea` without `disabled` renders as before (no `disabled` attribute), so the editors of the theory and free-text items and the other users of the component do not change
+
+#### Scenario: web-item-free-text/R5-S9 A 400 at the answer, a missing item, a locked answer and any other failure are the frame's banners
+- **GIVEN** the item of R5-S4 on the lesson page over the real backend, UI language `en`; in a second run the page opened with a stored answer "Earlier text", the student typing a longer text, and the teacher then lowering the maximum of the item below the typed text's length in a second session (the stored payload changes, the page's content does not); a component run over a stubbed lesson whose `PUT` answers 400 `VALIDATION_FAILED` at `answer` with each of `REQUIRED`, `TOO_SHORT`, `TOO_LONG`, `INVALID_FORMAT` and `INVALID_TYPE`, then 404, 409 `HOMEWORK_LOCKED`, 413 and 500 (a log of the requests)
+- **WHEN** the student presses "Send" and the answer arrives
+- **THEN** a 400 at `answer`, whatever its code, shows the frame's danger banner "This item changed. Reload…" with its "Reload" button (web-student-content R4-S11 and R4-S16), marks no field, shows no field message and leaves the typed text until "Reload"; "Reload" reads the lesson again and the field then shows the stored text ("Earlier text"; empty when none is stored) under the new limits, so an unsent draft is dropped, as for every type (web-student-content R4-S11)
+- **AND** a 404, a 409, a 413 and any other failure show the banners of web-student-content R4-S12, R4-S13 and R4-S17, and in every run focus stays on "Send" (R4-S13, R4-S16) and nothing of the entry changes; the entry sets no banner of its own and the frame is not modified
+
+#### Scenario: web-item-free-text/R5-S10 Enter is a line break, Send is the one button, and the text area fits a phone
+- **GIVEN** the item of R5-S4 on the lesson page at 1280 CSS px (`desktop-chromium`) and at 360 CSS px (`phone-chrome` and `phone-safari`, whose tests set the viewport to 360), UI language `en` and `ru`, with a text of 2,000 characters in several lines that has a word of 60 letters, and the refused-press states of R5-S5 and R5-S6 shown (a browser test)
+- **WHEN** the student types, presses Enter inside the text area, pastes, and tabs on
+- **THEN** Enter inserts a line break and submits nothing (no request), the Tab goes from the text area to "Send", the paste lands as pasted, and the form has exactly one "Send" button
+- **AND** at 360 CSS px the page has no horizontal scroll, the text area is as wide as the item column, the counter, the error counter and the messages wrap between words and are never truncated, "Send" is full width below 64rem, the focused text area is not hidden by the sticky footer or the tab bar after the refused-press focus move, and the focus ring is complete
+
+#### Scenario: web-item-free-text/R5-S11 The new strings exist in English and Russian
+- **GIVEN** the `en` and `ru` bundles (a unit test) and the views of R5-S5 and R5-S6 in each language
+- **WHEN** the keys `items.freeText.result.sent`, `items.freeText.answerErrors.REQUIRED`, `items.freeText.answerErrors.INVALID_FORMAT`, `items.freeText.counter.short` (with a stored maximum) and `items.freeText.counter.shortNoMax` (with none) are read in each language
+- **THEN** they read "Sent answer", "Enter your answer.", "The text has a hidden character that cannot be sent. Delete the pasted part and type it again.", "{{n, number}} of {{max, number}}, {{short, number}} more needed" and "{{count, number}}\u00a0character, {{short, number}} more needed" (plural, `_one` and `_other`) in `en`, and «Отправленный ответ», «Введите ответ.», «В тексте есть скрытый символ, который нельзя отправить. Удалите вставленный фрагмент и введите его заново.», «{{n, number}} из {{max, number}}, не хватает: {{short, number}}» and «{{count, number}}\u00a0символ, не хватает: {{short, number}}» (plural, `_one`, `_few`, `_many`, `_other`) in `ru`
+- **AND** none of them contains "Please" or «пожалуйста», the Russian ones use the formal «вы» form and always «ё», the numbers go through the language's number formatting (1,234 in `en`, «1 234» in `ru`), a number and its noun are joined by U+00A0 (`copyRules.test.ts` covers the plural forms and the U+00A0), and the existing keys of the counter, the status and the frame are reused unchanged
+
+### Requirement: R6 The result and the stored answer of a free-text item
+
+The `AnswerResult` of `free-text` SHALL show the sent text read-only under the frame's waiting line (the icon `clock`, "Waiting for the teacher"; the result is always `unchecked`): a group named "Sent answer" holding a box that keeps the whitespace and the line breaks. It draws nothing for an answer that is not a string. After a reload the stored text fills the field, editable. The teacher's results page shows the same box.
+
+#### Scenario: web-item-free-text/R6-S1 After a send the item shows the waiting line and the sent text
+- **GIVEN** the item of R5-S4 on the lesson page over the real backend (a browser test; the component part is over a stubbed lesson), UI language `en` and in a second run `ru`, and the student sending the text `First line\n\nSecond line` (the real backend stores it and gives it back with the result `unchecked` and `marks` and `acceptedAnswers` `null`; the component part has a stub answer `{answer: "First line\n\nSecond line", result: "unchecked", marks: null, acceptedAnswers: null}`)
+- **WHEN** the student sends the text and the re-read comes back
+- **THEN** under "Send" the frame's result line shows the icon `clock` and "Waiting for the teacher" («Ждёт проверки учителем») in neutral text, and under it stands a group named by a visible label "Sent answer" («Отправленный ответ», weight 600, `--text-base`) wired by `role="group"` and `aria-labelledby`, holding a box with the text "First line", an empty line and "Second line"
+- **AND** the text area above keeps the typed text and stays editable, the box and the line follow the stored answer and not what is typed (web-student-content R5-S6), nothing is announced by the entry for the box, and the frame's own `role="status"` speaks the result word once
+
+#### Scenario: web-item-free-text/R6-S2 The box keeps the whitespace and the line breaks, shows the text literally and never clips it
+- **GIVEN** the `AnswerResult` of the entry (a component test, and a browser test of the look) given the answers `"  indented\n\nthree lines\n    and spaces"`, `"<b>bold</b> & <script>x</script> **not strong** # not a heading"`, a word of 60 letters with no space, a text of 10,000 characters, with the content language `en` and in a run `ru`
+- **WHEN** it is shown
+- **THEN** the text is drawn as plain text exactly: leading and inner spaces and every line break are kept (`white-space: pre-wrap`), the markup, the `&` and the Markdown marks are shown literally (no element is made from them), and no `<br>` or paragraph is added
+- **AND** the box has `--color-surface-sunken` as its fill, `--radius`, the padding `--space-group`, `--text-base` and `--line-height`, no border and no shadow, is as wide as the item column, wraps the long word with `overflow-wrap: anywhere` and is never clamped, truncated or made a scroll area; the label stands `--space-adjacent` above it
+- **AND** the group and the box carry the content language as `lang`, the label (UI text) carries the UI language, and no `lang` attribute is set on the content when the language is `''`
+
+#### Scenario: web-item-free-text/R6-S3 An answer that is not a string draws nothing
+- **GIVEN** the `AnswerResult` of the entry (a component test) with the answers `undefined`, `null`, the number 5, `true`, an array and an object, then `""` and `"   "`, and with each of `marks` and `acceptedAnswers` `null`, a list and garbage, UI language `en`
+- **WHEN** it is rendered
+- **THEN** with a non-string it draws nothing (no label, no box, no empty element) and never throws, whatever `marks` and `acceptedAnswers` are, since the marks of a free-text item are `null` and the entry reads neither
+- **AND** with any string, a blank one too (`""`, `"   "`), it draws the label and the box, the box holding the string exactly: only a non-string is no answer (the backend never stores a blank one, item-free-text R3)
+- **AND** the same holds on the teacher's results page through `AnswerResultItem` when the stored answer is a non-string (R6-S6), where the item line stands alone
+
+#### Scenario: web-item-free-text/R6-S4 A reload shows the stored text in the field and the result under it
+- **GIVEN** a lesson page whose stored answer for the free-text item of the limits 5 and 500 is `{answer: "  Stored text\nline two", result: "unchecked"}` (a component test over the page, and a browser test over the real backend after a reload), UI language `en`
+- **WHEN** the page is shown
+- **THEN** the text area holds the stored text exactly (the two leading spaces and the line break kept), is editable, and the counter is computed from it ("22 of 500, at least 5"); no message, no banner and no mark are shown, and the hidden status holds no text (nothing is announced for the stored text)
+- **AND** the result block is as stored: the waiting line and the box of R6-S1; a stored text that the check would refuse (under the minimum, over the maximum, with a NUL) is shown as it is, a text over the maximum with the live error counter of R3-S4, and is refused only at the next send
+
+#### Scenario: web-item-free-text/R6-S5 A new send replaces the box and the line goes back to waiting
+- **GIVEN** the page of R6-S4 and, in a further run over the real backend, the stored result of an earlier send
+- **WHEN** the student edits the text and presses "Send", the `PUT` being held for a moment, and then the answer comes back
+- **THEN** while the request runs the old block stays (`aria-busy`, not dimmed) with the old text, and after the re-read the box shows the new text and the line reads "Waiting for the teacher"; the stored text is the text as sent, untrimmed, so a reload shows the same box
+- **AND** an edit made after a send changes neither the box nor the line until the next send is read back, and the text area carries no result mark
+
+#### Scenario: web-item-free-text/R6-S6 A changed item shows the note and no box, and the field keeps the stored text
+- **GIVEN** a stored answer sent before the teacher changed the item (the prompt or a limit), so that the page shows `itemChanged` true (a component test over the page, and a browser test over the real backend with two sessions), UI language `en` and `ru`; and in a second run a stored text longer than the new maximum; the teacher's results page `/courses/<courseId>/students/<studentId>/lessons/<lessonId>` for a free-text answer at 1280 and 360 CSS px, with the stored answer of R6-S1, and a stub with a non-string answer (a component test over `AnswerResultItem` with `lang` `''` and `en`, and a browser test that stubs the course read)
+- **WHEN** the student page and the teacher's page are shown
+- **THEN** the student page shows the neutral note "The teacher changed this item after your answer." above the waiting line and no box (the frame renders `AnswerResult` only when the item is not changed, web-student-content R5-S5), while the text area holds the stored text, which in the second run shows the live error counter of R3-S4, and the View speaks nothing at the mount
+- **AND** the teacher's page shows the item heading, the item line "Waiting for the teacher", and the label "Sent answer" with the box of R6-S2, with no `View` above them and no page code changed; with the non-string stub it shows the item line alone; no `lang` attribute is set on the content when the language is `''`
+
+#### Scenario: web-item-free-text/R6-S7 A long sent text fits a phone screen in English and Russian
+- **GIVEN** the item of R5-S4 with a stored answer of 2,000 characters in several lines with a word of 60 letters, and in a further run a stored answer of 10,000 characters, a student page at 360 CSS px and at 320 CSS px, UI language `en` and `ru` (a browser test, `phone-chrome` and `phone-safari`)
+- **WHEN** the result is shown
+- **THEN** the box is one column as wide as the item column, the text wraps anywhere and is never clamped, the label and the waiting line wrap between words, the text of the line starts under its icon's word as web-student-content R5-S9 says, and the page has no horizontal scroll
+- **AND** "Send" is full width below 64rem, and with the 10,000 characters the page scrolls as a page and not inside the box
