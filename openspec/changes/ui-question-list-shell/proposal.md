@@ -26,7 +26,7 @@ Decided in the unattended run:
 - **O10** PR 2 only: picks by a side map inside `items/test/`, because the Editor does not render the preview (`ui/EditorPane.tsx`), so the way described in the issue comment is not possible. Nothing in PR 1 prepares for it.
 - **O11** If #863, #860, #882 or #878 lands first, the branch merges `main` (no force-push) and resolves the small overlaps. `items/numeric/entry.tsx` and `items/true-false/entry.tsx` are not edited.
 - **O12** This PR does not finish #753: PR 2 has the preview picks and the numeric dialog body. The issue must stay open (or be reopened) after the merge.
-- **O13** (critic F3). The flow scripts write `Closes #753` into the PR and orchestrators do not edit the description by hand, so the merge closes the issue; the main agent reopens #753 right after the merge (as done for the first PR of #817) or changes the line to "Part of #753" itself before the merge. Written in the proposal and in "Decisions to check".
+- **O13** (critic F3). The flow scripts write `Closes #753` into the PR and orchestrators do not edit the description by hand, so the merge closes the issue; the main agent reopens #753 right after the merge (as done for the first PR of #817) or changes the line to "Part of #753" itself before the merge, but only after the `archived` approval, because `gate-check` reads the issue number from `Closes #753`. Written in the proposal and in "Decisions to check".
 
 ## Research
 
