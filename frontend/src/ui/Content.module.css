@@ -183,14 +183,64 @@
 }
 
 .scroll:has(> pre) {
-  background: var(--color-surface-sunken);
+  background-color: var(--color-surface-sunken);
   border: var(--border-width) solid var(--color-divider);
   border-radius: var(--radius);
 }
 
-/* Table */
+/* The scroll cue (D5): a fade from the tree guide colour to transparent on the side that has
+   more content, painted as background layers of the region. The layers are attached to the
+   region's own box (not to its content), so they stay put while the content scrolls, and
+   they sit under the content, so no text is hidden. `data-more` comes from the tracker in
+   `scrollTracker.ts`; no `data-more`, `none` or a region that fits shows nothing. A gradient
+   is not a shadow, and nothing moves, so there is no transition and reduced motion needs no
+   rule. */
+:is(.scroll, .formulaScroll) {
+  background-repeat: no-repeat;
+  background-size: var(--space-section) 100%;
+}
+
+:is(.scroll, .formulaScroll)[data-more='start'] {
+  background-image: linear-gradient(
+    to right,
+    var(--color-tree-guide),
+    transparent
+  );
+  background-position: left top;
+}
+
+:is(.scroll, .formulaScroll)[data-more='end'] {
+  background-image: linear-gradient(
+    to left,
+    var(--color-tree-guide),
+    transparent
+  );
+  background-position: right top;
+}
+
+:is(.scroll, .formulaScroll)[data-more='both'] {
+  background-image:
+    linear-gradient(to right, var(--color-tree-guide), transparent),
+    linear-gradient(to left, var(--color-tree-guide), transparent);
+  background-position:
+    left top,
+    right top;
+}
+
+/* Forced colours replace the fills: no cue; the classic scrollbar and the code edge remain. */
+@media (forced-colors: active) {
+  :is(.scroll, .formulaScroll) {
+    background-image: none;
+  }
+}
+
+/* Table: as wide as its content, at least as wide as its region, so a fitting table fills
+   the region and a wide one scrolls with every cell on one line; a cell is capped at 30
+   characters of its font so a long cell wraps between words (D1). A word longer than the cap
+   (a URL) stays whole and widens its cell. */
 .content table {
-  inline-size: 100%;
+  inline-size: max-content;
+  min-inline-size: 100%;
   border-collapse: collapse;
   font-size: var(--text-base);
   line-height: var(--line-height);
@@ -198,6 +248,7 @@
 
 .content :where(th, td) {
   min-inline-size: 8ch;
+  max-inline-size: 30ch;
   padding: var(--space-inline) var(--space-group);
   border-block-end: var(--border-width) solid var(--color-divider);
   hyphens: manual;

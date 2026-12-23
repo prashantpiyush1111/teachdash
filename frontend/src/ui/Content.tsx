@@ -8,6 +8,7 @@ import {
   renderContentHtml,
   type HeadingLevel,
 } from './contentMarkdown'
+import { trackScrollRegions } from './scrollTracker'
 
 type ContentProps = {
   /** The teacher's Markdown text. */
@@ -99,5 +100,15 @@ export function Content({ text, lang, headingLevel }: ContentProps) {
       }
     }
   }, [html, t])
+  // After the layout effect above has drawn the text: the regions of the new text are
+  // tracked and those of the old text are let go (R6-S12).
+  useLayoutEffect(
+    () =>
+      trackScrollRegions(
+        root.current!,
+        `.${styles.scroll}, .${styles.formulaScroll}`,
+      ),
+    [html, t],
+  )
   return <div ref={root} lang={lang || undefined} className={styles.content} />
 }

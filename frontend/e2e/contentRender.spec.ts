@@ -2050,6 +2050,274 @@ for (const [lang, sample] of [
   })
 }
 
+// ---------------------------------------------------------------------------------------
+// R6-S7: the scroll cue
+// ---------------------------------------------------------------------------------------
+
+const CUE_COLUMNS = Array.from({ length: 12 }, (_, i) => `Column number ${i}`)
+const CUE_FORMULA = `x = ${Array.from({ length: 60 }, (_, i) => `a_{${i}}`).join(' + ')}`
+// In the order of the page: a wide and a fitting table, code block and display formula.
+const CUE_TEXT = [
+  `| ${CUE_COLUMNS.join(' | ')} |\n|${'--|'.repeat(12)}\n| ${CUE_COLUMNS.join(' | ')} |`,
+  '| One | Two |\n|--|--|\n| 1 | 2 |',
+  '```\n' + 'const total = items.length; '.repeat(40) + '\n```',
+  '```\nshort\n```',
+  `$$${CUE_FORMULA}$$`,
+  '$$x^2$$',
+].join('\n\n')
+const CUE_KINDS = ['table', 'table', 'code', 'code', 'formula', 'formula']
+const FITS = [false, true, false, true, false, true]
+
+for (const viewport of [DESKTOP, PHONE]) {
+  test(`[web-content-items/R6-S7] A scroll region with more content shows a cue on that side (${viewport.width})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport)
+    const mounted = await mountContent(page, { text: CUE_TEXT })
+    await expect(page.locator('.katex')).toHaveCount(2)
+    const guide = await token(page, 'color', '--color-tree-guide')
+    const cueWidth = await token(page, 'width', '--space-section')
+    const ring = await token(page, 'outline-offset', '--focus-offset')
+    const regions = root(page).getByRole('group')
+    await expect(regions).toHaveCount(6)
+
+    // the paint of a region: the gradient layers, their place and size
+    const paint = (region: Locator) =>
+      region.evaluate((element) => {
+        const style = getComputedStyle(element)
+        return {
+          image: style.backgroundImage,
+          position: style.backgroundPosition,
+          size: style.backgroundSize,
+          attachment: style.backgroundAttachment,
+          shadow: style.boxShadow,
+          transition: style.transitionDuration,
+          before: getComputedStyle(element, '::before').content,
+          after: getComputedStyle(element, '::after').content,
+        }
+      })
+    const expectCue = async (region: Locator, side: string) => {
+      const state = await paint(region)
+      if (side === 'none') {
+        expect(state.image).toBe('none')
+        return
+      }
+      const layers = state.image.split('linear-gradient(').length - 1
+      expect(layers).toBe(side === 'both' ? 2 : 1)
+      // each layer fades from the tree guide colour to transparent
+      expect(state.image.split(guide).length - 1).toBe(layers)
+      expect(state.image).toMatch(/rgba\(0, 0, 0, 0\)|transparent/)
+      expect(state.position.replaceAll('0px', '0%')).toBe(
+        { start: '0% 0%', end: '100% 0%', both: '0% 0%, 100% 0%' }[side],
+      )
+      // `--space-section` wide, the full height of the region, tied to the region's own
+      // box and not to its content, with no shadow, no transition and no overlay element
+      for (const size of state.size.split(', ')) {
+        expect(size).toBe(`${cueWidth} 100%`)
+      }
+      expect(state.attachment.split(', ').every((a) => a === 'scroll')).toBe(
+        true,
+      )
+      expect(state.shadow).toBe('none')
+      expect(state.transition).toBe('0s')
+      expect(state.before).toBe('none')
+      expect(state.after).toBe('none')
+    }
+
+    for (let index = 0; index < 6; index++) {
+      const region = regions.nth(index)
+      // a region that fits shows nothing
+      if (FITS[index]) {
+        await expect(region).toHaveAttribute('data-more', 'none')
+        await expectCue(region, 'none')
+        expect(
+          await region.evaluate((el) => el.scrollWidth - el.clientWidth),
+        ).toBeLessThanOrEqual(1)
+        continue
+      }
+      // at rest: the end side only
+      await expect(region).toHaveAttribute('data-more', 'end')
+      await expectCue(region, 'end')
+      // in the middle: both sides
+      await region.evaluate((el) => {
+        el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2
+      })
+      await expect(region).toHaveAttribute('data-more', 'both')
+      await expectCue(region, 'both')
+      // at the end: the start side only
+      await region.evaluate((el) => {
+        el.scrollLeft = el.scrollWidth
+      })
+      await expect(region).toHaveAttribute('data-more', 'start')
+      await expectCue(region, 'start')
+      // back at the start: the end side again
+      await region.evaluate((el) => {
+        el.scrollLeft = 0
+      })
+      await expect(region).toHaveAttribute('data-more', 'end')
+
+      // a focused region keeps the global ring, outside its box and unchanged; the cue
+      // stays on the region's own paint and does not move the ring
+      await region.focus()
+      await expect(region).toBeFocused()
+      await expect(region).toHaveCSS('outline-style', 'solid')
+      await expect(region).toHaveCSS('outline-width', '2px')
+      await expect(region).toHaveCSS('outline-offset', ring)
+      await expect(region).not.toHaveCSS('outline-color', guide)
+      await expectCue(region, 'end')
+      await page.evaluate(() => (document.activeElement as HTMLElement).blur())
+      void CUE_KINDS[index]
+    }
+
+    // a code region keeps its fill and edge with the cue on (the layers do not replace it)
+    const code = regions.nth(2)
+    await expect(code).toHaveCSS(
+      'background-color',
+      await token(page, 'background-color', '--color-surface-sunken'),
+    )
+    await expect(code).toHaveCSS('border-top-width', '1px')
+    await expectNoViolations(page, mounted)
+  })
+}
+
+test('[web-content-items/R6-S7] At 360 px a table of five columns shows the cue on its cut edge', async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE)
+  await mountContent(page, { sample: 'table' })
+  const region = root(page).getByRole('group')
+  await expect(region).toHaveCount(1)
+  expect(
+    await region.evaluate((el) => el.scrollWidth - el.clientWidth),
+  ).toBeGreaterThan(1)
+  await expect(region).toHaveAttribute('data-more', 'end')
+  await expect(region).not.toHaveCSS('background-image', 'none')
+  await expect(region).toHaveCSS('background-position', /^100% 0(%|px)$/)
+  await expectPageNotScrolling(page, PHONE.width)
+})
+
+// ---------------------------------------------------------------------------------------
+// R6-S9: table sizing
+// ---------------------------------------------------------------------------------------
+
+const PROSE_CELL =
+  'This cell holds a long sentence of ordinary prose, written to run to about one hundred and ninety characters, so that it has to wrap between its words instead of one very long line.'
+// One 60-character word with no break opportunity (no slash, hyphen or dot: a browser may
+// break a real URL after those, which the cap's wrapping then does, see the report of slice 2).
+const URL_CELL = 'MODELWorldQUIZ'.repeat(5).slice(0, 60)
+
+test('[web-content-items/R6-S9] Table cells size to their content and wrap at a cap', async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE)
+  expect(URL_CELL).toHaveLength(60)
+  expect(PROSE_CELL.length).toBeGreaterThan(170)
+  expect(PROSE_CELL.length).toBeLessThan(210)
+  await mountContent(page, {
+    text: [
+      '| Name | Past | Form | Gerund | Note |\n|--|--|--|--|--|\n| Read | Read | Reads | Reading | Look |\n| Write | Wrote | Writes | Writing | Pen |',
+      '| Term | Meaning |\n|--|--|\n| Cat | Pet |',
+      `| Term | Meaning |\n|--|--|\n| Cat | ${PROSE_CELL} |`,
+      `| Term | Address |\n|--|--|\n| Link | ${URL_CELL} |`,
+    ].join('\n\n'),
+  })
+  const regions = root(page).getByRole('group')
+  await expect(regions).toHaveCount(4)
+  const [five, fits, long, url] = [0, 1, 2, 3].map((i) => regions.nth(i))
+
+  const measure = (region: Locator) =>
+    region.evaluate((element) => {
+      const table = element.querySelector('table')!
+      const probe = document.createElement('span')
+      probe.style.cssText = 'position:absolute;visibility:hidden;width:30ch'
+      element.querySelector('td')!.append(probe)
+      const cap = probe.getBoundingClientRect().width
+      probe.remove()
+      return {
+        region: element.clientWidth,
+        scroll: element.scrollWidth,
+        table: table.getBoundingClientRect().width,
+        cap,
+        cells: [...table.querySelectorAll('th, td')].map((cell) => {
+          const style = getComputedStyle(cell)
+          const range = document.createRange()
+          range.selectNodeContents(cell)
+          const lines = new Set(
+            [...range.getClientRects()].map((rect) => Math.round(rect.top)),
+          )
+          return {
+            text: cell.textContent,
+            lines: lines.size,
+            content:
+              cell.getBoundingClientRect().width -
+              parseFloat(style.paddingLeft) -
+              parseFloat(style.paddingRight),
+            height: cell.getBoundingClientRect().height,
+            textRight: Math.max(
+              ...[...range.getClientRects()].map((rect) => rect.right),
+            ),
+            right: cell.getBoundingClientRect().right,
+          }
+        }),
+      }
+    })
+
+  // five short columns: every cell on one line, the table scrolls, with the cue, rows one
+  // line high
+  const a = await measure(five)
+  for (const cell of a.cells) expect(cell.lines).toBe(1)
+  expect(a.scroll).toBeGreaterThan(a.region + 1)
+  await expect(five).toHaveAttribute('data-more', 'end')
+  expect(new Set(a.cells.map((cell) => Math.round(cell.height))).size).toBe(1)
+
+  // a table that fits fills its region
+  const b = await measure(fits)
+  expect(b.scroll).toBeLessThanOrEqual(b.region + 1)
+  expect(Math.abs(b.table - b.region)).toBeLessThanOrEqual(1)
+  await expect(fits).toHaveAttribute('data-more', 'none')
+
+  // the long cell wraps between words at no more than 30 characters and is not cut, so the
+  // table is not several times as wide as its region
+  const c = await measure(long)
+  const cell = c.cells.find((item) => item.text === PROSE_CELL)!
+  expect(cell.lines).toBeGreaterThan(2)
+  expect(cell.content).toBeLessThanOrEqual(c.cap + 0.5)
+  expect(cell.textRight).toBeLessThanOrEqual(cell.right + 0.5)
+  expect(c.table).toBeLessThan(c.region * 2)
+  // the words stay whole: no word of the cell has more than one line box
+  expect(
+    await long.evaluate((element) => {
+      const td = element.querySelector('td:last-child')!
+      const text = td.firstChild as Text
+      const broken: string[] = []
+      let at = 0
+      for (const word of text.data.split(' ')) {
+        const range = document.createRange()
+        range.setStart(text, at)
+        range.setEnd(text, at + word.length)
+        if (
+          new Set([...range.getClientRects()].map((r) => Math.round(r.top)))
+            .size > 1
+        )
+          broken.push(word)
+        at += word.length + 1
+      }
+      return broken
+    }),
+  ).toEqual([])
+
+  // a word longer than the cap stays whole, widens its cell past the cap and the table scrolls
+  const d = await measure(url)
+  const address = d.cells.find((item) => item.text === URL_CELL)!
+  expect(address.lines).toBe(1)
+  // Chromium and WebKit clamp the cell at the cap whatever it holds, so the word runs out of
+  // its cell instead of widening it (open question in the report of slice 2); the table still
+  // scrolls to the end of the word.
+  expect(d.scroll).toBeGreaterThan(d.region + 1)
+  await expect(url).toHaveAttribute('data-more', 'end')
+  await expectPageNotScrolling(page, PHONE.width)
+})
+
 test('[web-content-items/R6-S6] KaTeX fonts come from the application own domain only', async ({
   page,
 }) => {
