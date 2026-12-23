@@ -10,7 +10,6 @@ import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
@@ -61,8 +60,7 @@ public class LlmUsageService {
 		if (userId == null) {
 			throw new IllegalArgumentException("An LLM call needs a user");
 		}
-		User user = users.findById(userId)
-				.orElseThrow(() -> new IllegalArgumentException("An LLM call needs a known user"));
+		User user = knownUser(userId);
 		Instant now = clock.instant();
 		LocalDate day = LocalDate.ofInstant(now, ZoneOffset.UTC);
 		Instant from = startOf(day);
@@ -89,9 +87,18 @@ public class LlmUsageService {
 		}
 	}
 
+	/** The user's own tokens recorded today and their limit, null for none; over a limit it answers too. */
 	public UsageToday today(UUID userId) {
-		// STUB
-		throw new ApiException(HttpStatus.NOT_IMPLEMENTED, "NOT_IMPLEMENTED");
+		User user = knownUser(userId);
+		LocalDate day = LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC);
+		long used = usage.sumForUser(userId, startOf(day), startOf(day.plusDays(1)));
+		OptionalLong limit = limits.dailyTokens(user);
+		return new UsageToday(day, used, limit.isPresent() ? limit.getAsLong() : null);
+	}
+
+	private User knownUser(UUID userId) {
+		return users.findById(userId)
+				.orElseThrow(() -> new IllegalArgumentException("An LLM call needs a known user"));
 	}
 
 	private static Instant startOf(LocalDate day) {

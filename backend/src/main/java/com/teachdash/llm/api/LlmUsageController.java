@@ -1,20 +1,27 @@
 package com.teachdash.llm.api;
 
-import org.springframework.http.HttpStatus;
+import java.util.UUID;
+
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.teachdash.common.ApiException;
 import com.teachdash.llm.api.dto.LlmUsageResponse;
+import com.teachdash.llm.domain.LlmUsageService;
 
-/** STUB: not implemented. */
+/** The caller's own LLM usage of today; any signed-in role. */
 @RestController
 class LlmUsageController {
 
+	private final LlmUsageService usage;
+
+	LlmUsageController(LlmUsageService usage) {
+		this.usage = usage;
+	}
+
 	@GetMapping("/api/llm/usage")
 	LlmUsageResponse usage(Authentication authentication) {
-		// STUB
-		throw new ApiException(HttpStatus.NOT_IMPLEMENTED, "NOT_IMPLEMENTED");
+		LlmUsageService.UsageToday today = usage.today(UUID.fromString(authentication.getName()));
+		return new LlmUsageResponse(today.day(), today.usedTokens(), today.limitTokens());
 	}
 }
