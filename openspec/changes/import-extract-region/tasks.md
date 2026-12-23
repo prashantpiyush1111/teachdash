@@ -19,13 +19,13 @@
 
 ## 4. Endpoints, crop and call (backend)
 
-- [ ] 4.1 Move the rectangle sum check into `CropRequest`, make `ImportCropService.cut` public, add `ImportService.requirePage` (design D-1); verify the R17 and R18 tests pass unchanged
-- [ ] 4.2 Implement `ImportExtractionService` steps 1 to 4 and 6 to 9 with the prompt, the exception translation and `ImportExtractionController` with both endpoints (design D-2, D-4, D-6); verify R6-S1 to S6, R7-S1 to S11, R8-S1, S5 and S6 pass and `LlmClientSourceGuardTest` passes
+- [x] 4.1 Move the rectangle sum check into `CropRequest`, make `ImportCropService.cut` public, add `ImportService.requirePage` (design D-1); verify the R17 and R18 tests pass unchanged
+- [x] 4.2 Implement `ImportExtractionService` steps 1 to 4 and 6 to 9 with the prompt, the exception translation and `ImportExtractionController` with both endpoints (design D-2, D-4, D-6); verify R6-S1 to S6, R7-S1 to S11, R8-S1, S5 and S6 pass and `LlmClientSourceGuardTest` passes
 
 ## 5. Limits and privacy (backend)
 
-- [ ] 5.1 Implement `ExtractionPermits`, the log line and the replacement of unexpected exceptions (design D-5, D-6); verify R8-S2 to S4 and S7 pass
-- [ ] 5.2 Run `./gradlew cleanTest test` and `scripts/check-scenario-coverage.sh`; verify the full suite is green and the approved tests are unchanged
+- [x] 5.1 Implement `ExtractionPermits`, the log line and the replacement of unexpected exceptions (design D-5, D-6); verify R8-S2 to S4 and S7 pass
+- [x] 5.2 Run `./gradlew cleanTest test` and `scripts/check-scenario-coverage.sh`; verify the full suite is green and the approved tests are unchanged
 
 ## Workflow follow-up
 
