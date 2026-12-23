@@ -327,6 +327,11 @@ test('[web-course-students/R2-S1] The section and dialogs read in Russian', asyn
   })
   await expect(unassign.getByText(c.unassign.body)).toBeVisible()
   await expect(
+    unassign.getByText(
+      'Ученик больше не будет видеть курс. Его доступ к урокам и ответы в этом курсе вместе с файлами ответов будут удалены. Если снова прикрепить ученика к курсу, ничего из удалённого не вернётся, и все уроки будут закрыты.',
+    ),
+  ).toBeVisible()
+  await expect(
     unassign.getByRole('button', { name: c.unassign.keep }),
   ).toBeVisible()
   await expectNoLatin(unassign, 'unassign dialog')

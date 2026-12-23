@@ -9,7 +9,9 @@
 		-Server
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
-		Content-Security-Policy "default-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		Content-Security-Policy "default-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; frame-src https://www.youtube-nocookie.com https://wordwall.net https://learningapps.org; media-src 'self' blob:; img-src 'self' blob:"
+		# No Permissions-Policy on purpose: without it, microphone and camera are allowed for the
+		# page's own origin (student recordings and photos) and not for cross-origin frames.
 	}
 }
 
@@ -32,7 +34,7 @@
 	# multipart limit, so the backend answers a too-large file in JSON.
 	@upload {
 		method POST
-		path /api/teacher/media
+		path /api/teacher/media /api/student/media
 	}
 	handle @upload {
 		encode zstd gzip
