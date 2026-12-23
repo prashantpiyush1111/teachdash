@@ -5,13 +5,13 @@ Test titles start with "[<scenario ID>]". Frontend-only change: no "Failing test
 ## 1. Data, copy and the tree line (frontend)
 
 - [ ] 1.1 `api/lessons.ts`: `ListedLesson` and the lenient count guard for the list (design.md decision 1). Verify with a Vitest unit test of missing, negative, non-integer and non-number values.
-- [ ] 1.2 `tree.partCount` and `tree.counts` in `en` and `ru`. Verify with the i18n parity test.
-- [ ] 1.3 `ui/LessonTree.tsx` and its CSS module: the count line (design.md "UI design"). `LessonPage`: merge on rename, 0 and 0 on create. Vitest for R21-S1, R21-S2, R21-S8 and R21-S10.
+- [ ] 1.2 `tree.partCount` (value with `{{count, number}}`) and `tree.counts` in `en` and `ru`. Verify with the i18n parity test.
+- [ ] 1.3 `ui/LessonTree.tsx` and its CSS module: the count line (design.md "UI design"). `LessonPage`: merge on rename, 0 and 0 on create. Vitest for R21-S1, R21-S2, R21-S8 (with the load that started before the create and answers after it) and R21-S10.
 - [ ] 1.4 Rewrite the "no count" block of the R9-S8 test in `pages/LessonPage.test.tsx`; `npm test` passes.
 
 ## 2. The open lesson's counts and end-to-end (frontend)
 
-- [ ] 2.1 `LessonPage`: derive the open lesson's counts in one place (design.md decision 3). Vitest for R21-S3, R21-S4, R21-S5, R21-S6, R21-S7 and R21-S9.
+- [ ] 2.1 `LessonPage`: derive the open lesson's counts in one place (design.md decision 3). Vitest for R21-S3, R21-S4, R21-S5, R21-S6, R21-S7, R21-S9, R21-S12, R21-S13 and R21-S14.
 - [ ] 2.2 Playwright for R21-S11 (in place and drawer); in `e2e/items.spec.ts` scope `getByText('0 items')` to the part head and check other page-wide count matches in the specs that run against the real backend.
 - [ ] 2.3 Shots of design.md "Shot list", before and after.
 - [ ] 2.4 `npm run lint`, `npm run format:check`, `npm run build`, `npm test`, `scripts/check-scenario-coverage.sh`, and targeted Playwright (`--project=desktop-chromium --grep-invert zshots`): the new spec, `items`, `parts`, `lessons`, `lessonMarks`. The full suite on all 3 projects is the test-runner's.

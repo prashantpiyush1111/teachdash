@@ -11,13 +11,13 @@ See proposal.md. The lessons list is held in `LessonPage` state and filled by `l
 ## Decisions
 
 1. **A list-only type with a lenient guard.** `listLessons` returns `ListedLesson = Lesson & { partCount?: number; itemCount?: number }`. Both are set only when both are non-negative integers, else both stay unset. `Lesson` and `toLesson` do not change, so fixtures without counts keep working. A strict guard was rejected: a decorative count must not fail the course page, the lesson page and the preview.
-2. **Rename merges, create sets zeros.** `onLessonRenamed` merges the answer into the list entry instead of replacing it, so the counts stay. `onLessonCreated` adds the lesson with 0 and 0.
-3. **One derivation place in `LessonPage`** for the open lesson's row, used by both the in-place tree and the drawer: `partCount` is `parts.length` once the parts are loaded; `itemCount` is the sum over those parts when every part's items are `ready`, else the last value shown (first the list's). A row without listed counts gets none (R21-S9). No change site patches a count. Refetching the list after each change (an extra request, ordering against own updates) and +1/-1 patches (about seven sites, double counts on gone paths) were rejected.
+2. **Rename merges, create sets zeros.** `onLessonRenamed` merges the answer into the list entry instead of replacing it, so the counts stay. `onLessonCreated` adds the lesson with 0 and 0, both to the list state and to `createdLessons`, since `withCreated` re-adds that object when an older load answers without the lesson (R20-S29).
+3. **One derivation place in `LessonPage`** for the open lesson's row, used by both the in-place tree and the drawer: until the parts are loaded (request running, failed or retried) the line shows the newest list's counts, never zeros from the missing parts. Then `partCount` is `parts.length`, also where the list disagrees; `itemCount` is the sum over those parts when every part's items are `ready`, else the last value shown (first the list's). A row without listed counts gets none (R21-S9). No change site patches a count. Refetching the list after each change (an extra request, ordering against own updates) and +1/-1 patches (about seven sites, double counts on gone paths) were rejected.
 4. **A sibling of the row in `LessonTree`.** `TreeLesson` gains the two optional counts; a `<p>` sits between `div.row` and the parts panel, so the link's and chevron's names and the row's children do not change.
 
 ## Test plan
 
-Vitest on the lesson page: R21-S1 to R21-S10 (R21-S9 also a guard unit test per bad value, and R21-S10's tab order by DOM order). Playwright: R21-S11 (desktop-chromium, mocked API, `ru`, in place and drawer).
+Vitest on the lesson page: R21-S1 to R21-S10 and R21-S12 to R21-S14 (R21-S9 also a guard unit test per bad value, and R21-S10's tab order by DOM order). Playwright: R21-S11 (desktop-chromium, mocked API, `ru`, in place and drawer).
 
 Existing tests:
 - `pages/LessonPage.test.tsx` R9-S8 asserts "no count": rewrite that block for the modified scenario (counts in the mock, each row's line asserted; the row still holds only chevron and link).
@@ -46,12 +46,13 @@ Lesson builder `/teacher/courses/{c}/lessons/{l}`: the tree in place (80rem and 
 - On the current lesson the line is inside the white tab, above the parts and the guide line.
 - Long names and counts wrap inside the name column (about 160px); nothing is truncated, no horizontal scroll.
 - Drawer: the same; touch rows use the 2.75rem link height.
+- The scroll to the current lesson does not change: it brings the link into view, so the line of a lesson at the bottom edge may be just below it.
 - 360 px: no tree, so no count.
 
 ### States per screen
 
 - Empty (zero): "0 parts, 0 items", same style.
-- Error and loading of the lessons: unchanged (no rows, so no counts). A failed reload keeps the last value.
+- Error and loading of the lessons: unchanged (no rows, so no counts). A failed reload keeps the last value. While the open lesson's parts are loading or failed, its line shows the list's counts.
 - Counts unavailable: no line, no reserved space.
 - Disabled: none. Success: the line updates in place.
 - Hover and focus: unchanged, on the chevron and link only; the count has no states.
@@ -64,7 +65,7 @@ Lesson builder `/teacher/courses/{c}/lessons/{l}`: the tree in place (80rem and 
 | `items.count` (existing) | item / items | элемент / элемента / элементов / элемента |
 | `tree.counts` | `{{parts}}, {{items}}` | `{{parts}}, {{items}}` |
 
-Each plural value is `{{count}}`, U+00A0, the word. Examples: "3 parts, 12 items", "1 part, 1 item"; «3 части, 12 элементов», «1 часть, 1 элемент».
+Each plural value is `{{count, number}}` (as `items.count`), U+00A0, the word. Examples: "3 parts, 12 items", "1 part, 1 item"; «3 части, 12 элементов», «1 часть, 1 элемент».
 
 ### A11y
 
@@ -88,7 +89,7 @@ All: teacher account, `/teacher/courses/{courseId}/lessons/{lessonId}`; not in t
 - 1024 en and ru, drawer opened: the line, the focus on the current link, a lesson created from the drawer shows "0 parts, 0 items".
 - Touch tablet 1024-1280: row height and chevron alignment (coarse pointer).
 - 360 and 200% zoom at 1280: no tree, no count, no horizontal scroll.
-- 100 lessons, the current one last: name and count both visible on open.
+- 100 lessons, the current one last: the name is visible on open (the count may be just below the edge).
 - Add and delete a part and an item, rename the lesson: the open row follows without reload.
 - Screen reader pass: the count is read after the link in browse mode.
 
@@ -119,7 +120,7 @@ Valid for this change only; on a conflict `design-code.md` wins.
 
 ### Shot list
 
-1. Full lesson page, 1280x800, en, tree in place: several lessons including the current expanded one, one with "0 parts, 0 items", one with parts and no items, one long name. The only screen the change modifies.
+1. Full lesson page, 1280x800, en, tree in place: several lessons including the current expanded one, one with "0 parts, 0 items", one with parts and no items, one long name, one without counts (no line: R21-S9's state, to see that the shorter row reads well). The only screen the change modifies.
 2. Crop: the tree pane on `main` ("before", the look changes).
 3. Crop: the tree pane after, same data.
 4. Crop: a non-current lesson row hovered (count on the sunken and rail boundary).

@@ -15,6 +15,8 @@ Unattended run: no question was put to the engineer.
 9. Missing or invalid count (not a non-negative integer) in the list: that row has no line; the list still loads. Rejected: failing the whole list. The course page and the preview do not change. (Decided by the main agent on the engineer's delegation.)
 10. Out of scope: other tabs, a change still in flight when the teacher leaves the page, a lesson whose chevron list was loaded later than its count. No tree and so no count below 64rem. Student and shared views do not use this tree. (Decided by the main agent on the engineer's delegation.)
 11. `.agents/design/design-code.md`, Tree, says "a muted state or count on the right". index.md#Precedence requires the same PR to update a changed line: that one line is edited as the last task of the implementation. If the edit is denied by a permission prompt, leave it, do not try another way, report it, and the orchestrator files a follow-up issue. (Decided by the main agent on the engineer's delegation.)
+12. When the lessons list disagrees with the loaded rows of the open lesson, the line follows the page's rows. (Decided by the main agent on the engineer's delegation.)
+13. The scroll into view of the current lesson stays as it is: only the lesson name is promised visible, and the count of the last lesson may be just below the edge. (Decided by the main agent on the engineer's delegation.)
 
 Research angles: one, the UI of the lesson tree and the data behind it (`frontend-researcher`). Conclusion: no query cache exists and only the open lesson can change on the lesson page, so its counts are derived from the page's own parts and item states, the other rows come from the loaded lessons list, and the count is a plain muted line under the lesson link; no extra request.
 
@@ -25,7 +27,7 @@ The lesson tree shows lesson names only, so a teacher must open or expand a less
 ## What Changes
 
 - Every lesson row of the lesson builder's tree shows a muted line "3 parts, 12 items" under the lesson name, in `en` and `ru`.
-- The open lesson's line follows the parts and items added or deleted in this tab, with no extra request.
+- Once the open lesson's parts load, its line counts the parts and items the page shows, so it follows those added or deleted in this tab, with no extra request.
 - A row whose counts are missing or invalid has no line.
 - `.agents/design/design-code.md`, Tree: the count is under the name, not on the right.
 
