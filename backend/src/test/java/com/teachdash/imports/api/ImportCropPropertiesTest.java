@@ -115,6 +115,7 @@ class ImportCropPropertiesTest extends ImportApiTest {
 				"teachdash.import.dir=" + importRoot(),
 				"teachdash.media.cleanup.enabled=false",
 				"teachdash.import.cleanup.enabled=false",
+				"teachdash.llm.usage-cleanup.enabled=false",
 				"APP_BASE_URL=" + environment.getProperty("APP_BASE_URL")));
 		properties.forEach((name, value) -> all.add(name + "=" + value));
 		return new SpringApplicationBuilder(TeachdashApplication.class)

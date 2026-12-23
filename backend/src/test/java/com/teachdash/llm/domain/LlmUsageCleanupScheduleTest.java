@@ -101,4 +101,15 @@ class LlmUsageCleanupScheduleTest extends LlmUsageTestBase {
 			jdbc.sql("delete from users where id = :id").param("id", teacher).update();
 		}
 	}
+
+	@Test
+	@DisplayName("[llm/R4-S11] The cleanup runs at 04:00 UTC when the enabled property is not set")
+	void theCleanupRunsAtFourUtcWhenTheEnabledPropertyIsNotSet() {
+		// given the application started without the enabled property and without the test profile, as in production
+		// when its scheduled tasks are read
+		List<Registered> tasks = usageCleanupTasks(Map.of());
+
+		// then
+		assertEquals(List.of(new Registered("0 0 4 * * *", Instant.parse("2030-01-01T04:00:00Z"))), tasks);
+	}
 }
