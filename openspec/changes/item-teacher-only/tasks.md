@@ -15,13 +15,13 @@ One test per new scenario; update existing tests only as design D8 says. Real ty
 
 ## 2. Engineer approves tests in the PR
 
-- [ ] 2.1 Engineer approves tests in the PR. HARD STOP (under the run's delegation: the main agent)
+- [x] 2.1 Engineer approves tests in the PR. HARD STOP (under the run's delegation: the main agent)
 
 ## 3. Flag, setter and responses (backend)
 
-- [ ] 3.1 Add the column to the item record, responses and column lists, `copyForLesson` included (design D1); verified by `items/R1-S1`, `R3-S1`, `R4-S1`, `R6-S1`, `R10-S1`, `content-sharing/R7-S10`
+- [x] 3.1 Add the column to the item record, responses and column lists, `copyForLesson` included (design D1); verified by `items/R1-S1`, `R3-S1`, `R4-S1`, `R6-S1`, `R10-S1`, `content-sharing/R7-S10`
 - [ ] 3.2 Replace the stubs with the setter, locks, homework check, focus clear and event (design D2, D4); verified by `items/R8-S1`..`R8-S10`, `R8-S12`..`R8-S14`, `content-copy/R1-S7`
-- [ ] 3.3 Homework refusal and student homework reads (design D3); verified by `items/R8-S11`, `homework/R3-S10`, `R4-S6`, `api-errors/R2-S8` (the follow part is green after 5.1)
+- [x] 3.3 Homework refusal and student homework reads (design D3); verified by `items/R8-S11`, `homework/R3-S10`, `R4-S6`, `api-errors/R2-S8` (the follow part is green after 5.1)
 
 ## 4. Student reads and writes (backend)
 
