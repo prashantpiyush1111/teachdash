@@ -56,6 +56,7 @@ Registering a twelfth type changes lists and counts; no assertion is dropped and
 - `items/free-text/registered.test.tsx`, `items/true-false/registered.test.tsx`, `items/sort/registered.test.tsx`, `items/reorder/registered.test.tsx:87`, `items/wordBox/registered.test.tsx:55` and `:132`: the lists and lengths.
 - `frontend/e2e/items.spec.ts` (`:2559`, `:2574-2586`, `:2697-2715`, `:2803` onwards, `:2866`, `:3200`) and `e2e/itemWordBox.spec.ts` (`:2091`, `:2107`): entries, Tab runs, counts.
 - **Picker viewport heights**: `e2e/items.spec.ts` (1210, 910, 1110), `e2e/russianFit.spec.ts` (`:477`, `:509`, 1010) and `e2e/itemWordBox.spec.ts` (910) were sized for eleven entries. The implementer measures the panel with twelve entries (`en` and `ru`, at the widths of each test, with the limit banner where the test shows it) and raises each height that no longer fits by the measured height of the new row, reporting the numbers; no height is taken from this document.
+- Files this list did not have, now changed: `frontend/e2e/itemReorder.spec.ts` and `frontend/e2e/itemSort.spec.ts` (the "Material" group count 1 to 2); `frontend/src/items/gapFill/Editor.test.tsx`, `items/gapFill/View.test.tsx` and `frontend/src/ruPages.test.tsx` (entries picked by index, which the twelfth entry moved).
 
 ## UI design
 
