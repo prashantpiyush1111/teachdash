@@ -20,6 +20,7 @@ Decisions the issue does not settle, all decided by the main agent on the engine
 - **D10 Another teacher's entry.** Its word is a `DUPLICATE` in a teacher import, as R5-S5.
 - **D11 Shared code.** The batch step of `WordlistAddService` moves to one shared place used by both; the access checks and locks of `create` / `createByTeacher` are shared too. The behaviour and the tests of #433, #434 and #435 do not change.
 - **D12 Concurrent duplicate.** A concurrent edit that makes a word a duplicate between check and insert gives `skipped`, as in #435, never a 500.
+- **D13 Test added after pass 2.** Code-gate finding F1: no test fails when `\r\n` stops being one line break. One new test method for R10-S4 ("lime -" before `\r\n` is `INVALID_FORMAT` on `line`) goes into the existing test class. The approved test methods and the scenario stay as they are; a fresh reviewer checks it and the tests gate is requested again.
 
 ## Why
 
