@@ -45,6 +45,6 @@ Process rules for every Playwright or stack run: work only in this clone; never 
 
 ## Workflow follow-up
 
-- [ ] Code review gate (the reviewer checks the existing-test diff of 2.1).
-- [ ] Archive in the same PR.
-- [ ] Mark the PR ready for the final code owner review.
+- [x] Code review gate (the reviewer checks the existing-test diff of 2.1).
+- [x] Archive in the same PR.
+- [x] Mark the PR ready for the final code owner review.
