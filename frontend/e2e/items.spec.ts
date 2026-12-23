@@ -2916,6 +2916,8 @@ test('[web-content-items/R2-S22] The popover follows its button while the page s
   // 1440 and not lower: "Add item" must stay in view (the GIVEN of R2-S22), since a scroll
   // while it is out of view closes the panel
   await page.setViewportSize({ width: 1100, height: 1440 })
+  // wait for "Add item" to move as the tree leaves; until then the gap is still the old one
+  await expect.poll(async () => (await box(add)).x).toBeLessThan(button.x)
   await expect(add).toBeInViewport()
   await expect(pickerList(page)).toBeVisible()
   await expect.poll(() => pickerGap(page)).toBe(4)
