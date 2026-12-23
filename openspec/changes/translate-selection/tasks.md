@@ -31,9 +31,9 @@
 
 - [x] 6.1 Add the emoji-only and invisible-characters `TOO_SHORT` cases to the R1-S4 test, marks inside words to the R1-S5 test, the bound of 0 and the default bound of 20 to the R2-S9 test, and write `translation/api/TranslationConcurrencyTest` for R3-S9 (design "Test plan"); run `./gradlew cleanTest test` and `scripts/check-scenario-coverage.sh` and verify that the tests of R1-S4, R1-S5, R2-S9 and R3-S9 fail at their THEN step, every other test passes and the coverage script passes
 - [x] 6.2 Engineer approves these test changes in the PR. HARD STOP: no production code before approval
-- [ ] 6.3 Add `maxConcurrentCalls` (default 20) to `TranslationProperties`, its check to `TranslationConfig` and the semaphore to `TranslationService` (design D-1, D-3 step 6, D-6; decision 22), and name the property in the translation comment of `application.properties`
-- [ ] 6.4 Remove the variation selectors and U+034F in `TranslationWords.clean` (design D-2, decision 23)
-- [ ] 6.5 Run `./gradlew cleanTest test` and `scripts/check-scenario-coverage.sh`; verify the full suite is green, R3-S2 included
+- [x] 6.3 Add `maxConcurrentCalls` (default 20) to `TranslationProperties`, its check to `TranslationConfig` and the semaphore to `TranslationService` (design D-1, D-3 step 6, D-6; decision 22), and name the property in the translation comment of `application.properties`
+- [x] 6.4 Remove the variation selectors and U+034F in `TranslationWords.clean` (design D-2, decision 23)
+- [x] 6.5 Run `./gradlew cleanTest test` and `scripts/check-scenario-coverage.sh`; verify the full suite is green, R3-S2 included
 
 ## Workflow follow-up
 
