@@ -4,8 +4,8 @@
 
 - [x] 1.1 Add stubs, each marked `STUB`, so the tests compile and fail at their THEN step: the crop endpoint in `ImportController` returning 501 without reading the body, `PageCropper.crop` with `CropRect` (design D-2) and `MediaService.storeBytes` throwing 501; extend `RecordingImageReaders` (design "Test plan"); verify by compiling and running one test
 - [x] 1.2 Write tests for content-import R17-S1 to S10, one per scenario with the ID in `@DisplayName` and `// given`, `// when`, `// then`; imports, sessions and library rows are created directly; the plain context for S5, S6 and S9, one extra context with production media limits for the others
-- [ ] 1.3 Write tests for content-import R18-S1 to S8 the same way (design "Test plan")
-- [ ] 1.4 Run `./gradlew test` and `scripts/check-scenario-coverage.sh`; verify every new test fails at its THEN step (not in setup), every other test passes and the coverage script passes; report any new test that passes anyway and list the stubs for `stubs.md`
+- [x] 1.3 Write tests for content-import R18-S1 to S8 the same way (design "Test plan")
+- [x] 1.4 Run `./gradlew test` and `scripts/check-scenario-coverage.sh`; verify every new test fails at its THEN step (not in setup), every other test passes and the coverage script passes; report any new test that passes anyway and list the stubs for `stubs.md`
 
 ## 2. Test review
 
