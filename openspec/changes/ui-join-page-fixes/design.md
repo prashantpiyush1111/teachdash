@@ -2,7 +2,7 @@
 
 ## Context
 
-`pages/JoinPage.tsx` reads the token once, so a second link pasted into the same tab changes nothing. `pages/JoinLinkPanel.tsx` clears its load error before the retry answers. `ui/IssuedLink.tsx` drops a pending copy when its box moves. The findings are in `.agents/reports/ui-join-page-fixes/frontend-researcher-1.md`; decisions D1-D13 and C1-C5 are in the proposal.
+`pages/JoinPage.tsx` reads the token once, so a second link pasted into the same tab changes nothing. `pages/JoinLinkPanel.tsx` clears its load error before the retry answers. `ui/IssuedLink.tsx` drops a pending copy when its box moves. The findings are in `.agents/reports/ui-join-page-fixes/frontend-researcher-1.md`; decisions D1-D13 and C1-C9 are in the proposal.
 
 ## Goals / Non-Goals
 

@@ -38,9 +38,10 @@ Process rules for every Playwright or stack run: work only in this clone; never 
 - `main` with #889 and #880 was merged in; #889 brought the "every form" sentence of `design-code.md`, and the join page ends its focus request through the `onEnd` it added (C6, C7).
 - The join form's fields are disabled while the join runs; this goes beyond the issue's text (D7).
 - A second identical failure of the panel's "Try again" is not announced again, as on the other pages (D8).
+- After a failed retry the panel focuses "Try again" only when focus has not moved elsewhere (C8).
 - The copy-by-hand text no longer says that the link is selected (D9).
 - A changed existing test: web-teacher-students R4-S10 asserts that the same "Try again" stays, not a new one.
-- #563 can close at the merge; the pointers of "Out of scope" are recorded: the `Panel` sentence and the notes cap (https://github.com/teachdash-org/teachdash/issues/816#issuecomment-7983768285), the 7px step and web-client R31-S11 (https://github.com/teachdash-org/teachdash/issues/567#issuecomment-7983769003), a second link on `/set-password` (https://github.com/teachdash-org/teachdash/issues/158#issuecomment-7983769789).
+- #563 can close at the merge; the pointers of "Out of scope" are recorded: the `Panel` sentence and the notes cap (https://github.com/teachdash-org/teachdash/issues/816#issuecomment-7983768285), the 7px step and web-client R31-S11 (https://github.com/teachdash-org/teachdash/issues/899), a second link on `/set-password` (https://github.com/teachdash-org/teachdash/issues/158#issuecomment-7983769789).
 
 ## Workflow follow-up
 

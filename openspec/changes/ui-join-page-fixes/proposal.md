@@ -36,7 +36,7 @@ After research:
 
 After critique round 1:
 
-- **C1** The leftovers are recorded before the gate: #816 (the `Panel` sentence with its exact text, and the notes cap with its token), #567 (the 7px step, web-client R31-S11), #158 (a second link on `/set-password`). The focus after a join that worked while the session load failed is fixed here instead (C2), so nothing of #563 is left without an issue and #563 can close at the merge.
+- **C1** The leftovers are recorded before the gate: #816 (the `Panel` sentence with its exact text, and the notes cap with its token), #899 (the 7px step, web-client R31-S11; first recorded in #567, which #880 closed without them), #158 (a second link on `/set-password`). The focus after a join that worked while the session load failed is fixed here instead (C2), so nothing of #563 is left without an issue and #563 can close at the merge.
 - **C2** When a join worked and the session load then failed, the page title takes focus, for the visitor and the signed-in student: the pressed control is gone. R7-S16 is extended. It is the same defect on the same page and requirement, one effect, and smaller than a follow-up.
 - **C3** After a join that answered with success a new link stays held; "Try again" of the failed session load opens the cabinet. If that retry ends with no session (anonymous), the hold ends and the newest link is checked. This completes D3.
 - **C4** The critic's other findings are accepted as proposed: a follower box keeps the followed promise as its current press; R8-S1 says "no visitor form"; R3-S14 gives the closed box, the other link and the newer press a WHEN and an observable Then; the new and untested branches of `ui/IssuedLink.tsx` are checked by mutation.
@@ -46,7 +46,11 @@ After the merge of `main` (#889 and #880, merge commit 4f593996):
 
 - **C6** `main` was merged with a normal merge commit. The only conflict was the end of `JoinPage.test.tsx`; both sides are kept. web-auth R7 and R8, web-teacher-students R4 and web-admin-teachers R3 are unchanged on `main` since the branch started, so the approved delta stands as it is. #889 brought the "every form" sentence, so C5 is done, and its "email field on a taken email at join" is what D6 does.
 - **C7** #889 gave `useSubmit.run` an `onEnd` argument. The join form and the signed-in button end the focus request through it, as the course and lesson dialogs do, not in their own error callback. This replaces the second half of O1 and D6's "in the page's own error callback"; the behaviour of the scenarios is the same.
-- **C8** After a failed retry the join-link panel focuses "Try again" only when focus has not moved elsewhere, checked with the shared `focusUnmoved` of `main`, as the other lists do: the button is kept now (D8), so a person can move on while the retry runs and is not pulled back. Dropping the panel's own refocus was tried and rejected: an existing assertion of R4-S10 (focus lost during the retry comes back) would have had to go. After a retry that loads, focus moves as R4-S10 says, as before.
+- **C8** After a failed retry the join-link panel focuses "Try again" only when focus has not moved elsewhere, checked with the shared `focusUnmoved` of `main`, which the other lists use after a retry that loads: the button is kept now (D8), so a person can move on while the retry runs and is not pulled back. Dropping the panel's own refocus was tried and rejected: an existing assertion of R4-S10 (focus lost during the retry comes back) would have had to go. After a retry that loads, focus moves as R4-S10 says, as before.
+
+In code review round 4:
+
+- **C9** The R4-S10 delta got the exception for a focus the teacher moved after the spec approval (c2a2719e..b1addd52), in code review round 4, because C8 and its test already behave so; no other scenario changed. Decided by the change-orchestrator in the unattended run on the engineer's delegation.
 
 ## Research
 
@@ -96,14 +100,15 @@ No ADDED requirement. The change touches `/join` and, as small follow-ups of the
 
   > All its states (loading, load error, no link, the link) use one `Panel` in `src/ui`: the same box (a `<section>`, surface fill, `--color-divider` edge, `--radius`, `--space-group` padding, at most `--content-width`); the link state puts `IssuedLink` with `bare` in it, which adds no box of its own; its optional `reserve` text keeps the height of the state that follows (a hidden copy of that text plus the room of a button below it), so nothing under the panel jumps.
 
-- The 7px height step of the join panel's load-error state: it belongs to #567 (`ui/ErrorWithRetry.module.css` is shared), recorded there (https://github.com/teachdash-org/teachdash/issues/567#issuecomment-7983769003).
+- The 7px height step of the join panel's load-error state: `ui/ErrorWithRetry.module.css` is shared; it is in #899 (https://github.com/teachdash-org/teachdash/issues/899).
 - The 75 character cap of the notes: it needs a new token. Recorded with its token in #816 (https://github.com/teachdash-org/teachdash/issues/816#issuecomment-7983768285).
-- The web-client R31-S11 wording cleanup: #880 modifies R31. Recorded in #567 (https://github.com/teachdash-org/teachdash/issues/567#issuecomment-7983769003).
+- The web-client R31-S11 wording cleanup: #880 modifies R31. It is in #899 (https://github.com/teachdash-org/teachdash/issues/899).
+- Focus moves after a retry that loads without a check, here and on eight other pages: #900 (https://github.com/teachdash-org/teachdash/issues/900).
 - #892: a separate issue, not part of this scope.
 - `SetPasswordPage` also ignores a second link pasted into the same tab: recorded in #158 (https://github.com/teachdash-org/teachdash/issues/158#issuecomment-7983769789).
 - The restore sentence of `design-code.md`, "Accessibility", "Focus after actions" ("in the forms that opt in", which names the two profile forms) did not name the join form and button: #889 rewrote it to "every form" (C5, C6).
 
-This PR finishes the scope of #563 except the items above that are recorded in #816, #567 and #158, so #563 can close at the merge.
+This PR finishes the scope of #563 except the items above that are recorded in #816, #899, #900 and #158, so #563 can close at the merge.
 
 ## Impact
 

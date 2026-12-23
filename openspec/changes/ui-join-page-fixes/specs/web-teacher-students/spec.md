@@ -68,7 +68,7 @@
 - **AND** a failed create or replace shows the translated message of the error code as an alert in the panel, the buttons are enabled again, focus stays on the pressed button and the old link, if any, is still shown
 - **AND** a failed turn off shows the translated message as an alert in the open dialog, the dialog stays open and "Turn off link" and "Keep link" are enabled again
 - **AND** a 401 in any of these goes to the session-ended flow (web-auth R6)
-- **AND** after "Try again" focus stays on the same "Try again" when the load fails again, and moves to the link field when a link loads and to "Create link" when there is no link
+- **AND** after "Try again" focus stays on the same "Try again" when the load fails again, unless the teacher moved focus to another control meanwhile, which then keeps it; it moves to the link field when a link loads and to "Create link" when there is no link
 
 #### Scenario: web-teacher-students/R4-S11 The panel and the password-link box do not disturb each other
 - **GIVEN** the panel shows a link and a student's "Password reset link" action has issued a link row
