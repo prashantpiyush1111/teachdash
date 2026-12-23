@@ -113,6 +113,12 @@ class ImportExtractCapTest extends ImportExtractApiTest {
 		Response thirdAgain;
 		Response ofBAgain;
 		List<String> heldAgain;
+		boolean fullWithBoth;
+		Response overCapBesideOne;
+		Response ofBFreed;
+		boolean oneMoreHeld;
+		Response thirdAfterCap;
+		List<String> lastHeld;
 		try (HeldProvider provider = new HeldProvider(spiedProvider)) {
 			sequential = outcomesOfTheScenario(provider, a, cut, noBytes.id());
 			others = otherOutcomes(a, filler);
@@ -145,6 +151,27 @@ class ImportExtractCapTest extends ImportExtractApiTest {
 			willAnswer(theory("text"));
 			provider.release();
 			heldAgain = List.of(outcome(HeldProvider.answerOf(open)), outcome(HeldProvider.answerOf(other)));
+
+			// a refusal by the cap, beside an open extraction of the same teacher, gives back one place and no more
+			llm.reset();
+			provider.hold(1);
+			Future<Response> mine = send(provider, a);
+			boolean mineHeld = provider.awaitHeld(1);
+			provider.hold(1);
+			Future<Response> theirs = send(provider, b);
+			fullWithBoth = mineHeld && provider.awaitHeld(1);
+			overCapBesideOne = a.extract();
+			willAnswer(theory("text"));
+			provider.releaseLatest();
+			ofBFreed = HeldProvider.answerOf(theirs);
+			provider.hold(1);
+			Future<Response> mineToo = send(provider, a);
+			oneMoreHeld = provider.awaitHeld(1);
+			thirdAfterCap = a.extract();
+			willAnswer(theory("text"));
+			willAnswer(theory("text"));
+			provider.release();
+			lastHeld = List.of(outcome(HeldProvider.answerOf(mine)), outcome(HeldProvider.answerOf(mineToo)));
 		}
 
 		// then
@@ -166,5 +193,11 @@ class ImportExtractCapTest extends ImportExtractApiTest {
 		assertEquals("429 RATE_LIMITED", outcome(thirdAgain));
 		assertEquals("503 LLM_UNAVAILABLE", outcome(ofBAgain));
 		assertEquals(List.of("200", "200"), heldAgain);
+		assertTrue(fullWithBoth, "the cap was not filled");
+		assertEquals("503 LLM_UNAVAILABLE", outcome(overCapBesideOne));
+		assertEquals("200", outcome(ofBFreed), ofBFreed.asString());
+		assertTrue(oneMoreHeld, "the second provider call never started");
+		assertEquals("429 RATE_LIMITED", outcome(thirdAfterCap));
+		assertEquals(List.of("200", "200"), lastHeld);
 	}
 }

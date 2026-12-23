@@ -35,6 +35,7 @@ public final class HeldProvider implements AutoCloseable {
 	private final AtomicReference<CountDownLatch> gate = new AtomicReference<>(new CountDownLatch(0));
 	private final AtomicReference<RuntimeException> nextFailure = new AtomicReference<>();
 	private final List<LlmRequest> requests = new CopyOnWriteArrayList<>();
+	private final List<CountDownLatch> gates = new CopyOnWriteArrayList<>();
 
 	public HeldProvider(FakeLlmClient spy) {
 		doAnswer(invocation -> {
@@ -54,7 +55,9 @@ public final class HeldProvider implements AutoCloseable {
 
 	/** The next calls, this many, stay open until {@link #release()}. */
 	public void hold(int calls) {
-		gate.set(new CountDownLatch(1));
+		CountDownLatch next = new CountDownLatch(1);
+		gates.add(next);
+		gate.set(next);
 		held.drainPermits();
 		toHold.set(calls);
 	}
@@ -77,7 +80,13 @@ public final class HeldProvider implements AutoCloseable {
 		}
 	}
 
+	/** Ends every held call. */
 	public void release() {
+		gates.forEach(CountDownLatch::countDown);
+	}
+
+	/** Ends only the calls held since the last {@link #hold(int)}. */
+	public void releaseLatest() {
 		gate.get().countDown();
 	}
 
