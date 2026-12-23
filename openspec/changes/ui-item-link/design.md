@@ -176,7 +176,6 @@ Crops
 
 ## Risks / Trade-offs
 
-- web-item-video/R1-S1 on `main` calls Video "the last entry of the registry"; with Link after it (D16) that is no longer so. This change does not edit that spec; it is an open question to the main agent.
 - A View that links any stored string could render `javascript:`. Guard: the anchor exists only when the check passes (web-item-link/R3-S3).
 - Other orchestrators add types to the same registry and picker tests; a later merge needs new lists, counts and heights.
 - A Cyrillic host can imitate a Latin one. The issue chose raw display; not reopened.

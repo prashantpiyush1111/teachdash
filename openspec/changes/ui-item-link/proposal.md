@@ -20,7 +20,7 @@ Unattended run (orchestrator mode). The issue's Decisions, Scope and Contract (#
 - **D14 The first Save's create body has no `title` key when the item title is empty** (R1-S3 is corrected to exactly `{"type", "payload"}`). Decided by the main agent on the engineer's delegation. Options: correct the delta to web-content-items R16; change the shared create request (breaks R16-S1). Reason: the delta contradicted R16; the `PATCH` of R1-S4 keeps title `null`. Undo: revert the THEN of R1-S3.
 - **D15 In the Russian "too long" messages U+00A0 stands between the number and «символов».** Decided by the main agent on the engineer's delegation. Options: U+00A0; a plain space. Reason: web-client R15 and the sibling strings have it, and the shipped `ru.json` does. Undo: replace it with a space in the copy, the scenarios and `ru.json`.
 - **D16 After the merge of `main` (asked for by the engineer on 2026-12-23) both types are registered; `linkEntry` stays last in `ITEM_TYPES`.** Video is the twelfth entry (index 11, as on `main`), Link the thirteenth (index 12); the picker group "Material" is Theory, Video, Link (catalogue order). Decided by the main agent on the engineer's delegation. Options: Link last; Link before Video in the registry. Reason: the second would change the video spec and tests. Undo: move `linkEntry` before the video entry and edit them.
-- **D17 The `web-content-items` R2, R7, R12 and R13 deltas are copied again from `main` with only this change's words added; the picker heights that tests set grow again for the thirteenth entry; every assertion on Video stays as on `main`; no THEN is weakened.** Decided by the main agent on the engineer's delegation. Options: copy again; keep the old deltas. Reason: a MODIFIED delta replaces the whole requirement, so archiving the old ones would delete the video text. Undo: revert with the entry.
+- **D17 The `web-content-items` R2, R7, R12 and R13 deltas are copied again from `main` with only this change's words added; the picker heights that tests set grow again for the thirteenth entry; every assertion on Video stays as on `main`; no THEN is weakened.** Decided by the main agent on the engineer's delegation. Options: copy again; keep the old deltas. Reason: a MODIFIED delta replaces the whole requirement, so archiving the old ones would delete the video text. web-item-video/R1-S1 loses only the words "the last entry", which Link after it makes false; its position (twelfth, index 11) stays. The engineer decided that the merge brings no new review round, full e2e run or retaken shots. Undo: revert with the entry.
 
 ## Research
 
@@ -49,6 +49,7 @@ The backend type `link` (#226) is done and the catalogue (#545) names it, but no
 - `web-content-items`: R2 (S2, S4, S19, S20, S21), R7 (S1), R12 (S6, S9) and R13 (S4) list or count the registered types.
 - `web-item-word-box`: R1 (R1-S5) and R4 (R4-S1): their GIVEN states the picker does not scroll inside at a viewport height of 840 CSS px, which the added entries (Video, Link) make false; R4-S1 takes a height set by the test, high enough that no assertion depends on it, R1-S5 drops the claim.
 - `web-item-sort`: R1 (R1-S5): the same claim at 1280 x 800, dropped from the GIVEN.
+- `web-item-video`: R1 (R1-S1): "the last entry" is dropped, the twelfth position stays (D17).
 
 ## Impact
 
