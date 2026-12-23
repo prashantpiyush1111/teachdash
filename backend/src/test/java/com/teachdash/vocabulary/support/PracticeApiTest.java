@@ -3,7 +3,6 @@ package com.teachdash.vocabulary.support;
 import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
@@ -29,11 +28,11 @@ public abstract class PracticeApiTest extends TeacherVocabularyApiTest {
 		return client.post(practicePath(id), fields("mode", mode, "answer", answer));
 	}
 
-	/** Posts the text as it is, as UTF-8 bytes; a null body sends none. */
+	/** Posts the text as it is; a null body sends none. */
 	protected static Response answerRaw(TestClient client, Object id, String json) {
 		return json == null
 				? client.post(practicePath(id))
-				: client.post(practicePath(id), json.getBytes(StandardCharsets.UTF_8));
+				: client.post(practicePath(id), json);
 	}
 
 	protected static Response batch(TestClient client, String... namesAndValues) {

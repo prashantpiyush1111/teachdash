@@ -366,6 +366,9 @@ class PracticeAnswerTest extends PracticeApiTest {
 		// and another student with a fourth en to ru translation, which does not count (D17)
 		UUID other = student(teacher, "Yan", "y@example.com", "ru");
 		enRu(other, teacher, "cherry", "вишня");
+		// and the student's entries that share only one language of the pair, which do not count either
+		insertEntry(student, teacher, "banana", "Banane", "en", "de");
+		insertEntry(student, teacher, "Kirsche", "черешня", "de", "ru");
 		List<State> appleBefore = states(apple);
 		TestClient client = loggedInAs("anna@example.com");
 

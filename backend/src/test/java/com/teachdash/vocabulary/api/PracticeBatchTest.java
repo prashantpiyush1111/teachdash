@@ -279,13 +279,19 @@ class PracticeBatchTest extends PracticeApiTest {
 		UUID y = student(teacher, "Yan", "y@example.com", "ru");
 		entry(y, teacher, "apple", "яблоко", "en", "ru", now);
 		entry(y, teacher, "apple", "Apfel", "en", "de", now);
-		entry(y, teacher, "Baum", "дерево", "de", "ru", now);
+		UUID baum = entry(y, teacher, "Baum", "дерево", "de", "ru", now);
+		// and student Z with a full tie that only the translation language decides; a hash map yields es first
+		UUID z = student(teacher, "Zoe", "z@example.com", "ru");
+		entry(z, teacher, "apple", "manzana", "en", "es", now);
+		entry(z, teacher, "apple", "Apfel", "en", "de", now);
 		TestClient xClient = loggedInAs("x@example.com");
 		TestClient yClient = loggedInAs("y@example.com");
+		TestClient zClient = loggedInAs("z@example.com");
 
-		// when X and Y get a TYPE batch with no languages
+		// when X, Y and Z get a TYPE batch with no languages
 		Response xBatch = batch(xClient, "mode", "TYPE");
 		Response yBatch = batch(yClient, "mode", "TYPE");
+		Response zBatch = batch(zClient, "mode", "TYPE");
 
 		// then X's batch is en to ru with no tasks and the pairs ordered by total, then by the newest entry
 		assertBatch(xBatch);
@@ -298,6 +304,12 @@ class PracticeBatchTest extends PracticeApiTest {
 		assertPair(yBatch, "de", "ru");
 		assertEquals(List.of(pair("de", "ru", 1, 0), pair("en", "de", 1, 0), pair("en", "ru", 1, 0)),
 				pairs(yBatch));
+		// and its tasks are of that pair only, not of the other pair with the same translation language
+		assertEquals(List.of(baum), entryIds(yBatch));
+		// and Z's equal source languages go by the translation language
+		assertBatch(zBatch);
+		assertPair(zBatch, "en", "de");
+		assertEquals(List.of(pair("en", "de", 1, 0), pair("en", "es", 1, 0)), pairs(zBatch));
 	}
 
 	@Test
