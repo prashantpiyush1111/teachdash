@@ -8,7 +8,7 @@ import {
   within,
 } from '@testing-library/react'
 import { StrictMode } from 'react'
-import { MemoryRouter } from 'react-router'
+import { BrowserRouter, MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { setUiLanguage } from './i18n'
 import { App } from './App'
@@ -403,6 +403,37 @@ test('[web-auth/R2-S7] A startup retry keeps focus that the person moved meanwhi
   // then
   await screen.findByRole('heading', { name: en.login.title })
   expect(document.activeElement).toBe(language)
+})
+
+test('[web-auth/R2-S7] A startup retry moves no focus to the h1 when the person went Back meanwhile', async () => {
+  // given a pending retry on a page with an earlier entry in the history; the path check
+  // reads window.location, which MemoryRouter does not move
+  window.history.pushState(null, '', '/teacher')
+  window.history.pushState(null, '', '/teacher/students')
+  try {
+    const backend = heldStartup()
+    setWide(false)
+    render(
+      <BrowserRouter>
+        <App />
+      </BrowserRouter>,
+    )
+    const { retry } = await startupError()
+    retry.focus()
+    fireEvent.click(retry)
+
+    // when
+    await act(async () => window.history.back())
+    await waitFor(() => expect(window.location.pathname).toBe('/teacher'))
+    await backend.answer(userResponse('TEACHER'))
+
+    // then the earlier page opens and its h1 takes no focus
+    await screen.findByText(en.courses.empty)
+    expect(heading().textContent).toBe(en.rail.courses)
+    expect(document.activeElement).not.toBe(heading())
+  } finally {
+    window.history.replaceState(null, '', '/')
+  }
 })
 
 test('[web-auth/R2-S7] Under StrictMode a startup retry still focuses the h1, and only once', async () => {
