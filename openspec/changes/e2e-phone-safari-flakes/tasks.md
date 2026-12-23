@@ -13,12 +13,12 @@ A tooling change with `skip_specs: true`: no "Failing tests" section, no Red ste
 
 ## 1. Draft autofocus
 
-- [ ] 1.1 Add the Title-focused helper to `e2e/itemSetup.ts`; call it from the ten `pick*` helpers, from `pickDraft` and from the inline picks that go on to type, `itemTrueFalse.spec.ts:364`, `itemWordBox.spec.ts:448`, `itemSort.spec.ts:551` and `itemReorder.spec.ts:616` (design 1). Proof: forced order on `itemTest` R2-S9, `itemTrueFalse` R3-S15 and `itemWordBox` R2-S18; the `item*.spec.ts` files are green on all three projects.
+- [x] 1.1 Add the Title-focused helper to `e2e/itemSetup.ts`; call it from the ten `pick*` helpers and from `pickDraft` (design 1). A separate call at `itemTrueFalse.spec.ts:364`, `itemWordBox.spec.ts:448`, `itemSort.spec.ts:551` and `itemReorder.spec.ts:616` is not needed: those are URL checks after a `pick*` helper call, not inline picks, so the helper has already waited. Proof: forced order on `itemTest` R2-S9, `itemTrueFalse` R3-S15 and `itemWordBox` R2-S18; the `item*.spec.ts` files are green on all three projects.
 
 ## 2. `online` listener
 
-- [ ] 2.1 Add the listener-tracking helper and use it in `russianFit.spec.ts` R15-S6 and at the three dispatches of `publicFrame.spec.ts`. Proof: forced order on `russianFit` R15-S6 (phone-safari, 1.5 s hold).
-- [ ] 2.2 Prove the removal tracking at `publicFrame.spec.ts:410`. Proof: with the listener of the remounted login page held back, the helper waits for the new listener (the removed one does not count), and the same run with add-only tracking does not wait. If this cannot be shown, stop and report.
+- [x] 2.1 Add the listener-tracking helper and use it in `russianFit.spec.ts` R15-S6 and at the three dispatches of `publicFrame.spec.ts`. Proof: forced order on `russianFit` R15-S6 (phone-safari, 1.5 s hold).
+- [x] 2.2 Prove the removal tracking at `publicFrame.spec.ts:410`. Proof: with the listener of the remounted login page held back, the helper waits for the new listener (the removed one does not count), and the same run with add-only tracking does not wait. If this cannot be shown, stop and report.
 
 ## 3. Single tests
 

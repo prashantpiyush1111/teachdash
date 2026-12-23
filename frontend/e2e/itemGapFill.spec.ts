@@ -8,7 +8,7 @@ import {
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ru from '../src/i18n/ru.json' with { type: 'json' }
 import { chooseLanguage, createTeacherAndLoginInUi } from './accounts'
-import { post } from './itemSetup'
+import { expectTitleFocused, post } from './itemSetup'
 import { settle } from './layout'
 
 // The gap-fill item type (web-content-items R9-R11) against the real backend: the draft flow,
@@ -102,6 +102,7 @@ async function pickGapFill(page: Page, lang: Lang = 'en') {
     })
     .click()
   await expect(page).toHaveURL(/\?item=new$/)
+  await expectTitleFocused(page, lang)
 }
 
 // Every request of the API sent from now on.

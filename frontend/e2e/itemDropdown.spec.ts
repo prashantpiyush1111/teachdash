@@ -8,7 +8,7 @@ import {
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ru from '../src/i18n/ru.json' with { type: 'json' }
 import { chooseLanguage, createTeacherAndLoginInUi, tabKey } from './accounts'
-import { post } from './itemSetup'
+import { expectTitleFocused, post } from './itemSetup'
 import { settle } from './layout'
 
 // The List choice item type (web-item-dropdown R1 and R2) against the real backend: the draft
@@ -100,6 +100,7 @@ async function pickDropdown(page: Page, lang: Lang = 'en') {
     })
     .click()
   await expect(page).toHaveURL(/\?item=new$/)
+  await expectTitleFocused(page, lang)
 }
 
 // Every request of the API sent from now on.
