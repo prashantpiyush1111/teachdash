@@ -1,0 +1,177 @@
+/* The root is a size container: one column of pictures under 28rem of its own width, two from
+   it, whatever the screen is (web-item-label-pictures R3-S10). */
+.view {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-block);
+  min-inline-size: 0;
+}
+
+.pictures {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-block);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@container (min-width: 28rem) {
+  .pictures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* A picture and its answer control are one thing. */
+.cell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-adjacent);
+  min-inline-size: 0;
+}
+
+.empty {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+/* The drag mode: the instruction, the list of labels, the pictures with a button under each. */
+.hint {
+  margin: 0;
+  font-size: var(--text-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-muted);
+  text-wrap: pretty;
+}
+
+/* The caption and its labels stand close, they are one thing. */
+.bank {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-adjacent);
+  min-inline-size: 0;
+}
+
+.caption {
+  margin: 0;
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
+  line-height: var(--line-height-small);
+  color: var(--color-text-muted);
+}
+
+/* Wrapping rows of content-sized buttons, `--space-inline` apart: more than the focus ring's
+   offset and width together. */
+.labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-inline);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-inline-size: 0;
+}
+
+.labels > li {
+  display: flex;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+}
+
+/* One row of labels: the list and its empty line keep this height, so the first placement and
+   the last one move nothing below them; the button under a picture has it in both states. */
+.labels,
+.bankEmpty,
+.target,
+.placed {
+  min-block-size: max(
+    var(--control-height),
+    var(--text-reading) * var(--line-height-reading) + 2 * var(--space-group) +
+      2 * var(--border-width)
+  );
+}
+
+.bankEmpty {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  color: var(--color-text-muted);
+  text-wrap: pretty;
+}
+
+.label,
+.target,
+.placed {
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  padding: var(--space-group);
+  font-family: var(--font-body);
+  font-size: var(--text-reading);
+  font-weight: var(--weight-regular);
+  line-height: var(--line-height-reading);
+  text-align: start;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius);
+  cursor: pointer;
+  touch-action: manipulation;
+  overflow-wrap: anywhere;
+  transition:
+    background-color var(--duration-fast),
+    border-color var(--duration-fast);
+}
+
+.target,
+.placed {
+  inline-size: 100%;
+  text-align: center;
+}
+
+/* "Put here" is an action, a placed label is content. */
+.target {
+  font-size: var(--text-base);
+  font-weight: var(--weight-strong);
+}
+
+@media (hover: hover) {
+  .label:not([aria-pressed='true']):hover,
+  .target:not(:disabled):hover,
+  .placed:hover {
+    background: var(--color-surface-sunken);
+  }
+}
+
+/* The picked label: the accent fill and a strong accent edge, which takes its width from the
+   padding, so the text does not move. */
+.label[aria-pressed='true'] {
+  padding: calc(
+    var(--space-group) - var(--border-width-strong) + var(--border-width)
+  );
+  background: var(--color-accent-subtle);
+  border-width: var(--border-width-strong);
+  border-color: var(--color-accent);
+}
+
+.target:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .label,
+  .target,
+  .placed {
+    transition: none;
+  }
+}
+
+.foot {
+  display: contents;
+}
+
+.start {
+  align-self: flex-start;
+}

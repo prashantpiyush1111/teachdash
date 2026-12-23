@@ -426,13 +426,13 @@ for (const lang of ['en', 'ru'] as const) {
       // muted line, nothing of it clipped, and the other groups hold their entries
       const group = picker.getByRole('list', { name: t.groups.orderMatch })
       const buttons = group.getByRole('button')
-      await expect(buttons, at).toHaveCount(3)
-      // and it is the last entry of the picker, so the Tab order ends there (R2-S20)
+      await expect(buttons, at).toHaveCount(4)
+      // and "Picture labels" after them is the last entry of the picker, so the Tab order ends there (R2-S20)
       await expect(picker.getByRole('button').last(), at).toContainText(
-        t.types.sort.full,
+        t.types.labelPictures.full,
       )
       for (const [at2, code] of (
-        ['matching', 'reorder', 'sort'] as const
+        ['matching', 'reorder', 'sort', 'labelPictures'] as const
       ).entries()) {
         const entry = buttons.nth(at2)
         await expect(entry, at).toContainText(t.types[code].full)

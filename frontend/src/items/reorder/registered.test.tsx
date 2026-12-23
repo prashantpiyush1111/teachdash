@@ -84,7 +84,7 @@ test.each([
       ).getAllByRole('button'),
     ).toHaveLength(4)
     const all = within(list).getAllByRole('button')
-    expect(all).toHaveLength(14)
+    expect(all).toHaveLength(15)
     expect(all[12]).toBe(buttons[1])
 
     // and a pick of Ordering reports its code and its button

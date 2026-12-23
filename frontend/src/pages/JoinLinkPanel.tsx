@@ -279,11 +279,7 @@ export function JoinLinkPanel({
   return (
     <div id={id} ref={root}>
       <Panel
-        reserve={
-          link === undefined && !loadFailed
-            ? t('students.joinLink.none')
-            : undefined
-        }
+        reserve={link === undefined ? t('students.joinLink.none') : undefined}
       >
         {body}
         {panelStatus}

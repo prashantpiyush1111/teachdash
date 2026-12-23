@@ -811,7 +811,7 @@ type tokens and `--weight-strong`, not raw sizes or weights, and the Page paddin
 follow the space roles (scenarios).
 
 #### Scenario: web-client/R24-S1 tokens.css declares exactly the token names
-- **GIVEN** `frontend/src/styles/tokens.css`, read as text, and a literal list of 95 design-code token names copied by hand from the "Tokens" tables (including `--color-tabbar-pressed`, `--tabbar-occupied-height` and `--button-icon-inset` in "Controls and icons" and `--search-width` in "Layout", and `--font-code` and `--text-code` in "Type"; a row such as `--color-neutral-background` / `-text`, `--color-danger-action` / `-hover`, `--weight-regular` / `--weight-strong`, `--border-width` / `--border-width-strong` or `--side-panel-min` / `--side-panel-max` gives two names)
+- **GIVEN** `frontend/src/styles/tokens.css`, read as text, and a literal list of 96 design-code token names copied by hand from the "Tokens" tables (including `--color-tabbar-pressed`, `--tabbar-occupied-height` and `--button-icon-inset` in "Controls and icons" and `--search-width` and `--thumbnail-width` in "Layout", and `--font-code` and `--text-code` in "Type"; a row such as `--color-neutral-background` / `-text`, `--color-danger-action` / `-hover`, `--weight-regular` / `--weight-strong`, `--border-width` / `--border-width-strong` or `--side-panel-min` / `--side-panel-max` gives two names)
 - **WHEN** its custom property definitions are listed
 - **THEN** every name of the list is defined
 - **AND** no other name is defined
@@ -1168,9 +1168,9 @@ Each page or form banner SHALL show localized text and a decorative tone icon. E
 #### Scenario: web-client/R31-S11 A join-link message arrives with its box
 - **GIVEN** the join-link panel without a link, and in a second run with a link
 - **WHEN** the teacher creates a link, or turns it off
-- **THEN** in both runs the translated "created" or "off" message is a status inside the box that appears
+- **THEN** in both runs the translated "created" or "off" message is a status in the box that is already there
 - **AND** focus is on the link field or on "Create link"
-- **AND** like this one, a message that arrives with its page, dialog body or block, or that replaces an alert, needs no status region there before it
+- **AND** a message that arrives with its page, dialog body or block, or that replaces an alert, needs no status region there before it
 
 #### Scenario: web-client/R31-S12 A retry banner fills its column
 - **GIVEN** at 1280 and at 360 CSS px, in separate runs: `/teacher`, `/teacher/courses/c1` and `/student/courses/c1` with a failed load; the join-link panel whose link fails to load; and two stacked banners: a success banner over a failed list reload on `/teacher`, and a failed row action over a failed list reload on `/teacher/students`

@@ -54,8 +54,9 @@ test.each(['en', 'ru'])(
       'video',
       'link',
       'embed',
+      'label-pictures',
     ])
-    expect(ITEM_TYPES).toHaveLength(14)
+    expect(ITEM_TYPES).toHaveLength(15)
     expect(ITEM_TYPES[7]).toBe(trueFalseEntry)
     expect(ITEM_TYPES[6].code).toBe('free-text')
     expect(entryFor('true-false')).toBe(trueFalseEntry)
@@ -106,14 +107,15 @@ test.each([
       ui === 'en' ? 'True or false' : 'Верно или неверно',
     )
     expect(buttons[1].querySelector('svg')).not.toBeNull()
-    // and the group "Order and match" follows it, holding Matching, Ordering and Sorting into columns
+    // and the group "Order and match" follows it, holding Matching, Ordering, Sorting into columns and Picture labels
     const all = within(list).getAllByRole('button')
-    expect(all).toHaveLength(14)
+    expect(all).toHaveLength(15)
     const orderMatch = within(list).getByRole('list', {
       name: texts.items.groups.orderMatch,
     })
     expect(orderMatch.contains(all[11])).toBe(true)
     expect(orderMatch.contains(all[12])).toBe(true)
     expect(orderMatch.contains(all[13])).toBe(true)
+    expect(orderMatch.contains(all[14])).toBe(true)
   },
 )
