@@ -400,5 +400,10 @@ test.each([
       full: 'items.types.gapFillWordBox.full',
       description: 'items.types.gapFillWordBox.description',
     })
+    expect(videoEntry.names).toEqual({
+      short: 'items.types.video.short',
+      full: 'items.types.video.full',
+      description: 'items.types.video.description',
+    })
   },
 )

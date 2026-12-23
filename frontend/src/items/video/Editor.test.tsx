@@ -261,6 +261,10 @@ test('[web-item-video/R1-S7] The recognised line is announced once, after a paus
   expect(status.textContent).toBe('')
   wait(2000)
   expect(status.textContent).toBe('')
+  // another address of the same video writes nothing
+  type(address(), `${SHORT}?si=x`)
+  wait(2000)
+  expect(status.textContent).toBe('')
   const writes: string[] = []
   const observer = new MutationObserver(() =>
     writes.push(status.textContent ?? ''),
@@ -318,6 +322,24 @@ test('[web-item-video/R1-S7] The recognised line is announced once, after a paus
   // a reset after the line was written empties the region, announcing nothing
   fireEvent.click(screen.getByRole('button', { name: 'reset' }))
   expect(status.textContent).toBe('')
+  wait(2000)
+  expect(status.textContent).toBe('')
+
+  // the baseline is the reset one: the discarded address typed again is written
+  type(address(), `${other}?t=30`)
+  wait(1000)
+  expect(status.textContent).toBe(said(OTHER, ', starts at 0:30'))
+  fireEvent.click(screen.getByRole('button', { name: 'reset' }))
+
+  // so another address of the saved video writes nothing after a reset
+  type(address(), `${SHORT}?si=x`)
+  wait(2000)
+  expect(status.textContent).toBe('')
+
+  // to another video and back within a second: nothing is written
+  type(address(), other)
+  wait(500)
+  type(address(), SHORT)
   wait(2000)
   expect(status.textContent).toBe('')
 
