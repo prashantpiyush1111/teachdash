@@ -14,7 +14,7 @@ Goals: `schedule` R1 to R3. Non-goals: the proposal's "Out of scope".
 
 `com.teachdash.schedule/{api,api/dto,domain,persistence}`. Types: `TeacherClassController`, `StudentClassController`, `ScheduleService`, `ScheduledClassRepository`, `ScheduledClass`, `StudentScheduledClass`, `NewClass`, `ClassStatus`, `StudentClassStatus`, `StrictInstant`, `TimeRange` (domain), `CreateClassRequest`, `TeacherClassResponse`, `StudentClassResponse`, `ClassStart`, `ClassStartValidator` (dto). No type is named `Class` (it would clash with `java.lang.Class`) and none says "lesson".
 
-### 2. Migration `V41__classes.sql`
+### 2. Migration `V42__classes.sql`
 
 Recheck the number against `origin/main` before the code gate and renumber if taken.
 
@@ -86,7 +86,7 @@ None.
 
 - [Nothing limits how many classes a teacher creates, so one answer can grow large] → accepted (D6); a cap can be added later.
 - [Removing a student erases the class history, held and paid ones too, and the dialogs do not say so] → the issue's decision; follow-up frontend issue for the texts.
-- [V41 taken by another change] → renumber before the code gate and rerun the backend tests.
+- [V42 taken by another change] → renumber before the code gate and rerun the backend tests.
 
 ## Migration Plan
 

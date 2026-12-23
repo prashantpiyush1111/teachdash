@@ -7,7 +7,7 @@ Issue #448 (`class-create`). The issue text is the agreed scope. Unattended run:
 Adds to or narrows the issue: D1, D2 (year limits), D3, D4, D5, D8, D10 (ids), D11 and D12.
 
 1. Scope: the issue text; backend only; new capability `schedule`, R1 to R3. Reason: the issue reserves them. [decided by the main agent on the engineer's delegation]
-2. Migration: `classes` in the next free Flyway number (V41 now), with `status`, `rescheduled` and `original_starts_at`; `seriesId` is answered as null with no column. Reason: #449 fills the columns, #450 adds the series. [decided by the main agent on the engineer's delegation]
+2. Migration: `classes` in the next free Flyway number (V42 now), with `status`, `rescheduled` and `original_starts_at`; `seriesId` is answered as null with no column. Reason: #449 fills the columns, #450 adds the series. [decided by the main agent on the engineer's delegation]
 3. A class is never called "lesson" in names, errors or specs. Reason: constitution section 3. [decided by the main agent on the engineer's delegation]
 4. Check order is the platform's real one: CSRF before session and role (`accounts` R27, `translation` R1), role before id validation. Reason: no new behaviour in the security chain. [decided by the main agent on the engineer's delegation]
 5. Questions left to the spec (instant parsing, the 62-day check, characters in comment and URLs, size of one answer, the student's status, removal or deactivation during create, a student who changes teacher) are answered by the decisions below. [decided by the main agent on the engineer's delegation]
@@ -40,7 +40,7 @@ Teachers need to put a call with a student on a calendar, and students need to s
 
 ## What Changes
 
-- New table `classes` (V41), tied to the student's enrolment with cascade deletion.
+- New table `classes` (V42), tied to the student's enrolment with cascade deletion.
 - `POST /api/teacher/classes` creates a class (`schedule` R1).
 - `GET /api/teacher/classes?from=&to=` lists the teacher's classes (R2).
 - `GET /api/student/classes?from=&to=` lists the student's classes, without comment and paid difference (R3). Absorbs #451.
@@ -61,4 +61,4 @@ None.
 
 ## Impact
 
-New package `com.teachdash.schedule` and migration V41. One change to existing endpoints (D11): on every endpoint that reads query parameters, a query string the container refuses (D11) answers 400 `MALFORMED_REQUEST` instead of 500. No new dependency.
+New package `com.teachdash.schedule` and migration V42. One change to existing endpoints (D11): on every endpoint that reads query parameters, a query string the container refuses (D11) answers 400 `MALFORMED_REQUEST` instead of 500. No new dependency.
