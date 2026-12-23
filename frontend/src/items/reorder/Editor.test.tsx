@@ -46,11 +46,15 @@ const emitted: Emitted[] = []
 // through, R2-S29 and R2-S30).
 const checks: unknown[] = []
 let passCheck = false
+// Whether the Editor's check is registered. It registers in a passive effect, which can run after
+// the group is already on screen, and a Save pressed before that is sent unchecked.
+let checkRegistered = false
 
 function SpiedEditor(props: EditorProps<ReorderPayload>) {
   const { registerCheck } = props
   const spied = useCallback(
-    (check: Parameters<typeof registerCheck>[0]) =>
+    (check: Parameters<typeof registerCheck>[0]) => {
+      checkRegistered = check !== null
       registerCheck(
         check === null
           ? null
@@ -59,7 +63,8 @@ function SpiedEditor(props: EditorProps<ReorderPayload>) {
               checks.push(found ?? null)
               return passCheck ? null : found
             },
-      ),
+      )
+    },
     [registerCheck],
   )
   return (
@@ -100,6 +105,7 @@ beforeEach(async () => {
   emitted.length = 0
   checks.length = 0
   passCheck = false
+  checkRegistered = false
 })
 
 afterEach(async () => {
@@ -2477,6 +2483,7 @@ test.each(UIS)(
 
 async function markedEntry() {
   await start('en', payloadOf('words', e([])))
+  await waitFor(() => expect(checkRegistered).toBe(true))
   await press()
   expect(area(1).getAttribute('aria-invalid')).toBe('true')
   const scroll = vi.mocked(Element.prototype.scrollIntoView)
