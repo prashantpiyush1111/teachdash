@@ -72,6 +72,12 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The marker stays; the item text starts one adjacent space later, so the focus ring of a first
+   element that opens the item (a code block, table, formula or link) is clear of the number. */
+.content ol > li {
+  padding-inline-start: var(--space-adjacent);
+}
+
 .content li > :first-child:not(.formulaScroll) {
   margin-block-start: 0;
 }
