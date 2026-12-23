@@ -31,8 +31,8 @@ Frontend-only change: no "Failing tests" section and no test review task. Three 
 
 ## 4. Full suite, shots and live check
 
-- [ ] 4.1 Run the full Playwright suite on `desktop-chromium`, `phone-chrome` and `phone-safari` (test-runner). Done when it passes, with the numbers of the run recorded.
-- [ ] 4.2 Take the after shots of design.md "Shot list" by `.agents/zshots.md` and carry out its live-check items. Done when every PNG of the list exists and each item's result is recorded.
+- [x] 4.1 Run the full Playwright suite on `desktop-chromium`, `phone-chrome` and `phone-safari` (test-runner). Done when it passes, with the numbers of the run recorded. Run on head 9d7d4068, all 3 projects: 3074 passed, 0 failed, 670 skipped.
+- [x] 4.2 Take the after shots of design.md "Shot list" by `.agents/zshots.md` and carry out its live-check items. Done when every PNG of the list exists and each item's result is recorded. Shots 1-9 taken; live-check items run by a script in Playwright Chromium and WebKit, the parts that need real Safari or a real phone are left for a person (PR "Live check").
 
 ## Workflow follow-up
 
