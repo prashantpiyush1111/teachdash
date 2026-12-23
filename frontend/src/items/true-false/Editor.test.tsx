@@ -24,6 +24,7 @@ import {
   type EditorProps,
 } from '../registry'
 import { TrueFalseEditor, type TrueFalsePayload } from './Editor'
+import rowStyles from '../rowList/RowList.module.css'
 import styles from './Editor.module.css'
 
 // The true-false Editor over a test registry (web-item-true-false R2): the lesson page with
@@ -347,7 +348,7 @@ test.each([
       groupEl().getAttribute('aria-describedby')!,
     )!
     expect(hintElement.textContent).toBe(hint)
-    expect(hintElement.className).toContain(styles.hint)
+    expect(hintElement.className).toContain(rowStyles.hint)
     const list = groupEl().querySelector('ol')!
     expect(
       hintElement.compareDocumentPosition(setting()) &
@@ -496,7 +497,7 @@ test.each([
     // the counter is plain tabular text: no live region, no role
     expect(counter().hasAttribute('role')).toBe(false)
     expect(counter().closest('[aria-live]')).toBeNull()
-    expect(counter().className).toContain(styles.counter)
+    expect(counter().className).toContain(rowStyles.counter)
     // the one status region of the Editor (R3-S3) is empty and does not hold the counter
     const region = within(groupEl()).getByRole('status')
     expect(region.textContent).toBe('')

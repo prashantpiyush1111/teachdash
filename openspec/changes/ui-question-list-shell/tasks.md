@@ -17,8 +17,8 @@ A frontend-only change: no "Failing tests" section and no test review task. Desi
 
 ## 3. The true-false editor
 
-- [ ] 3.1 Move the shell parts of `items/true-false/Editor.tsx` and its CSS to the shell, make its `messages.ts` use the shared helpers, and delete its dialog file; `entry.tsx` is not touched.
-- [ ] 3.2 Proof: `items/true-false/` unit tests and `e2e/itemTrueFalse.spec.ts` pass with only the allowed edits; `messages.test.ts` unchanged. Commit.
+- [x] 3.1 Move the shell parts of `items/true-false/Editor.tsx` and its CSS to the shell, make its `messages.ts` use the shared helpers, and delete its dialog file; `entry.tsx` is not touched.
+- [x] 3.2 Proof: `items/true-false/` unit tests and `e2e/itemTrueFalse.spec.ts` pass with only the allowed edits; `messages.test.ts` unchanged. Commit.
 
 ## 4. The reorder editor
 
