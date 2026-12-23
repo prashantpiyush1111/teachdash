@@ -2241,7 +2241,8 @@ test('[web-content-items/R6-S9] Table cells size to their content and wrap at a 
         cells: [...table.querySelectorAll('th, td')].map((cell) => {
           const style = getComputedStyle(cell)
           const range = document.createRange()
-          range.selectNodeContents(cell)
+          // the contents of the wrapper block: its own box is not a line
+          range.selectNodeContents(cell.firstElementChild!)
           const lines = new Set(
             [...range.getClientRects()].map((rect) => Math.round(rect.top)),
           )
@@ -2288,7 +2289,7 @@ test('[web-content-items/R6-S9] Table cells size to their content and wrap at a 
   expect(
     await long.evaluate((element) => {
       const td = element.querySelector('td:last-child')!
-      const text = td.firstChild as Text
+      const text = td.firstElementChild!.firstChild as Text
       const broken: string[] = []
       let at = 0
       for (const word of text.data.split(' ')) {
@@ -2310,9 +2311,9 @@ test('[web-content-items/R6-S9] Table cells size to their content and wrap at a 
   const d = await measure(url)
   const address = d.cells.find((item) => item.text === URL_CELL)!
   expect(address.lines).toBe(1)
-  // Chromium and WebKit clamp the cell at the cap whatever it holds, so the word runs out of
-  // its cell instead of widening it (open question in the report of slice 2); the table still
-  // scrolls to the end of the word.
+  // the cell is wider than the cap and the word stays inside it, not over the next cell
+  expect(address.content).toBeGreaterThan(d.cap + 1)
+  expect(address.textRight).toBeLessThanOrEqual(address.right + 0.5)
   expect(d.scroll).toBeGreaterThan(d.region + 1)
   await expect(url).toHaveAttribute('data-more', 'end')
   await expectPageNotScrolling(page, PHONE.width)

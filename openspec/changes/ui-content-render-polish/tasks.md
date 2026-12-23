@@ -11,7 +11,7 @@ Frontend change: no "Failing tests" section and no test review task. Each group 
 ## 2. Scroll cue and table sizing (items 2 and 3; slice 2)
 
 - [x] 2.1 In `Content.tsx` add the tracker (ResizeObserver guarded by `typeof ResizeObserver`, scroll listener, state written only on change, measure in the observer callback) and the cue layers in `Content.module.css` (design decision 2); verify with a Vitest of the state logic with a stubbed observer and the Playwright run of 2.3.
-- [x] 2.2 In `Content.module.css` size the table `max-content` with a 100% minimum and cap each cell at `30ch` (design decision 3); verify that R6-S4 and R6-S5 pass unchanged.
+- [x] 2.2 In `Content.module.css` size the table `max-content` with a 100% minimum and cap a block wrapper inside each cell at `30ch` (with a `min-content` floor, so a long word widens the cell) (design decision 3); verify that R6-S4 and R6-S5 pass unchanged.
 - [x] 2.3 Add `[web-content-items/R6-S7]` (computed `background-image` and the state at rest, middle and end for table, code block and display formula at 1280 and 360; none when it fits; ring unchanged) and `[web-content-items/R6-S9]` (five short columns one line each, fitting table fills its region, long cell wraps at the cap, a 60-character URL stays whole and the table scrolls) to `contentRender.spec.ts`; verify with the targeted run, then the same two on `--project=phone-chrome` and `--project=phone-safari`.
 
 ## 3. Keyboard reach and links (item 4 and the `tabindex`-in-a-link point; slice 3)

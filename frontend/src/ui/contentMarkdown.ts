@@ -123,6 +123,7 @@ function createMarkdown(labels: ContentLabels): Markdown {
     'text-align:right': styles.alignEnd,
     'text-align:center': styles.alignCenter,
   }
+  const cellOpen = `<div class="${styles.cell}">`
   for (const name of ['th_open', 'td_open'] as const) {
     rules[name] = (tokens, idx, options, _env, self) => {
       const token = tokens[idx]
@@ -132,8 +133,13 @@ function createMarkdown(labels: ContentLabels): Markdown {
         const cls = alignClass[style]
         if (cls) token.attrSet('class', cls)
       }
-      return self.renderToken(tokens, idx, options)
+      return self.renderToken(tokens, idx, options) + cellOpen
     }
+  }
+  // The cap is on a block inside the cell, which may not be narrower than its longest word.
+  for (const name of ['th_close', 'td_close'] as const) {
+    rules[name] = (tokens, idx, options, _env, self) =>
+      '</div>' + self.renderToken(tokens, idx, options)
   }
   return md
 }

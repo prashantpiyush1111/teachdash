@@ -30,10 +30,16 @@ const timed = (text: string) => {
 test('[web-content-items/R4-S14] The Markdown HTML string has alignment classes and no style attribute', () => {
   const out = html('| a | b | c | d |\n|:--|--:|:-:|--|\n| 1 | 2 | 3 | 4 |')
   expect(out).not.toMatch(/style=/i)
-  expect(out).toContain(`<th class="${styles.alignStart}">a</th>`)
-  expect(out).toContain(`<td class="${styles.alignEnd}">2</td>`)
-  expect(out).toContain(`<td class="${styles.alignCenter}">3</td>`)
-  expect(out).toContain('<td>4</td>')
+  expect(out).toContain(
+    `<th class="${styles.alignStart}"><div class="${styles.cell}">a</div></th>`,
+  )
+  expect(out).toContain(
+    `<td class="${styles.alignEnd}"><div class="${styles.cell}">2</div></td>`,
+  )
+  expect(out).toContain(
+    `<td class="${styles.alignCenter}"><div class="${styles.cell}">3</div></td>`,
+  )
+  expect(out).toContain(`<td><div class="${styles.cell}">4</div></td>`)
 })
 
 test('[web-content-items/R4-S15] The text cap is exactly 100000 characters', () => {

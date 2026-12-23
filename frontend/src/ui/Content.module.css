@@ -237,7 +237,8 @@
 /* Table: as wide as its content, at least as wide as its region, so a fitting table fills
    the region and a wide one scrolls with every cell on one line; a cell is capped at 30
    characters of its font so a long cell wraps between words (D1). A word longer than the cap
-   (a URL) stays whole and widens its cell. */
+   (a URL) stays whole and widens its cell: the cap is on a block in the cell, whose
+   min-content floor wins over the cap, which a cap on the cell itself does not allow. */
 .content table {
   inline-size: max-content;
   min-inline-size: 100%;
@@ -248,13 +249,17 @@
 
 .content :where(th, td) {
   min-inline-size: 8ch;
-  max-inline-size: 30ch;
   padding: var(--space-inline) var(--space-group);
   border-block-end: var(--border-width) solid var(--color-divider);
   hyphens: manual;
   overflow-wrap: normal;
   text-align: start;
   vertical-align: top;
+}
+
+.cell {
+  min-inline-size: min-content;
+  max-inline-size: 30ch;
 }
 
 .content th {
