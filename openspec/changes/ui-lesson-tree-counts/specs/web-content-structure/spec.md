@@ -50,7 +50,7 @@ Each lesson row of the lesson page's tree SHALL show under the name a muted line
 - **WHEN** the teacher renames it from the head, and then adds the lesson "Numbers" from the tree, both answered without counts
 - **THEN** the renamed row still shows "2 parts, 3 items"
 - **AND** the row "Numbers" shows "0 parts, 0 items"
-- **AND** it still does when a lessons request that started before the create answers without "Numbers"
+- **AND** in a second run, where the parts request failed and "Try again" is held while the teacher adds "Numbers" from the tree, the row still shows "0 parts, 0 items" after that older lessons request answers without "Numbers"
 
 #### Scenario: web-content-structure/R21-S9 A missing or invalid count hides only that row's line
 - **GIVEN** the lessons list answers one lesson with valid counts, and others, one of them the open lesson, with a count that is missing, negative, not an integer or not a number
