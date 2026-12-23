@@ -38,7 +38,7 @@ Alternatives: a region outside the box changes the look and breaks R31-S11; a hi
 
 - `CopyStatus = 'idle' | { link: string; result: 'copied' | 'manual' }`. The box shows a result only when `copy.link === link`. The owners only store the value and reset it to `'idle'`, so their code does not change.
 - A press counts as repeated only when a result for the current link is shown or a repeated press is waiting.
-- The cleanup that drops pending presses (`[link, disabled]`) becomes a `useLayoutEffect`, so a removed or changed box cannot select or focus after the commit.
+- The cleanup that drops pending presses (`[link, disabled]`) becomes a `useLayoutEffect`, so a write that settles after the commit cannot select or focus. One that settles before the commit can still focus the old field; both owners mount a new box per link (`key` with the link), so the box of the new link gets no selection and no focus.
 - The 100 ms delay of #565 is unchanged.
 - One expected value of the existing test of R31-S8 in `ui/IssuedLink.test.tsx` (the dropped repeated Copy) changes with the type: `'copied'` becomes `{ link: LINK, result: 'copied' }`. Its title, steps and other assertions do not change.
 
@@ -48,7 +48,7 @@ No production code. The test of R36-S27 in `frame.test.tsx` is extended over `/j
 
 ### 5. Proof of the scroll position
 
-jsdom has no layout: Vitest checks `selectionStart`, `selectionEnd` and that `scrollLeft` is set to 0; `e2e/studentsJoinLink.spec.ts` checks a long link on `desktop-chromium`, `phone-chrome` and `phone-safari` (`[selectionStart, selectionEnd, scrollLeft]` is `[0, 0, 0]`, `scrollWidth > clientWidth`; with `writeText` rejecting `[0, length, 0]`). The box is shared, so this browser proof of the failed copy also holds for R3-S12; R3-S13 is proven in Vitest. jsdom's `select()` already selects all, so the unit test of R3-S12 makes `field.select` a no-op (the iOS shape).
+jsdom has no layout and its `scrollLeft` reads 0 on a new field, so reading it proves nothing: Vitest checks `selectionStart`, `selectionEnd` and, with a spy on the `scrollLeft` setter (the moved field is a new element, so presetting a value is not enough), that 0 is set; `e2e/studentsJoinLink.spec.ts` checks a long link on `desktop-chromium`, `phone-chrome` and `phone-safari` (`[selectionStart, selectionEnd, scrollLeft]` is `[0, 0, 0]`, `scrollWidth > clientWidth`; with `writeText` rejecting `[0, length, 0]`). The box is shared, so this browser proof of the failed copy also holds for R3-S12; R3-S13 is proven in Vitest. jsdom's `select()` already selects all, so the unit test of R3-S12 makes `field.select` a no-op (the iOS shape).
 
 No new dependency. No Flyway migration.
 
@@ -113,11 +113,11 @@ Common: no new tokens. Density as today (desktop tool; box `--content-width`, pa
 
 ### Live-check items
 
-- `/teacher/students`, teacher, en, iPhone Safari: deny or fail Copy; the whole link is selected and its start shows. Not a shot: device behaviour.
-- `/admin`, admin, en, iPhone Safari: the same on a password link. Not a shot: device behaviour.
+- `/teacher/students`, teacher, en, iPhone Safari: fail Copy (open the stack over plain http on the LAN, where `navigator.clipboard` is absent); the whole link is selected and its start shows. Not a shot: device behaviour.
+- `/admin`, admin, en, iPhone Safari: the same on a password link, over the same plain http LAN address. Not a shot: device behaviour.
 - `/teacher/students`, teacher, en and ru, macOS VoiceOver: "created", "replaced", "off" and "Copied." are each read once, with the focus move. Not a shot: speech.
 - `/teacher/students`, teacher, ru, 360: create a link; field starts at the beginning, box look unchanged. Not a shot: phone and locale.
-- `/teacher/students`, teacher, en, 1280: fail "Replace link" (offline), then "Turn off": "off" is read. Not a shot: speech and network state.
+- `/teacher/students`, teacher, en, 1280: fail "Replace link" (offline), go back online, then "Turn off": "off" is read. Not a shot: speech and network state.
 - `/join#token=…`, signed-in teacher, en, 1280 and 360: no navigation, band select present. Not a shot: unchanged look, covered by tests.
 
 ### Design rules in play
@@ -149,6 +149,9 @@ Desktop 1280x800 under `desktop-chromium`, into `frontend/screenshots/ui-issued-
 - `students-join-link-created-en` (full): named by the issue; field start, status inside the box.
 - `students-join-link-off-en` (full): the swapped box with its status below "Create link".
 - `students-join-link-loading-en` (crop of the panel): the box that now holds the region; reserve height unchanged.
-- `admin-issued-link-copy-failed-en` (crop): whole link selected, start visible, on the other owner of the box.
+- `students-join-link-load-error-en` (crop of the panel): alert, "Try again" and the empty region in one box.
+- `students-join-link-replace-failed-en` (crop of the panel): the alert beside the region, below the old link.
+- `students-join-link-copied-en` (crop of the panel): "Copied." in the `bare` box beside the panel region.
+- `admin-issued-link-copy-failed-en` (crop): whole link selected, start visible, on the other owner of the box; the link must be longer than its field.
 - `before/students-join-link-field-en` (crop, taken before the first code change): the field scrolled to its end, the one look that changes.
 - A screenshot cannot show: announcements, the stale-clipboard case (Vitest), iOS selection (live check), `scrollLeft = 0` on phones (Playwright).

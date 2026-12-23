@@ -198,8 +198,8 @@ h1 of the open signed-in page, except as web-auth R6 says.
 - **AND** with reduced motion the feedback is immediate
 
 #### Scenario: web-client/R36-S27 Signed-in navigation appears only on signed-in pages
-- **GIVEN** a viewport below 64rem
-- **WHEN** the login page, set-password page, the not-found page for an anonymous user, startup loading or startup error is shown
+- **GIVEN** a viewport below 64rem, and for `/join` also one at 64rem and wider
+- **WHEN** the login page, set-password page, the not-found page for an anonymous user, startup loading or startup error is shown, or `/join` is opened by an anonymous visitor or a signed-in student, teacher or admin
 - **THEN** the phone title and tab bars are absent
 - **AND** the public login and set-password pages still have their own titles and interface language selects, in the band (R43)
 - **AND** the not-found page for a signed-in user is not in this list: it is a signed-in page with the title and tab bars (R44-S1)

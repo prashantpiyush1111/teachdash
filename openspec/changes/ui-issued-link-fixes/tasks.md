@@ -7,8 +7,8 @@ Process rules for every Playwright or stack run: wait for a free Playwright queu
 ## 1. The issued-link box
 
 - [ ] 1.1 Before the first code change, take the crop `before/students-join-link-field-en` per `.agents/zshots.md`.
-- [ ] 1.2 `ui/IssuedLink.tsx`: the field starts at the beginning on mount and on focus restore, and after a failed copy the whole link is selected with its start visible (decision 2). Tests in `ui/IssuedLink.test.tsx`: `[web-admin-teachers/R3-S12]` (with `field.select` a no-op; selection `0..length`, `scrollLeft` set to 0) and `[web-admin-teachers/R3-S13]` (restore through `focusMemoryRef`).
-- [ ] 1.3 `ui/IssuedLink.tsx`: `CopyStatus` carries its link and the pending-press cleanup becomes a layout effect (decision 3). Regression test `[web-admin-teachers/R3-S11]` in `ui/IssuedLink.test.tsx`: an owner harness with `key={link}` holds `writeText`, swaps the link and settles the write in one `act`, for resolve and for reject; also a run that settles after the swap and a same-element run. It must fail on the old code.
+- [ ] 1.2 `ui/IssuedLink.tsx`: the field starts at the beginning on mount and on focus restore, and after a failed copy the whole link is selected with its start visible (decision 2). Tests in `ui/IssuedLink.test.tsx`: `[web-admin-teachers/R3-S12]` (with `field.select` a no-op; selection `0..length`) and `[web-admin-teachers/R3-S13]` (restore through `focusMemoryRef`). Both check that `scrollLeft` is set to 0 with a spy on its setter, not by reading the value (decision 5).
+- [ ] 1.3 `ui/IssuedLink.tsx`: `CopyStatus` carries its link and the pending-press cleanup becomes a layout effect (decision 3). Regression test `[web-admin-teachers/R3-S11]` in `ui/IssuedLink.test.tsx`: an owner harness holds `writeText`, swaps the link and settles the write, for resolve and for reject. With `key={link}` (a new box, as the owners mount it), in one `act` and after the swap: no status, no selected text, no focus moved into the new field. On one reused element: no status and no selected text only. It must fail on the old code.
 - [ ] 1.4 The existing tests of `ui/IssuedLink.test.tsx` near lines 161 (dropped repeated Copy) and 211 (dropped slow first Copy) stay, with their titles, steps and assertions; the only edit is the one forced by the new type in the first: the expected call `['copied']` becomes `[{ link: LINK, result: 'copied' }]`. The 100 ms tests pass.
 - [ ] 1.5 `e2e/studentsJoinLink.spec.ts`: `[web-teacher-students/R4-S14]` (caret and `scrollLeft` after "Create link" and after a retried load) and `[web-teacher-students/R4-S17]` (rejecting `writeText`), with a link longer than its field, run on all three projects: `desktop-chromium`, `phone-chrome`, `phone-safari` (decision 5). Also a Vitest case `[web-teacher-students/R4-S14]` in `pages/StudentsJoinLink.test.tsx` (selection `0..0`).
 - [ ] 1.6 Commit.
@@ -26,18 +26,18 @@ Process rules for every Playwright or stack run: wait for a free Playwright queu
 ## 4. Checks
 
 - [ ] 4.1 `npm --prefix frontend run lint`, the unit tests, the build and `scripts/check-scenario-coverage.sh` pass.
-- [ ] 4.2 Take the final shots of the agreed set per `.agents/zshots.md`, all of them (a `src/ui` change retakes the full set), into `frontend/screenshots/ui-issued-link-fixes/`, keeping `before/`: `students-join-link-created-en` (full), `students-join-link-off-en` (full), `students-join-link-loading-en` (crop), `admin-issued-link-copy-failed-en` (crop).
+- [ ] 4.2 Take the final shots of the agreed set per `.agents/zshots.md`, all of them (a `src/ui` change retakes the full set), into `frontend/screenshots/ui-issued-link-fixes/`, keeping `before/`: `students-join-link-created-en` (full), `students-join-link-off-en` (full), `students-join-link-loading-en` (crop), `students-join-link-load-error-en` (crop), `students-join-link-replace-failed-en` (crop), `students-join-link-copied-en` (crop), `admin-issued-link-copy-failed-en` (crop, with a link longer than its field).
 - [ ] 4.3 The test-runner runs the full local Playwright suite on all 3 projects.
 - [ ] 4.4 Publish the "Live check" block (`scripts/flow/pr-block live-check <file>`) with the text below. The checks are a person's and are not done in this run.
 - [ ] 4.5 Publish the "Decisions to check" block (`scripts/flow/pr-block decisions <file>`) with the text below.
 
 ### Live-check block
 
-- `/teacher/students`, teacher, en, iPhone Safari: deny or fail Copy; the whole link is selected and its start shows. Not a shot: device behaviour.
-- `/admin`, admin, en, iPhone Safari: the same on a password link. Not a shot: device behaviour.
+- `/teacher/students`, teacher, en, iPhone Safari: fail Copy (open the stack over plain http on the LAN, where `navigator.clipboard` is absent); the whole link is selected and its start shows. Not a shot: device behaviour.
+- `/admin`, admin, en, iPhone Safari: the same on a password link, over the same plain http LAN address. Not a shot: device behaviour.
 - `/teacher/students`, teacher, en and ru, macOS VoiceOver: "created", "replaced", "off" and "Copied." are each read once, with the focus move. Not a shot: speech.
 - `/teacher/students`, teacher, ru, 360: create a link; field starts at the beginning, box look unchanged. Not a shot: phone and locale.
-- `/teacher/students`, teacher, en, 1280: fail "Replace link" (offline), then "Turn off": "off" is read. Not a shot: speech and network state.
+- `/teacher/students`, teacher, en, 1280: fail "Replace link" (offline), go back online, then "Turn off": "off" is read. Not a shot: speech and network state.
 - `/join#token=…`, signed-in teacher, en, 1280 and 360: no navigation, band select present. Not a shot: unchanged look, covered by tests.
 
 ### Decisions to check block
@@ -50,10 +50,10 @@ Process rules for every Playwright or stack run: wait for a free Playwright queu
   - measure in the browser first.
 - One box in the join-link panel; the link state is now a `Panel` too, which departs from one sentence of `design-code.md` with the same look; R31-S11 is read as true for the box's new content (D1).
 - After a failed copy the field shows the start of the selected link (D3).
-- `CopyStatus` carries its link; one expected value of an existing test changes with the type (D4).
+- **Engineer must look.** A changed existing test: `CopyStatus` carries its link, so the expected value at `ui/IssuedLink.test.tsx:161` changes from `['copied']` to `[{ link: LINK, result: 'copied' }]` (D4).
 - R36-S27 adds `/join` at both widths (D5). The shot set is the agreed small set (D7).
 - web-admin-teachers R3 text is shortened below 500 characters with no behaviour change; R3-S13 states the focus-restore path of the field start.
-- #563 stays open for PR 2 (`hashchange`, `EMAIL_TAKEN`, R7-S5 wording), after #878: keep it open or reopen it at the merge.
+- #563 stays open for PR 2 (`hashchange`, `EMAIL_TAKEN`, R7-S5 wording, after #878; the web-client R31-S11 cleanup, after #880): keep it open or reopen it at the merge.
 
 ## Workflow follow-up
 

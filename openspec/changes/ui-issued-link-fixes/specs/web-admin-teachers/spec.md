@@ -71,9 +71,10 @@ list. Close SHALL restore focus to the available issuing action or Add teacher.
 
 #### Scenario: web-admin-teachers/R3-S11 A pending copy does not mark another person's link
 - **GIVEN** a link for "Anna Smith" is shown, "Copy" was pressed and the clipboard write is still pending
-- **WHEN** a link for "Bob Brown" replaces it, and the write then succeeds or fails, in separate runs after the replacement and in the same moment as it
+- **WHEN** a link for "Bob Brown" replaces it in a new box (both pages mount one per link), and the write then succeeds or fails, in separate runs after the replacement and in the same moment as it
 - **THEN** Bob's box shows neither "Copied" nor the copy-by-hand message
 - **AND** the settled write selects no text in Bob's field and moves no focus into it
+- **AND** in further runs where one box element is given Bob's link, it shows neither message and no text in its field is selected
 
 #### Scenario: web-admin-teachers/R3-S12 A failed copy selects the whole link and shows its start
 - **GIVEN** a link longer than its field is shown and the browser refuses clipboard access, also in a browser whose select-all of a read-only field selects nothing (iOS Safari)

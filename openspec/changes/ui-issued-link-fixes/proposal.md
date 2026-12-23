@@ -7,7 +7,7 @@ The run is unattended. The log is in `.agents/reports/ui-issued-link-fixes/clari
 Scope and limits:
 
 - **M1** In scope: the focused link field starts at the beginning, clipboard feedback is tied to its link, the whole link is selected on iOS Safari after a failed copy, `/join` in web-client R36-S27, one status region in the join-link panel that stays while the box is swapped, and the 75 character cap of the notes (see D2).
-- **M2** Out, PR 2: `hashchange`, the `EMAIL_TAKEN` mark and the web-auth R7-S5 wording. `JoinPage.tsx` is not edited.
+- **M2** Out, PR 2: `hashchange`, the `EMAIL_TAKEN` mark, the web-auth R7-S5 wording and the web-client R31-S11 cleanup. `JoinPage.tsx` is not edited.
 - **M3** Keep the rule of #565: a repeated Copy delays its status by about 100 ms and cancels it when the link changes.
 - **M4** A raw `ch` breaks design rule C3; a new token needs web-client R24, `tokens.test.ts` and a `design-code.md` row, and `.agents/design/` is not edited in this run. If no existing token fits, the cap is left out with a follow-up text.
 - **M5** No token, radius or shadow is changed; no new dependency.
@@ -21,6 +21,13 @@ Decisions after research:
 - **D5** web-client R36-S27: the below-64rem condition stays for the pages listed today; `/join` is added as a public page at both widths, signed out and signed in as each role, with the band language select. Research found no behaviour that differs from this.
 - **D6** Specs: web-client R36 (S27 only), web-teacher-students R4, web-admin-teachers R3. The shared box behaviour on the password links of `/teacher/students` (web-teacher-students R3, modified by #868) is not restated there.
 - **D7** Shots: the agreed set of the research report; "full retake" in the issue means the agreed set (`.agents/zshots.md`).
+
+Decisions after critique round 1 (`frontend-spec-critic-1.md`):
+
+- **C1** The critic's F1-F6 are accepted as proposed.
+- **C2** F1: both pages mount a new box per link (`key` with the link), so the "no focus, no selection" result of web-admin-teachers R3-S11 is stated for the new box; the unit run on one reused element checks no status and no selected text only.
+- **C3** The existing test `ui/IssuedLink.test.tsx:161` gets one new expected value (`{link, result}` instead of `'copied'`) because of D4; the critic judged that it does not weaken web-client R31-S8. It is a changed existing test (Engineer must look).
+- **C4** web-admin-teachers R3-S13 (caret at the start when the box moves) stays: it is the same defect on the third focus path.
 
 ## Research
 
@@ -57,11 +64,12 @@ None.
 - `web-teacher-students`: R4, new scenarios R4-S14 to R4-S17; the requirement text is unchanged.
 - `web-admin-teachers`: R3, new scenarios R3-S11 to R3-S13. The requirement text is over 500 characters, so it is shortened in this change with no behaviour change: the note's content moves to R3-S1 and the reasons for a missing pin to R3-S9.
 
-web-client R31-S11 ("the message is a status inside the box that appears") stays true as written: the message is still a status inside the box, and "the box that appears" is the box's new content. Its cleanup waits for #880, which modifies R31. web-client R31, web-teacher-students R1-R3, web-admin-teachers R2 and R7 and web-auth are not modified here, because open PRs (#868, #878, #880) modify them.
+web-client R31-S11 ("the message is a status inside the box that appears") stays true as written: the message is still a status inside the box, and "the box that appears" is the box's new content. Its cleanup is for PR 2 and waits for #880, which modifies R31. web-client R31, web-teacher-students R1-R3, web-admin-teachers R2 and R7 and web-auth are not modified here, because open PRs (#868, #878, #880) modify them.
 
 ## Out of scope
 
 - PR 2 of this issue, after #878: the `hashchange` check on `/join`, the `EMAIL_TAKEN` mark and the web-auth R7-S5 wording.
+- PR 2 also, after #880: the cleanup of web-client R31-S11 (its "box that appears" wording).
 - The 75 character cap of the notes (D2). **Engineer must look.** The exact follow-up text:
   - token `--note-width: 50ch` (a measure in the element's own font);
   - `design-code.md` row under `#Tokens/Layout`: `| --note-width | 50ch | max width of a note or hint under a control or in a box |`;
