@@ -490,8 +490,8 @@ for (const [code, copy] of [
       const failed = await headerBox(page)
       await add.click({ trial: true })
       await retry.click()
-      // this page's retry drops the error and shows the loading text again
-      await expect(page.getByText(copy.ui.loading)).toBeVisible()
+      // the error and its button stay until the retry is answered
+      await expect(retry).toHaveAttribute('aria-disabled', 'true')
       const retrying = await headerBox(page)
       await answer(200, twelveStudents)
       await expect(table).toBeVisible()
