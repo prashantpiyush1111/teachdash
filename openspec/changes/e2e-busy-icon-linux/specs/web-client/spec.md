@@ -1,0 +1,60 @@
+# Spec Delta
+
+## MODIFIED Requirements
+
+### Requirement: R29 Busy button
+
+A button whose request is in flight SHALL be natively disabled, have `aria-busy="true"`
+and show its own busy label, with no spinner and the same width idle and busy (the longer
+label is reserved while idle). This covers the form submits, the deactivate "Confirm" and the pressed
+row button, and no other button (not "Try again"). The Log out menu item has its own
+busy state (R36-S30). A busy label ends with "…" and, in Russian, is a noun. Starting a
+request SHALL announce nothing.
+
+#### Scenario: web-client/R29-S1 A busy button is disabled, marked busy and named by its busy label
+- **GIVEN** a `Button` with an idle label and a busy label, rendered idle and then busy (a unit test)
+- **WHEN** it is read by role and name
+- **THEN** idle, it is found by the idle label, is enabled and has no `aria-busy="true"`, and its `textContent` and accessible name are only the idle label; the busy label is reserved as hidden generated text (`aria-hidden`, `visibility: hidden`), so it is in neither
+- **AND** busy, it is found by the busy label, is `disabled` and has `aria-busy="true"`, the idle label is not part of its accessible name (it is `aria-hidden`), no `svg` was added, and pressing it calls no handler
+
+#### Scenario: web-client/R29-S2 The busy button never gets narrower
+- **GIVEN** `Button.module.css`, read as text, and in `en` and in `ru` the login page on the desktop project and, on the 360-pixel phone project, a button that is not full width (profile Save, "Create teacher" or a row button), each with its request held
+- **WHEN** the button is pressed
+- **THEN** the button's width while the request runs equals its width before (within 0.5 CSS px), also where the busy label is longer than the idle one, and its height is the same
+- **AND** the CSS puts the two labels in one grid cell both idle and busy (idle, the busy label as generated text with `visibility: hidden`; busy, the idle label with `visibility: hidden`), and the button has no `style` attribute
+
+#### Scenario: web-client/R29-S3 Each form's submit button shows its own busy label
+- **GIVEN** the login page, the set-password page, the profile form, the profile password form and the "Add teacher" dialog, each with its request held
+- **WHEN** each form is submitted
+- **THEN** the submit button is found by the text of its own key, `login.submitting`, `setPassword.submitting`, `profile.saving`, `profile.changingPassword` and `adminTeachers.create.submitting` in turn, and is `disabled` with `aria-busy="true"`
+- **AND** when the request fails, the button is found by its idle label again and has no `aria-busy="true"`; when it succeeds the button is gone (the route changed or the dialog closed) or, for Save and Change password, idle again
+
+#### Scenario: web-client/R29-S4 The pressed row button and Confirm show their busy labels
+- **GIVEN** an admin page with an active teacher without a password, one with a password and a deactivated one, and the deactivate dialog open, each request held
+- **WHEN** "New invite link", "Password reset link" or "Reactivate" is pressed on its row, and in the dialog "Confirm" is pressed
+- **THEN** the pressed row button shows its own busy label (`adminTeachers.busy.inviteLink`, `adminTeachers.busy.resetLink` or `adminTeachers.busy.reactivate`) with `aria-busy="true"`, and the other buttons of that row keep their idle labels, are disabled and are not marked busy
+- **AND** "Confirm" shows `adminTeachers.deactivate.confirming` with `aria-busy="true"`, and "Cancel" keeps its label and is disabled
+
+#### Scenario: web-client/R29-S5 Busy labels exist in both languages and follow the copy rule
+- **GIVEN** `en.json` and `ru.json`, read by a bundle test, and the keys `login.submitting`, `setPassword.submitting`, `profile.saving`, `profile.changingPassword`, `adminTeachers.create.submitting`, `adminTeachers.deactivate.confirming`, `adminTeachers.busy.inviteLink`, `adminTeachers.busy.resetLink` and `adminTeachers.busy.reactivate`
+- **WHEN** the keys are read in both bundles
+- **THEN** each exists in both with a non-empty text that ends with the single character "…", never three dots, and the Russian text differs from the English one
+- **AND** the existing parity and copy-rule tests pass with the new keys
+
+#### Scenario: web-client/R29-S6 Russian busy labels fit a phone screen
+- **GIVEN** the browser has a 360-pixel-wide screen, the UI language is `ru`, and each request of R29-S3 and R29-S4 is held
+- **WHEN** each button is pressed and shows its busy label
+- **THEN** on every such page and dialog `document.documentElement.scrollWidth <= clientWidth` and no element is wider than the viewport
+
+#### Scenario: web-client/R29-S7 Starting a request announces nothing and moves no focus
+- **GIVEN** the login page, with the request held, and in a second run a form whose request then fails with field errors (R17-S1)
+- **WHEN** the submit button is pressed
+- **THEN** no element with `role="status"` or `role="alert"` and no live region appears while the request runs, and `document.activeElement` is the same element before the press and while the request runs when the form was submitted from a field (not moved by the busy state)
+- **AND** when the request fails with field errors, the focus goes to the topmost invalid field as web-client R17 says, and when it fails without them the button is enabled again with its idle label
+
+#### Scenario: web-client/R29-S8 A row action's icon stays centred on its label at every width
+- **GIVEN** `Button.module.css`, read as text, and a teacher's row on the admin page at 360 pixels in `ru`, its "Password reset link" button set to each of a range of widths, idle and then busy with the request held
+- **WHEN** the centre of the icon and the centre of the visible label are measured at each width
+- **THEN** at every tested width the icon is within 2 CSS px of the centre of the visible label, idle and busy
+- **AND** the tested widths include one where the label wraps and one where the visible label has fewer lines than the hidden one
+- **AND** the shared label grid rule centres its labels (`align-items: center`)
