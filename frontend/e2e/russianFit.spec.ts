@@ -258,6 +258,22 @@ test('[web-client/R15-S6] Russian pages fit a phone screen: the Courses page, it
   await courseDialog
     .getByRole('button', { name: ru.courses.create.cancel })
     .click()
+
+  // the delete dialog of the long title, with its count
+  await page.route('**/api/teacher/courses/1/delete-impact', (route) =>
+    route.fulfill({ json: { affectedStudents: 5 } }),
+  )
+  await page
+    .getByRole('button', { name: new RegExp(`^${ru.courses.delete.action}:`) })
+    .first()
+    .click()
+  await expect(courseDialog.getByRole('status')).toContainText('5')
+  await expectFits(page, 'delete course dialog')
+  await courseDialog
+    .getByRole('button', { name: ru.courses.delete.cancel })
+    .click()
+  await expect(courseDialog).toBeHidden()
+  await page.unroute('**/api/teacher/courses/1/delete-impact')
   await page.unroute(coursesRoute)
   await page.unroute('**/api/teacher/courses/1')
 
@@ -470,11 +486,12 @@ test('[web-content-items/R2-S19] The Russian picker and its limit banner fit at 
   playwright,
   baseURL,
 }) => {
-  // 1010 high, not 800: the ninth, the tenth and the eleventh entry make the panel taller (#766,
+  // 1080 high, not 800: the ninth to the thirteenth entry make the panel taller (#766,
   // ui-item-reorder: 765.3 px with the limit banner, measured on macOS, 19 px under the 800;
   // ui-item-sort: the tenth entry, raised by 70 again from 870; ui-item-word-box: the eleventh
-  // entry, raised by 70 again)
-  await page.setViewportSize({ width: 360, height: 1010 })
+  // entry, raised by 70 again; ui-item-link: the thirteenth, raised by 70 again from 1010; with the banner it is 978 px
+  // on macOS, about 1027 on Linux)
+  await page.setViewportSize({ width: 360, height: 1080 })
   await createTeacherAndLoginInUi(page, playwright, baseURL, 'Анна')
   await useRussian(page)
   await page.route('**/api/teacher/courses/c1/students', (route) =>
@@ -506,7 +523,7 @@ test('[web-content-items/R2-S19] The Russian picker and its limit banner fit at 
   await page.goto('/teacher/courses/c1/lessons/l1')
 
   for (const width of [360, 1280]) {
-    await page.setViewportSize({ width, height: 1010 })
+    await page.setViewportSize({ width, height: 1080 })
     const add = page.getByRole('button', { name: ru.items.add })
     await expect(add).toBeVisible()
     await add.click()
@@ -517,44 +534,46 @@ test('[web-content-items/R2-S19] The Russian picker and its limit banner fit at 
     await expect(entry).toContainText(ru.items.types.theory.description)
     await expect(entries.nth(1)).toContainText(ru.items.types.video.full)
     await expect(entries.nth(1)).toContainText(ru.items.types.video.description)
-    await expect(entries.nth(2)).toContainText(ru.items.types.gapFill.full)
-    await expect(entries.nth(2)).toContainText(
+    await expect(entries.nth(2)).toContainText(ru.items.types.link.full)
+    await expect(entries.nth(2)).toContainText(ru.items.types.link.description)
+    await expect(entries.nth(3)).toContainText(ru.items.types.gapFill.full)
+    await expect(entries.nth(3)).toContainText(
       ru.items.types.gapFill.description,
     )
-    await expect(entries.nth(3)).toContainText(ru.items.types.dropdown.full)
-    await expect(entries.nth(3)).toContainText(
+    await expect(entries.nth(4)).toContainText(ru.items.types.dropdown.full)
+    await expect(entries.nth(4)).toContainText(
       ru.items.types.dropdown.description,
     )
-    await expect(entries.nth(4)).toContainText(
+    await expect(entries.nth(5)).toContainText(
       ru.items.types.gapFillWordBox.full,
     )
-    await expect(entries.nth(4)).toContainText(
+    await expect(entries.nth(5)).toContainText(
       ru.items.types.gapFillWordBox.description,
     )
-    await expect(entries.nth(5)).toContainText(ru.items.types.test.full)
-    await expect(entries.nth(5)).toContainText(ru.items.types.test.description)
-    await expect(entries.nth(6)).toContainText(ru.items.types.trueFalse.full)
-    await expect(entries.nth(6)).toContainText(
+    await expect(entries.nth(6)).toContainText(ru.items.types.test.full)
+    await expect(entries.nth(6)).toContainText(ru.items.types.test.description)
+    await expect(entries.nth(7)).toContainText(ru.items.types.trueFalse.full)
+    await expect(entries.nth(7)).toContainText(
       ru.items.types.trueFalse.description,
     )
-    await expect(entries.nth(7)).toContainText(ru.items.types.numeric.full)
-    await expect(entries.nth(7)).toContainText(
+    await expect(entries.nth(8)).toContainText(ru.items.types.numeric.full)
+    await expect(entries.nth(8)).toContainText(
       ru.items.types.numeric.description,
     )
-    await expect(entries.nth(8)).toContainText(ru.items.types.freeText.full)
-    await expect(entries.nth(8)).toContainText(
+    await expect(entries.nth(9)).toContainText(ru.items.types.freeText.full)
+    await expect(entries.nth(9)).toContainText(
       ru.items.types.freeText.description,
     )
-    await expect(entries.nth(9)).toContainText(ru.items.types.matching.full)
-    await expect(entries.nth(9)).toContainText(
+    await expect(entries.nth(10)).toContainText(ru.items.types.matching.full)
+    await expect(entries.nth(10)).toContainText(
       ru.items.types.matching.description,
     )
-    await expect(entries.nth(10)).toContainText(ru.items.types.reorder.full)
-    await expect(entries.nth(10)).toContainText(
+    await expect(entries.nth(11)).toContainText(ru.items.types.reorder.full)
+    await expect(entries.nth(11)).toContainText(
       ru.items.types.reorder.description,
     )
-    await expect(entries.nth(11)).toContainText(ru.items.types.sort.full)
-    await expect(entries.nth(11)).toContainText(ru.items.types.sort.description)
+    await expect(entries.nth(12)).toContainText(ru.items.types.sort.full)
+    await expect(entries.nth(12)).toContainText(ru.items.types.sort.description)
     // the group labels are there, each naming its list, and are not clipped
     for (const label of [
       ru.items.groups.material,
@@ -594,6 +613,7 @@ test('[web-content-items/R2-S19] The Russian picker and its limit banner fit at 
       entries.nth(9),
       entries.nth(10),
       entries.nth(11),
+      entries.nth(12),
       banner,
     ]) {
       const cut = await cell.evaluate((el) => el.scrollWidth - el.clientWidth)
@@ -1449,3 +1469,60 @@ for (const width of [360, 320]) {
     await expectNoSideScroll(page, `${width}`)
   })
 }
+
+test('[web-content-structure/R25-S5] Russian course actions on a narrow main area', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  await createTeacherAndLoginInUi(page, playwright, baseURL, 'Anna')
+  await page.route(coursesRoute, (route) =>
+    route.fulfill({
+      json: pageOf([
+        {
+          id: '1',
+          title: 'Чтение',
+          instructionLanguage: 'ru',
+          targetLanguage: 'en',
+        },
+      ]),
+    }),
+  )
+  await useRussian(page)
+
+  for (const width of [1024, 1920]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/teacher')
+    const row = page
+      .getByRole('table', { name: ru.courses.tableLabel })
+      .getByRole('row')
+      .nth(1)
+    const cell = await stableBox(row.getByRole('cell').first())
+    const title = await stableBox(row.getByRole('link', { name: 'Чтение' }))
+    const boxes = []
+    for (const label of [ru.courses.rename.action, ru.courses.delete.action]) {
+      const button = row.getByRole('button', {
+        name: new RegExp(`^${label}:`),
+      })
+      await expect(button).toHaveText(label)
+      boxes.push(await stableBox(button))
+      expect(
+        await button.evaluate(
+          (node) => node.scrollWidth <= node.clientWidth + 1,
+        ),
+        `${label} at ${width}`,
+      ).toBe(true)
+    }
+    const [rename, remove] = boxes
+    expect(Math.abs(rename.y - remove.y), `${width}: one line`).toBeLessThan(1)
+    expect(remove.x).toBeGreaterThanOrEqual(rename.x + rename.width)
+    if (width === 1024) {
+      expect(rename.y).toBeGreaterThanOrEqual(title.y + title.height - 1)
+      expect(Math.abs(rename.x - cell.x)).toBeLessThanOrEqual(1)
+    } else {
+      expect(rename.y).toBeLessThan(title.y + title.height)
+      expect(rename.x).toBeGreaterThan(cell.x + cell.width)
+    }
+    await expectFits(page, `Courses at ${width}`)
+  }
+})

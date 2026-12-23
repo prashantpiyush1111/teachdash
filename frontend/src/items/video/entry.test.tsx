@@ -117,7 +117,7 @@ test('[web-item-video/R1-S1] The video entry', async () => {
   // given the registry, when the entry is read
   const entry = entryFor('video')!
   expect(entry).toBe(videoEntry)
-  expect(ITEM_TYPES).toHaveLength(12)
+  expect(ITEM_TYPES).toHaveLength(13)
   expect(ITEM_TYPES[11]).toBe(entry)
   expect(ITEM_TYPES[10].code).toBe('gap-fill-word-box')
 
@@ -159,7 +159,11 @@ test('[web-item-video/R1-S1] The video entry', async () => {
     within(material)
       .getAllByRole('button')
       .map((button) => button.textContent),
-  ).toEqual([expect.stringMatching(/^Theory/), expect.stringMatching(/^Video/)])
+  ).toEqual([
+    expect.stringMatching(/^Theory/),
+    expect.stringMatching(/^Video/),
+    expect.stringMatching(/^Link/),
+  ])
 })
 
 test('[web-item-video/R4-S1] The preview box of a saved video follows the typed address', async () => {

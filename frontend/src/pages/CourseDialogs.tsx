@@ -1,7 +1,13 @@
 import { useId, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../api/client'
-import { createCourse, renameCourse, type Course } from '../api/courses'
+import {
+  createCourse,
+  deleteCourse,
+  renameCourse,
+  type Course,
+} from '../api/courses'
+import { courseDeleteImpact } from '../api/deleteImpact'
 import { useLanguages } from '../api/useLanguages'
 import { Button } from '../ui/Button'
 import { Dialog, DialogActions } from '../ui/Dialog'
@@ -10,6 +16,7 @@ import { LanguageSelect, LanguagesError } from '../ui/LanguageSelect'
 import { StatusMessage } from '../ui/StatusMessage'
 import { TextInput } from '../ui/TextInput'
 import { useFieldErrors } from '../ui/useFieldErrors'
+import { DeleteDialog } from './LessonDialogs'
 import { useRefocusAfterError, useSubmit } from './useSubmit'
 
 export function CreateCourseDialog({
@@ -216,5 +223,41 @@ export function RenameCourseDialog({
         </DialogActions>
       </Form>
     </Dialog>
+  )
+}
+
+export function DeleteCourseDialog({
+  course,
+  opener,
+  onCancel,
+  onDeleted,
+  onGone,
+}: {
+  course: Course
+  opener: HTMLElement
+  onCancel: () => void
+  onDeleted: () => void
+  onGone: () => void
+}) {
+  const { t } = useTranslation()
+  return (
+    <DeleteDialog
+      heading={t('courses.delete.title', { title: course.title })}
+      body={t('courses.delete.body')}
+      keepLabel={t('courses.delete.cancel')}
+      confirmLabel={t('courses.delete.confirm')}
+      busyLabel={t('courses.delete.confirming')}
+      opener={opener}
+      impact={{
+        read: (signal) => courseDeleteImpact(course.id, signal),
+        pluralKey: 'courses.delete.impact',
+      }}
+      send={async () => {
+        await deleteCourse(course.id)
+        onDeleted()
+      }}
+      onCancel={onCancel}
+      onGone={onGone}
+    />
   )
 }

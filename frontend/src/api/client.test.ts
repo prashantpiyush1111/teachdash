@@ -6,6 +6,8 @@ import {
   ApiError,
   apiRequest,
   errorMessage,
+  messageForCode,
+  parseProblemResponse,
   setUnauthorizedHandler,
 } from './client'
 
@@ -621,4 +623,72 @@ test('errorMessage gives the message of an ApiError and the generic text otherwi
     'Refused',
   )
   expect(errorMessage(new TypeError('boom'), i18n.t)).toBe(en.errors.generic)
+})
+
+test('[web-client/R5-S7] limitBytes reaches the caller', async () => {
+  const ok = JSON.stringify({ code: 'FILE_TOO_LARGE', limitBytes: 10485760 })
+  fetchMock.mockResolvedValueOnce(
+    new Response(ok, {
+      status: 413,
+      headers: { 'Content-Type': 'application/problem+json' },
+    }),
+  )
+  const first = await failureOf(apiRequest('x', { method: 'POST' }))
+  expect(first.message).toBe(messageForCode('FILE_TOO_LARGE'))
+  expect(first.code).toBe('FILE_TOO_LARGE')
+  expect(first.limitBytes).toBe(10485760)
+
+  const bodies = [
+    '{"code":"FILE_TOO_LARGE","limitBytes":"x"}',
+    '{"code":"FILE_TOO_LARGE","limitBytes":-5}',
+    '{"code":"FILE_TOO_LARGE","limitBytes":1.5}',
+    '{"code":"FILE_TOO_LARGE"}',
+  ]
+  for (const body of bodies) {
+    fetchMock.mockResolvedValueOnce(
+      new Response(body, {
+        status: 413,
+        headers: { 'Content-Type': 'application/problem+json' },
+      }),
+    )
+    const error = await failureOf(apiRequest('x', { method: 'POST' }))
+    expect(error.code, body).toBe('FILE_TOO_LARGE')
+    expect(error.limitBytes, body).toBeUndefined()
+  }
+
+  fetchMock.mockResolvedValueOnce(
+    new Response(ok, { status: 413, headers: { 'Content-Type': 'text/html' } }),
+  )
+  const plain = await failureOf(apiRequest('x', { method: 'POST' }))
+  expect(plain.limitBytes).toBeUndefined()
+  expect(plain.isProblem).toBe(false)
+})
+
+test('[web-client/R5-S8] The request and the parser build the same ApiError', async () => {
+  const answers: Array<[number, string, string]> = [
+    [
+      400,
+      'application/problem+json',
+      JSON.stringify({
+        code: 'VALIDATION_FAILED',
+        errors: [{ field: 'name', code: 'TOO_LONG' }],
+        limitBytes: 7,
+      }),
+    ],
+    [400, 'application/problem+json', '{not json'],
+    [502, 'text/html', '<html></html>'],
+  ]
+  for (const [status, contentType, text] of answers) {
+    fetchMock.mockResolvedValueOnce(
+      new Response(text, { status, headers: { 'Content-Type': contentType } }),
+    )
+    const fromRequest = await failureOf(apiRequest('x', { method: 'POST' }))
+    const fromParser = parseProblemResponse(status, contentType, text)
+    expect(fromRequest.status).toBe(fromParser.status)
+    expect(fromRequest.code).toBe(fromParser.code)
+    expect(fromRequest.message).toBe(fromParser.message)
+    expect(fromRequest.fieldErrors).toEqual(fromParser.fieldErrors)
+    expect(fromRequest.limitBytes).toBe(fromParser.limitBytes)
+    expect(fromRequest.isProblem).toBe(fromParser.isProblem)
+  }
 })

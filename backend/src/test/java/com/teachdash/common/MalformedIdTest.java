@@ -59,4 +59,29 @@ class MalformedIdTest extends ApiTest {
 				.body("code", equalTo("NOT_FOUND"))
 				.body("$", not(hasKey("errors")));
 	}
+
+	@Test
+	@DisplayName("[api-errors/R3-S3] A blank encoded id is not found")
+	void aBlankEncodedIdIsNotFound() {
+		// given a logged-in teacher and a logged-in admin
+		createTeacher("teacher@example.com", "teacher-pass-1");
+		TestClient teacher = loggedInAs("teacher@example.com");
+		TestClient admin = loggedInAdmin();
+		long activeBefore = countRows("users where active");
+
+		// when the teacher requests the details of "%20", and the admin and the teacher deactivate "%20"
+		var details = teacher.getWithoutUrlEncoding("/api/teacher/students/%20");
+		var byAdmin = admin.postWithoutUrlEncoding("/api/admin/teachers/%20/deactivate", "{}");
+		var byTeacher = teacher.postWithoutUrlEncoding("/api/admin/teachers/%20/deactivate", "{}");
+
+		// then the first two are 404 NOT_FOUND with no errors, and the teacher's is 403
+		for (var response : new io.restassured.response.Response[] { details, byAdmin }) {
+			response.then().statusCode(404)
+					.body("code", equalTo("NOT_FOUND"))
+					.body("$", not(hasKey("errors")));
+		}
+		byTeacher.then().statusCode(403)
+				.body("code", equalTo("FORBIDDEN"));
+		assertEquals(activeBefore, countRows("users where active"));
+	}
 }
