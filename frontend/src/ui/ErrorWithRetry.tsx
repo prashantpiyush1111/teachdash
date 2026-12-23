@@ -32,6 +32,10 @@ export function ErrorWithRetry({
         {...(retryVariant === 'secondary'
           ? { variant: 'secondary' as const, ariaDisabled: busy }
           : { variant: 'primary' as const })}
+        // Safari takes focus off a button the mouse presses: a pending one keeps it.
+        onMouseDown={(event) => {
+          if (busy) event.preventDefault()
+        }}
         onClick={() => {
           if (!busy) onRetry()
         }}

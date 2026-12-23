@@ -87,6 +87,43 @@ test('[web-student-teachers/R1-S4] Focus stays on Try again while the retry is h
   await expect(button).toBeFocused()
 })
 
+test('[web-student-teachers/R1-S4] A mouse press on the pending Try again keeps focus on it in WebKit', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  test.skip(
+    test.info().project.name !== 'phone-safari',
+    'only WebKit takes focus off a button the mouse presses',
+  )
+  // given a failed first load and a held retry started from the keyboard
+  await createTeacherAndLoginInUi(page, playwright, baseURL, 'Anna Smith')
+  let requests = 0
+  let release!: () => void
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await actAsStudent(page, async (route) => {
+    requests += 1
+    if (requests > 1) await gate
+    await route.fulfill(failure)
+  })
+  await page.goto('/student/teachers')
+  const button = page.getByRole('button', { name: en.ui.tryAgain })
+  await button.focus()
+  await page.keyboard.press('Enter')
+  await expect(button).toHaveAttribute('aria-disabled', 'true')
+  await expect(button).toBeFocused()
+
+  // when the pending button is pressed with the mouse (forced: it is aria-disabled)
+  await button.click({ force: true })
+
+  // then focus is still on it and nothing was sent
+  await expect(button).toBeFocused()
+  expect(requests).toBe(2)
+  release()
+})
+
 for (const [code, texts] of [
   ['en', en],
   ['ru', ru],
