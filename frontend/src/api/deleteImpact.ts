@@ -22,6 +22,13 @@ async function readCount(path: string, signal: AbortSignal): Promise<number> {
   return count
 }
 
+export function courseDeleteImpact(
+  courseId: string,
+  signal: AbortSignal,
+): Promise<number> {
+  return readCount(`teacher/courses/${encodeURIComponent(courseId)}`, signal)
+}
+
 export function lessonDeleteImpact(
   courseId: string,
   lessonId: string,

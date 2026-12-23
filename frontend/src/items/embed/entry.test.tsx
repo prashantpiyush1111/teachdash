@@ -128,9 +128,10 @@ test('[web-item-embed/R1-S1] The embed entry', async () => {
   // given the registry, when the entry is read
   const entry = entryFor('embed')!
   expect(entry).toBe(embedEntry)
-  expect(ITEM_TYPES).toHaveLength(13)
-  expect(ITEM_TYPES[12]).toBe(entry)
+  expect(ITEM_TYPES).toHaveLength(14)
+  expect(ITEM_TYPES[13]).toBe(entry)
   expect(ITEM_TYPES[11].code).toBe('video')
+  expect(ITEM_TYPES[12].code).toBe('link')
 
   // then its names and icon are the catalogue's
   expect(entry.names).toEqual({
@@ -166,7 +167,7 @@ test('[web-item-embed/R1-S1] The embed entry', async () => {
   expect('check' in entry).toBe(false)
   expect('answerBody' in entry).toBe(false)
 
-  // and the picker lists it in "Material" after "Video"
+  // and the picker lists it in "Material" after "Link"
   openPage([])
   const material = within(await addPick())
     .getByText('Material')
@@ -178,6 +179,7 @@ test('[web-item-embed/R1-S1] The embed entry', async () => {
   ).toEqual([
     expect.stringMatching(/^Theory/),
     expect.stringMatching(/^Video/),
+    expect.stringMatching(/^Link/),
     expect.stringMatching(/^Embed/),
   ])
 })

@@ -52,7 +52,7 @@ test.each([
     // then it is the eleventh entry (index 10), after Sorting into columns, which stays the tenth
     expect(entry).toBe(wordBoxEntry)
     expect(ITEM_TYPES.at(10)).toBe(wordBoxEntry)
-    expect(ITEM_TYPES).toHaveLength(13)
+    expect(ITEM_TYPES).toHaveLength(14)
     expect(ITEM_TYPES.at(9)?.code).toBe('sort')
     expect(ITEM_TYPES.map((item) => item.code)).toEqual([
       'theory',
@@ -67,6 +67,7 @@ test.each([
       'sort',
       'gap-fill-word-box',
       'video',
+      'link',
       'embed',
     ])
 
@@ -123,7 +124,7 @@ test.each([
       expect(button.querySelector('svg')).not.toBeNull()
     }
 
-    // and "Questions" keeps its four entries, and the panel has twelve buttons, Sorting into
+    // and "Questions" keeps its four entries, and the panel has fourteen buttons, Sorting into
     // columns still the last
     expect(
       within(
@@ -131,9 +132,9 @@ test.each([
       ).getAllByRole('button'),
     ).toHaveLength(4)
     const all = within(list).getAllByRole('button')
-    expect(all).toHaveLength(13)
-    expect(all.indexOf(buttons[2])).toBe(5)
-    expect(all[12].textContent).toContain(texts.items.types.sort.full)
+    expect(all).toHaveLength(14)
+    expect(all.indexOf(buttons[2])).toBe(6)
+    expect(all[13].textContent).toContain(texts.items.types.sort.full)
 
     // and a pick of the entry reports its code and its button
     fireEvent.click(buttons[2])

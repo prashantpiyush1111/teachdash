@@ -592,6 +592,97 @@ public abstract class ApiTest {
 				.single();
 	}
 
+	/** A student account with the given id that belongs to the teacher. */
+	protected UUID insertOwnStudent(UUID id, UUID teacherId, String name, String email) {
+		createUser(id, "STUDENT", name, email, null, true, "en");
+		assignStudent(teacherId, id);
+		return id;
+	}
+
+	protected UUID insertOwnStudent(UUID teacherId, String name, String email) {
+		return insertOwnStudent(UUID.randomUUID(), teacherId, name, email);
+	}
+
+	/** Inserts a group directly, created at the current clock time. */
+	protected UUID insertGroup(UUID teacherId, String name) {
+		return insertGroup(teacherId, name, Instant.now(clock));
+	}
+
+	protected UUID insertGroup(UUID teacherId, String name, Instant createdAt) {
+		UUID id = UUID.randomUUID();
+		jdbc.sql("""
+				insert into student_groups (id, teacher_id, name, created_at)
+				values (:id, :teacher, :name, :created)
+				""")
+				.param("id", id)
+				.param("teacher", teacherId)
+				.param("name", name)
+				.param("created", Timestamp.from(createdAt))
+				.update();
+		return id;
+	}
+
+	/** Inserts a membership directly for the group's teacher, who must have the student. */
+	protected void insertGroupMember(UUID groupId, UUID studentId) {
+		insertGroupMember(groupId, studentId, Instant.now(clock));
+	}
+
+	protected void insertGroupMember(UUID groupId, UUID studentId, Instant createdAt) {
+		jdbc.sql("""
+				insert into student_group_members (group_id, student_id, teacher_id, created_at)
+				select id, :student, teacher_id, :created from student_groups where id = :group
+				""")
+				.param("group", groupId)
+				.param("student", studentId)
+				.param("created", Timestamp.from(createdAt))
+				.update();
+	}
+
+	/** A group row as stored, read by direct SQL. */
+	public record GroupRow(
+			UUID id,
+			UUID teacherId,
+			String name,
+			Instant createdAt) {
+	}
+
+	/** Every stored group, ordered by id. */
+	protected List<GroupRow> readGroups() {
+		return jdbc.sql("select id, teacher_id, name, created_at from student_groups order by id")
+				.query((rs, i) -> new GroupRow(
+						rs.getObject("id", UUID.class),
+						rs.getObject("teacher_id", UUID.class),
+						rs.getString("name"),
+						rs.getTimestamp("created_at").toInstant()))
+				.list();
+	}
+
+	protected List<GroupRow> readGroups(UUID teacherId) {
+		return readGroups().stream().filter(group -> group.teacherId().equals(teacherId)).toList();
+	}
+
+	/** A membership row as stored, read by direct SQL. */
+	public record GroupMemberRow(
+			UUID groupId,
+			UUID studentId,
+			UUID teacherId,
+			Instant createdAt) {
+	}
+
+	/** Every stored membership, ordered by group and student. */
+	protected List<GroupMemberRow> readGroupMembers() {
+		return jdbc.sql("""
+				select group_id, student_id, teacher_id, created_at
+				from student_group_members order by group_id, student_id
+				""")
+				.query((rs, i) -> new GroupMemberRow(
+						rs.getObject("group_id", UUID.class),
+						rs.getObject("student_id", UUID.class),
+						rs.getObject("teacher_id", UUID.class),
+						rs.getTimestamp("created_at").toInstant()))
+				.list();
+	}
+
 	protected TestClient loggedInAdmin() {
 		createAdmin("admin@example.com", "admin-password-1");
 		return loggedInAs("admin@example.com");

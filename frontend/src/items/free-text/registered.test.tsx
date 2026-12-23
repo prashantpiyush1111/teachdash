@@ -35,6 +35,7 @@ test.each([
       'sort',
       'gap-fill-word-box',
       'video',
+      'link',
       'embed',
     ])
     expect(ITEM_TYPES[6]).toBe(freeTextEntry)

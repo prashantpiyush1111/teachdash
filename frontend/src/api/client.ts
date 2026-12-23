@@ -12,6 +12,7 @@ export class ApiError extends Error {
   readonly code: string | undefined
   readonly fieldErrors: readonly FieldError[]
   readonly isProblem: boolean
+  readonly limitBytes: number | undefined
 
   constructor(options: {
     message: string
@@ -19,6 +20,7 @@ export class ApiError extends Error {
     code?: string
     fieldErrors?: readonly FieldError[]
     isProblem?: boolean
+    limitBytes?: number
     cause?: unknown
   }) {
     super(options.message, { cause: options.cause })
@@ -27,6 +29,7 @@ export class ApiError extends Error {
     this.code = options.code
     this.fieldErrors = options.fieldErrors ?? []
     this.isProblem = options.isProblem ?? false
+    this.limitBytes = options.limitBytes
   }
 }
 
@@ -102,7 +105,7 @@ function isDeliberateCancel(signal: AbortSignal | undefined): boolean {
   )
 }
 
-function readCookie(name: string): string | undefined {
+export function readCookie(name: string): string | undefined {
   for (const part of document.cookie.split(';')) {
     const separator = part.indexOf('=')
     if (separator < 0) {
@@ -115,9 +118,8 @@ function readCookie(name: string): string | undefined {
   return undefined
 }
 
-function isProblemResponse(response: Response): boolean {
-  const contentType = response.headers.get('Content-Type') ?? ''
-  const mediaType = contentType.split(';')[0].trim().toLowerCase()
+function isProblemContentType(contentType: string | null | undefined) {
+  const mediaType = (contentType ?? '').split(';')[0].trim().toLowerCase()
   return mediaType === 'application/problem+json'
 }
 
@@ -132,9 +134,10 @@ function isFieldError(entry: unknown): entry is FieldError {
   )
 }
 
-function parseProblem(text: string): {
+function parseProblemBody(text: string): {
   code: string | undefined
   fieldErrors: FieldError[]
+  limitBytes: number | undefined
 } {
   try {
     const body: unknown = JSON.parse(text)
@@ -147,12 +150,41 @@ function parseProblem(text: string): {
             .filter(isFieldError)
             .map(({ field, code }) => ({ field, code }))
         : []
-      return { code, fieldErrors }
+      const limit: unknown = 'limitBytes' in body ? body.limitBytes : undefined
+      const limitBytes =
+        typeof limit === 'number' && Number.isInteger(limit) && limit >= 0
+          ? limit
+          : undefined
+      return { code, fieldErrors, limitBytes }
     }
   } catch {
     // A complete body that is not valid JSON is a problem without a code.
   }
-  return { code: undefined, fieldErrors: [] }
+  return { code: undefined, fieldErrors: [], limitBytes: undefined }
+}
+
+// The one rule that turns a failed answer into an `ApiError`, for `fetch` and XHR alike.
+export function parseProblemResponse(
+  status: number,
+  contentType: string | null | undefined,
+  text: string,
+): ApiError {
+  if (!isProblemContentType(contentType)) {
+    return new ApiError({
+      message: messageForCode(undefined),
+      status,
+      isProblem: false,
+    })
+  }
+  const { code, fieldErrors, limitBytes } = parseProblemBody(text)
+  return new ApiError({
+    message: messageForCode(code),
+    status,
+    code,
+    fieldErrors,
+    isProblem: true,
+    limitBytes,
+  })
 }
 
 // Not awaited: a slow body must not delay the error, and a cancel failure must not replace it.
@@ -168,13 +200,10 @@ async function toApiError(
   response: Response,
   signal: AbortSignal | undefined,
 ): Promise<ApiError> {
-  if (!isProblemResponse(response)) {
+  const contentType = response.headers.get('Content-Type')
+  if (!isProblemContentType(contentType)) {
     discardBody(response)
-    return new ApiError({
-      message: messageForCode(undefined),
-      status: response.status,
-      isProblem: false,
-    })
+    return parseProblemResponse(response.status, contentType, '')
   }
   let text: string
   try {
@@ -191,14 +220,26 @@ async function toApiError(
       cause: error,
     })
   }
-  const { code, fieldErrors } = parseProblem(text)
-  return new ApiError({
-    message: messageForCode(code),
-    status: response.status,
-    code,
-    fieldErrors,
-    isProblem: true,
-  })
+  return parseProblemResponse(response.status, contentType, text)
+}
+
+// The 401 and 403 rules of a failed request, shared by `apiRequest` and the upload.
+export async function callSessionHandlers(
+  error: ApiError,
+  epoch: number,
+  sentFrom: SentFrom,
+  options: { sessionCheck?: boolean; isMeRead?: boolean } = {},
+): Promise<void> {
+  if (
+    error.status === 401 &&
+    options.sessionCheck !== false &&
+    epoch === sessionEpoch
+  ) {
+    unauthorizedHandler?.(sentFrom)
+  }
+  if (isForbidden(error) && !options.isMeRead && epoch === sessionEpoch) {
+    await forbiddenHandler?.(sentFrom)
+  }
 }
 
 export async function apiRequest(
@@ -250,21 +291,16 @@ export async function apiRequest(
 
   if (!response.ok) {
     const error = await toApiError(response, options.signal)
-    if (
-      response.status === 401 &&
-      options.sessionCheck !== false &&
-      epoch === sessionEpoch
-    ) {
-      unauthorizedHandler?.({ pathname, search })
-    }
-    // The check itself reads `me`, so a refused read of it asks for no other one.
-    if (
-      isForbidden(error) &&
-      !(method === 'GET' && path === 'me') &&
-      epoch === sessionEpoch
-    ) {
-      await forbiddenHandler?.({ pathname, search })
-    }
+    await callSessionHandlers(
+      error,
+      epoch,
+      { pathname, search },
+      {
+        sessionCheck: options.sessionCheck,
+        // The check itself reads `me`, so a refused read of it asks for no other one.
+        isMeRead: method === 'GET' && path === 'me',
+      },
+    )
     throw error
   }
   return response

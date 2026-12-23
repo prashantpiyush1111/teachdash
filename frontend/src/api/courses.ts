@@ -53,6 +53,12 @@ export async function renameCourse(id: string, title: string): Promise<Course> {
   return toCourse(await response.json())
 }
 
+export async function deleteCourse(id: string): Promise<void> {
+  await apiRequest(`teacher/courses/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  })
+}
+
 export async function getCourse(
   id: string,
   signal?: AbortSignal,

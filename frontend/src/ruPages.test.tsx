@@ -7,6 +7,7 @@ import {
   within,
 } from '@testing-library/react'
 import i18next from 'i18next'
+import { readFileSync } from 'node:fs'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import './i18n'
@@ -381,6 +382,97 @@ test('[web-client/R15-S3] Russian Courses page: empty list, failed load and fiel
   expect(await screen.findByText(ru.courses.loadFailed)).toBeTruthy()
   expectNoEnglish('courses load failed')
 })
+
+const reading = {
+  id: '7',
+  title: 'Чтение',
+  instructionLanguage: 'ru',
+  targetLanguage: null,
+}
+
+async function openCourseDelete(routes: Parameters<typeof backend>[1]) {
+  backend('TEACHER', {
+    'GET teacher/courses': () => json({ items: [reading], total: 1 }),
+    'GET teacher/courses/7/delete-impact': () => json({ affectedStudents: 0 }),
+    ...routes,
+  })
+  const view = open('/teacher')
+  const button = await screen.findByRole('button', { name: 'Удалить: Чтение' })
+  expect(button.textContent).toBe('Удалить')
+  fireEvent.click(button)
+  const dialog = await screen.findByRole('dialog', {
+    name: 'Удалить «Чтение»?',
+  })
+  return { view, dialog }
+}
+
+test('[web-content-structure/R25-S1] The delete reads in Russian', async () => {
+  // The shipped file, not the import: the unit tests read plain spaces there.
+  const shipped = JSON.parse(
+    readFileSync(`${import.meta.dirname}/i18n/ru.json`, 'utf8'),
+  ) as typeof ru
+  const { delete: copy, deleted, errors } = shipped.courses
+  for (const text of [...Object.values(copy), deleted, errors.gone]) {
+    expect(text).not.toMatch(/(?<![\p{L}\p{N}])\p{Script=Cyrillic} /u)
+  }
+  for (const status of [204, 404]) {
+    let release: (response: Response) => void = () => undefined
+    const { view, dialog } = await openCourseDelete({
+      'DELETE teacher/courses/7': () =>
+        new Promise<Response>((resolve) => {
+          release = resolve
+        }),
+    })
+    expect(
+      within(dialog).getByText(
+        'Курс и всё его содержимое будут удалены, в том числе ответы учеников. Все ученики, которым он назначен, потеряют к нему доступ. Это действие нельзя отменить.',
+      ),
+    ).toBeTruthy()
+    expect(
+      within(dialog).getByRole('button', { name: 'Оставить курс' }),
+    ).toBeTruthy()
+    expectNoEnglish('course delete dialog')
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Удалить курс' }),
+    )
+    expect(
+      await within(dialog).findByRole('button', { name: 'Удаление…' }),
+    ).toBeTruthy()
+    expectNoEnglish('course delete, busy')
+    release(
+      status === 204
+        ? new Response(null, { status })
+        : problem(404, 'NOT_FOUND'),
+    )
+    expect(
+      await screen.findByText(
+        status === 204
+          ? 'Курс «Чтение» удалён.'
+          : 'Этого курса больше нет. Список обновлён.',
+      ),
+    ).toBeTruthy()
+    expectNoEnglish(`course delete answered ${status}`)
+    view.unmount()
+  }
+})
+
+test.each([
+  [1, '1\u00a0ученик с открытым уроком потеряет доступ к курсу.'],
+  [2, '2\u00a0ученика с открытым уроком потеряют доступ к курсу.'],
+  [5, '5\u00a0учеников с открытым уроком потеряют доступ к курсу.'],
+  [11, '11\u00a0учеников с открытым уроком потеряют доступ к курсу.'],
+  [21, '21\u00a0ученик с открытым уроком потеряет доступ к курсу.'],
+])(
+  '[web-content-structure/R25-S2] The Russian plural forms (%i)',
+  async (affectedStudents, sentence) => {
+    const { dialog } = await openCourseDelete({
+      'GET teacher/courses/7/delete-impact': () => json({ affectedStudents }),
+    })
+    await waitFor(() =>
+      expect(within(dialog).getByRole('status').textContent).toBe(sentence),
+    )
+  },
+)
 
 test('[web-content-structure/R4-S1] The page and dialogs read in Russian', async () => {
   const course = {
@@ -1358,7 +1450,8 @@ test('[web-content-items/R2-S19] The picker reads «Добавить элеме�
     })
     fireEvent.click(add)
     const picker = await screen.findByRole('list', { name: 'Тип элемента' })
-    const [entry, video, embed, gapFill] = within(picker).getAllByRole('button')
+    const [entry, video, link, embed, gapFill] =
+      within(picker).getAllByRole('button')
     expect(
       within(picker).getByRole('list', { name: 'Материал' }).contains(entry),
     ).toBe(true)
@@ -1366,6 +1459,11 @@ test('[web-content-items/R2-S19] The picker reads «Добавить элеме�
       within(picker).getByRole('list', { name: 'Материал' }).contains(video),
     ).toBe(true)
     expect(video.textContent).toContain('Видео')
+    expect(
+      within(picker).getByRole('list', { name: 'Материал' }).contains(link),
+    ).toBe(true)
+    expect(link.textContent).toContain('Ссылка')
+    expect(link.textContent).toContain('Ссылка на страницу другого сайта.')
     expect(
       within(picker).getByRole('list', { name: 'Материал' }).contains(embed),
     ).toBe(true)
