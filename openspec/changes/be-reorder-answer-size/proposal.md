@@ -11,6 +11,7 @@ Issue #849. The run is unattended.
 - **D5 No other type needs a cap.** Worst-case complete answers of matching, sort, word_box, gap-fill and the rest are far below 64 KiB (figures in design). Decided by the main agent on the engineer's delegation.
 - **D6 Spec placement.** MODIFIED `item-reorder` R2 (limits and structure rules), R2-S1 to R2-S11 unchanged, new scenarios R2-S12 to R2-S16. Decided by the main agent on the engineer's delegation.
 - **D7 Frontend.** The reorder editor maps `payload.entries` `TOO_LONG` to "Use at most 200 units in all entries." (web-item-reorder R2-S29), the wrong text for the cap. Frontend follow-up: issue #891 (message, client check, counter; depends on #849); one layer per change. Decided by the main agent on the engineer's delegation.
+- **D8 R2-S16 answers too.** Code-gate-reviewer F1: the R2-S16 title says the stored item stays answerable, but no step answered it. Its WHEN and THEN gain a partial answer (first entry, the other 7 null) that is 200 with the result `wrong`; the R2-S16 test gains the same step (a changed approved test, adding a check; the tests gate is requested again). Decided by the main agent on the engineer's delegation.
 
 ## Why
 
