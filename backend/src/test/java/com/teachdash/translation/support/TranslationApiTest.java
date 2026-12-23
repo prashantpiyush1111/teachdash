@@ -1,6 +1,16 @@
 package com.teachdash.translation.support;
 
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.sql.Timestamp;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -20,7 +30,7 @@ import com.teachdash.support.TestClient;
  * Base of the translation tests: the scripted provider, items with their courses and lessons created directly, and
  * the two translate requests.
  */
-@Import(FakeLlmClient.class)
+@Import({ FakeLlmClient.class, RestartedApplication.class })
 public abstract class TranslationApiTest extends StudentContentApiTest {
 
 	private static final JsonMapper JSON = JsonMapper.builder().build();
@@ -111,5 +121,85 @@ public abstract class TranslationApiTest extends StudentContentApiTest {
 			assignCourse(item.courseId(), studentId);
 		}
 		createAccess(item.courseId(), studentId, item.lessonId());
+	}
+
+	/** Moves the test clock to the given instant; sessions created before may have expired. */
+	protected void setClock(Instant target) {
+		testClock().advance(Duration.between(clock.instant(), target));
+	}
+
+	/**
+	 * The cache key as documented, independent of production code: SHA-256 over source, target, model, selection and
+	 * context, each as its UTF-8 byte length (4 bytes) followed by its bytes.
+	 */
+	protected static byte[] expectedKey(String source, String target, String model, String selection,
+			String context) {
+		try {
+			MessageDigest digest = MessageDigest.getInstance("SHA-256");
+			for (String field : new String[] { source, target, model, selection, context }) {
+				byte[] bytes = field.getBytes(StandardCharsets.UTF_8);
+				digest.update(ByteBuffer.allocate(4).putInt(bytes.length).array());
+				digest.update(bytes);
+			}
+			return digest.digest();
+		}
+		catch (NoSuchAlgorithmException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+
+	protected void insertCached(byte[] key, String translation, Instant createdAt) {
+		jdbc.sql("insert into translation_cache (key_hash, translation, created_at) values (:key, :text, :created)")
+				.param("key", key)
+				.param("text", translation)
+				.param("created", Timestamp.from(createdAt))
+				.update();
+	}
+
+	/** A translation_cache row as stored; the key as lower-case hex. */
+	public record CacheRow(
+			String keyHash,
+			String translation,
+			Instant createdAt) {
+	}
+
+	protected List<CacheRow> cacheRows() {
+		return jdbc.sql("""
+				select encode(key_hash, 'hex') as key_hash, translation, created_at
+				from translation_cache order by created_at, translation
+				""")
+				.query((rs, i) -> new CacheRow(
+						rs.getString("key_hash"),
+						rs.getString("translation"),
+						rs.getTimestamp("created_at").toInstant()))
+				.list();
+	}
+
+	/** The UTC day of the test clock. */
+	protected LocalDate today() {
+		return LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC);
+	}
+
+	/** Sets the counted calls of the user on the day. */
+	protected void setCalls(UUID userId, LocalDate day, int calls) {
+		jdbc.sql("""
+				insert into translation_usage (user_id, day, calls) values (:user, :day, :calls)
+				on conflict (user_id, day) do update set calls = excluded.calls
+				""")
+				.param("user", userId)
+				.param("day", day)
+				.param("calls", calls)
+				.update();
+	}
+
+	/** The counted calls of the user on the day, 0 without a row. */
+	protected int calls(UUID userId, LocalDate day) {
+		return jdbc.sql("""
+				select coalesce(sum(calls), 0)::int from translation_usage where user_id = :user and day = :day
+				""")
+				.param("user", userId)
+				.param("day", day)
+				.query(Integer.class)
+				.single();
 	}
 }
