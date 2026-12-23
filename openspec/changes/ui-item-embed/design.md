@@ -11,12 +11,12 @@ See proposal.md. On `main` the registry holds twelve entries (`ITEM_TYPES` in `f
 
 ## Decisions to check
 
-The engineer reads these first: **D1** the 4:3 frame (live check); **D4** one refusal message, with no extraction from a pasted iframe; **D15** merge order with PR #902 on web-content-items R2, R7, R12, R13; reading 1 of proposal.md; and the unverified Wordwall frame (Risks). No token, radius, shadow or dependency is added (D19).
+The engineer reads these first: **D1** the 4:3 frame (live check); **D4** one refusal message, with no extraction from a pasted iframe; **D15** merge order with PR #902 on web-content-items R2, R7, R12, R13; the unverified Wordwall frame (Risks); and the missing access check from Russia and the EU (constitution §10, "Live-check items"). No token, radius, shadow or dependency is added (D19).
 
 ## Decisions
 
 1. **Module layout**, all new under `items/embed/`: `parse.ts` (the parser), `limits.ts` (2000, 200), `project.ts` (`project`, `outlineText`), `messages.ts`, `Editor.tsx`, `View.tsx`, `View.module.css` (only `.frame` with 4:3), `entry.tsx`. Data flow: typed fields, then `Editor` `onChange({url, title})`, then the page draft, then `project(draft)` in the preview box and `View`. On the student page the `View` gets the backend's content and no url exists there.
-2. **Reuse from video (D13).** `video/youtube.ts` exports `scan` and its query helper `parametersOf` (two words added, no behaviour change); `scan` already applies the refused characters, the ASCII-only scheme match, the authority rules (`@`, `:`) and the fragment and query split. `View` imports `video/View.module.css` (`view`, `title`, `placeholder`, `player`, `link`, `visuallyHidden`, `empty`), so a video style change also changes embed, which is wanted. Also reused: `items/isBlank`, `items/PlainText`, `items/text` `firstLine`, `items/rowList/messageHelpers`, `ui/TextInput` (`inputMode="url"` exists), `ui/LiveStatus`, `ui/useDebouncedCallback`, `TEmbedIcon`, `jsonEqual`. Not reused: video's `Frame` (it hardcodes sandbox, `allow` and icon). Alternatives: a new shared module (more edits of video code and tests), a copy (about 100 duplicate lines).
+2. **Reuse from video (D13).** `video/youtube.ts` exports `scan` only (one word added, no behaviour change); `scan` returns the parsed query pairs and already applies the refused characters, the ASCII-only scheme match, the authority rules (`@`, `:`) and the fragment and query split. `View` imports `video/View.module.css` (`view`, `title`, `placeholder`, `player`, `link`, `visuallyHidden`, `empty`), so a video style change also changes embed, which is wanted. Also reused: `items/isBlank`, `items/PlainText`, `items/text` `firstLine`, `items/rowList/messageHelpers`, `ui/TextInput` (`inputMode="url"` exists), `ui/LiveStatus`, `ui/useDebouncedCallback`, `TEmbedIcon`, `jsonEqual`. Not reused: video's `Frame` (it hardcodes sandbox, `allow` and icon). Alternatives: a new shared module (more edits of video code and tests), a copy (about 100 duplicate lines).
 3. **The parser, `items/embed/parse.ts`, pure.** It mirrors the backend's `EmbedUrlParser` over `scan`, never `new URL()`, and returns `{provider, embedId}` or nothing, never throwing:
    1. blank (`isBlank`) or longer than 2000 UTF-16 units: nothing (the check says `REQUIRED` or `TOO_LONG` first);
    2. the host is exactly `wordwall.net`, `www.wordwall.net`, `learningapps.org` or `www.learningapps.org`; no percent decoding, paths case-sensitive;
@@ -157,11 +157,13 @@ Tokens: all existing; none added or changed. Density: as video.
 ### Live-check items
 
 - `/student/courses/<c>/lessons/<l>`, student, en and ru, 360: a real Wordwall game and a real LearningApps app load behind the Caddy CSP and are playable in 336x252; page scroll is not trapped; no side scroll. A stub cannot show it.
+- Same route, student, from a fixed-line connection in Russia and from one in the EU (constitution §10): a Wordwall game and a LearningApps app each load in the frame and open by the link; record the result per provider and place. No earlier result exists (item-embed tasks 4.1).
 - Same route, Chrome and Safari, desktop: both providers load (no redirect blocked, no challenge page), fullscreen works (issue Proofs).
 - Same route, provider blocked: placeholder or provider error stays, the link is visible and opens the game in a new tab.
 - Same route: links and popups inside a game work despite the sandbox.
 - Same route, 320, long title: no horizontal scroll, link wraps (web-student-content R3).
 - `/teacher/courses/<c>/lessons/<l>?item=<id>`, teacher, en and ru, 360: fields, hint with note, the long message wraps, preview frame, focused field not hidden by footer or tab bar.
+- Same route, teacher: clear the activity title of a saved item; the preview box shows the frame with no title paragraph, the frame named by the provider and the link with no suffix.
 - Same, ru, 1280: labels, hint, message and row read well (shots are en only).
 - Same, desktop keyboard only: Tab into the game and out to the link; a screen reader hears the frame title, the recognised text and the link name.
 - `/teacher/courses/<c>/lessons/<l>/preview`, teacher, en and ru, 1280 and 360: title, frame, link; no side scroll.

@@ -5,7 +5,7 @@ Frontend-only change: no "Failing tests" section and no test review task. Each g
 ## 1. The parser, the copy, the view and the projection
 
 - [ ] 1.1 Add `web-item-embed` to `FRONTEND_CAPABILITIES` in `scripts/check-scenario-coverage.sh`; verify the script runs and lists the new scenarios as uncovered.
-- [ ] 1.2 Export `scan` and `parametersOf` from `frontend/src/items/video/youtube.ts` with no behaviour change; `frontend/src/items/embed/parse.ts` (design.md decision 3), `limits.ts` (2000, 200) and `project.ts` with `project` and `outlineText` (decision 8); Vitest tests of web-item-embed/R3-S6, R3-S7 and R4-S4 with the tables of item-embed R1-S8 and R2-S4 to R2-S8; verify the video tests pass unchanged.
+- [ ] 1.2 Export `scan` from `frontend/src/items/video/youtube.ts` with no behaviour change; `frontend/src/items/embed/parse.ts` (design.md decision 3), `limits.ts` (2000, 200) and `project.ts` with `project` and `outlineText` (decision 8), tested through the entry in 2.2; verify the video tests pass unchanged.
 - [ ] 1.3 The keys of design.md "Copy" in `en.json` and `ru.json` under `items.embed`; verify the bundle parity and copy-rule tests pass and a test reads the U+00A0 by character code.
 - [ ] 1.4 `frontend/src/items/embed/View.tsx` and `View.module.css` (decisions 2 and 7, design.md "Visual plan"); Vitest tests of web-item-embed/R3-S1, R3-S2, R3-S3, R3-S5 and the component part of R3-S4 (`load` fired by the test).
 - [ ] 1.5 Run lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh`.
@@ -13,7 +13,7 @@ Frontend-only change: no "Failing tests" section and no test review task. Each g
 ## 2. The editor, the registration and the tests it breaks
 
 - [ ] 2.1 `frontend/src/items/embed/messages.ts` and `Editor.tsx` (decisions 4 to 6); Vitest tests of web-item-embed/R1-S2 to R1-S7 and R2-S1 to R2-S6 in `en` and `ru`, over `EditorPane` where focus, the banner, "Discard changes" or a 409 is asserted.
-- [ ] 2.2 `entry.tsx` (decision 9) and `embedEntry` appended last in `ITEM_TYPES`; tests of web-item-embed/R1-S1, R4-S1 (the preview on a saved item; a draft keeps the shared line until the first Save) and R4-S5.
+- [ ] 2.2 `entry.tsx` (decision 9) and `embedEntry` appended last in `ITEM_TYPES`; Vitest tests of web-item-embed/R3-S6, R3-S7 and R4-S4 with the tables of item-embed R1-S8 and R2-S4 to R2-S8; tests of web-item-embed/R1-S1, R4-S1 (the preview on a saved item; a draft keeps the shared line until the first Save) and R4-S5.
 - [ ] 2.3 Edit the existing unit tests of design.md "Existing tests this change edits" for web-content-items R2, R7, R12, R13 and web-item-video R1 as modified; no assertion dropped, no THEN weakened; a further file is named before it is edited.
 - [ ] 2.4 Edit the existing Playwright specs named there: entries, `nth` indexes, Tab runs and counts. Measure the picker panel with thirteen entries and raise each viewport height that no longer fits, recording the measured numbers in the slice report.
 - [ ] 2.5 Run lint, format check, unit tests, build, `scripts/check-scenario-coverage.sh`, and `items`, `itemWordBox`, `itemSort`, `itemReorder`, `russianFit`, `typeCatalogueFit` and `itemVideo` on `desktop-chromium`.
@@ -26,12 +26,12 @@ Frontend-only change: no "Failing tests" section and no test review task. Each g
 ## 4. Shots and proofs
 
 - [ ] 4.1 Capture the shot list of design.md "UI design" into `frontend/screenshots/ui-item-embed/` by `.agents/zshots.md`, the providers stubbed; verify each of the twelve shots exists.
-- [ ] 4.2 Write the live-check items of design.md for the PR, and under Proofs record one real Wordwall game and one real LearningApps app loading in a real browser behind the CSP at the bare address the view builds (`https://wordwall.net/embed/<embedId>` with no `themeId`, `https://learningapps.org/watch?app=<embedId>`). If nobody has run it, Proofs says so and leaves it to the engineer; no agent claims a run it did not see.
+- [ ] 4.2 Write the live-check items of design.md for the PR, and under Proofs record one real Wordwall game and one real LearningApps app loading in a real browser behind the CSP at the bare address the view builds (`https://wordwall.net/embed/<embedId>` with no `themeId`, `https://learningapps.org/watch?app=<embedId>`). Record there too the constitution §10 live check of both providers from Russia and from the EU. If nobody has run one of them, Proofs says so and leaves it to the engineer; no agent claims a run it did not see.
 
 ## Workflow follow-up
 
 - A fresh `reviewer` checks the diff of the existing tests at the code phase (D18).
 - Run the code review gate (`code-gate-reviewer` and `visual-reviewer` together) after the full 3-project `test-runner` run.
-- Do the live check of design.md "UI design"; put design.md "Decisions to check" and the proposal's ENGINEER MUST LOOK items in the PR block "Engineer must look".
+- Do the live check of design.md "UI design", the check from Russia and the EU included; put design.md "Decisions to check" and the proposal's ENGINEER MUST LOOK items in the PR block "Engineer must look".
 - Archive the change in the same PR after code approval (ADDED `web-item-embed` R1-R4; MODIFIED `web-content-items` R2, R7, R12, R13 and `web-item-video` R1) and verify scenario coverage.
 - Mark the PR ready for the final code owner review.

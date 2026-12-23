@@ -2,7 +2,7 @@
 
 ## Clarifications
 
-Unattended run (orchestrator mode). Issue #547; no PR yet.
+Unattended run (orchestrator mode). Issue #547; PR #925.
 
 ### The engineer's written decisions (issue #547, "Scope", "Contract" and "Decisions")
 
@@ -36,10 +36,10 @@ The issue's text wins over any D-item below.
 - **D10** Placeholder, keyed by `src`, iframe never hidden, no failure state claimed: as video D8, with `tEmbed`. No `allow` attribute (the issue lists none).
 - **D11** No usable game (unrecognised address; student content with an unknown provider or an `embedId` outside the provider's pattern): only one muted line, no frame, link or title. `project` never throws.
 - **D12** Outline row "Title (Wordwall)"; blank title: provider alone; unrecognised address: title alone; neither: "" (the row shows the type name). Provider names are constants, not translated. No registry contract change.
-- **D13** The `View` and the parser import from `items/video` (CSS classes; `scan` and the query helper exported from `video/youtube.ts`); own Frame component and own ratio. No behaviour change of video, no new shared module. Precedent: `items/matching/shuffle.ts`. Undo: copy the lines.
+- **D13** The `View` and the parser import from `items/video` (CSS classes; only `scan` exported from `video/youtube.ts`); own Frame component and own ratio. No behaviour change of video, no new shared module. Precedent: `items/matching/shuffle.ts`. Undo: copy the lines.
 - **D14** `embed` is appended last in `ITEM_TYPES` (the thirteenth on main); the picker shows it last in "Material".
 - **D15** MODIFIED deltas: web-content-items R2, R7, R12, R13 (copied from current main) and web-item-video R1 (R1-S1 calls video "the last entry"). Open PR #902 (ui-item-link) modifies the same four web-content-items requirements: whoever merges later rewrites them. ENGINEER MUST LOOK: merge order.
-- **D16** The viewport clauses of web-item-word-box R1/R4 and web-item-sort R1 ("the picker does not scroll at 840 / 800") are already stale on main with twelve entries and #902 corrects them: left to #902.
+- **D16** The viewport clauses of web-item-word-box R1/R4 and web-item-sort R1 ("the picker does not scroll at 840 / 800") are already stale on main with twelve entries and #902 corrects them: left to #902. It is recorded on the issue of the link item (#474).
 - **D17** A draft keeps the shared line "Appears here after you save the item." until the first Save (web-content-items R15-S2; video D20).
 - **D18** Existing tests that count or index the registered types are updated; no assertion is dropped, no THEN weakened; a fresh reviewer checks that diff at the code phase (video D25).
 - **D19** No new token, radius, shadow or dependency; nothing had to be left out for it.
@@ -48,11 +48,17 @@ The issue's text wins over any D-item below.
 
 - Merge order with PR #902 on web-content-items R2, R7, R12, R13 (D15).
 - A bare Wordwall `/embed/<id>` (`themeId` and `templateId` are dropped by the contract) was not seen rendering: Cloudflare answered 403 to the checks. A redirect off `wordwall.net` would be blocked by the CSP. The Proofs need one real game of each provider in a real browser at the bare address.
+- Constitution §10: neither provider has a recorded access check from Russia and from the EU (item-embed tasks 4.1 is unticked in its archive and no result was found on PR #258), and this change is the first to show their frames to students. The live check of design.md covers both providers from both places.
+
+### Spec critic's round 1
+
+7 findings (1 medium, 6 low), all accepted. F1: the live check from Russia and the EU and its ENGINEER MUST LOOK line. F2, F3: R2-S1 and R3-S7 gained cases that can fail (R3-S5 had the same weakness and is tightened). F4: a live check of the view with a blank title. F5: the tests of the `embed` entry moved to task 2.2. F6: D13 narrowed to the export of `scan`. F7: no spec change (D16).
+
+Decided by the main agent on the engineer's delegation: with a blank title (D7) the link has no hidden ": <title>" suffix (D9), so its name is "Open in a new tab".
 
 ### Readings where the issue and the log are silent (not decisions; each is one line to change)
 
-1. With a blank title (D7) the link has no hidden ": <title>" suffix (D9): its name is "Open in a new tab".
-2. In D5 "edited" means an edit made after the message appeared; a 400 that arrives after the teacher edited the address during the request is still shown, and the next edit removes it (as video).
+1. In D5 "edited" means an edit made after the message appeared; a 400 that arrives after the teacher edited the address during the request is still shown, and the next edit removes it (as video).
 
 ### Differs from the issue
 
@@ -74,7 +80,7 @@ The backend type `embed` (#227) is done and the catalogue (#545) names it, but n
 - The registry entry `embed`, appended last (the thirteenth): draft with `{url: "", title: ""}`, `outlineText`, `project`, `Editor`, `View`; the picker shows it after Video in "Material".
 - The Editor: the address and the activity title, the "Recognised" hint with its announcement, the check before Save and the mapping of a 400.
 - The `View`: title, 4:3 provider iframe over a placeholder, "Open in a new tab"; used by the preview box, the lesson preview and the student page.
-- `scan` and its query helper are exported from `items/video/youtube.ts`. New strings in `en` and `ru`.
+- `scan` is exported from `items/video/youtube.ts`. New strings in `en` and `ru`.
 
 ## Capabilities
 
@@ -89,7 +95,7 @@ The backend type `embed` (#227) is done and the catalogue (#545) names it, but n
 
 ## Impact
 
-Frontend only: new `frontend/src/items/embed/`, `items/registry.ts`, two exports in `items/video/youtube.ts`, the `en` and `ru` bundles, existing tests that count or index the registered types (design.md "Existing tests this change edits"), Vitest and Playwright tests, `scripts/check-scenario-coverage.sh`. No backend, API, migration, dependency, token or CSP change.
+Frontend only: new `frontend/src/items/embed/`, `items/registry.ts`, one export in `items/video/youtube.ts`, the `en` and `ru` bundles, existing tests that count or index the registered types (design.md "Existing tests this change edits"), Vitest and Playwright tests, `scripts/check-scenario-coverage.sh`. No backend, API, migration, dependency, token or CSP change.
 
 ## Out of scope
 

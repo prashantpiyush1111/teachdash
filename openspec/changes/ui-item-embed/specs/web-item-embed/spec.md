@@ -83,7 +83,7 @@ The client SHALL register the item type `embed` as a type with no starting paylo
 The Editor's check SHALL stop Save before any request on a blank address (`REQUIRED`), one over 2000 characters (`TOO_LONG`), one that is no allowed embed (`INVALID_FORMAT`, naming both sites), and a blank title (`REQUIRED`) or one over 200 (`TOO_LONG`). The same messages serve a backend 400 at `payload.url` and `payload.title`. While the Editor stays mounted and no new answer arrives, the address message and mark go once the address is edited; the title message stays until the next Save.
 
 #### Scenario: web-item-embed/R2-S1 A blank address and a blank title stop the Save
-- **GIVEN** an embed draft with both fields empty, in a second run both spaces only, in UI language `en` and `ru` (a component test)
+- **GIVEN** an embed draft with both fields empty, in a second run both spaces only, in a third an address of 2001 spaces and an activity title of 201 spaces, in UI language `en` and `ru` (a component test)
 - **WHEN** the teacher presses "Save"
 - **THEN** no request is sent, the address is marked `aria-invalid="true"` and described by its hint and then the message "Enter the address of the game or app." («Введите адрес игры или приложения.») under the hint, the activity title is marked with "Enter the activity title." («Введите название упражнения.»), neither message has `role="alert"`, and focus moves to the address
 - **AND** no footer banner is shown and the note does not change
@@ -153,7 +153,7 @@ The `View` SHALL show the title, a 4:3 full-width iframe of the provider's embed
 - **AND** in the aborted run the link stays visible and no failure message is claimed
 
 #### Scenario: web-item-embed/R3-S5 No usable game shows only a muted line
-- **GIVEN** the contents `{}`, `null` and the number 5, and, each with a title, a `provider` alone, an `embedId` alone, an unknown `provider` such as `"miro"`, a `"wordwall"` `embedId` that is `""`, 31, 33, upper-case hex characters, `"pn9r7abc5"` or a number, and a `"learningapps"` `embedId` of 3 or 33 characters or with `&`, `/` or `?` in it, in every mix of content language `en` and `ru` and UI language `en` and `ru`, and with an empty content language (a component test)
+- **GIVEN** the contents `{}`, `null` and the number 5, and, each with a title, a `provider` alone, an `embedId` alone, an unknown `provider` such as `"miro"` with in turn a valid Wordwall and a valid LearningApps `embedId`, a `"wordwall"` `embedId` that is `""`, 31 or 33 hex characters, 32 upper-case hex characters, `"pn9r7abc5"` or a number, and a `"learningapps"` `embedId` of 3 or 33 letters and digits, or of 4 to 32 characters with `&`, `/` or `?` among them, in every mix of content language `en` and `ru` and UI language `en` and `ru`, and with an empty content language (a component test)
 - **WHEN** the `View` is shown
 - **THEN** it shows only the muted line "The game appears here once the address is recognised." («Игра появится здесь, когда адрес будет распознан.») in the UI language, with `lang` = the UI language, also with an empty content language
 - **AND** there is no iframe, no link and no title, and nothing throws
@@ -165,8 +165,8 @@ The `View` SHALL show the title, a 4:3 full-width iframe of the provider's embed
 
 #### Scenario: web-item-embed/R3-S7 `project` gives no game for what the backend refuses and never throws
 - **GIVEN** the `embed` entry (a unit test)
-- **WHEN** `project` is called with each url of item-embed/R2-S5 to R2-S8, with a url of 2001 characters, with `{"url": ""}`, `{}`, `null`, an array and `{"url": 5}`, and with a valid url whose title is `""`, spaces, `null` or a number
-- **THEN** every url of R2-S5 to R2-S8 (the ones with outer whitespace included), the long url and the other values give a result with no `provider` and no `embedId`, without throwing
+- **WHEN** `project` is called with each url of item-embed/R2-S5 to R2-S8, with an otherwise allowed Wordwall url and LearningApps url, each padded in its query to 2001 characters, with `{"url": ""}`, `{}`, `null`, an array and `{"url": 5}`, and with a valid url whose title is `""`, spaces, `null` or a number
+- **THEN** every url of R2-S5 to R2-S8 (the ones with outer whitespace included), the long urls and the other values give a result with no `provider` and no `embedId`, without throwing
 - **AND** a blank or non-string title gives no `title` key
 
 #### Scenario: web-item-embed/R3-S8 The frame is 4:3 and full width, and fits a phone
