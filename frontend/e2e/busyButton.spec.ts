@@ -305,28 +305,91 @@ async function centresOf(button: Locator, label: string) {
       return {
         icon: icon.top + icon.height / 2,
         label: (top + bottom) / 2,
-        lines: new Set(lines.map((line) => Math.round(line.top))).size,
       }
     }
     throw new Error(`Button label not found: "${name}"`)
   }, label)
 }
 
-async function expectCentred(
-  button: Locator,
-  label: string,
-  where: string,
-  within = 1,
-) {
+async function expectCentred(button: Locator, label: string, where: string) {
   const centres = await centresOf(button, label)
   expect(
     Math.abs(centres.icon - centres.label),
     `${where}: icon centre against label centre`,
-  ).toBeLessThanOrEqual(within)
-  return centres
+  ).toBeLessThanOrEqual(1)
 }
 
-test('A row action icon is centred on its label, idle and busy, and on a wrapped label (en and ru)', async ({
+// Sets the button to each width of a range through the CSSOM (no style attribute in the
+// markup, so the style CSP allows it) and expects the shown label, and the icon if there is
+// one, centred at each. Returns the line counts of the shown and the hidden label per width:
+// which width wraps depends on the platform's fonts.
+async function sweepWidths(button: Locator, where: string) {
+  await settle(button.page())
+  const counts: { shown: number; hidden: number }[] = []
+  for (let width = 120; width <= 320; width += 10) {
+    const at = await button.evaluate((element, px) => {
+      element.style.width = `${px}px`
+      const middle = (box: { top: number; bottom: number }) =>
+        (box.top + box.bottom) / 2
+      const linesOf = (label: HTMLElement) => {
+        const range = document.createRange()
+        range.selectNodeContents(label)
+        return Array.from(range.getClientRects())
+          .filter((rect) => rect.width > 0)
+          .sort((a, b) => a.top - b.top)
+      }
+      // Rects of one line can differ by a fraction of a pixel; lines differ by a line.
+      const countLines = (rects: DOMRect[]) =>
+        rects.filter(
+          (rect, i) => i === 0 || rect.top - rects[i - 1].top > rect.height / 2,
+        ).length
+      const labels = Array.from(
+        element.querySelectorAll<HTMLElement>(':scope > span > span'),
+      )
+      const shown = labels.find(
+        (label) => getComputedStyle(label).visibility === 'visible',
+      )!
+      const hidden = labels.find((label) => label !== shown)!
+      const rects = linesOf(shown)
+      const label = middle({
+        top: rects[0].top,
+        bottom: Math.max(...rects.map((rect) => rect.bottom)),
+      })
+      const icon = element.querySelector('svg')
+      const offsets = {
+        label: label - middle(element.getBoundingClientRect()),
+        icon: icon ? middle(icon.getBoundingClientRect()) - label : null,
+      }
+      let hiddenLines: number
+      if (hidden.textContent) {
+        hiddenLines = countLines(linesOf(hidden))
+      } else {
+        // Generated text: a Range cannot read it, so count from the height of its own
+        // content, not of a box stretched to the cell.
+        hidden.style.alignSelf = 'start'
+        hiddenLines = Math.round(
+          hidden.getBoundingClientRect().height /
+            parseFloat(getComputedStyle(hidden).lineHeight),
+        )
+        hidden.style.removeProperty('align-self')
+      }
+      return { ...offsets, shown: countLines(rects), hidden: hiddenLines }
+    }, width)
+    const state = `${where}, ${width}px, ${at.shown} of ${at.hidden} lines`
+    expect
+      .soft(Math.abs(at.label), `${state}: label centre against button centre`)
+      .toBeLessThanOrEqual(2)
+    if (at.icon !== null) {
+      expect
+        .soft(Math.abs(at.icon), `${state}: icon centre against label centre`)
+        .toBeLessThanOrEqual(2)
+    }
+    counts.push({ shown: at.shown, hidden: at.hidden })
+  }
+  return counts
+}
+
+test('[web-client/R29-S8] A row action icon is centred on its label, idle and busy, and on a wrapped label (en and ru)', async ({
   page,
   playwright,
   baseURL,
@@ -388,19 +451,61 @@ test('A row action icon is centred on its label, idle and busy, and on a wrapped
     await link.stop()
   }
 
-  // No Russian row label wraps by itself at 360 with these fonts, so the button is narrowed
-  // through the CSSOM (no style attribute in the markup, so the style CSP allows it).
+  // Which width wraps a label depends on the fonts, so both buttons are stepped over a range.
   await page.setViewportSize({ width: 360, height: 800 })
-  const label = ru.adminTeachers.actions.resetLink
-  const button = row.getByRole('button', { name: label, exact: true })
-  await button.evaluate((element) => {
-    element.style.width = '180px'
+  const button = row.getByRole('button', {
+    name: ru.adminTeachers.actions.resetLink,
+    exact: true,
   })
-  const centres = await expectCentred(
-    button,
-    label,
-    'wrapped label (ru, 360)',
-    2,
+  const idle = await sweepWidths(button, 'idle reset link')
+  expect(
+    idle.some(({ shown }) => shown > 1),
+    'idle reset link: the label wraps at a tested width',
+  ).toBe(true)
+  expect(
+    idle.some(({ shown, hidden }) => shown < hidden),
+    'idle reset link: fewer lines than the hidden label at a tested width',
+  ).toBe(true)
+
+  const link = await holdRequest(
+    page,
+    '**/api/admin/users/*/reset-link',
+    'POST',
   )
-  expect(centres.lines, 'the label wraps').toBeGreaterThan(1)
+  await button.click()
+  const busy = row.getByRole('button', {
+    name: ru.adminTeachers.busy.resetLink,
+    exact: true,
+  })
+  await expect(busy).toBeDisabled()
+  await sweepWidths(busy, 'busy reset link')
+  link.release()
+  await link.stop()
+
+  // The dialog's submit: its busy label is the shorter one.
+  await page.getByRole('button', { name: ru.adminTeachers.add }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel(ru.adminTeachers.create.name).fill(`Held ${unique}`)
+  await dialog
+    .getByLabel(ru.adminTeachers.create.email)
+    .fill(`held-${unique}@example.com`)
+  await dialog
+    .getByLabel(ru.adminTeachers.create.nativeLanguage)
+    .selectOption('de')
+  const create = await holdRequest(page, '**/api/admin/teachers', 'POST')
+  await dialog
+    .getByRole('button', { name: ru.adminTeachers.create.submit, exact: true })
+    .click()
+  const submit = dialog.getByRole('button', {
+    name: ru.adminTeachers.create.submitting,
+    exact: true,
+  })
+  await expect(submit).toBeDisabled()
+  const busySubmit = await sweepWidths(submit, 'busy create submit')
+  expect(
+    busySubmit.some(({ shown, hidden }) => shown < hidden),
+    'busy create submit: fewer lines than the hidden label at a tested width',
+  ).toBe(true)
+  create.release()
+  await create.stop()
 })
