@@ -333,7 +333,7 @@ test("[web-content-items/R7-S1] The picker lists the registered types in order, 
   })
   expect(writes()).toEqual([`POST ${itemsPath}`])
 
-  // and in a second run the application's registry gives the fourteen entries "Theory", "Video", "Link", "Embed", "Gap fill", "List choice", "Gap fill with a word box", "Multiple choice", "True or false", "Number answer", "Written answer", "Matching", "Ordering" and "Sorting into columns"
+  // and in a second run the application's registry gives the fifteen entries "Theory", "Video", "Link", "Embed", "Gap fill", "List choice", "Gap fill with a word box", "Multiple choice", "True or false", "Number answer", "Written answer", "Matching", "Ordering", "Sorting into columns" and "Picture labels"
   cleanup()
   backend([])
   open('')
@@ -413,6 +413,11 @@ test("[web-content-items/R7-S1] The picker lists the registered types in order, 
       .getByRole('list', { name: en.items.groups.orderMatch })
       .contains(registered[13]),
   ).toBe(true)
+  expect(
+    within(picker)
+      .getByRole('list', { name: en.items.groups.orderMatch })
+      .contains(registered[14]),
+  ).toBe(true)
   expect(registered.map((entry) => entry.textContent)).toEqual([
     `${en.items.types.theory.full}${en.items.types.theory.description}`,
     `${en.items.types.video.full}${en.items.types.video.description}`,
@@ -428,6 +433,7 @@ test("[web-content-items/R7-S1] The picker lists the registered types in order, 
     `${en.items.types.matching.full}${en.items.types.matching.description}`,
     `${en.items.types.reorder.full}${en.items.types.reorder.description}`,
     `${en.items.types.sort.full}${en.items.types.sort.description}`,
+    `${en.items.types.labelPictures.full}${en.items.types.labelPictures.description}`,
   ])
 })
 

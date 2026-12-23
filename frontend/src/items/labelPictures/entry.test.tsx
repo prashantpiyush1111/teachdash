@@ -73,8 +73,8 @@ function open() {
 }
 
 test('[web-item-label-pictures/R1-S1] The registry entry of the type', async () => {
-  expect(ITEM_TYPES.indexOf(entry)).toBe(13)
-  expect(ITEM_TYPES).toHaveLength(14)
+  expect(ITEM_TYPES.indexOf(entry)).toBe(14)
+  expect(ITEM_TYPES).toHaveLength(15)
   expect(entry.code).toBe('label-pictures')
   expect(entry.icon).toBe('tLabelPictures')
   expect(icons[entry.icon]).toBeDefined()

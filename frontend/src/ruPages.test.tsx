@@ -1452,6 +1452,16 @@ test('[web-content-items/R2-S19] The picker reads «Добавить элеме�
     const picker = await screen.findByRole('list', { name: 'Тип элемента' })
     const [entry, video, link, embed, gapFill] =
       within(picker).getAllByRole('button')
+    const labelPictures = within(picker).getAllByRole('button')[14]
+    expect(
+      within(picker)
+        .getByRole('list', { name: 'Порядок и соответствие' })
+        .contains(labelPictures),
+    ).toBe(true)
+    expect(labelPictures.textContent).toContain('Подписи к картинкам')
+    expect(labelPictures.textContent).toContain(
+      'Ученик подписывает каждую картинку.',
+    )
     expect(
       within(picker).getByRole('list', { name: 'Материал' }).contains(entry),
     ).toBe(true)

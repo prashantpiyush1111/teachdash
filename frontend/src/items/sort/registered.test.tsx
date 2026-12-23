@@ -51,7 +51,7 @@ test.each([
     // then it is the tenth entry (index 9), after Ordering, with the names of the catalogue
     expect(entry).toBe(sortEntry)
     expect(ITEM_TYPES.at(9)).toBe(sortEntry)
-    expect(ITEM_TYPES).toHaveLength(14)
+    expect(ITEM_TYPES).toHaveLength(15)
     expect(ITEM_TYPES.at(8)?.code).toBe('reorder')
     expect(sortEntry.names).toEqual({
       short: 'items.types.sort.short',
@@ -107,7 +107,7 @@ test.each([
       }),
     )
 
-    // then the group "Order and match" lists Matching, Ordering and Sorting into columns,
+    // then the group "Order and match" lists Matching, Ordering, Sorting into columns and Picture labels,
     // each with an icon
     const list = screen.getByRole('list', { name: texts.items.picker.label })
     const group = within(list).getByRole('list', {
@@ -119,6 +119,7 @@ test.each([
         texts.items.types.matching,
         texts.items.types.reorder,
         texts.items.types.sort,
+        texts.items.types.labelPictures,
       ].map((type) => `${type.full}${type.description}`),
     )
     expect(buttons[2].textContent).toContain(
@@ -130,15 +131,16 @@ test.each([
       expect(button.querySelector('svg')).not.toBeNull()
     }
 
-    // and "Questions" keeps its four entries, and Sorting into columns is the last button
+    // and "Questions" keeps its four entries, Sorting into columns is followed by Picture labels, the last button
     expect(
       within(
         within(list).getByRole('list', { name: texts.items.groups.questions }),
       ).getAllByRole('button'),
     ).toHaveLength(4)
     const all = within(list).getAllByRole('button')
-    expect(all).toHaveLength(14)
+    expect(all).toHaveLength(15)
     expect(all[13]).toBe(buttons[2])
+    expect(all[14]).toBe(buttons[3])
 
     // and a pick of Sorting into columns reports its code and its button
     fireEvent.click(buttons[2])

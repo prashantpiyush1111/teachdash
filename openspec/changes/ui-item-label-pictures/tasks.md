@@ -10,7 +10,7 @@ Frontend only: no "Failing tests" section and no test review. Each group lands i
 - [x] 1.4 `entry.tsx` with `outlineText` and a minimal `project` and View (completed in group 3); append the entry to `ITEM_TYPES`. Tests: R1-S1, R1-S12.
 - [x] 1.4a PR #925 is merged (proposal Clarifications 26 and 27): `origin/main` merged with a plain merge commit; registry, catalogue, i18n and `FRONTEND_CAPABILITIES` hold both Embed and Picture labels.
 - [ ] 1.4b The deltas are redone on the merged main specs (with `web-client` R24, Clarifications 28) and the spec gate is requested again (`frontend-spec-critic` on the new deltas, gate request "spec", GATE spec); go on only after approval.
-- [ ] 1.5 Edit the existing unit and e2e tests of design.md "Existing tests this change edits" (web-content-items R2, R7-S1, R12-S6, R12-S9, R13-S4; web-item-sort/R4-S1; web-item-word-box/R4-S1) under its rule; name any further edit.
+- [x] 1.5 Edit the existing unit and e2e tests of design.md "Existing tests this change edits" (web-content-items R2, R7-S1, R12-S6, R12-S9, R13-S4; web-item-sort/R4-S1; web-item-word-box/R4-S1) under its rule; name any further edit.
 - [ ] 1.6 `frontend/e2e/itemLabelPictures.spec.ts` against the real backend: R1-S5, R1-S14.
 - [ ] 1.7 Run lint, format check, unit tests, build, `scripts/check-scenario-coverage.sh` and targeted Playwright: `itemLabelPictures`, `items`, `russianFit`, `itemWordBox`, `itemSort`, `typeCatalogueFit`.
 

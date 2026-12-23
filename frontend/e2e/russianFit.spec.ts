@@ -486,13 +486,14 @@ test('[web-content-items/R2-S19] The Russian picker and its limit banner fit at 
   playwright,
   baseURL,
 }) => {
-  // 1150 high, not 800: the ninth to the fourteenth entry make the panel taller (#766,
+  // 1150 high, not 800: the ninth to the fifteenth entry make the panel taller (#766,
   // ui-item-reorder: 765.3 px with the limit banner, measured on macOS, 19 px under the 800;
   // ui-item-sort: the tenth entry, raised by 70 again from 870; ui-item-word-box: the eleventh
   // entry, raised by 70 again; ui-item-link: the thirteenth, raised by 70 again from 1010; with the banner it is 978 px
   // on macOS, about 1027 on Linux; ui-item-embed: the fourteenth, raised by 70 from 1080; with the
-  // banner it is 1043 px on macOS, about 1094 on Linux)
-  await page.setViewportSize({ width: 360, height: 1150 })
+  // banner it is 1043 px on macOS, about 1094 on Linux; ui-item-label-pictures: the fifteenth, 49 px,
+  // raised by 70 from 1150)
+  await page.setViewportSize({ width: 360, height: 1220 })
   await createTeacherAndLoginInUi(page, playwright, baseURL, 'Анна')
   await useRussian(page)
   await page.route('**/api/teacher/courses/c1/students', (route) =>
@@ -524,7 +525,7 @@ test('[web-content-items/R2-S19] The Russian picker and its limit banner fit at 
   await page.goto('/teacher/courses/c1/lessons/l1')
 
   for (const width of [360, 1280]) {
-    await page.setViewportSize({ width, height: 1150 })
+    await page.setViewportSize({ width, height: 1220 })
     const add = page.getByRole('button', { name: ru.items.add })
     await expect(add).toBeVisible()
     await add.click()
@@ -577,6 +578,12 @@ test('[web-content-items/R2-S19] The Russian picker and its limit banner fit at 
     )
     await expect(entries.nth(13)).toContainText(ru.items.types.sort.full)
     await expect(entries.nth(13)).toContainText(ru.items.types.sort.description)
+    await expect(entries.nth(14)).toContainText(
+      ru.items.types.labelPictures.full,
+    )
+    await expect(entries.nth(14)).toContainText(
+      ru.items.types.labelPictures.description,
+    )
     // the group labels are there, each naming its list, and are not clipped
     for (const label of [
       ru.items.groups.material,
@@ -618,6 +625,7 @@ test('[web-content-items/R2-S19] The Russian picker and its limit banner fit at 
       entries.nth(11),
       entries.nth(12),
       entries.nth(13),
+      entries.nth(14),
       banner,
     ]) {
       const cut = await cell.evaluate((el) => el.scrollWidth - el.clientWidth)
