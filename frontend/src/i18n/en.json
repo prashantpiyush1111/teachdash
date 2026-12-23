@@ -1246,6 +1246,28 @@
         "textTooLongNoGap": "The text is longer than {{max}} characters. Add a gap or shorten it."
       }
     },
+    "link": {
+      "urlLabel": "Web address",
+      "urlHint": "Starts with http:// or https://",
+      "titleLabel": "Link title",
+      "noteLabel": "Note (optional)",
+      "errors": {
+        "url": {
+          "REQUIRED": "Enter the web address.",
+          "TOO_LONG": "The address is longer than {{max, number}} characters. Use a shorter one.",
+          "noScheme": "Start the address with http:// or https://.",
+          "space": "The address has a space or a hidden character. Delete it, and check the start and the end.",
+          "INVALID_FORMAT": "Check the address. It needs a site name, no \\ anywhere, no @ before the first /, and a port, if any, from 1 to 65535."
+        },
+        "title": {
+          "REQUIRED": "Enter the link title.",
+          "TOO_LONG": "The link title is longer than {{max, number}} characters. Shorten it."
+        },
+        "note": {
+          "TOO_LONG": "The note is longer than {{max, number}} characters. Shorten it."
+        }
+      }
+    },
     "discard": {
       "title": "Discard changes?",
       "body": "The unsaved changes to this item will be lost.",
