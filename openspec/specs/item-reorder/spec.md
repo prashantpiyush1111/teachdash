@@ -39,7 +39,7 @@ The type `reorder` SHALL have the payload `{mode, entries: [{units, hint?}]}` (`
 - **THEN** both responses are 404, and teacher A's part still has exactly the one item with its payload and `version` unchanged
 
 ### Requirement: R2 A reorder payload follows the limits and structure rules
-A `reorder` payload SHALL follow items R2. `mode` missing, `null` or blank `REQUIRED`, not `words`, `sentences` or `letters` `INVALID_FORMAT`. `entries` (1-25, 200 units in all) and `units` (2-25): missing, `null`, empty `REQUIRED`; too many `TOO_LONG`; one unit `TOO_SHORT`. A `null` entry or blank unit `REQUIRED`; a unit over 100 (words), 500 (sentences), 4 (letters) UTF-16 code units `TOO_LONG`. Under 2 distinct units `INVALID_FORMAT`. `hint` optional: blank `REQUIRED`, over 100 `TOO_LONG`.
+A `reorder` payload SHALL follow items R2. `mode` missing, `null`, blank `REQUIRED`, unknown `INVALID_FORMAT`. `entries` (1-25) and `units` (2-25): missing, `null`, empty `REQUIRED`; too many `TOO_LONG`; one unit `TOO_SHORT`. `entries` over 200 units or 10,000 code units `TOO_LONG`. `null` entry or blank unit `REQUIRED`; unit over 100 (words), 500 (sentences), 4 (letters) UTF-16 code units `TOO_LONG`; under 2 distinct `INVALID_FORMAT`. `hint` (optional): blank `REQUIRED`, over 100 `TOO_LONG`.
 
 #### Scenario: item-reorder/R2-S1 A payload at every limit is accepted in both languages
 - **GIVEN** a logged-in teacher A with a part
@@ -95,6 +95,31 @@ A `reorder` payload SHALL follow items R2. `mode` missing, `null` or blank `REQU
 - **GIVEN** a logged-in teacher A with a part
 - **WHEN** teacher A adds items of the type `reorder` with the payloads `{"mode": "words", "entries": [{"units": ["a\u0000b", "c"]}]}`, `{"mode": "words", "entries": [{"units": ["a", "b\ud800z"]}]}` and `{"mode": "words", "entries": [{"units": ["a", "b"], "hint": "h\ud800"}]}` (JSON escapes: a NUL and a lone high surrogate are characters of the string)
 - **THEN** all responses are 400 with code `VALIDATION_FAILED` and `errors` exactly `[{field: "payload", code: "INVALID_FORMAT"}]` (no nested path, not 500), no body contains the rejected value, and the part has no item
+
+#### Scenario: item-reorder/R2-S12 Payloads exactly at the total length cap are accepted in both modes and in Cyrillic
+- **GIVEN** a logged-in teacher A with a part
+- **WHEN** teacher A adds items of the type `reorder` with: (a) mode `sentences` and 20 entries of 2 units, the first unit 250 Cyrillic letters "Я" and the second 250 Cyrillic letters "Ю" (10,000 UTF-16 code units in all); (b) mode `words` and 25 entries of 4 units of 100 English letters each: "a" x 100, "b" x 100, "c" x 100 and "d" x 100 (100 units, 10,000 code units); (c) mode `sentences` and one entry of 20 units of 500 English letters, the first "a" x 500 and the others "b" x 500
+- **THEN** all three responses are 201 with the payloads exactly as sent, and the stored payloads equal the sent ones
+
+#### Scenario: item-reorder/R2-S13 One code unit over the cap is too long on create and on edit, and changes nothing
+- **GIVEN** a logged-in teacher A with a part holding an item of the type `reorder` with a valid payload and `version` 1
+- **WHEN** teacher A adds an item with mode `sentences` and the payload of R2-S12 (a) except that the first unit of the first entry has 251 letters "Я" (10,001 UTF-16 code units in all, each unit within its limit), and then edits the existing item with `version` 1 and that payload
+- **THEN** both responses are 400 with code `VALIDATION_FAILED` and `errors` exactly `[{field: "payload.entries", code: "TOO_LONG"}]` (no body contains the sent text), the part has only the existing item, and it keeps its payload and `version` 1
+
+#### Scenario: item-reorder/R2-S14 Too many units and too long a total give one error, and other errors come with it
+- **GIVEN** a logged-in teacher A with a part
+- **WHEN** teacher A adds items of the type `reorder` with: (a) mode `sentences` and 9 entries of 25 units of 500 English letters, the first unit of each entry "a" x 500 and the others "b" x 500 (225 units over 200, and 112,500 code units over the cap, each entry valid); (b) mode `sentences` and the 20 entries of R2-S12 (a) plus a 21st entry of the same two units, with the first unit of the first entry `""` (10,250 code units, the blank counted as 0); (c) mode `sentences` and the 20 entries of R2-S12 (a) with the first unit of the first entry 501 letters "Я" (10,251 code units in all, that unit over its own limit of 500)
+- **THEN** all responses are 400 with code `VALIDATION_FAILED` and `errors` exactly `[{field: "payload.entries", code: "TOO_LONG"}]` for (a) (one error, not two) and `[{field: "payload.entries", code: "TOO_LONG"}, {field: "payload.entries[0].units[0]", code: "REQUIRED"}]` for (b) and `[{field: "payload.entries", code: "TOO_LONG"}, {field: "payload.entries[0].units[0]", code: "TOO_LONG"}]` for (c) (sorted by field, as R2-S9; a unit with its own error counts with its length as sent), and the part has no item
+
+#### Scenario: item-reorder/R2-S15 A complete answer to an item at the cap fits the body limit
+- **GIVEN** a logged-in student "Anna Smith" assigned to the course "Литература 9 класс" (instruction "ru", no target) of teacher A, with a lesson open for her holding the reorder item "Long" with the payload of R2-S12 (a) (at the cap)
+- **WHEN** Anna submits, with the PUT of `/api/student/courses/{courseId}/lessons/{lessonId}/items/{itemId}/answer`, the complete correct answer (the 20 lists of "Я" x 250 and "Ю" x 250) written with every character escaped as `\uXXXX` (a body of about 60,200 bytes, below 65,536), and reads the answers of the lesson
+- **THEN** the submit is 200 with the result `correct` (not 413), and the read has one entry with the result `correct`, `marks` of 20 times "correct" and `acceptedAnswers` equal to the stored units in their order
+
+#### Scenario: item-reorder/R2-S16 A stored item over the cap stays readable and answerable, and an edit that resends its payload is refused
+- **GIVEN** a logged-in teacher A with a part and the student "Anna Smith" assigned to the course, with a lesson open for her; an item of the type `reorder` with `version` 1 written directly to the database (not through the API) with the mode `sentences` and 8 entries of 25 units of 500 English letters, the first unit of each entry "a" x 500 and the others "b" x 500 (200 units, 100,000 code units)
+- **WHEN** teacher A lists the items of the part and Anna reads the lesson, then Anna submits a partial answer with the PUT of `/api/student/courses/{courseId}/lessons/{lessonId}/items/{itemId}/answer`: the first entry with its units in the stored order and `null` for the other 7 (a complete answer of 100,000 code units would not fit the 64 KiB body limit, D4), then teacher A edits the item with `version` 1, a new title and the stored payload unchanged
+- **THEN** both reads are 200 and show the item (the teacher's list with the stored payload, Anna's lesson with the student view of 8 entries of 25 units); the submit is 200 with the result `wrong` (item-reorder R4: a null entry is wrong); the edit is 400 with code `VALIDATION_FAILED` and `errors` exactly `[{field: "payload.entries", code: "TOO_LONG"}]`, and the item keeps its title, payload and `version` 1
 
 ### Requirement: R3 The student view shuffles the units and does not depend on the stored order
 `studentView` SHALL return `{"mode", "entries": [{"units", "hint"?}]}`: per entry the units sorted by `String.compareTo`, then `Collections.shuffle(list, new Random(seed))`, seed = `String.join("\u0000", sorted units).hashCode()`; no rotate. The view is the same for every stored order of the same units; a chance match of the correct order is accepted. Corrupt data throws `IllegalStateException`, no stored value in its message (R3-S5).
