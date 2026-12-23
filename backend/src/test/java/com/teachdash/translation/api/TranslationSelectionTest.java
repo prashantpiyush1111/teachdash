@@ -276,10 +276,13 @@ class TranslationSelectionTest extends TranslationApiTest {
 		String russian = "\u041C\u043E\u043B\u043E\u043A\u043E\u0301 \u0432 \u0441\u0442\u0430\u043A\u0430\u043D\u0435.";
 		String milk = "\u043C\u043E\u043B\u043E\u043A\u043E\u0301";
 		Scene scene = theoryScene(english);
-		Item second = sibling(scene.item(), "theory", null, theory(russian + "\n\nexam\u00ADple\n\nRoom 12 is open."));
+		Item second = sibling(scene.item(), "theory", null,
+				theory(russian + "\n\nexam\u00ADple\n\nRoom 12 is open.\n\nfiance\u00AD\u0301"));
 		TestClient student = scene.student();
 		String first = scene.item().studentPath();
-		willAnswer(10);
+		willAnswer(13);
+		// a format character between a letter and its mark: composed only if NFC is applied after it is removed
+		String split = "e\u00AD\u0301";
 
 		// when
 		List<Response> accepted = List.of(
@@ -293,7 +296,10 @@ class TranslationSelectionTest extends TranslationApiTest {
 						english),
 				translate(student, second.studentPath(), "example", "example"),
 				translate(student, second.studentPath(), "exam\u2060ple", "exam\u00ADple"),
-				translate(student, second.studentPath(), "12", "Room 12 is open."));
+				translate(student, second.studentPath(), "12", "Room 12 is open."),
+				translate(student, first, "caf" + split, english),
+				translate(student, first, "caf\u00E9", english.replace("\u00E9", split)),
+				translate(student, second.studentPath(), "fianc\u00E9", "fianc\u00E9"));
 		int callsBeforeRefusals = llm.requests().size();
 		Response don = translate(student, first, "don", english);
 		Response mother = translate(student, first, "mother", english);
