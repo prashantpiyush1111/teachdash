@@ -107,9 +107,9 @@ test.each([
       entry.draftPayload?.('en').statements,
     )
 
-    // and it has the client `check` of the answer frame and no `answerBody`
+    // and it has the client `check` and the `AnswerResult` of the answer frame and no `answerBody`
     expect(entry.check).toBeTypeOf('function')
-    expect(entry.AnswerResult).toBeUndefined()
+    expect(entry.AnswerResult).toBeTypeOf('function')
     expect(entry.answerBody).toBeUndefined()
   },
 )

@@ -888,6 +888,12 @@
         "REQUIRED": "Choose an answer.",
         "invalid": "This answer is no longer available. Reload the lesson and choose again."
       },
+      "result": {
+        "perStatement": "Result per statement",
+        "yourAnswer": "Your answer: {{answer}}",
+        "noAnswer": "No answer",
+        "rightAnswer": "Right answer: {{answer}}"
+      },
       "label": "Statements",
       "hint": "Add {{min, number}} to {{max, number}} statements and choose the correct answer for each. A statement is up to {{textLength, number}}\u00a0characters.",
       "allowNotStated": "Allow “not stated”",

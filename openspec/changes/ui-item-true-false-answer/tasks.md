@@ -17,8 +17,8 @@ This is a frontend-only change: no "Failing tests" section and no test review ta
 
 ## 3. `AnswerResult`
 
-- [ ] 3.1 `entry.tsx`: `AnswerResult` with `ResultRows layout="stacked"` and a `ResultRow` per statement (design.md decision 7: the statement text as label, "Your answer: <word>" or "No answer", "Right answer: <word>" for a wrong mark, no line for an unknown code; nothing when `isMarkList` or `isAcceptedList` fail or `answer` does not line up), `PlainText` for every statement text, the keys `items.trueFalse.result.*` in `en` and `ru`; registered as the entry's `AnswerResult`; no row or message CSS in `frontend/src/items/true-false/`. Cover web-item-true-false/R6-S1 to R6-S5.
-- [ ] 3.2 Component tests over the page for the stored answer and `itemChanged` (web-item-true-false/R6-S6 and R6-S7) and over `AnswerResultItem` with `lang` `''` (R6-S9).
+- [x] 3.1 `entry.tsx`: `AnswerResult` with `ResultRows layout="stacked"` and a `ResultRow` per statement (design.md decision 7: the statement text as label, "Your answer: <word>" or "No answer", "Right answer: <word>" for a wrong mark, no line for an unknown code; nothing when `isMarkList` or `isAcceptedList` fail or `answer` does not line up), `PlainText` for every statement text, the keys `items.trueFalse.result.*` in `en` and `ru`; registered as the entry's `AnswerResult`; no row or message CSS in `frontend/src/items/true-false/`. Cover web-item-true-false/R6-S1 to R6-S5.
+- [x] 3.2 Component tests over the page for the stored answer and `itemChanged` (web-item-true-false/R6-S6 and R6-S7) and over `AnswerResultItem` with `lang` `''` (R6-S9).
 - [ ] 3.3 Run lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh`.
 
 ## 4. Real-backend Playwright

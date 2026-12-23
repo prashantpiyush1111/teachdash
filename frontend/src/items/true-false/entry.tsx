@@ -1,11 +1,13 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChoiceInput } from '../../ui/Choice'
+import { ResultRow, ResultRows } from '../../ui/ResultRows'
 import { UnitMessages } from '../../ui/UnitMessages'
 import { catalogueRowOf } from '../catalogue'
 import { isBlank } from '../isBlank'
+import { isAcceptedList, isMarkList } from '../resultUnits'
 import { PlainText } from '../PlainText'
-import type { ItemTypeEntry, ViewProps } from '../registry'
+import type { AnswerResultProps, ItemTypeEntry, ViewProps } from '../registry'
 import { firstLine } from '../text'
 import { TrueFalseEditor, type TrueFalsePayload } from './Editor'
 import styles from './entry.module.css'
@@ -296,6 +298,80 @@ function TrueFalseView({
   )
 }
 
+// The word of a code in the UI language, or `undefined` when the value is none of the three.
+const WORDS: Record<string, string> = {
+  true: 'items.trueFalse.answer.true',
+  false: 'items.trueFalse.answer.false',
+  'not-stated': 'items.trueFalse.answer.notStated',
+}
+const wordKey = (value: unknown): string | undefined =>
+  typeof value === 'string' && Object.hasOwn(WORDS, value)
+    ? WORDS[value]
+    : undefined
+
+// The per-statement result of a true-false answer (web-item-true-false R6): a row for every
+// statement whatever the item result is. Marks, right answers or an answer that do not line up
+// with the statement count render nothing, so the page shows the item result alone.
+function TrueFalseAnswerResult({
+  content,
+  answer,
+  marks,
+  acceptedAnswers,
+  lang,
+}: AnswerResultProps<TrueFalseContent, (string | null)[]>) {
+  const { t } = useTranslation()
+  const statements = usableStatements(content?.statements)
+  if (
+    statements.length === 0 ||
+    !isMarkList(marks, statements.length) ||
+    !isAcceptedList(acceptedAnswers, statements.length) ||
+    !Array.isArray(answer) ||
+    answer.length !== statements.length
+  ) {
+    return null
+  }
+  // An empty `lang` means "no content language" (the results page when the course read
+  // failed): no `lang` attribute.
+  const own = lang === '' ? undefined : lang
+  return (
+    <ResultRows
+      label={t('items.trueFalse.result.perStatement')}
+      layout="stacked"
+    >
+      {marks.map((mark, at) => {
+        const given = answer[at]
+        const givenKey = wordKey(given)
+        const rightKey = wordKey(acceptedAnswers[at][0])
+        return (
+          <ResultRow
+            key={at}
+            mark={mark}
+            label={<PlainText text={statements[at].text} lang={own} />}
+            sent={
+              given === null
+                ? t('items.trueFalse.result.noAnswer')
+                : givenKey === undefined
+                  ? undefined
+                  : t('items.trueFalse.result.yourAnswer', {
+                      answer: t(givenKey),
+                    })
+            }
+            rightAnswer={
+              mark === 'correct' || rightKey === undefined ? undefined : (
+                <p>
+                  {t('items.trueFalse.result.rightAnswer', {
+                    answer: t(rightKey),
+                  })}
+                </p>
+              )
+            }
+          />
+        )
+      })}
+    </ResultRows>
+  )
+}
+
 const TRUE_FALSE = catalogueRowOf('true-false')
 
 export const trueFalseEntry: ItemTypeEntry<
@@ -316,5 +392,6 @@ export const trueFalseEntry: ItemTypeEntry<
   Editor: TrueFalseEditor,
   project,
   View: TrueFalseView,
+  AnswerResult: TrueFalseAnswerResult,
   check,
 }
