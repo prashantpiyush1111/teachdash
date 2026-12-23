@@ -12,11 +12,11 @@ Frontend-only change: no "Failing tests" section and no test review task. Each g
 
 ## 2. The editor, the registration and the tests it breaks
 
-- [ ] 2.1 `frontend/src/items/embed/messages.ts` and `Editor.tsx` (decisions 4 to 6); Vitest tests of web-item-embed/R1-S2 to R1-S7 and R2-S1 to R2-S6 in `en` and `ru`, over `EditorPane` where focus, the banner, "Discard changes" or a 409 is asserted.
-- [ ] 2.2 `entry.tsx` (decision 9) and `embedEntry` appended last in `ITEM_TYPES`; Vitest tests of web-item-embed/R3-S6, R3-S7 and R4-S4 with the tables of item-embed R1-S8 and R2-S4 to R2-S8; tests of web-item-embed/R1-S1, R4-S1 (the preview on a saved item; a draft keeps the shared line until the first Save) and R4-S5.
-- [ ] 2.3 Edit the existing unit tests of design.md "Existing tests this change edits" for web-content-items R2, R7, R12, R13 and web-item-video R1 as modified; no assertion dropped, no THEN weakened; a further file is named before it is edited.
-- [ ] 2.4 Edit the existing Playwright specs named there: entries, `nth` indexes, Tab runs and counts. Measure the picker panel with thirteen entries and raise each viewport height that no longer fits, recording the measured numbers in the slice report.
-- [ ] 2.5 Run lint, format check, unit tests, build, `scripts/check-scenario-coverage.sh`, and `items`, `itemWordBox`, `itemSort`, `itemReorder`, `russianFit`, `typeCatalogueFit` and `itemVideo` on `desktop-chromium`.
+- [x] 2.1 `frontend/src/items/embed/messages.ts` and `Editor.tsx` (decisions 4 to 6); Vitest tests of web-item-embed/R1-S2 to R1-S7 and R2-S1 to R2-S6 in `en` and `ru`, over `EditorPane` where focus, the banner, "Discard changes" or a 409 is asserted.
+- [x] 2.2 `entry.tsx` (decision 9) and `embedEntry` appended last in `ITEM_TYPES`; Vitest tests of web-item-embed/R3-S6, R3-S7 and R4-S4 with the tables of item-embed R1-S8 and R2-S4 to R2-S8; tests of web-item-embed/R1-S1, R4-S1 (the preview on a saved item; a draft keeps the shared line until the first Save) and R4-S5.
+- [x] 2.3 Edit the existing unit tests of design.md "Existing tests this change edits" for web-content-items R2, R7, R12, R13 and web-item-video R1 as modified; no assertion dropped, no THEN weakened; a further file is named before it is edited.
+- [x] 2.4 Edit the existing Playwright specs named there: entries, `nth` indexes, Tab runs and counts. Measure the picker panel with thirteen entries and raise each viewport height that no longer fits, recording the measured numbers in the slice report.
+- [x] 2.5 Run lint, format check, unit tests, build, `scripts/check-scenario-coverage.sh`, and `items`, `itemWordBox`, `itemSort`, `itemReorder`, `russianFit`, `typeCatalogueFit` and `itemVideo` on `desktop-chromium`.
 
 ## 3. End to end
 

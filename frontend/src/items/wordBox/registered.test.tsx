@@ -52,7 +52,7 @@ test.each([
     // then it is the eleventh entry (index 10), after Sorting into columns, which stays the tenth
     expect(entry).toBe(wordBoxEntry)
     expect(ITEM_TYPES.at(10)).toBe(wordBoxEntry)
-    expect(ITEM_TYPES).toHaveLength(12)
+    expect(ITEM_TYPES).toHaveLength(13)
     expect(ITEM_TYPES.at(9)?.code).toBe('sort')
     expect(ITEM_TYPES.map((item) => item.code)).toEqual([
       'theory',
@@ -67,6 +67,7 @@ test.each([
       'sort',
       'gap-fill-word-box',
       'video',
+      'embed',
     ])
 
     // and its names are the catalogue's keys and the texts of the language
@@ -130,9 +131,9 @@ test.each([
       ).getAllByRole('button'),
     ).toHaveLength(4)
     const all = within(list).getAllByRole('button')
-    expect(all).toHaveLength(12)
-    expect(all.indexOf(buttons[2])).toBe(4)
-    expect(all[11].textContent).toContain(texts.items.types.sort.full)
+    expect(all).toHaveLength(13)
+    expect(all.indexOf(buttons[2])).toBe(5)
+    expect(all[12].textContent).toContain(texts.items.types.sort.full)
 
     // and a pick of the entry reports its code and its button
     fireEvent.click(buttons[2])
