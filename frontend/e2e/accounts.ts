@@ -345,11 +345,12 @@ export async function goToProfile(page: Page) {
     })
     .click()
   // the startup "Loading" page has its own <main>; the heading proves the real page
-  await expect(
-    page.getByRole('heading', {
-      name: new RegExp(`^(${en.profile.title}|${ru.profile.title})$`),
-    }),
-  ).toBeVisible()
+  const heading = page.getByRole('heading', {
+    name: new RegExp(`^(${en.profile.title}|${ru.profile.title})$`),
+  })
+  await expect(heading).toBeVisible()
+  // the page focuses its h1 after it is visible: wait, or that lands during the next action
+  await expect(heading).toBeFocused()
 }
 
 export async function logOut(page: Page) {

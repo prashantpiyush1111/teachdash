@@ -8,7 +8,9 @@ Test-only fixes (`skip_specs: true`). Decisions: proposal Clarifications. Nothin
 
 Cause: `LessonPage.tsx:1474-1487` focuses Title in a passive effect after `openDraft` (`:1077`). The pick helpers wait only for `?item=new`, so the focus can move while the test fills another field, and on WebKit the inserted text lands in Title.
 
-Change: one helper in `e2e/itemSetup.ts` that asserts the Title textbox is focused (accessible name in the given language, exact match). The helpers of Clarifications 3 call it last, after their URL check. `pickFreeText` has no URL check: its item is created by a `POST` and then focuses Title (R2-S14). `pickDraft` asserts what the stub draft focuses, which is Title today. No other place needs it: the URL checks at `itemTrueFalse.spec.ts:364`, `itemWordBox.spec.ts:448`, `itemSort.spec.ts:551` and `itemReorder.spec.ts:616` come after a `pick*` call, and the inline picks do not type afterwards.
+Change: one helper in `e2e/itemSetup.ts` that asserts the Title textbox is focused (accessible name in the given language, exact match). The helpers of Clarifications 3 call it last, after their URL check. `pickFreeText` has no URL check: its item is created by a `POST` and then focuses Title (R2-S14). `pickDraft` asserts what the stub draft focuses, which is Title today. No other pick needs it: the URL checks at `itemTrueFalse.spec.ts:364`, `itemWordBox.spec.ts:448`, `itemSort.spec.ts:551` and `itemReorder.spec.ts:616` come after a `pick*` call, and the inline picks do not type afterwards.
+
+Same late focus by another route: below 64rem a row tap focuses the editor heading in the same effect (`LessonPage.tsx:1418`), so `openSecond` (`itemsPhone`) and the row taps of `itemGapFill` R11-S1 and `itemFreeText` (phone branch) wait for that heading to be focused. From 64rem the row is focused at once.
 
 Rejected: waiting in the three failing tests only (the same race stays in every other caller); clicking the target field before `fill` (the late effect can still take focus back).
 
@@ -32,7 +34,7 @@ Siblings, the same wait after `toHaveCount(0)`: `parts.spec.ts:757` (R9-S40) and
 
 Cause: `ui/AppFrame.tsx:58-69` focuses the h1 in a passive effect; `goToProfile` waits only for visibility, so the test's `blur()` can run first and the failure is at `profile.spec.ts:452`.
 
-Change: in this test, wait for the h1 to be focused before the `blur()`. Rejected: adding the wait to `goToProfile` (no proven need in its other callers).
+Change: `goToProfile` waits for the h1 to be focused, so every caller has it (several fill or focus right after it); R5-S6 gets it from there.
 
 ## 5. 401 before the address check (`studentResults` R5-S10, first load)
 
@@ -54,7 +56,7 @@ Change: register the student mocks for the tab with `context.route`, and check t
 
 ## Proofs
 
-As in Clarifications 6, recorded in the PR block "Proofs". Sibling places have no forced failure of their own, except the removal tracking at `publicFrame.spec.ts:410` and `courseAssign.spec.ts:151` (a forced order as for `parts` R9-S41; if it does not fail, record that and keep the wait). The two `parts` siblings can only be shown to stay green. For the others the targeted and full suites show only that they did not regress.
+As in Clarifications 6, recorded in the PR block "Proofs". Sibling places have no forced failure of their own, except the removal tracking at `publicFrame.spec.ts:410` and `courseAssign.spec.ts:151` (a forced order as for `parts` R9-S41; if it does not fail, record that and keep the wait). The two `parts` siblings can only be shown to stay green. The waits of the row taps and of `goToProfile` have a forced order on one caller each (`itemsPhone` R3-S23, `profile` R2-S1). For the others the targeted and full suites show only that they did not regress.
 
 ## UI design
 

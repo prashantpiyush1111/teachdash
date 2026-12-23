@@ -14,6 +14,7 @@ A tooling change with `skip_specs: true`: no "Failing tests" section, no Red ste
 ## 1. Draft autofocus
 
 - [x] 1.1 Add the Title-focused helper to `e2e/itemSetup.ts`; call it from the ten `pick*` helpers and from `pickDraft` (design 1). A separate call at `itemTrueFalse.spec.ts:364`, `itemWordBox.spec.ts:448`, `itemSort.spec.ts:551` and `itemReorder.spec.ts:616` is not needed: those are URL checks after a `pick*` helper call, not inline picks, so the helper has already waited. Proof: forced order on `itemTest` R2-S9, `itemTrueFalse` R3-S15 and `itemWordBox` R2-S18; the `item*.spec.ts` files are green on all three projects.
+- [x] 1.2 Fix round (code-gate F1): wait for the editor heading focus after a row tap below 64rem (design 1). Proof: forced order on `itemsPhone` R3-S23 (phone-safari).
 
 ## 2. `online` listener
 
@@ -27,6 +28,8 @@ A tooling change with `skip_specs: true`: no "Failing tests" section, no Red ste
 - [x] 3.3 `studentResults` R5-S10, first load: hold the 401 until the address is checked. Proof: forced order (phone-chrome, 1 s wait).
 - [x] 3.4 `partsPhone` R12-S9: move the pointer to (0, 0) after the dialog is visible; assert the Close tooltip hidden before Escape (states the premise only, no guard: the pointer move is the fix). Proof: forced order (desktop-chromium, 600 ms wait before Escape), and `--repeat-each=200 --workers=12` on desktop-chromium with no failure.
 - [x] 3.5 `studentCourses` R1-S2: `context.route` for the new tab and an h1 check in it. Proof: forced order (phone-chrome, wait for network idle).
+- [x] 3.6 Fix round (code-gate F2): move the h1 focus wait into `goToProfile` (design 4). Proof: forced order on `profile` R2-S1 and again on R5-S6 (phone-safari).
+- [x] 3.7 Fix round: probe the tooltip race in `parts` R9-S40, R9-S41 and `partsPhone` with a 600 ms wait before Escape; not needed: no test failed, nothing changed.
 
 ## 4. Checks
 

@@ -488,6 +488,10 @@ test('[web-content-items/R11-S1] Each preview input is --answer-width wide and -
   })
   await lesson.open()
   await outline(page).getByRole('button').click()
+  // below 64rem the editor heading takes focus late: wait, or that lands during the fill
+  if (phone) {
+    await expect(pane(page).getByRole('heading', { level: 2 })).toBeFocused()
+  }
 
   // when the teacher types into the two inputs
   const first = previewInput(page, 'Gap 1')
