@@ -4,7 +4,7 @@ A frontend-only change: no "Failing tests" section and no test review task. Desi
 
 ## 1. The shell and the test editor
 
-- [ ] 1.1 Take the "before" shots of the shot list (full screens 1-5, crops C1-C7) on the unchanged code.
+- [x] 1.1 Take the "before" shots of the shot list (full screens 1-5, crops C1-C7) on the unchanged code.
 - [ ] 1.2 Add `items/rowList/`: `rows.ts`, `useRowFocus.ts`, `RemoveRowDialog.tsx`, `RowList.tsx`, `RowList.module.css`, `messageHelpers.ts` (decisions 1, 2, 4, 5, 6).
 - [ ] 1.3 Add `items/rowList/RowList.test.tsx`: Add and Remove disabled at the limits and a list over the maximum not truncated; focus after a move at both ends; focus after Add with and without scroll; cancel focus, confirm focus and the fallback after the rows shrink; the copy functions get the row's 0-based position; no status region without `status`.
 - [ ] 1.4 Move the shell parts of `items/test/Editor.tsx` and its CSS to `items/rowList/`, make its `messages.ts` (which stays) use the shared helpers, and delete its `RemoveQuestionDialog.tsx`; the dialog body text stays as it is in this task.
