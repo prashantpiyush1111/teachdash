@@ -65,6 +65,12 @@ and phones, and by keyboard.
 - **WHEN** the teacher presses "Password reset link" on a row and the request gets 401
 - **THEN** the login page is shown with the translated "your session has ended" message, and after logging in again the page is shown without the old link
 
+#### Scenario: web-teacher-students/R1-S10 A failed refresh of an empty list shows no empty text
+- **GIVEN** the list answered empty and is shown, and the teacher adds a student, answered with a link
+- **WHEN** the list request that follows fails
+- **THEN** the link is shown above the list with the "The students could not be loaded." alert and "Try again", with no "no students yet" message and no table, and the count stays 0
+- **AND** in a control run where "Try again" is then answered with an empty list, the alert is gone and the "no students yet" message is shown
+
 ### Requirement: R2 Add a student
 
 "Add student" SHALL open a modal dialog with name, email, time zone (the browser's zone preselected) and a required native language select, empty at first, with a hint under it. Nothing SHALL be sent until a language is chosen. On success the dialog SHALL close, the new student SHALL be first with a "Just added" badge and the link SHALL be shown (R3). On failure it SHALL stay open with the values; 409 `EMAIL_TAKEN`, `ALREADY_ENROLLED` and `STUDENT_EXISTS` each show their own banner.

@@ -58,6 +58,12 @@ The teacher's page `/teacher` SHALL be the Courses page: the `h1` "Courses", the
 - **AND** at 1920 px it sits beside the title on the same line
 - **AND** in both runs the label is not truncated or clipped, and the page has no horizontal scroll
 
+#### Scenario: web-content-structure/R1-S8 A failed re-read of an empty list shows no empty text
+- **GIVEN** `/teacher` shows "No courses yet. Use the button above to add the first one."
+- **WHEN** the teacher's UI language changes to Russian and the list request that follows fails
+- **THEN** the alert «Не удалось загрузить курсы.» with "Try again" is shown, with no "no courses yet" message in either language and no table
+- **AND** in a control run where "Try again" is then answered with an empty page, the alert is gone and «Курсов пока нет. Добавьте первый курс кнопкой выше.» is shown
+
 ### Requirement: R2 Create a course
 
 "Add course" SHALL open a dialog with Title, a required Language of instruction and an optional Target language, each select offering only languages that `GET /api/languages` lists with `content` true. The form SHALL run no title or language rules of its own and show the backend's field errors under their fields, `COURSE_LIMIT_REACHED` as a banner. On success the new course SHALL be the first row; a failure SHALL keep the dialog open with its values.
