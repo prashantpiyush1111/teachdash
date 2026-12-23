@@ -18,10 +18,10 @@
 
 ## 4. Import (backend)
 
-- [ ] 4.1 Add the White_Space and line class and the two constraints in `common/validation` with their codes in `FieldErrorCodes` (design D-3), and the line parser (design D-4); verify by compiling; the API scenarios are verified at 4.3
-- [ ] 4.2 Add the import service: access checks, pair, parsed lines, shared batch, cap, foreign key mapping, result in line order, the log line (design D-5 to D-8); verify by compiling; the API scenarios are verified at 4.3. The foreign key mapping (D-7) and the `on conflict` skip (D12) guard races the API cannot force; they are checked in code review
-- [ ] 4.3 Replace the stubs with the two endpoints and the request and response records with safe `toString` (design D-2); verify every scenario R10-S1 to R10-S12 and R11-S1 to R11-S6 passes
-- [ ] 4.4 Run `./gradlew cleanTest test` and `scripts/check-scenario-coverage.sh`; verify the full suite is green and the approved tests are unchanged
+- [x] 4.1 Add the White_Space and line class and the two constraints in `common/validation` with their codes in `FieldErrorCodes` (design D-3), and the line parser (design D-4); verify by compiling; the API scenarios are verified at 4.3
+- [x] 4.2 Add the import service: access checks, pair, parsed lines, shared batch, cap, foreign key mapping, result in line order, the log line (design D-5 to D-8); verify by compiling; the API scenarios are verified at 4.3. The foreign key mapping (D-7) and the `on conflict` skip (D12) guard races the API cannot force; they are checked in code review
+- [x] 4.3 Replace the stubs with the two endpoints and the request and response records with safe `toString` (design D-2); verify every scenario R10-S1 to R10-S12 and R11-S1 to R11-S6 passes
+- [x] 4.4 Run `./gradlew cleanTest test` and `scripts/check-scenario-coverage.sh`; verify the full suite is green and the approved tests are unchanged
 
 ## Workflow follow-up
 

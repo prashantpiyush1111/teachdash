@@ -25,11 +25,14 @@ import com.teachdash.common.search.PagedResponse;
 import com.teachdash.common.validation.CanonicalUuidValidator;
 import com.teachdash.enrolment.domain.EnrolmentQueryService;
 import com.teachdash.enrolment.domain.UserSummary;
+import com.teachdash.vocabulary.api.dto.ImportVocabularyRequest;
 import com.teachdash.vocabulary.api.dto.TeacherCreateVocabularyRequest;
 import com.teachdash.vocabulary.api.dto.TeacherVocabularyCoursesResponse;
 import com.teachdash.vocabulary.api.dto.UpdateVocabularyRequest;
 import com.teachdash.vocabulary.api.dto.VocabularyEntryResponse;
+import com.teachdash.vocabulary.api.dto.VocabularyImportResponse;
 import com.teachdash.vocabulary.domain.VocabularyEntry;
+import com.teachdash.vocabulary.domain.VocabularyImportService;
 import com.teachdash.vocabulary.domain.VocabularyService;
 import com.teachdash.vocabulary.domain.VocabularyService.EntryChange;
 import com.teachdash.vocabulary.domain.VocabularyService.NewEntry;
@@ -52,16 +55,19 @@ class TeacherVocabularyController {
 	private static final String BASE = "/api/teacher/students/{studentId}/vocabulary";
 
 	private final VocabularyService vocabulary;
+	private final VocabularyImportService imports;
 	private final EnrolmentQueryService students;
 	private final Validator validator;
 	private final JsonMapper mapper;
 
 	TeacherVocabularyController(
 			VocabularyService vocabulary,
+			VocabularyImportService imports,
 			EnrolmentQueryService students,
 			Validator validator,
 			JsonMapper mapper) {
 		this.vocabulary = vocabulary;
+		this.imports = imports;
 		this.students = students;
 		this.validator = validator;
 		this.mapper = mapper;
@@ -139,10 +145,23 @@ class TeacherVocabularyController {
 				.body(VocabularyEntryResponse.from(entry));
 	}
 
-	// STUB: vocabulary-import pass 1, pass 2 rewrites it
 	@PostMapping(BASE + "/import")
-	ResponseEntity<Void> importEntries() {
-		return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+	ResponseEntity<VocabularyImportResponse> importEntries(
+			@PathVariable UUID studentId,
+			@RequestBody(required = false) byte[] body,
+			Principal principal) {
+		UUID teacherId = teacherId(principal);
+		students.studentOfTeacher(teacherId, studentId);
+		ImportVocabularyRequest request = convert(parseTree(body), ImportVocabularyRequest.class);
+		Set<ConstraintViolation<ImportVocabularyRequest>> violations = validator.validate(request);
+		if (!violations.isEmpty()) {
+			throw ApiException.validation(violations);
+		}
+		VocabularyImportService.Result result = imports.importByTeacher(teacherId, studentId,
+				CanonicalUuidValidator.parse(request.courseId()).orElseThrow(), request.text());
+		return ResponseEntity.ok()
+				.cacheControl(CacheControl.noStore())
+				.body(VocabularyImportResponse.from(result));
 	}
 
 	@PatchMapping(BASE + "/{id}")

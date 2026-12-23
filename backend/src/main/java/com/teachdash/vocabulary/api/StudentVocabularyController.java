@@ -18,9 +18,12 @@ import org.springframework.web.bind.annotation.RestController;
 import com.teachdash.common.search.PagedResponse;
 import com.teachdash.common.validation.CanonicalUuidValidator;
 import com.teachdash.vocabulary.api.dto.CreateVocabularyRequest;
+import com.teachdash.vocabulary.api.dto.ImportVocabularyRequest;
 import com.teachdash.vocabulary.api.dto.UpdateVocabularyRequest;
 import com.teachdash.vocabulary.api.dto.VocabularyEntryResponse;
+import com.teachdash.vocabulary.api.dto.VocabularyImportResponse;
 import com.teachdash.vocabulary.domain.VocabularyEntry;
+import com.teachdash.vocabulary.domain.VocabularyImportService;
 import com.teachdash.vocabulary.domain.VocabularyService;
 import com.teachdash.vocabulary.domain.VocabularyService.EntryChange;
 import com.teachdash.vocabulary.domain.VocabularyService.NewEntry;
@@ -35,8 +38,11 @@ class StudentVocabularyController {
 
 	private final VocabularyService vocabulary;
 
-	StudentVocabularyController(VocabularyService vocabulary) {
+	private final VocabularyImportService imports;
+
+	StudentVocabularyController(VocabularyService vocabulary, VocabularyImportService imports) {
 		this.vocabulary = vocabulary;
+		this.imports = imports;
 	}
 
 	@PostMapping("/api/student/vocabulary")
@@ -56,10 +62,16 @@ class StudentVocabularyController {
 				.body(VocabularyEntryResponse.from(entry));
 	}
 
-	// STUB: vocabulary-import pass 1, pass 2 rewrites it
 	@PostMapping("/api/student/vocabulary/import")
-	ResponseEntity<Void> importEntries() {
-		return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+	ResponseEntity<VocabularyImportResponse> importEntries(
+			@Valid @RequestBody ImportVocabularyRequest request,
+			Principal principal) {
+		UUID studentId = UUID.fromString(principal.getName());
+		VocabularyImportService.Result result = imports.importByStudent(studentId, uuid(request.courseId()),
+				request.text());
+		return ResponseEntity.ok()
+				.cacheControl(CacheControl.noStore())
+				.body(VocabularyImportResponse.from(result));
 	}
 
 	@GetMapping("/api/student/vocabulary")

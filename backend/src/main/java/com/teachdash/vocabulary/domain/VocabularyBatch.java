@@ -19,7 +19,7 @@ import com.teachdash.vocabulary.persistence.WordlistRepository.Keyed;
 
 /**
  * Adds many words to a dictionary inside the caller's transaction: duplicates are skipped and the cap holds
- * for the whole batch.
+ * for the whole batch. The caller must hold the lock of the student row, which serialises the cap.
  */
 @Component
 class VocabularyBatch {
