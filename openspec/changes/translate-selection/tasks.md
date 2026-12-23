@@ -3,9 +3,9 @@
 ## 1. Failing tests
 
 - [ ] 1.1 Add `V39__translation_cache.sql`, `V40__translation_usage.sql` (design "Migrations", numbers checked against `origin/main`) and the signatures of design D-1 that the tests use, each unimplemented one marked `STUB`: the two endpoints and `TranslationCleanupService` answer 501, `TranslationCacheKey.of` returns an empty array, `TranslationProperties` has no defaults and no check; no job yet; verify the backend compiles and the existing tests pass
-- [ ] 1.2 Write `translation/api/TranslationSelectionTest` for translation R1-S1 to S12, one test per scenario with the ID in `@DisplayName` and `// given`, `// when`, `// then`
-- [ ] 1.3 Write `translation/api/TranslationCallTest` (R2-S1 to S6 and S8), `translation/domain/TranslationCleanupTest` (R2-S7) and `translation/domain/TranslationStartTest` (R2-S9) the same way
-- [ ] 1.4 Write `translation/api/TranslationLimitTest` (R3-S1 to S5, S7, S8) and `translation/api/TranslationZeroLimitTest` (R3-S6) the same way
+- [ ] 1.2 Write `translation/api/TranslationSelectionTest` for translation R1-S1 to S12, one test per scenario with the ID in `@DisplayName` and `// given`, `// when`, `// then`; R1-S4 includes the 10000-letter context and the long run in the item, S5 the stored soft hyphen, S9 the embed, reorder and gap-fill items
+- [ ] 1.3 Write `translation/api/TranslationCallTest` (R2-S1 to S6 and S8), `translation/domain/TranslationCleanupTest` (R2-S7) and `translation/domain/TranslationStartTest` (R2-S9) the same way; `TranslationCallTest` sets a test `teachdash.llm.model`, asserts the stored `key_hash` (R2-S6) and that the recorded request holds no tag character or emoji (R2-S1)
+- [ ] 1.4 Write `translation/api/TranslationLimitTest` (R3-S1 to S5, S7, S8) and `translation/api/TranslationZeroLimitTest` (R3-S6) the same way; the update trigger of R3-S7 fires only when `calls` decreases, and the midnight case of R3-S3 spies on `FakeLlmClient` (design "Test plan")
 - [ ] 1.5 Add `teachdash.translation.cleanup.enabled=false` to `application-test.properties` and to the tests that start the application without the test profile and already switch the other cleanups off: `imports/api/ImportProductionLimitsTest`, `imports/api/ImportCropPropertiesTest`, `live/api/LiveEventShutdownApiTest`, `jobs/support/JobTest`
 - [ ] 1.6 Run `./gradlew test` and `scripts/check-scenario-coverage.sh`; verify every new test fails at its THEN step (not in setup), every other test passes and the coverage script passes; report any new test that passes and list the stubs for `stubs.md`
 
@@ -15,7 +15,7 @@
 
 ## 3. Selection, access and translation (backend)
 
-- [ ] 3.1 Implement `TranslationWords`, the request checks, the two item lookups, `FieldErrorCodes.NOT_IN_ITEM` and the controller (design D-1, D-2, D-3 steps 1 to 4); verify the R1 tests of 400, 401, 403, 404 and 409 pass
+- [ ] 3.1 Implement `TranslationWords` (cleaning and words, design D-2), the request checks, the two item lookups, `FieldErrorCodes.NOT_IN_ITEM` and the controller (design D-1, D-2, D-3 steps 1 to 4); verify the R1 tests of 400, 401, 403, 404 and 409 pass
 - [ ] 3.2 Implement `TranslationCacheKey`, `TranslationCacheRepository`, `TranslationProperties`, `TranslationConfig`, the language names in `application.properties` and the call with its prompt and validator (design D-3 steps 5, 7, 8, D-5, D-6); verify R1-S1 to S12, R2-S1 to S6, S8 and S9 pass
 
 ## 4. Limits and privacy (backend)

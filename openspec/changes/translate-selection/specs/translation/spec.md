@@ -1,17 +1,17 @@
 ## ADDED Requirements
 
 ### Requirement: R1 Only words of an item the caller may read are translated
-The student and teacher translate endpoints SHALL accept `{selection, context}` only when the context holds the selection and one translatable string of the item's student view holds the context. A student reaches items of an open lesson, a teacher their own items; anything else is 404 `NOT_FOUND`. Checks run in this order: CSRF, session, role, ids, body, access, language rule, context against the item. Word rules and translatable strings are those of the scenarios.
+The student and teacher translate endpoints SHALL accept `{selection, context}` only when, cleaned and compared by words, the context holds the selection contiguously and one translatable string of the item holds the context in order. A selection has at most 10 words and 100 UTF-16 units, a context 120 and 600. Students reach open lessons, teachers their own items, else 404 `NOT_FOUND`. Checks run: CSRF, session, role, ids, body, access, language rule, context against the item.
 
 #### Scenario: translation/R1-S1 A student and a teacher get a translation of an item's words
-- **GIVEN** student Anna (native `ru`) with an open lesson of teacher A's `en`/`en` course holding a theory item "I like green apples.", teacher A (native `ru`), and teacher B (native `en`) with a `ru`/`ru` course whose lesson is open to nobody and holds a theory item "Я люблю зелёные яблоки."
+- **GIVEN** student Anna (native `ru`) with an open lesson of teacher A's `en`/`en` course holding a titled theory item "I like green apples.", teacher A (native `ru`), and teacher B (native `en`) with a `ru`/`ru` course whose lesson is open to nobody and holds an untitled theory item "Я люблю зелёные яблоки."
 - **WHEN** Anna posts `{selection: "green apples", context: "I like green apples."}` to the student endpoint, teacher A posts the same to the teacher endpoint of the item, and teacher B posts `{selection: "яблоки", context: "Я люблю зелёные яблоки."}` for the Russian item
 - **THEN** each response is 200 with exactly `translation`, `sourceLanguage` and `targetLanguage` (`en` and `ru` for the first two, `ru` and `en` for the third) and `Cache-Control: no-store`
 
 #### Scenario: translation/R1-S2 CSRF, session and role are checked before anything else
-- **GIVEN** an item of teacher A in a lesson open for a student
-- **WHEN** both endpoints are called without a CSRF token (with and without a session), with a token and no session, and with a token by the wrong roles: a teacher and the admin on the student endpoint, a student and the admin on the teacher endpoint
-- **THEN** the answers are 403 `CSRF_INVALID`, 401 `UNAUTHENTICATED` and 403 `FORBIDDEN`, and the provider got no request
+- **GIVEN** an item of teacher A (native `ru`) in a lesson of an `en`/`en` course open for a student with native `ru`, and a provider that answers
+- **WHEN** both endpoints are called without a CSRF token (with and without a session), with a token and no session, and with a token by the wrong roles: a teacher and the admin on the student endpoint, a student and the admin on the teacher endpoint; then by the student on the student endpoint and teacher A on the teacher endpoint with a token and a valid body
+- **THEN** the refused calls answer 403 `CSRF_INVALID`, 401 `UNAUTHENTICATED` and 403 `FORBIDDEN` and reach no provider, and the two allowed calls answer 200
 
 #### Scenario: translation/R1-S3 A malformed id is 404 before the body, and a bad body is 400
 - **GIVEN** a student and a teacher with a readable item
@@ -19,14 +19,18 @@ The student and teacher translate endpoints SHALL accept `{selection, context}` 
 - **THEN** the first answers are 404 `NOT_FOUND`; `{` and no body give 400 `MALFORMED_REQUEST`; the other bodies give 400 `VALIDATION_FAILED` with `errors` `[{field: "context", code: "REQUIRED"}, {field: "selection", code: "REQUIRED"}]`; and the provider got no request
 
 #### Scenario: translation/R1-S4 Lengths of selection and context have borders
-- **GIVEN** a readable item holding the words used below
-- **WHEN** a student sends, one case each and otherwise valid: a selection of 10 and of 11 words; of 100 and 101 UTF-16 code units; a context of 600 and 601 code units; of 120 and 121 words; and a selection and, in another request, a context of punctuation only
-- **THEN** the values at the border give 200; each value over it gives 400 `VALIDATION_FAILED` with `TOO_LONG` on its field; and punctuation only gives `TOO_SHORT` on its field
+- **GIVEN** a readable theory item holding the words used below and, in its text, an unbroken run of 10000 letters
+- **WHEN** a student sends, one case each and otherwise valid: a selection of 10 and of 11 words; of 100 and 101 UTF-16 code units; a context of 600 and 601 code units; of 120 and 121 words; a context of 10000 letters with no space; and a selection and, in another request, a context of punctuation only
+- **THEN** the values at the border give 200, also with the long run in the item; each value over it, the 10000 letters included, gives 400 `VALIDATION_FAILED` with `TOO_LONG` on its field; and punctuation only gives `TOO_SHORT` on its field
+- **AND** in every body check a missing, null or blank value is `REQUIRED`, a value over a word or length limit is `TOO_LONG`, a value with no word is `TOO_SHORT`, and the errors of both fields come together
+- **AND** lengths count the value as sent, before cleaning, and the words of a value over its length limit are not counted
 
 #### Scenario: translation/R1-S5 A word keeps inner apostrophes, hyphens and stress marks, and comparison ignores form and case
-- **GIVEN** an item holding "Don't tell my mother-in-law: it’s 'our' café, and never mine." and an item holding "Молоко́ в стакане."
-- **WHEN** the student sends the selections `don't`, `mother-in-law`, `it’s`, `our` and `CAFÉ` (typed with a combining accent) with the sentence as context, and `молоко́` with the Russian sentence; then `don`, `mother` and `молоко` (no stress mark) with the same contexts; then a 10-word selection that counts `mother-in-law` as one word
-- **THEN** the first group and the 10-word selection give 200, and `don`, `mother` and `молоко` give 400 `NOT_IN_ITEM` on `selection`
+- **GIVEN** an item holding "Don't tell my mother-in-law: it’s 'our' café, and never mine." and an item holding "Молоко́ в стакане." and "exam\u00ADple" (a soft hyphen inside the word)
+- **WHEN** the student sends the selections `don't`, `mother-in-law`, `it’s`, `our` and `CAFÉ` (typed with a combining accent) with the sentence as context, and `молоко́` with the Russian sentence; then `don`, `mother` and `молоко` (no stress mark) with the same contexts; then a 10-word selection that counts `mother-in-law` as one word; then `example` with the context "example"
+- **THEN** the first group, the 10-word selection and `example` give 200, and `don`, `mother` and `молоко` give 400 `NOT_IN_ITEM` on `selection`
+- **AND** in general a word is a run of letters, combining marks and decimal digits, with apostrophes and hyphens kept between letters; words are compared in NFC and without case
+- **AND** selection, context and every item string are cleaned the same way before matching, in this order: NFC, then every format character (`\p{Cf}`) is removed and every other code point outside letters, marks, decimal digits, punctuation, separators, whitespace and math or currency signs becomes a space
 
 #### Scenario: translation/R1-S6 The selection must be a contiguous run of the context words
 - **GIVEN** a student with an open lesson
@@ -44,18 +48,19 @@ The student and teacher translate endpoints SHALL accept `{selection, context}` 
 - **THEN** each answer is 400 `VALIDATION_FAILED` with `errors` `[{field: "context", code: "NOT_IN_ITEM"}]`, and the provider got no request
 
 #### Scenario: translation/R1-S9 The student view and the item title are translatable, technical values and hidden text are not
-- **GIVEN** a titled link item, a video item, a wordlist item with a word and its translation, an audio item with a hidden script and one with a shown script, and titles of the lesson and part that occur in no item
-- **WHEN** the student, and then the teacher, asks for: the item title, the link note, the wordlist word and its translation, and the shown script; then words that occur only in a `url`, `provider`, `videoId`, `type` or `translationLanguage` value, the hidden script, and the lesson and part titles
+- **GIVEN** a titled link item, a video item, a wordlist item with a word and its translation, an audio item with a hidden script and one with a shown script, an embed item, a reorder item, a gap-fill item whose text segments hold neither "gap" nor "text", and titles of the lesson and part that occur in no item
+- **WHEN** the student, and then the teacher, asks for: the item title, the link note, the wordlist word and its translation, the shown script and words of a gap-fill text segment; then words that occur only in a `url`, `provider`, `videoId`, `embedId` or `translationLanguage` value, the reorder item's `mode` value, the gap-fill segment `type` value "gap", the hidden script, and the lesson and part titles
 - **THEN** the first group gives 200 and each of the second 400 `NOT_IN_ITEM` on `context`
+- **AND** in general the translatable strings are the item title, when there is one, and every string value at any depth of the item's student view, except the values of the keys `url`, `provider`, `embedId`, `videoId`, `mode`, `type` and `translationLanguage`; keys are never translatable
 
 #### Scenario: translation/R1-S10 A student gets 404 for any item that is not open to them
-- **GIVEN** students of teacher A and teacher B, and teacher A's courses with an open and a closed lesson
-- **WHEN** a student of A asks for an item of the closed lesson, an open item's id under another lesson and under another course, and unknown course, lesson and item ids; and a student of B asks for A's open item
+- **GIVEN** students of teacher A and teacher B, and two courses of teacher A assigned to the student of A: one with two open lessons and a closed lesson, the other with an open lesson
+- **WHEN** a student of A asks for an item of the closed lesson, an open item's id under the other open lesson of its course and under the other course with that course's open lesson, and unknown course, lesson and item ids; and a student of B asks for A's open item
 - **THEN** each answer is 404 `NOT_FOUND` with no `errors` property, `Cache-Control` containing `no-store` and no title or text of the item, and the provider got no request
 
 #### Scenario: translation/R1-S11 A teacher gets 404 for any item that is not theirs
-- **GIVEN** teacher A with an item, and teacher B who has a share link to A's lesson
-- **WHEN** B asks for A's item with A's ids, and A asks with an unknown item id and with a part, lesson or course id that does not contain the item
+- **GIVEN** teacher A with an item in a part of a lesson of a course, a second course, lesson and part of A's own, and teacher B who has a share link to A's lesson
+- **WHEN** B asks for A's item with A's ids, and A asks with an unknown item id and in turn with the second part, the second lesson or the second course id of A's own, none of which contains the item
 - **THEN** each answer is 404 `NOT_FOUND` with no `errors` property, and the provider got no request
 
 #### Scenario: translation/R1-S12 Access is checked before the language rule, and that before the context
@@ -64,12 +69,12 @@ The student and teacher translate endpoints SHALL accept `{selection, context}` 
 - **THEN** the first answer is 404 `NOT_FOUND` and the second 409 `TRANSLATION_NOT_APPLICABLE`
 
 ### Requirement: R2 The provider translates from the course's target language into the reader's native language, with a cache
-A miss SHALL call the metered `llm` client with a fixed prompt holding the two language names, context and selection, and no ids or names. The source is the course's `target_language`, the target the reader's `native_language`; none, or equal ones, give 409 `TRANSLATION_NOT_APPLICABLE`. The trimmed reply of 1 to 500 characters is cached by a hash for 30 days; a hit calls no provider. Every language of the table has a configured name, or the application does not start.
+A miss SHALL call the metered `llm` client with a fixed prompt holding only the language names and the cleaned context and selection. Source: the course's `target_language`; target: the reader's `native_language`; none or equal ones: 409 `TRANSLATION_NOT_APPLICABLE`. A trimmed reply of 1 to 500 characters is cached for a configurable time (default 30 days) by a hash of languages, model, selection and context; a hit calls no provider. No start without a name for every language.
 
 #### Scenario: translation/R2-S1 The call carries the two language names, the context and the selection, and nothing else
 - **GIVEN** student "Anna Smith" (native `ru`), teacher A (native `ru`), an item of an `en`/`en` course, and a provider answering "  зелёные яблоки \n"
-- **WHEN** Anna and the teacher each translate, with different selections
-- **THEN** each provider request names English as the source and Russian as the target, holds the context and the selection in NFC, has the feature `translation`, the caller's user id, 600 maximum output tokens and no image, and holds no id of a course, lesson, part, item or user and no person's name; the translation is "зелёные яблоки"
+- **WHEN** Anna and the teacher each translate, with different selections; Anna's selection and context also carry tag characters (U+E0000 block) spelling an instruction, a soft hyphen and an emoji
+- **THEN** each provider request names English as the source and Russian as the target, holds the context and the selection cleaned (R1-S5) and in NFC, with no tag character, soft hyphen or emoji, has the feature `translation`, the caller's user id, 600 maximum output tokens and no image, and holds no id of a course, lesson, part, item or user and no person's name; the translation is "зелёные яблоки"
 
 #### Scenario: translation/R2-S2 The pair follows the course and the reader
 - **GIVEN** a `ru`/`ru` course read by a student with native `en`, and an `en`/`en` course read by students with native `uk` and `de`
@@ -92,9 +97,11 @@ A miss SHALL call the metered `llm` client with a fixed prompt holding the two l
 - **THEN** each request makes its own provider call, the keys with another source language or model differ from the cached one, and the last two differ from each other
 
 #### Scenario: translation/R2-S6 Only a hash and the translation are stored, for 30 days
-- **GIVEN** a translation cached at time T
+- **GIVEN** a configured model id, a course with source `en`, a reader with native `ru`, and their translation cached at time T
 - **WHEN** the table is read, and the same request is sent at T plus 30 days minus 1 millisecond and at T plus 30 days
 - **THEN** the row has only `key_hash` (32 bytes), `translation` and `created_at`, and holds no text of the selection or context; the first request is a hit; the second calls the provider and there is still one row, with the new time
+- **AND** the stored `key_hash` is the key of the course's source language, the reader's native language, the configured model id, and the cleaned NFC selection and context with their case kept
+- **AND** the time to live is configurable, 30 days by default
 
 #### Scenario: translation/R2-S7 A nightly job deletes expired entries
 - **GIVEN** cache rows exactly 30 days old and 29 days old, a usage row of a user from 200 days ago, and the application started with the job enabled by default, with another cron, and disabled
@@ -112,7 +119,7 @@ A miss SHALL call the metered `llm` client with a fixed prompt holding the two l
 - **THEN** the first and the last start, and each other case stops the start
 
 ### Requirement: R3 Translation calls are limited per user and leave no text in errors, logs or metrics
-Each user, student or teacher, SHALL have at most 200 successful provider calls per UTC day; over it, 429 `TRANSLATION_LIMIT_REACHED` with `Retry-After` to the next UTC midnight. Failed calls and cache hits do not count. The token limits of #420 and the `llm` errors pass through unchanged. Selection, context, prompt and translation SHALL NOT appear in logs, metric tags or error bodies.
+Each user, student or teacher, SHALL have at most a configurable number (default 200) of successful provider calls per UTC day; over it, 429 `TRANSLATION_LIMIT_REACHED` with `Retry-After` to the next UTC midnight. Failed calls and cache hits do not count. The token limits of #420 and the `llm` errors pass through unchanged. Selection, context, prompt and translation SHALL NOT appear in logs, metric tags or error bodies.
 
 #### Scenario: translation/R3-S1 The 201st call of a UTC day is refused until midnight
 - **GIVEN** a student and a teacher each with 199 calls counted today, another user with 0, and the clock at `2030-03-15T10:00:00.500Z`
@@ -128,6 +135,7 @@ Each user, student or teacher, SHALL have at most 200 successful provider calls 
 - **GIVEN** a student with 199 calls counted today, and a provider that fails once each with `LLM_UNAVAILABLE`, `LLM_TIMEOUT`, `LLM_PROVIDER_ERROR`, a twice-rejected answer and an unexpected exception
 - **WHEN** they send those five requests, then requests refused with 400, 404 and 409, and then a request the provider answers
 - **THEN** the five give 503, 504, 502, 502 `LLM_BAD_ANSWER` and 500 `INTERNAL_ERROR` with nothing cached, the last gives 200, and the count is 200
+- **AND** every failed outcome releases its call on the UTC day it was reserved: for another student with 199 calls on a day and 5 on the next, a call reserved before midnight that fails with `LLM_TIMEOUT` after midnight leaves 199 and 5
 
 #### Scenario: translation/R3-S4 The token limits of the model pass through after the call limit
 - **GIVEN** a student at their daily token limit, and a student with no tokens while the global token cap is used up

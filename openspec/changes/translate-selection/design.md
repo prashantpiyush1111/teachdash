@@ -30,9 +30,10 @@ No security change: `/api/student/**` and `/api/teacher/**` already carry the ro
 
 ## D-2 Words and matching
 
-- A word is a match of `(?:[\p{L}\p{M}\p{Nd}]|(?<=[\p{L}\p{M}])['’\-](?=\p{L}))+` on the NFC form of the text (decision 3). Words are compared lower-cased with `Locale.ROOT`.
-- Body checks, all errors collected, the code priority of `api-errors` R1: missing, null or blank is `REQUIRED`; `selection` over 100 and `context` over 600 `String.length()` of the value as sent is `TOO_LONG`; more than 10 or 120 words is `TOO_LONG`; no word is `TOO_SHORT`. Only when both pass: the selection's words are a contiguous sublist of the context's words, else `NOT_IN_ITEM` on `selection` (decision 2).
-- Translatable strings: the item title, and every string value of the student view as a JSON tree (`mapper.valueToTree`), at any depth, skipping the whole value of the keys `url`, `provider`, `embedId`, `videoId`, `mode`, `type`, `translationLanguage` (decision 4). Keys are never translatable.
+- Cleaning (decision 17), one method for the selection, the context and every item string: NFC, then `\p{Cf}` is removed, then every other code point matching `[^\p{L}\p{M}\p{Nd}\p{P}\p{Z}\p{Sm}\p{Sc}\s]` becomes a space. Matching, the cache key and the prompt use the cleaned values.
+- A word is a match of `[\p{L}\p{M}\p{Nd}]++(?:(?<=[\p{L}\p{M}])['’\-](?=\p{L})[\p{L}\p{M}\p{Nd}]++)*+` on a cleaned value (decision 3): possessive loops over a character class, because a repeated alternation group overflows the stack on a few thousand letters. Words are compared lower-cased with `Locale.ROOT`.
+- Body checks, all errors collected, the code priority of `api-errors` R1: missing, null or blank is `REQUIRED`; `selection` over 100 and `context` over 600 `String.length()` of the value as sent is `TOO_LONG`, and such a value is neither cleaned nor split into words; more than 10 or 120 words is `TOO_LONG`; no word after cleaning is `TOO_SHORT` (decision 18). Only when both pass: the selection's words are a contiguous sublist of the context's words, else `NOT_IN_ITEM` on `selection` (decision 2).
+- Translatable strings: the item title (`items.title` is optional; a null title is skipped), and every string value of the student view as a JSON tree (`mapper.valueToTree`), at any depth, skipping the whole value of the keys `url`, `provider`, `embedId`, `videoId`, `mode`, `type`, `translationLanguage` (decision 4). Keys are never translatable.
 - The context matches when its words are a subsequence of the words of one translatable string. Markdown marks and punctuation are not words; link destinations and named entities such as `&amp;` add words that the subsequence skips (decision 14).
 
 ## D-3 One request
@@ -43,12 +44,12 @@ No security change: `/api/student/**` and `/api/teacher/**` already carry the ro
 4. Context against the item, 400 `NOT_IN_ITEM` on `context`.
 5. Cache: `select translation where key_hash = :key and created_at > :now - :ttl`. A hit returns.
 6. Reserve a call for the UTC day of the clock, else 429 (D-4).
-7. `MeteredLlmClient.complete` with feature `translation`, the caller's id, `maxOutputTokens`, no images and the validator `answer -> length of answer.trim() between 1 and 500`. The prompt (D-5) carries the NFC selection and context. A failure of any kind releases the call and is rethrown unchanged: `LLM_LIMIT_REACHED`, `LLM_BUDGET_EXHAUSTED`, `LLM_UNAVAILABLE`, `LLM_TIMEOUT`, `LLM_PROVIDER_ERROR`, `LLM_BAD_ANSWER`, anything unexpected (decisions 5, 6).
+7. `MeteredLlmClient.complete` with feature `translation`, the caller's id, `maxOutputTokens`, no images and the validator `answer -> length of answer.trim() between 1 and 500`. The prompt (D-5) carries the cleaned selection and context (D-2). A failure of any kind releases the call and is rethrown unchanged: `LLM_LIMIT_REACHED`, `LLM_BUDGET_EXHAUSTED`, `LLM_UNAVAILABLE`, `LLM_TIMEOUT`, `LLM_PROVIDER_ERROR`, `LLM_BAD_ANSWER`, anything unexpected (decisions 5, 6).
 8. Upsert the cache row with `answer.trim()`; a `RuntimeException` is logged with the class name only (no exception object or message: a database message can quote the row) and the translation is returned (decision 8).
 
 The adapter rejects a blank reply itself (502 `LLM_PROVIDER_ERROR`, no retry). `trim()` removes control characters that `isBlank()` keeps, which is the "empty only after our trim" case.
 
-A request that reaches step 5 writes one INFO line: user id, item id, selection and context word counts, `outcome` (`OK` or the error code) and `cached`. `LlmRequest` and `LlmResponse` are never logged or concatenated (constitution section 5).
+A request that reaches step 5 writes one INFO line (decision 19): user id, item id, selection and context word counts, `outcome` (`OK` or the error code) and `cached`. `LlmRequest` and `LlmResponse` are never logged or concatenated (constitution section 5).
 
 ## D-4 The call counter (decision 6)
 
@@ -73,7 +74,7 @@ A fixed text in code: the system text asks for a translation of the selection, a
 
 ## Cache key and cleanup
 
-The key is the SHA-256 of the five fields source, target, model, selection, context (the last two in NFC, case kept), each written as its UTF-8 byte length (4 bytes) and its bytes (decision 8).
+The key is the SHA-256 of the five fields source, target, model, selection, context (the last two cleaned as in D-2, so in NFC, case kept), each written as its UTF-8 byte length (4 bytes) and its bytes (decision 8).
 
 The job: `@ConditionalOnProperty(name = "teachdash.translation.cleanup.enabled", havingValue = "true", matchIfMissing = true)`, `@Scheduled(cron = "${teachdash.translation.cleanup.cron:0 30 4 * * *}", zone = "UTC")`. `run()` follows `LlmUsageCleanupService`: `pg_try_advisory_lock(7_203_411_562_004L)`, skip with an INFO line when held, delete `created_at <= now - ttl`, log the count, release the lock (decision 10).
 
@@ -108,11 +109,12 @@ Old usage rows stay (decision 9). No new dependency.
 Tests use the real database, `@Import(FakeLlmClient.class)`, `testClock()` and `LlmLogCapture`; counts, cache rows and `llm_usage` rows that set up a state are inserted or read by SQL. `ApiTest.cleanDatabase` truncates every table but `languages`.
 
 - **Unexpected exception:** a `FakeLlmClient` with no scripted outcome throws `IllegalStateException`.
-- **Failing writes (R3-S7):** the test adds a trigger that raises on insert into `translation_cache`, and one that raises on update of `translation_usage`, and drops them after.
+- **Failing writes (R3-S7):** the test adds a trigger that raises on insert into `translation_cache`, and one that raises on update of `translation_usage` only `when (new.calls < old.calls)`, so that the reserve, which updates the same row, still works, and drops them after.
 - **Parallel (R3-S2):** the `Parallel` helper of `com.teachdash.support`.
 - **Limit 0 (R3-S6):** its own class with `@TestPropertySource`.
 - **Start and schedule (R2-S7, S9):** the application started again, as `LlmUsageCleanupScheduleTest` does; a row added to `languages` is deleted in `finally`.
-- **Key (R2-S5):** source language and model id are checked on `TranslationCacheKey`.
+- **Key (R2-S5, S6):** another source language or model id is checked on `TranslationCacheKey`; that the service passes the right ones is checked by the stored `key_hash`, with `teachdash.llm.model` set to a test value by `@TestPropertySource` (the default in tests is empty).
+- **Release day (R3-S3):** `@MockitoSpyBean` on the imported `FakeLlmClient`, which is the `LlmClient` that `MeteredLlmClient` gets; the stubbed `complete` advances `testClock()` past midnight and then calls the real method, which fails as scripted.
 - **Metrics (R3-S8):** every tag value of the context's `MeterRegistry`.
 
 `FakeLlmClient` stays unchanged (decision 13).
