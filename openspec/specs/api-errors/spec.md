@@ -80,14 +80,7 @@ only that field is listed. Rejected values MUST NOT be in the response.
 - **THEN** the response is 400 with code `VALIDATION_FAILED`, `errors` is exactly `[{field: "name", code: "INVALID_FORMAT"}]`, the body does not contain "Анна", and no account is created
 
 ### Requirement: R2 Single-field rejections name the field
-An `EMAIL_TAKEN`, `WRONG_PASSWORD` or `TITLE_TAKEN` response SHALL keep its status and
-code and carry `errors` with one entry whose code is the response code: field `email`
-for `EMAIL_TAKEN`, `currentPassword` for `WRONG_PASSWORD`, `title` for `TITLE_TAKEN`.
-A `LESSON_NOT_OPEN`, `ITEM_NOT_ANSWERABLE` or `ITEM_IN_HOMEWORK` response of the homework
-create SHALL carry `errors` with one entry, field `itemIds[i]` (`i` the index of the first
-failing item) and the response code. Responses with any code other than `VALIDATION_FAILED`,
-`EMAIL_TAKEN`, `WRONG_PASSWORD`, `TITLE_TAKEN` and these three on the homework create
-MUST NOT carry `errors`.
+`EMAIL_TAKEN`, `WRONG_PASSWORD` and `TITLE_TAKEN` responses SHALL keep status and code and carry one `errors` entry with that code: field `email`, `currentPassword`, and `title` (`name` for a group). The homework create's `LESSON_NOT_OPEN`, `ITEM_NOT_ANSWERABLE` and `ITEM_IN_HOMEWORK` SHALL carry one such entry, field `itemIds[i]` (`i`: the first failing item's index). All other responses except `VALIDATION_FAILED`, these three codes elsewhere included, MUST NOT carry `errors`.
 
 #### Scenario: api-errors/R2-S1 Taken email at teacher creation
 - **GIVEN** a logged-in admin and a teacher with email "t@example.com"
@@ -139,3 +132,8 @@ or 403 first.
 - **GIVEN** a logged-in teacher and a logged-in admin
 - **WHEN** the teacher requests the details of the id "not-a-uuid", and the admin lists the students of the id "not-a-uuid"
 - **THEN** each response is 404 with code `NOT_FOUND` and no `errors` property
+
+#### Scenario: api-errors/R3-S3 A blank encoded id is not found
+- **GIVEN** a logged-in teacher and a logged-in admin
+- **WHEN** the teacher requests the student details of the blank encoded id `%20`, the admin deactivates the teacher id `%20`, and the teacher deactivates the teacher id `%20`
+- **THEN** the teacher's details request and the admin's deactivation are each 404 with code `NOT_FOUND` and no `errors` property, and the teacher's deactivation is 403 with code `FORBIDDEN`
