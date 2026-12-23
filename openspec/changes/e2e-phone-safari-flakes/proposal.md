@@ -15,6 +15,7 @@ Unattended run (orchestrator mode). Every decision below is "decided by the chan
 9. Open PRs of a colleague (#860, #863, #871, #878, #882) do not change any of these causes. Edits in files they also change (`itemTest`, `itemNumeric`, `itemFreeText`, `studentResults` specs) stay a few lines each.
 10. Real users are not affected. For the focus and listener races this is an inference (the action would have to fall inside one browser task); for the others the behaviour is intended.
 11. Spec critic round 1 (F1-F5): accepted. F1: the waits of 3 (c). `courseAssign` can fail, so it gets a forced order as `parts` R9-S41; if that does not make it fail, this is recorded and the wait stays. At the two `parts` places the race makes a check pass for the wrong reason, not fail, so their only proof is that the test stays green. F2: the inline picks that then type are named. F3: the holds are named in tasks.md; `clarify.md` is their source. F4: `npm --prefix frontend run build` is added to the checks. F5: in `partsPhone` the pointer move is the fix; the "Close tooltip hidden" assertion states the premise and is no guard.
+12. Found in the code phase (the code is right, the plan was not): the four "inline picks" of 3 (a) and 11 F2 come after a `pick*` helper that already waits, so they get no second wait; in `courseAssign` R1-S18 the focus goes to "Try again", because the failed re-read removes "Assign student", so the wait is for "Try again" (its forced order fails without the wait).
 
 ## Research
 

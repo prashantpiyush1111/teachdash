@@ -8,7 +8,7 @@ Test-only fixes (`skip_specs: true`). Decisions: proposal Clarifications. Nothin
 
 Cause: `LessonPage.tsx:1474-1487` focuses Title in a passive effect after `openDraft` (`:1077`). The pick helpers wait only for `?item=new`, so the focus can move while the test fills another field, and on WebKit the inserted text lands in Title.
 
-Change: one helper in `e2e/itemSetup.ts` that asserts the Title textbox is focused (accessible name in the given language, exact match). The helpers of Clarifications 3 call it last, after their URL check. `pickFreeText` has no URL check: its item is created by a `POST` and then focuses Title (R2-S14). `pickDraft` asserts what the stub draft focuses, which is Title today. Inline picks that go on to type call it too, after their URL check: `itemTrueFalse.spec.ts:364`, `itemWordBox.spec.ts:448`, `itemSort.spec.ts:551`, `itemReorder.spec.ts:616`.
+Change: one helper in `e2e/itemSetup.ts` that asserts the Title textbox is focused (accessible name in the given language, exact match). The helpers of Clarifications 3 call it last, after their URL check. `pickFreeText` has no URL check: its item is created by a `POST` and then focuses Title (R2-S14). `pickDraft` asserts what the stub draft focuses, which is Title today. No other place needs it: the URL checks at `itemTrueFalse.spec.ts:364`, `itemWordBox.spec.ts:448`, `itemSort.spec.ts:551` and `itemReorder.spec.ts:616` come after a `pick*` call, and the inline picks do not type afterwards.
 
 Rejected: waiting in the three failing tests only (the same race stays in every other caller); clicking the target field before `fill` (the late effect can still take focus back).
 
@@ -26,7 +26,7 @@ Cause: `ui/Dialog.tsx:66-80` returns focus to the opener in a passive cleanup, w
 
 Change: after `toHaveCount(0)` on the dialog, wait for "Rename: Vocabulary" to be focused.
 
-Siblings, the same wait for the opener after `toHaveCount(0)`: `parts.spec.ts:757` (R9-S40) and `:852` (R9-S41), the pressed "Rename: Dialogues" or "Delete: Dialogues" button, before the focus moves to "Add part" (a late return keeps the "Dialogues" head shown by focus, so the next check passes for the wrong reason); `courseAssign.spec.ts:151` (R1-S18), "Assign student", before `lesson.focus()` (here a late return fails the test). Rejected: retrying the keyboard focus (hides the order, and is a retry).
+Siblings, the same wait after `toHaveCount(0)`: `parts.spec.ts:757` (R9-S40) and `:852` (R9-S41), the pressed "Rename: Dialogues" or "Delete: Dialogues" button, before the focus moves to "Add part" (a late return keeps the "Dialogues" head shown by focus, so the next check passes for the wrong reason); `courseAssign.spec.ts:151` (R1-S18) before `lesson.focus()` (here a late focus move fails the test). There the wait is for "Try again", not the opener: the failed re-read removes "Assign student" and the page moves the focus to "Try again". Rejected: retrying the keyboard focus (hides the order, and is a retry).
 
 ## 4. h1 autofocus (`profile` R5-S6)
 
