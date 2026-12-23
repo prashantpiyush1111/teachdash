@@ -1,14 +1,22 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ru from '../src/i18n/ru.json' with { type: 'json' }
-import { chooseLanguage, createTeacherAndLoginInUi } from './accounts'
+import {
+  chooseLanguage,
+  createTeacherAndLoginInUi,
+  csrfHeaders,
+  loginContext,
+  loginInUi,
+  tabKey,
+} from './accounts'
 import { csrf, expectTitleFocused, post } from './itemSetup'
 import { settle } from './layout'
 import { pngFile } from './pictureFiles'
+import { expectNoSideScroll, lessonUrl, seedStudent } from './studentSetup'
 
-// The "Picture labels" item type (web-item-label-pictures R1, R2) against the real backend: the
-// first Save with real uploads, the editor at 360 px, and a pick item with extra labels saved and
-// reopened.
+// The "Picture labels" item type (web-item-label-pictures R1 to R3) against the real backend: the
+// first Save with real uploads, the editor at 360 px, a pick item with extra labels saved and
+// reopened, and the view in the preview, the lesson preview and on the student page.
 
 type Lang = 'en' | 'ru'
 const copy = (lang: Lang) => (lang === 'ru' ? ru : en)
@@ -289,3 +297,285 @@ test('[web-item-label-pictures/R2-S21] A pick item with extra labels is saved an
   await expect(labelOf(rows(page).nth(1))).toHaveValue('a black cab')
   await saved()
 })
+
+// Saves an item with the pictures of a new course, and returns the addresses.
+async function storedItem(
+  page: Page,
+  playwright: Parameters<typeof createTeacherAndLoginInUi>[1],
+  baseURL: string | undefined,
+  lang: Lang,
+  mode: 'type' | 'pick',
+  labels: string[],
+) {
+  const { itemsPath, url } = await setup(page, playwright, baseURL, lang)
+  const media: string[] = []
+  const pictures: { mediaId: string; label: string }[] = []
+  for (const [at, label] of labels.entries()) {
+    media.push(await uploadPicture(page, `p${at}`))
+    pictures.push({ mediaId: media[at], label })
+  }
+  const { id } = await post(page, itemsPath, {
+    type: 'label-pictures',
+    payload: { mode, pictures },
+  })
+  return { url, itemsPath, id, media }
+}
+
+const viewPictures = (page: Page) => page.locator('main img')
+
+test('[web-item-label-pictures/R3-S6] The picture frame while loading and on a failure', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  // a Russian course read with the UI language `en`
+  const { url, media } = await storedItem(
+    page,
+    playwright,
+    baseURL,
+    'ru',
+    'type',
+    ['Ёлка', 'Ёж'],
+  )
+  await chooseLanguage(page, 'en')
+  let release = () => {}
+  const held = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route(`**/api/media/${media[0]}`, async (route) => {
+    await held
+    await route.continue()
+  })
+  let failures = 0
+  await page.route(`**/api/media/${media[1]}`, (route) => {
+    failures += 1
+    return route.abort()
+  })
+  await page.goto(`${url}/preview`)
+  const cells = page.locator('main li').filter({ has: page.locator('input') })
+  await expect(cells).toHaveCount(2)
+  const frame = cells.nth(0).locator('[class*=frame]')
+  const failed = cells.nth(1)
+  const icon = frame.locator('svg')
+  await expect(icon).toBeVisible()
+  const before = (await frame.boundingBox())!
+  expect(before.width / before.height).toBeCloseTo(4 / 3, 1)
+
+  const message = failed.getByText(en.items.labelPictures.view.loadFailed)
+  await expect(message).toBeVisible()
+  await expect(message).toHaveAttribute('lang', 'en')
+  await expect(failed.locator('svg')).toBeVisible()
+  await expect(failed.locator('img')).toHaveCount(0)
+  await expect(failed.getByRole('button')).toHaveCount(0)
+  await failed.getByRole('textbox').fill('ёж')
+  await expect(failed.getByRole('textbox')).toHaveValue('ёж')
+  const failedBox = (await failed.locator('[class*=frame]').boundingBox())!
+  expect(failedBox.width / failedBox.height).toBeCloseTo(4 / 3, 1)
+
+  const image = frame.locator('img')
+  await expect(image).toHaveAttribute('loading', 'lazy')
+  release()
+  await expect(icon).toHaveCount(0)
+  await expect(image).toHaveCSS('opacity', '1')
+  await expect(image).toHaveCSS('object-fit', 'contain')
+  expect((await frame.boundingBox())!).toEqual(before)
+  expect(failures).toBe(1)
+})
+
+test('[web-item-label-pictures/R3-S8] The preview appears after the first Save', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  const { url } = await setup(page, playwright, baseURL)
+  await page.goto(url)
+  await page.getByRole('button', { name: en.items.add }).first().click()
+  await page
+    .getByRole('list', { name: en.items.picker.label })
+    .getByRole('button', {
+      name: new RegExp(en.items.types.labelPictures.full),
+    })
+    .click()
+  await expectTitleFocused(page)
+  for (const [at, label] of ['a red bus', 'a black cab'].entries()) {
+    await uploadIn(page, rows(page).nth(at), `p${at}.png`)
+    await labelOf(rows(page).nth(at)).fill(label)
+  }
+  const heading = pane(page).getByRole('heading', {
+    name: en.items.editor.preview.heading,
+  })
+  const line = pane(page).getByText(en.items.draft.preview)
+  await expect(heading).toBeVisible()
+  await expect(line).toBeVisible()
+  const inputs = pane(page).getByRole('textbox', {
+    name: /^Label for picture/,
+  })
+  await expect(inputs).toHaveCount(0)
+  await saveButton(page).click()
+  await expect(inputs).toHaveCount(2)
+  await expect(line).toHaveCount(0)
+  const shown = inputs.locator('xpath=ancestor::li').locator('img')
+  await expect(shown).toHaveCount(2)
+  for (const image of await shown.all()) {
+    await expect(image).toHaveJSProperty('naturalWidth', 320)
+  }
+})
+
+test('[web-item-label-pictures/R3-S9] The student page and the lesson preview show the view, against the real backend', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  const seed = await seedStudent(page, playwright, baseURL, [
+    {
+      title: 'Greetings',
+      open: true,
+      parts: [{ title: 'Warm-up', items: [] }],
+    },
+  ])
+  // the teacher uploads and adds the item through a context of their own
+  const teacher = await loginContext(
+    playwright,
+    baseURL,
+    seed.teacher.email,
+    seed.teacher.password,
+  )
+  const headers = await csrfHeaders(teacher)
+  const labels = ['a red bus', 'a black cab', 'a tube train']
+  const pictures: { mediaId: string; label: string }[] = []
+  for (const [at, label] of labels.entries()) {
+    const uploaded = await teacher.post('/api/teacher/media', {
+      headers,
+      multipart: { file: pngFile(`p${at}.png`) },
+    })
+    expect(uploaded.status()).toBe(201)
+    const { id } = (await uploaded.json()) as { id: string }
+    pictures.push({ mediaId: id, label })
+  }
+  const parts = `/api/teacher/courses/${seed.courseId}/lessons/${seed.lessons[0].id}/parts`
+  const [part] = (await (await teacher.get(parts, { headers })).json()) as {
+    id: string
+  }[]
+  const added = await teacher.post(`${parts}/${part.id}/items`, {
+    headers,
+    data: {
+      type: 'label-pictures',
+      payload: { mode: 'pick', pictures, extraLabels: ['a ferry'] },
+    },
+  })
+  expect(added.status()).toBe(201)
+  await teacher.dispose()
+
+  const sent: string[] = []
+  const check = async (address: string) => {
+    const loaded: number[] = []
+    page.on('response', (response) => {
+      if (response.url().includes('/api/media/')) loaded.push(response.status())
+    })
+    await page.goto(address)
+    const selects = page.locator('main select')
+    await expect(selects).toHaveCount(3)
+    await expect(viewPictures(page)).toHaveCount(3)
+    for (const image of await viewPictures(page).all()) {
+      await image.scrollIntoViewIfNeeded()
+      await expect(image).toHaveJSProperty('naturalWidth', 320)
+    }
+    expect(loaded.length).toBeGreaterThan(0)
+    expect(loaded.filter((status) => status >= 400)).toEqual([])
+    page.removeAllListeners('response')
+    page.on('request', (request) => sent.push(request.url()))
+    await selects.nth(0).selectOption({ label: 'a ferry' })
+    await expect(selects.nth(0).locator('option:checked')).toHaveText('a ferry')
+    await expect(
+      page.getByRole('button', { name: en.studentLesson.send }),
+    ).toHaveCount(0)
+    await expect(page.locator('main [class*=result]')).toHaveCount(0)
+    await page.waitForLoadState('networkidle')
+    expect(sent).toEqual([])
+    page.removeAllListeners('request')
+  }
+
+  const lesson = page.waitForResponse((response) =>
+    /\/api\/student\/courses\/[^/]+\/lessons\/[^/]+$/.test(
+      new URL(response.url()).pathname,
+    ),
+  )
+  await check(lessonUrl(seed))
+  const { parts: seen } = (await (await lesson).json()) as {
+    parts: { items: { content: Record<string, unknown> }[] }[]
+  }
+  const content = seen[0].items[0].content as {
+    pictures: Record<string, unknown>[]
+  }
+  expect(Object.keys(content).sort()).toEqual(['labels', 'mode', 'pictures'])
+  expect(content.pictures.map((picture) => Object.keys(picture))).toEqual([
+    ['url'],
+    ['url'],
+    ['url'],
+  ])
+
+  await page.context().clearCookies()
+  await loginInUi(page, seed.teacher, /\/teacher/)
+  await check(
+    `/teacher/courses/${seed.courseId}/lessons/${seed.lessons[0].id}/preview`,
+  )
+})
+
+for (const [lang, word] of [
+  ['en', 'w'],
+  ['ru', 'ж'],
+] as const) {
+  for (const mode of ['type', 'pick'] as const) {
+    test(`[web-item-label-pictures/R3-S10] The view fits 360 px and its column, ${mode} mode, UI language ${lang}`, async ({
+      page,
+      playwright,
+      baseURL,
+      browserName,
+    }) => {
+      const { url } = await storedItem(page, playwright, baseURL, lang, mode, [
+        word.repeat(100),
+        `${word} `.repeat(50).trim(),
+        `${word}${word}`,
+      ])
+      for (const width of [360, 1280]) {
+        await page.setViewportSize({ width, height: 800 })
+        await page.goto(`${url}/preview`)
+        const controls = page.locator(
+          mode === 'type' ? 'main li input' : 'main li select',
+        )
+        await expect(controls).toHaveCount(3)
+        if (mode === 'pick') {
+          await controls.nth(0).selectOption({ label: word.repeat(100) })
+        }
+        const column = (await page.locator('main ul').last().boundingBox())!
+        const rem = 16
+        expect(column.width >= 28 * rem).toBe(width === 1280)
+        const boxes = await page
+          .locator('main li [class*=frame]')
+          .evaluateAll((frames) =>
+            frames.map((frame) => {
+              const box = frame.getBoundingClientRect()
+              return { x: box.x, y: box.y }
+            }),
+          )
+        const [first, second, third] = boxes
+        if (width === 360) {
+          expect(second.x).toBe(first.x)
+          expect(second.y).toBeGreaterThan(first.y)
+          expect(third.y).toBeGreaterThan(second.y)
+        } else {
+          expect(second.y).toBe(first.y)
+          expect(second.x).toBeGreaterThan(first.x)
+          expect(third.x).toBe(first.x)
+          expect(third.y).toBeGreaterThan(first.y)
+        }
+        await expectNoSideScroll(page, `${lang} ${mode} at ${width}`)
+        await controls.nth(0).focus()
+        for (const at of [1, 2]) {
+          await page.keyboard.press(tabKey(browserName))
+          await expect(controls.nth(at)).toBeFocused()
+        }
+      }
+    })
+  }
+}

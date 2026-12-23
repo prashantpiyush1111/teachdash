@@ -1520,3 +1520,234 @@ test('[web-item-label-pictures/R2-S18] A refused file message also goes with "Di
     expect(pane().querySelector('[aria-invalid]')).toBeNull()
   }
 })
+
+// "How students see it" (web-item-label-pictures R3).
+
+const course = (language: string) => () =>
+  json({
+    id: 'c1',
+    title: 'English B1',
+    instructionLanguage: language,
+    targetLanguage: null,
+  })
+const inCourse = (language: string) => ({
+  'GET teacher/courses/c1': course(language),
+})
+const box = () =>
+  within(pane())
+    .getByRole('heading', { name: bundle().items.editor.preview.heading })
+    .closest('div')!.nextElementSibling as HTMLElement
+const view = () => within(box())
+const viewCopy = () => copy().view
+const answerName = (number: number) =>
+  i18next.t('items.labelPictures.view.answer', { number })
+const typed = (number: number) =>
+  view().getByRole('textbox', {
+    name: answerName(number),
+  }) as HTMLInputElement
+const picked = (number: number) =>
+  view().getByRole('combobox', {
+    name: answerName(number),
+  }) as HTMLSelectElement
+const pictures = () =>
+  Array.from(box().querySelectorAll('img')).map((image) =>
+    image.getAttribute('src'),
+  )
+const optionsOf = (select: HTMLSelectElement) =>
+  Array.from(select.options).map((option) => option.text)
+// The index value of the option that shows the label.
+const optionOf = (select: HTMLSelectElement, label: string) =>
+  Array.from(select.options).find((option) => option.text === label)!.value
+const pickLabel = (number: number, label: string) =>
+  fireEvent.change(picked(number), {
+    target: { value: optionOf(picked(number), label) },
+  })
+const shownLabel = (number: number) =>
+  picked(number).options[picked(number).selectedIndex].text
+const langOf = (element: Element) =>
+  element.closest('[lang]')?.getAttribute('lang')
+
+test.each(['en', 'ru'])(
+  '[web-item-label-pictures/R3-S2] The type mode view, %s course',
+  async (language) => {
+    await openStored(stored([A, B, C]), inCourse(language))
+    await waitFor(() => expect(pictures()).toHaveLength(3))
+    expect(pictures()).toEqual([
+      '/api/media/m-A',
+      '/api/media/m-B',
+      '/api/media/m-C',
+    ])
+    for (const number of [1, 2, 3]) {
+      const input = typed(number)
+      expect(input.autocomplete).toBe('off')
+      expect(input.lang).toBe(language)
+      expect(langOf(input.labels![0])).toBe('en')
+      expect(input.closest('li')!.querySelector('img')!.src).toContain(
+        `m-${'ABC'[number - 1]}`,
+      )
+    }
+    const before = calls().length
+    fireEvent.change(typed(2), { target: { value: 'typed answer' } })
+    expect(typed(2).value).toBe('typed answer')
+    expect(typed(1).value).toBe('')
+    expect(calls().slice(before)).toEqual([])
+    expect(view().queryByRole('button')).toBeNull()
+  },
+)
+
+test('[web-item-label-pictures/R3-S3] The pick mode view', async () => {
+  await openStored(
+    stored([A, B, { mediaId: 'm-C', label: 'C' }], {
+      mode: 'pick',
+      extraLabels: ['ferry'],
+    }),
+    inCourse('ru'),
+  )
+  await waitFor(() => expect(pictures()).toHaveLength(3))
+  for (const number of [1, 2, 3]) {
+    const select = picked(number)
+    const texts = optionsOf(select)
+    expect(texts[0]).toBe(viewCopy().choose)
+    expect([...texts.slice(1)].sort()).toEqual(['A', 'B', 'C', 'ferry'])
+    expect(texts.slice(1)).not.toEqual(['A', 'B', 'C', 'ferry'])
+    expect(langOf(select.options[0])).toBe('en')
+    expect(Array.from(select.options).slice(1).map(langOf)).toEqual(
+      Array(4).fill('ru'),
+    )
+    expect(langOf(select.labels![0])).toBe('en')
+  }
+  const before = calls().length
+  pickLabel(1, 'B')
+  pickLabel(2, 'B')
+  expect([shownLabel(1), shownLabel(2), shownLabel(3)]).toEqual([
+    'B',
+    'B',
+    viewCopy().choose,
+  ])
+  expect(picked(1).options[0].disabled).toBe(false)
+  pickLabel(1, viewCopy().choose)
+  expect([shownLabel(1), shownLabel(2)]).toEqual([viewCopy().choose, 'B'])
+  expect(calls().slice(before)).toEqual([])
+  expect(view().queryByRole('button')).toBeNull()
+  // the alt texts carry the course's language, the name "Picture n" the UI language
+  const name = i18next.t('items.labelPictures.view.pictureName', { number: 3 })
+  expect(
+    view()
+      .getAllByRole('img')
+      .map((image) => [(image as HTMLImageElement).alt, langOf(image)]),
+  ).toEqual([
+    ['alt A', 'ru'],
+    ['alt B', 'ru'],
+    [name, 'en'],
+  ])
+})
+
+test.each(['en', 'ru'])(
+  '[web-item-label-pictures/R3-S5] The preview with incomplete rows, UI language %s',
+  async (ui) => {
+    await openStored(
+      stored([A, B], { mode: 'pick' }),
+      inCourse(ui === 'en' ? 'ru' : 'en'),
+      ui,
+    )
+    await waitFor(() => expect(pictures()).toHaveLength(2))
+    fireEvent.click(button(copy().add))
+    type(labelInput(3), 'no file yet')
+    type(labelInput(1), '  ')
+    await waitFor(() =>
+      expect(optionsOf(picked(1)).slice(1).sort()).toEqual([
+        'B',
+        'no file yet',
+      ]),
+    )
+    expect(pictures()).toEqual(['/api/media/m-A', '/api/media/m-B'])
+    expect(view().queryAllByRole('combobox')).toHaveLength(2)
+    // the row without a file moved between the two: the pictures are numbered as shown
+    fireEvent.click(inRow(3, `${bundle().items.move.up}: ${rowName(3)}`))
+    type(altInput(3), '')
+    const second = i18next.t('items.labelPictures.view.pictureName', {
+      number: 2,
+    })
+    await waitFor(() =>
+      expect(view().getByRole('img', { name: second })).toBeTruthy(),
+    )
+    expect(picked(2).closest('li')!.querySelector('img')!.alt).toBe(second)
+
+    cleanup()
+    await openStored(
+      stored(
+        [
+          { label: 'one', alt: '' },
+          { label: 'two', alt: '' },
+        ],
+        { mode: 'pick' },
+      ),
+      inCourse(ui === 'en' ? 'ru' : 'en'),
+      ui,
+    )
+    const line = await view().findByText(viewCopy().empty)
+    expect(line.getAttribute('lang')).toBe(ui)
+    expect(box().querySelector('img, select, input')).toBeNull()
+  },
+)
+
+test('[web-item-label-pictures/R3-S7] The local state resets when the content changes', async () => {
+  // the type mode keeps the typed text over an alt and a label edit
+  await openStored(stored([A, B]))
+  await waitFor(() => expect(pictures()).toHaveLength(2))
+  fireEvent.change(typed(1), { target: { value: 'my answer' } })
+  type(labelInput(1), 'relabelled')
+  type(altInput(1), 'new alt')
+  await waitFor(() =>
+    expect(view().getByRole('img', { name: 'new alt' })).toBeTruthy(),
+  )
+  expect(typed(1).value).toBe('my answer')
+
+  // the pick mode keeps the picks over an alt edit and drops them over a label edit
+  cleanup()
+  await openStored(stored([A, B], { mode: 'pick' }))
+  await waitFor(() => expect(pictures()).toHaveLength(2))
+  pickLabel(1, 'B')
+  type(altInput(1), 'new alt')
+  await waitFor(() =>
+    expect(view().getByRole('img', { name: 'new alt' })).toBeTruthy(),
+  )
+  expect(shownLabel(1)).toBe('B')
+  type(labelInput(1), 'relabelled')
+  await waitFor(() => expect(optionsOf(picked(1))).toContain('relabelled'))
+  expect(shownLabel(1)).toBe(viewCopy().choose)
+
+  // a changed mode, there and back
+  cleanup()
+  await openStored(stored([A, B]))
+  await waitFor(() => expect(pictures()).toHaveLength(2))
+  fireEvent.change(typed(1), { target: { value: 'my answer' } })
+  fireEvent.click(radio('pick'))
+  await waitFor(() => expect(picked(1).value).toBe(''))
+  fireEvent.click(radio('type'))
+  await waitFor(() => expect(typed(1).value).toBe(''))
+
+  // a replaced picture
+  fireEvent.change(typed(2), { target: { value: 'my answer' } })
+  fireEvent.click(inRow(1, copy().replace))
+  pick(1)
+  await succeed('m-new')
+  await waitFor(() => expect(pictures()[0]).toBe('/api/media/m-new'))
+  expect(typed(2).value).toBe('')
+
+  // "Discard" with the pictures and labels unchanged
+  cleanup()
+  await openStored(stored([A, B], { mode: 'pick' }))
+  await waitFor(() => expect(pictures()).toHaveLength(2))
+  pickLabel(1, 'B')
+  type(altInput(1), 'new alt')
+  await waitFor(() =>
+    expect(view().getByRole('img', { name: 'new alt' })).toBeTruthy(),
+  )
+  expect(shownLabel(1)).toBe('B')
+  await discard()
+  await waitFor(() =>
+    expect(view().getByRole('img', { name: 'alt A' })).toBeTruthy(),
+  )
+  expect(shownLabel(1)).toBe(viewCopy().choose)
+})

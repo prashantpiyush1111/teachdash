@@ -23,9 +23,9 @@ Frontend only: no "Failing tests" section and no test review. Each group lands i
 
 ## 3. View of the type and pick modes (R3)
 
-- [ ] 3.1 `project.ts` and `View.tsx` for type and pick, the frame grid, reset rules (decisions 11, 12); every UI string and image fallback name sets the UI `lang`. Tests: web-item-label-pictures/R3-S1 to R3-S7.
-- [ ] 3.2 Real backend and browser: R3-S8 to R3-S10.
-- [ ] 3.3 Run lint, format check, unit tests, build, `scripts/check-scenario-coverage.sh` and `itemLabelPictures` on `desktop-chromium`.
+- [x] 3.1 `project.ts` and `View.tsx` for type and pick, the frame grid, reset rules (decisions 11, 12); every UI string and image fallback name sets the UI `lang`. Tests: web-item-label-pictures/R3-S1 to R3-S7 (R3-S6 as a Playwright test: the frame size needs a real browser).
+- [x] 3.2 Real backend and browser: R3-S8 to R3-S10.
+- [x] 3.3 Run lint, format check, unit tests, build, `scripts/check-scenario-coverage.sh` and `itemLabelPictures` on `desktop-chromium`.
 
 ## 4. Drag mode view (R4)
 

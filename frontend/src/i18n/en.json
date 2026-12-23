@@ -1311,6 +1311,8 @@
       "outline_other": "{{count}} pictures",
       "view": {
         "pictureName": "Picture {{number}}",
+        "answer": "Label for picture {{number}}",
+        "choose": "Choose",
         "empty": "The pictures appear here as students will see them.",
         "loadFailed": "The picture could not be loaded."
       },
