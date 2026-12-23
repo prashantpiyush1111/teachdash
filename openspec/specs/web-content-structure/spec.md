@@ -527,12 +527,12 @@ With the UI language `ru` the course page, its dialogs and its messages SHALL sh
 - **THEN** in every run the session-ended flow of web-auth R6 runs and the login page is shown
 
 #### Scenario: web-content-structure/R9-S8 The tree at 80rem and wider lists the lessons and expands them
-- **GIVEN** the course "English B1" has the lessons "Greetings" (current), "At the market" and "Past simple", and the parts of "Greetings" are loaded
+- **GIVEN** the course "English B1" has the lessons "Greetings" (current), "At the market" and "Past simple", and the parts of "Greetings" are loaded, the lessons list answering counts
 - **WHEN** the teacher opens the lesson page at 80rem and wider, and then presses the chevron of "At the market"
 - **THEN** the tree shows the muted label "Course" over the course name, the button "Hide" with the sidebar icon on its own line above them, and the lessons in position order, each with a chevron button that has `aria-expanded` and `aria-controls`, and the accessible name "Show parts: " followed by the lesson title
 - **AND** "Greetings" is expanded, shown as the current lesson with `aria-current="page"`, with its parts listed under it
 - **AND** pressing the chevron of "At the market" requests its parts, shows "Loading…" with `aria-busy="true"` under it until they answer, then lists them, and sets `aria-expanded="true"`; pressing it again collapses it
-- **AND** the lesson rows show no count (the tree's "Add lesson" button below the lessons is R20)
+- **AND** each lesson row has the count line of web-content-structure/R21 (the tree's "Add lesson" button below the lessons is R20)
 
 #### Scenario: web-content-structure/R9-S9 The tree shows loading and error states per lesson
 - **GIVEN** the parts request of "At the market" is held, in a second run fails with a server error, and in a third run the lesson has no parts
@@ -1404,3 +1404,87 @@ Once lessons load, the tree SHALL show a quiet "Add lesson" below them, opening 
 - **WHEN** the teacher creates the lesson "Past simple" from the tree, answered 201 at position 3, and then the held lessons request answers
 - **THEN** after that older answer the tree still lists "Past simple" as the last lesson row, placed by its `position`
 - **AND** once the retry has loaded the parts, the outline shows them and "Rename" fills its kept row (R20-S14)
+
+### Requirement: R21 Part and item counts on lesson rows
+
+Each lesson row of the lesson page's tree SHALL show under the name a muted line with the lesson's part and item counts, in the UI language, zeros included, from the lessons list. Once the open lesson's parts load, its line SHALL count the parts and items the page shows, with no further request, keeping the last item count while not all items are loaded. A row whose listed counts are missing or invalid SHALL have no line.
+
+#### Scenario: web-content-structure/R21-S1 Every lesson row shows its counts from the lessons list
+- **GIVEN** the lessons list answers "Greetings" (current) with `partCount` 3 and `itemCount` 12, "At the market" with 1 and 1, and "Past simple" with 0 and 0, and the loaded parts and items of "Greetings" agree with its counts
+- **WHEN** the teacher opens the lesson page of "Greetings" at 80rem and wider, then expands "At the market" and collapses "Greetings"
+- **THEN** the rows show under their names "3 parts, 12 items", "1 part, 1 item" and "0 parts, 0 items", on the current and the other rows alike, collapsed or expanded
+- **AND** the lessons list was requested once, and no parts or items of another lesson were requested for a count
+
+#### Scenario: web-content-structure/R21-S2 Russian counts use the Russian plural forms
+- **GIVEN** the UI language is `ru` and four lessons with the part and item counts 1 and 1, 2 and 3, 5 and 11, and 21 and 22, the first of them open, its loaded parts and items agreeing with its counts
+- **WHEN** the tree is shown
+- **THEN** the lines read «1 часть, 1 элемент», «2 части, 3 элемента», «5 частей, 11 элементов» and «21 часть, 22 элемента», each with a non-breaking space between the number and its word
+
+#### Scenario: web-content-structure/R21-S3 Adding and deleting a part updates the open lesson's counts
+- **GIVEN** the open lesson shows "2 parts, 3 items" and all its items are loaded
+- **WHEN** the teacher adds a part, and then deletes a part that holds 2 items
+- **THEN** the line reads "3 parts, 3 items" and then "2 parts, 1 item", without another lessons-list request
+- **AND** the other rows do not change
+
+#### Scenario: web-content-structure/R21-S4 Adding and deleting an item updates the open lesson's counts
+- **GIVEN** the open lesson shows "1 part, 1 item" and its items are loaded
+- **WHEN** the teacher adds a ready-made item from the picker, then saves a new drafted item for the first time, then deletes one item
+- **THEN** the line reads "1 part, 2 items", "1 part, 3 items" and "1 part, 2 items" in turn, without another lessons-list request
+
+#### Scenario: web-content-structure/R21-S5 A part or item found already gone leaves the count
+- **GIVEN** the open lesson shows "2 parts, 4 items" with all items loaded, 2 in each part
+- **WHEN** the teacher deletes an item of the first part that the backend answers with 404, and then renames the second part, which the backend answers with 404
+- **THEN** once the gone item leaves the rows the line reads "2 parts, 3 items", and once the gone part leaves it reads "1 part, 1 item"
+- **AND** the lessons list is not requested again
+
+#### Scenario: web-content-structure/R21-S6 What changes no row changes no count
+- **GIVEN** the open lesson shows "2 parts, 3 items" with all items loaded
+- **WHEN** the teacher, in separate runs, gets a server error or no answer for adding or deleting a part or an item, moves a part or an item up or down, or starts a new item draft without saving it
+- **THEN** the line still reads "2 parts, 3 items" and the lessons list is not requested again
+
+#### Scenario: web-content-structure/R21-S7 Items still loading or failed keep the last item count
+- **GIVEN** the list says 2 parts and 5 items for the open lesson, the first part's items load with 2 rows and the second part's request is held, and in a second run fails
+- **WHEN** the teacher adds an item to the first part, and later the second part's items load with 3 rows, after "Try again" in the second run
+- **THEN** until they load the line reads "2 parts, 5 items", also while the request is retried, with no error or loading state of its own
+- **AND** once they load it reads "2 parts, 6 items"
+
+#### Scenario: web-content-structure/R21-S8 A rename keeps the line and a lesson added from the tree shows zeros
+- **GIVEN** the open lesson "Greetings" shows "2 parts, 3 items"
+- **WHEN** the teacher renames it from the head, and then adds the lesson "Numbers" from the tree, both answered without counts
+- **THEN** the renamed row still shows "2 parts, 3 items"
+- **AND** the row "Numbers" shows "0 parts, 0 items"
+- **AND** in a second run, where the parts request failed and "Try again" is held while the teacher adds "Numbers" from the tree, the row still shows "0 parts, 0 items" after that older lessons request answers without "Numbers"
+
+#### Scenario: web-content-structure/R21-S9 A missing or invalid count hides only that row's line
+- **GIVEN** the lessons list answers one lesson with valid counts, and others, one of them the open lesson, with a count that is missing, negative, not an integer or not a number
+- **WHEN** the lesson page is shown
+- **THEN** the list loads with no error, the valid row has its line, and each of the other rows has its name and chevron and no count line, the open lesson's also after its parts and items load
+
+#### Scenario: web-content-structure/R21-S10 The count is plain text and names of controls do not change
+- **GIVEN** the row "Greetings" shows "3 parts, 12 items"
+- **WHEN** the tree is read by assistive technology and used by keyboard
+- **THEN** the link is still named "Greetings" and the chevron "Show parts: Greetings", neither has a description from the count, and the tab order is unchanged
+- **AND** the count is plain text in the lesson's list item after the link, not hidden from assistive technology, not a live region and not a link or button
+
+#### Scenario: web-content-structure/R21-S11 Long names and counts wrap inside the tree
+- **GIVEN** the UI language is `ru`, a lesson with a 200-letter Cyrillic title without spaces and a lesson with 20 parts and 1000 items, the long-title one open, its loaded parts and items agreeing with its counts
+- **WHEN** the tree is shown in place at 80rem, and in a second run in the drawer at 1024 CSS px
+- **THEN** the count starts where the name starts, below it, and name and count wrap without truncation or overlap
+- **AND** neither the tree nor the page scrolls horizontally
+
+#### Scenario: web-content-structure/R21-S12 The open lesson shows the list's counts while its parts are not loaded
+- **GIVEN** the lessons list says 2 parts and 5 items for the open lesson, and its parts request fails with a server error
+- **WHEN** the teacher presses "Try again" (held), the retry answers a list saying 3 parts and 7 items and fails for the parts again, and a later "Try again" loads the parts and items
+- **THEN** after the first failure and while the retry is held the line reads "2 parts, 5 items", never zeros
+- **AND** after the failed retry it reads the newer list's "3 parts, 7 items"
+- **AND** once the parts and items load it counts the rows the page shows
+
+#### Scenario: web-content-structure/R21-S13 Loaded rows win over a list that disagrees
+- **GIVEN** the lessons list says 2 parts and 5 items for the open lesson, its parts request answers 3 parts, and their items requests, held at first, answer 7 items in all
+- **WHEN** the teacher opens the lesson page, and the items requests then answer
+- **THEN** while the items are held the line reads "3 parts, 5 items", and once they load "3 parts, 7 items", without another lessons-list request
+
+#### Scenario: web-content-structure/R21-S14 A failed reload after a delete keeps the new count
+- **GIVEN** the open lesson shows "2 parts, 6 items" with all items loaded, and the items request that follows a delete fails with a server error
+- **WHEN** the teacher deletes an item
+- **THEN** the part keeps its other rows under the reload-failed notice and the line reads "2 parts, 5 items"
