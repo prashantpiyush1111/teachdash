@@ -56,7 +56,7 @@ The email field's `onChange` also calls `setEmailTaken(false)`. One flag drives 
 
 ### 3. Focus and disabled fields on the join form and the signed-in button (D6, D7)
 
-- Join form: `fieldErrors.rememberFocus(event.currentTarget)` after the client checks, before `run`. In the page's own `onError`, call `fieldErrors.endRequest()` before any early return (the non-`ApiError` network failure included), for every failure except `EMAIL_TAKEN`, whose effect focuses the email field. A 410 removes the form and a placed field error drops the restore, so neither needs a branch of its own.
+- Join form: `fieldErrors.rememberFocus(event.currentTarget)` after the client checks, before `run`. Pass `fieldErrors.endRequest` to `run` as its `onEnd`, as the course and lesson dialogs do since #889 (C7). After `EMAIL_TAKEN` the page's own effect, declared after the one of `useFieldErrors`, focuses the email field last. A 410 and a join that worked remove the form and a placed field error drops the restore, so none needs a branch of its own.
 - Signed-in button: wrap the alert and the button in `<Form onSubmit>`, make the button `type="submit"` (`preventDefault`, no `onClick`), and use `useFieldErrors([])` for `rememberFocus` and `endRequest` the same way.
 - The six fields of the join form get `disabled={submitting}`; the password "Show" buttons follow their field.
 
@@ -91,7 +91,6 @@ No new dependency. No Flyway migration.
 - A visitor submits, pastes a new link and the old join answers `EMAIL_TAKEN`: the page switches and they never see that answer (D3).
 - The `setState` in the `hashchange` effect may meet the `react-hooks/set-state-in-effect` lint rule; it is set from the listener, not in the effect body.
 - A second identical failure of the panel retry is silent for a screen reader, as on the other pages (D8).
-- Until #889 merges, a mouse press on "Try again" in Safari drops focus, and the end of the load restores it.
 
 ## Migration Plan
 
@@ -177,7 +176,7 @@ valid for this change only; on a conflict `design-code.md` wins
 
 **Focus** (`design-code.md#Accessibility`)
 - "When the pressed control disappears, focus moves to a named target, never to `<body>`; a view change focuses the new view's heading unless a rule names another target"
-- "After a form request ends, in the forms that opt in to the restore [...] focus returns to the control that had it when the request started (the field that submitted by Enter, or the submit button), else to the submit button, because Safari, Firefox on macOS and touch do not focus a clicked button; [...] a field error keeps the focus on that field (web-client R17), nothing is restored to a control that has left the page, and nothing is restored when the person moved focus to another control during the request."
+- "After a form request ends, in every form, focus returns to the control that had it when the request started (the field that submitted by Enter, or the submit button), else to the submit button, because Safari, Firefox on macOS and touch do not focus a clicked button; [...] a field error keeps the focus on that field (web-client R17), and where a spec names another target for a failure, that target wins (... the email field on a taken email at join ...); nothing is restored to a control that has left the page, and nothing is restored when the person moved focus to another control during the request."
 
 **States** (`design-code.md#States`)
 - "Loading (a request in flight): the button is disabled, its label becomes the progressive form [...], `aria-busy="true"`, and its width does not change"

@@ -35,7 +35,7 @@ Process rules for every Playwright or stack run: work only in this clone; never 
 - **Engineer must look.** `design-code.md`, "Components/Data table", is out of date about `Panel`; no agent edits `.agents/design/`. The exact new sentence is in the proposal, "Out of scope".
 - Typed values are dropped when a new link arrives; a running join holds the new link; a failed join releases it (D2, D3).
 - After a join that worked a new link stays held, until a retried session load finds no session (C3).
-- The restore sentence of `design-code.md`, "Focus after actions", names only the two profile forms; it is left to #889. If this PR merges first it stays so until #889 merges (C5).
+- `main` with #889 and #880 was merged in; #889 brought the "every form" sentence of `design-code.md`, and the join page ends its focus request through the `onEnd` it added (C6, C7).
 - The join form's fields are disabled while the join runs; this goes beyond the issue's text (D7).
 - A second identical failure of the panel's "Try again" is not announced again, as on the other pages (D8).
 - The copy-by-hand text no longer says that the link is selected (D9).

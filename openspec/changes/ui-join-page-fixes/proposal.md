@@ -42,6 +42,11 @@ After critique round 1:
 - **C4** The critic's other findings are accepted as proposed: a follower box keeps the followed promise as its current press; R8-S1 says "no visitor form"; R3-S14 gives the closed box, the other link and the newer press a WHEN and an observable Then; the new and untested branches of `ui/IssuedLink.tsx` are checked by mutation.
 - **C5** The restore sentence of `design-code.md` ("in the forms that opt in") is left to #889, which rewrites it to "every form". If this PR merges first, the sentence names only the two profile forms until #889 merges; nothing else to do.
 
+After the merge of `main` (#889 and #880, merge commit 4f593996):
+
+- **C6** `main` was merged with a normal merge commit. The only conflict was the end of `JoinPage.test.tsx`; both sides are kept. web-auth R7 and R8, web-teacher-students R4 and web-admin-teachers R3 are unchanged on `main` since the branch started, so the approved delta stands as it is. #889 brought the "every form" sentence, so C5 is done, and its "email field on a taken email at join" is what D6 does.
+- **C7** #889 gave `useSubmit.run` an `onEnd` argument. The join form and the signed-in button end the focus request through it, as the course and lesson dialogs do, not in their own error callback. This replaces the second half of O1 and D6's "in the page's own error callback"; the behaviour of the scenarios is the same.
+
 ## Research
 
 One angle, `frontend-researcher-1` (the join page, the join-link panel, the issued-link box):
@@ -95,12 +100,12 @@ No ADDED requirement. The change touches `/join` and, as small follow-ups of the
 - The web-client R31-S11 wording cleanup: #880 modifies R31. Recorded in #567 (https://github.com/teachdash-org/teachdash/issues/567#issuecomment-7983769003).
 - #892: a separate issue, not part of this scope.
 - `SetPasswordPage` also ignores a second link pasted into the same tab: recorded in #158 (https://github.com/teachdash-org/teachdash/issues/158#issuecomment-7983769789).
-- The restore sentence of `design-code.md`, "Accessibility", "Focus after actions" ("in the forms that opt in", which names the two profile forms) does not name the join form and button that this change opts in: #889 rewrites it (C5).
+- The restore sentence of `design-code.md`, "Accessibility", "Focus after actions" ("in the forms that opt in", which names the two profile forms) did not name the join form and button: #889 rewrote it to "every form" (C5, C6).
 
 This PR finishes the scope of #563 except the items above that are recorded in #816, #567 and #158, so #563 can close at the merge.
 
 ## Impact
 
 - `frontend/src/pages/JoinPage.tsx`, `pages/JoinLinkPanel.tsx`, `ui/IssuedLink.tsx`, the two `issuedLink.copyByHand` strings in `i18n/en.json` and `ru.json`, and tests (Vitest and `e2e/join.spec.ts`).
-- Not edited: `useFieldErrors.ts`, `useSubmit.ts`, `ErrorWithRetry.tsx`, `Button.tsx` (#889 changes them), `AuthProvider.tsx`, `.agents/design/`, tokens.
+- Not edited: `useFieldErrors.ts`, `useSubmit.ts`, `ErrorWithRetry.tsx`, `Button.tsx` (#889 changed them on `main`), `AuthProvider.tsx`, `.agents/design/`, tokens.
 - No API, backend, migration, token or dependency change.
