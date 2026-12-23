@@ -4,11 +4,11 @@ Frontend-only change: no "Failing tests" section and no test review task. Each g
 
 ## 1. The parser, the copy, the view and the projection
 
-- [ ] 1.1 Add `web-item-embed` to `FRONTEND_CAPABILITIES` in `scripts/check-scenario-coverage.sh`; verify the script runs and lists the new scenarios as uncovered.
-- [ ] 1.2 Export `scan` from `frontend/src/items/video/youtube.ts` with no behaviour change; `frontend/src/items/embed/parse.ts` (design.md decision 3), `limits.ts` (2000, 200) and `project.ts` with `project` and `outlineText` (decision 8), tested through the entry in 2.2; verify the video tests pass unchanged.
-- [ ] 1.3 The keys of design.md "Copy" in `en.json` and `ru.json` under `items.embed`; verify the bundle parity and copy-rule tests pass and a test reads the U+00A0 by character code.
-- [ ] 1.4 `frontend/src/items/embed/View.tsx` and `View.module.css` (decisions 2 and 7, design.md "Visual plan"); Vitest tests of web-item-embed/R3-S1, R3-S2, R3-S3, R3-S5 and the component part of R3-S4 (`load` fired by the test).
-- [ ] 1.5 Run lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh`.
+- [x] 1.1 Add `web-item-embed` to `FRONTEND_CAPABILITIES` in `scripts/check-scenario-coverage.sh`; verify the script runs and lists the new scenarios as uncovered.
+- [x] 1.2 Export `scan` from `frontend/src/items/video/youtube.ts` with no behaviour change; `frontend/src/items/embed/parse.ts` (design.md decision 3), `limits.ts` (2000, 200) and `project.ts` with `project` and `outlineText` (decision 8), tested through the entry in 2.2; verify the video tests pass unchanged.
+- [x] 1.3 The keys of design.md "Copy" in `en.json` and `ru.json` under `items.embed`; verify the bundle parity and copy-rule tests pass and a test reads the U+00A0 by character code.
+- [x] 1.4 `frontend/src/items/embed/View.tsx` and `View.module.css` (decisions 2 and 7, design.md "Visual plan"); Vitest tests of web-item-embed/R3-S1, R3-S2, R3-S3, R3-S5 and the component part of R3-S4 (`load` fired by the test).
+- [x] 1.5 Run lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh`.
 
 ## 2. The editor, the registration and the tests it breaks
 

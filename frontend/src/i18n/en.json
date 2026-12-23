@@ -716,6 +716,26 @@
       "watch": "Watch on YouTube",
       "previewEmpty": "The video appears here once the address is recognised."
     },
+    "embed": {
+      "urlLabel": "Embed address",
+      "urlHint": "Copy the address after src= from the embed code of a Wordwall game or a LearningApps app.",
+      "recognised": "Recognised: {{provider}}",
+      "note": "Students see the game with its default theme and language.",
+      "titleLabel": "Activity title",
+      "errors": {
+        "url": {
+          "REQUIRED": "Enter the address of the game or app.",
+          "TOO_LONG": "The address is longer than {{max}} characters. Use a shorter one.",
+          "INVALID_FORMAT": "Enter the address from the embed code of a Wordwall game or a LearningApps app, starting with https://, not the address of its page or the whole code."
+        },
+        "title": {
+          "REQUIRED": "Enter the activity title.",
+          "TOO_LONG": "The activity title is longer than {{max}} characters. Shorten it."
+        }
+      },
+      "openNewTab": "Open in a new tab",
+      "previewEmpty": "The game appears here once the address is recognised."
+    },
     "dropdown": {
       "label": "Text with gaps",
       "hint": "Write each gap in square brackets, separate its options with a slash and put a star after the correct one, for example: The cat [is/was*/are] here. To use [ ] / * or \\ as plain text, put a backslash before it.",
