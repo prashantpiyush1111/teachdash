@@ -42,7 +42,7 @@ The issue's text wins over any D-item below.
 
 One angle, `frontend-researcher` (Rail, Menu, focus on navigation, R35/R36, design rules, tests, visual plan and shot list). Conclusion: "More" is a second use of the shared `Menu` in `Rail.tsx`; `Menu` needs a current state on items and a head without a role line; link actions must navigate in the router as Profile does; no new token, radius, shadow or dependency.
 
-Overlap check (2026-12-23): the one open PR, #932, has no `web-client` delta.
+Overlap check (2026-12-23): the one other open PR, #932, modifies `web-client` R24 only; this change modifies R36, so there is no overlap.
 
 ## What Changes
 
