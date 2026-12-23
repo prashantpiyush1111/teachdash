@@ -7,10 +7,10 @@
 - [x] 1.3 Add `ApiTest` helpers that insert a group and a membership directly and read the stored group and membership rows with `teacher_id` and `created_at` (design D8), and let the student insert take an explicit id (`groups/R1-S12`); verify the tests compile
 - [x] 1.4 Write one test per scenario `groups/R1-S1` to `R1-S15` in `groups/api/CreateGroupTest` and `ReadGroupsTest`, with the ID in `@DisplayName` and `// given`, `// when`, `// then`; the WHEN step only captures responses, so each test fails in THEN
 - [x] 1.5 Write one test per scenario `groups/R2-S1` to `R2-S9` in `RenameGroupTest` and `DeleteGroupTest`, same rules
-- [ ] 1.6 Write one test per scenario `groups/R3-S1` to `R3-S13` in `GroupMembersTest` and `GroupMembersCleanupTest`, same rules; student removal and teacher deactivation use the existing endpoints, and the races use `Parallel`
-- [ ] 1.7 Write the test for `api-errors/R3-S3` in `common/MalformedIdTest`, same rules (design D8)
-- [ ] 1.8 Run `./gradlew test` and `scripts/check-scenario-coverage.sh`; verify coverage passes and each new test fails at its THEN step, not in setup. No new test is expected to pass against the stubs (`groups/R1-S15`, `R2-S9` and `R3-S8` have a control for an active teacher); report any that does, with the reason
-- [ ] 1.9 List the stubs (temporary) and the migration `V41` (permanent) in `.agents/reports/groups-manage/stubs.md` for the PR description
+- [x] 1.6 Write one test per scenario `groups/R3-S1` to `R3-S13` in `GroupMembersTest` and `GroupMembersCleanupTest`, same rules; student removal and teacher deactivation use the existing endpoints, and the races use `Parallel`
+- [x] 1.7 Write the test for `api-errors/R3-S3` in `common/MalformedIdTest`, same rules (design D8)
+- [x] 1.8 Run `./gradlew test` and `scripts/check-scenario-coverage.sh`; verify coverage passes and each new test fails at its THEN step, not in setup. No new test is expected to pass against the stubs (`groups/R1-S15`, `R2-S9` and `R3-S8` have a control for an active teacher); report any that does, with the reason
+- [x] 1.9 List the stubs (temporary) and the migration `V41` (permanent) in `.agents/reports/groups-manage/stubs.md` for the PR description
 
 ## 2. Test review
 

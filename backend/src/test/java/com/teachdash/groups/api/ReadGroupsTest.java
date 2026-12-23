@@ -126,7 +126,10 @@ class ReadGroupsTest extends ApiTest {
 		for (UUID student : List.of(boris, anna, fir, annaRu, yana, greater, smaller)) {
 			insertGroupMember(group, student, base.plusSeconds(++second));
 		}
-		insertOwnStudent(teacherA, "Carl", "carl@example.com");
+		UUID carl = insertOwnStudent(teacherA, "Carl", "carl@example.com");
+		UUID other = insertGroup(teacherA, "Other", base);
+		insertGroupMember(other, carl);
+		insertGroupMember(other, insertOwnStudent(teacherA, "Dana", "dana@example.com"));
 		TestClient teacher = loggedInAs("a@example.com");
 
 		// when teacher A reads the group
@@ -160,6 +163,8 @@ class ReadGroupsTest extends ApiTest {
 		// given teacher A with the group "Beginners" without members
 		UUID teacherA = createTeacher("a@example.com", "teacher-pass-1");
 		UUID group = insertGroup(teacherA, "Beginners");
+		insertGroupMember(insertGroup(teacherA, "Other"),
+				insertOwnStudent(teacherA, "Carl", "carl@example.com"));
 		TestClient teacher = loggedInAs("a@example.com");
 
 		// when teacher A reads the group

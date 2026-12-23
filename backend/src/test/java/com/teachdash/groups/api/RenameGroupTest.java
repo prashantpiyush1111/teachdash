@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -67,6 +68,9 @@ class RenameGroupTest extends ApiTest {
 		UUID group = insertGroup(teacherA, "Beginners", created);
 		insertGroupMember(group, insertOwnStudent(teacherA, "Anna", "anna@example.com"));
 		insertGroupMember(group, insertOwnStudent(teacherA, "Борис", "boris@example.com"));
+		UUID other = insertGroup(teacherA, "Other", created);
+		insertGroupMember(other, insertOwnStudent(teacherA, "Carl", "carl@example.com"));
+		List<GroupRow> groups = readGroups();
 		List<GroupMemberRow> members = readGroupMembers();
 		testClock().advance(Duration.ofHours(1));
 		TestClient teacher = loggedInAs("a@example.com");
@@ -86,7 +90,8 @@ class RenameGroupTest extends ApiTest {
 		assertEquals(Set.of("id", "name", "createdAt", "memberCount"), response.jsonPath().getMap("$").keySet());
 		assertEquals(created, Instant.parse(response.path("createdAt")));
 		// and the stored group has the new name, and the memberships are unchanged
-		assertEquals(List.of(new GroupRow(group, teacherA, "Начинающие", created)), readGroups());
+		assertEquals(renamed(groups, group, "Начинающие"), readGroups());
+		assertTrue(readGroups().contains(new GroupRow(group, teacherA, "Начинающие", created)));
 		assertEquals(members, readGroupMembers());
 	}
 
