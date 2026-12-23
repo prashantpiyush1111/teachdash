@@ -42,16 +42,16 @@ which nobody reads).
 
 ## 2. Native-language order (item 7)
 
-- [ ] 2.1 Sort a copy of the codes by the shown name in `ui/LanguageSelect.tsx` (D6). Tests: `en`,
+- [x] 2.1 Sort a copy of the codes by the shown name in `ui/LanguageSelect.tsx` (D6). Tests: `en`,
   `ru` and switch cases in `src/ui/LanguageSelect.test.tsx`; `[web-profile/R2-S16]` in
   `src/pages/ProfilePage.test.tsx`; `[web-auth/R7-S20]` in `src/pages/JoinPage.test.tsx`. Verify:
   they pass.
-- [ ] 2.2 Update the option order asserted by the existing tests in `src/ui/LanguageSelect.test.tsx`,
+- [x] 2.2 Update the option order asserted by the existing tests in `src/ui/LanguageSelect.test.tsx`,
   `src/pages/StudentsPage.test.tsx`, `src/pages/AdminTeachersPage.test.tsx` and
   `src/pages/ProfilePage.test.tsx` (R2-S9, R2-S13); the Add teacher and Add student assertions check
   the sorted order. `e2e/joinFrame.spec.ts` picks an option by index and stays valid. Verify: the
   four files and `e2e/joinFrame.spec.ts` pass.
-- [ ] 2.3 The rest of the `web-admin-teachers` R2 delta, tests only, in
+- [x] 2.3 The rest of the `web-admin-teachers` R2 delta, tests only, in
   `src/pages/AdminTeachersPage.test.tsx`: a `ru` run in the R2-S9 test (with 2.2); a new
   `[web-admin-teachers/R2-S25]` test; a second run in R2-S20 (short in code points, over 200 UTF-16
   units, and no badge) and in R2-S22 (the repeated lookup answers without the created id); add the

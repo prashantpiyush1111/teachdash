@@ -534,7 +534,7 @@ test('[web-profile/R2-S9] A teacher changes the native language', async () => {
   teacherWithStoredLanguage('ru')
   const view = open()
   await screen.findByRole('option', { name: 'German' })
-  expect(languageOptions()).toEqual(['German', 'English', 'Russian'])
+  expect(languageOptions()).toEqual(['English', 'German', 'Russian'])
   expect(selectedLanguage()).toBe('Russian')
 
   // when
@@ -551,6 +551,50 @@ test('[web-profile/R2-S9] A teacher changes the native language', async () => {
     (sentBody(saves()[0]) as { nativeLanguage: string }).nativeLanguage,
   ).toBe('de')
   expect(selectedLanguage()).toBe('German')
+})
+
+test('[web-profile/R2-S16] Native language options follow the shown names', async () => {
+  // given
+  fewTimeZones()
+  fetchMock.mockImplementation((url: string) => {
+    if (url === '/api/languages') {
+      return languagesResponse(['de', 'en', 'es', 'fr', 'ru'])
+    }
+    return Promise.resolve(userResponse('TEACHER', 'Anna Smith', 'UTC', 'fr'))
+  })
+
+  // when
+  open()
+  await screen.findByRole('option', { name: 'German' })
+
+  // then
+  expect(languageOptions()).toEqual([
+    'English',
+    'French',
+    'German',
+    'Russian',
+    'Spanish',
+  ])
+  expect(selectedLanguage()).toBe('French')
+
+  // and when an unsaved choice is made and the UI language switches
+  const select = languageSelect()
+  fireEvent.change(select, { target: { value: 'de' } })
+  try {
+    await act(() => setUiLanguage('ru'))
+
+    // then
+    expect(Array.from(select.options, (option) => option.textContent)).toEqual([
+      'Английский',
+      'Испанский',
+      'Немецкий',
+      'Русский',
+      'Французский',
+    ])
+    expect(select.selectedOptions[0].textContent).toBe('Немецкий')
+  } finally {
+    await act(() => setUiLanguage('en'))
+  }
 })
 
 test('[web-profile/R2-S10] Students and admins have no language select', async () => {
@@ -681,7 +725,7 @@ test('[web-profile/R2-S13] Try again loads the list', async () => {
   // then
   await screen.findByRole('option', { name: 'German' })
   expect(screen.queryByText(en.languages.loadFailed)).toBeNull()
-  expect(languageOptions()).toEqual(['German', 'English', 'Russian'])
+  expect(languageOptions()).toEqual(['English', 'German', 'Russian'])
   expect(selectedLanguage()).toBe('Russian')
 })
 

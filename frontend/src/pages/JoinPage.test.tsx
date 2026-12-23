@@ -1,5 +1,6 @@
 import { StrictMode } from 'react'
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -1208,5 +1209,50 @@ test('[web-auth/R7-S19] A malformed email is checked by the backend', async () =
     view.unmount()
     fetchMock.mockReset()
     await setUiLanguage('en')
+  }
+})
+
+test('[web-auth/R7-S20] Native language options follow the shown names', async () => {
+  // given
+  backend({
+    languages: () =>
+      json(
+        ['de', 'en', 'es', 'fr', 'ru'].map((code) => ({
+          code,
+          content: false,
+        })),
+      ),
+  })
+  open()
+  await screen.findByRole('option', { name: 'German' })
+  const select = form.language()
+  const texts = () => Array.from(select.options, (option) => option.textContent)
+
+  // then
+  expect(texts()).toEqual([
+    en.languages.choose,
+    'English',
+    'French',
+    'German',
+    'Russian',
+    'Spanish',
+  ])
+
+  // and when a language is chosen and the UI language switches
+  fireEvent.change(select, { target: { value: 'de' } })
+  try {
+    await act(() => setUiLanguage('ru'))
+
+    // then
+    expect(texts()).toEqual([
+      'Английский',
+      'Испанский',
+      'Немецкий',
+      'Русский',
+      'Французский',
+    ])
+    expect(select.selectedOptions[0].textContent).toBe('Немецкий')
+  } finally {
+    await act(() => setUiLanguage('en'))
   }
 })

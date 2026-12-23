@@ -872,7 +872,7 @@ test('[web-teacher-students/R2-S2] The dialog starts empty with the browser time
       .getAllByRole('option')
       .filter((option) => !(option as HTMLOptionElement).hidden)
       .map((option) => option.textContent),
-  ).toEqual(['German', 'English', 'Russian'])
+  ).toEqual(['English', 'German', 'Russian'])
   const hint = screen.getByText(create.languageHint)
   expect(
     languageField().getAttribute('aria-describedby')?.split(' '),
