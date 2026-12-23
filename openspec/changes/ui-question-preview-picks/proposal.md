@@ -25,6 +25,7 @@ Decided in the unattended run:
 - **O10** (OQ3, OQ4) No open issue holds the hint width cap or the true-false `offsetHeight` read (searched); #919 holds both. The matching ids and the word box chips are other shapes, not question-list copies named in the issue: left as they are, no issue.
 - **O11** frontend-spec-critic round 1 (F1-F6): all fixed as proposed. The lesson preview page loads its own payload objects, so it has no ids and stays by index (corrects the research).
 - **O12** (code phase) The phrases that left the requirement texts of R3 and R4 still stand in scenarios with tests (R3-S1, R4-S3, R4-S4, R4-S6). Only the place of the hint above the options (R3-S1) had no assertion: a new test is added, no existing test is edited for it.
+- **O13** (code phase) Design decision 7 said that the raw comparison of the numeric dialog test proves the U+00A0. It cannot, since Vitest reads the character as a space (`vite.config.ts`); the existing test `[web-client/R15-S5]` proves it over the raw `ru.json` (checked by mutation). Decision 7 is corrected; the text is unchanged.
 
 ## Research
 

@@ -85,7 +85,7 @@ The exact list; no other existing assertion changes, and none gets weaker.
 |---|---|
 | `test/Preview.test.tsx` | the test `[web-item-test/R4-S1] After "Down: Question 1" the picks follow their question index`: its title and comment state that the picks follow their question; `expect(checked(sets()[0])).toContain('red')` becomes `toEqual(['red', 'blue'])`; `expect(checked(sets()[1])).toEqual(['run'])` is added; the step "Up: Question 2" with its assertions is added |
 | `test/Preview.test.tsx` | the title of the test `[web-item-test/R4-S1] The preview follows the typed option and the pick stays on the same index` ends "on the same option"; no assertion changes |
-| `numeric/Editor.test.tsx` | the `en` and `ru` `body` strings of the `[web-item-numeric/R1-S9]` table; its `getByText(body)` compares the raw text with `{ normalizer: (s) => s }`, which proves the U+00A0 |
+| `numeric/Editor.test.tsx` | the `en` and `ru` `body` strings of the `[web-item-numeric/R1-S9]` table; its `getByText(body)` compares the raw text with `{ normalizer: (s) => s }`, so no other white space is hidden. It cannot prove the U+00A0: `vite.config.ts` turns it into a space in Vitest, so the expected Russian text has a space; `[web-client/R15-S5]` in `i18n/copyRules.test.ts` proves it over the raw file (O13) |
 
 The other tests named after R4-S1 and R3-S8 stay as they are and still pass.
 
