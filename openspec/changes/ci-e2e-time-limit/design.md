@@ -24,12 +24,13 @@ Rejected:
 - Shards for phone-safari only: it needs a hand-made entry per shard and leaves desktop-chromium a 3 min margin.
 - More workers: there are 2 on the 4-vCPU runner that also runs the stack; more load brings back timing flakes, and Linux WebKit is the flaky one.
 - `fullyParallel`: it changes test isolation inside a file.
+- A job `name: e2e (${{ matrix.project }})` to keep the old `main red` titles: two jobs with one name cannot be told apart in the run list or matched to their artifact, and `backend` already has numbered shards and `main red: backend 2 ...` titles. Undo of this choice: one `name:` line.
 
 ## Risks / Trade-offs
 
-- [6 e2e jobs give more exposure to infrastructure failures] -> none in the last 54 jobs; accepted (proposal Clarifications 3).
-- [The shards are uneven, and the split moves as files are added] -> the slower one is projected at 13 min at worst; the run on the branch checks at most 15 min.
-- [The new job names give new `main red` titles] -> proposal Clarifications 5.
+- [6 e2e jobs double the exposure to infrastructure failures] -> none in the 54 jobs of the last 18 finished runs, but setup steps failed before that window (#814, #838, #839, #842); accepted (proposal Clarifications 3).
+- [The shards are uneven, and the split moves as files are added] -> the slower one is projected at 13 min at worst; the run on the branch checks at most 13 min, and a slower shard means three shards (tasks 2.3).
+- [The new job names give new `main red` titles] -> accepted: a test that fails on all 3 projects still gives 3 titles (its shard is the same on each), but an infrastructure failure can give up to 6, and a new spec file can move a test to the other shard and so to another title. Old issues: proposal Clarifications 5.
 - [A failed job is needed to see the new artifact names in a run] -> they are checked in the diff.
 
 ## Migration plan
