@@ -9,10 +9,10 @@
 
 ## 2. Full suite, shots and Linux proof (frontend)
 
-- [ ] 2.1 The `test-runner` runs the full suite on all 3 projects. Verify: the R29-S8 test passes on all 3; any other failure is named, and a known flaky test of #817 is not fixed here.
+- [x] 2.1 The `test-runner` runs the full suite on all 3 projects. Verify: the R29-S8 test passes on all 3; any other failure is named, and a known flaky test of #817 is not fixed here.
 - [x] 2.2 Take the two "after" crops of design.md "Shot list" into `frontend/screenshots/e2e-busy-icon-linux/`; the temporary `zshots` spec is not committed. Verify: all four crops exist.
-- [ ] 2.3 Write the PR "Live check" block from design.md "Live-check items" with `scripts/flow/pr-block live-check`. Verify: the PR description has the block.
-- [ ] 2.4 Linux proof, after the branch is pushed and before the code gate: `gh workflow run ci.yml --ref e2e-busy-icon-linux`. The target is all 3 e2e jobs green. Verify: the R29-S8 test is green in the `desktop-chromium`, `phone-chrome` and `phone-safari` jobs; the run id, the offsets of 1.1 and the name of any other known flaky test of #817 that failed (not fixed here) are in the PR "Proofs" block (`scripts/flow/pr-block proofs`).
+- [x] 2.3 Write the PR "Live check" block from design.md "Live-check items" with `scripts/flow/pr-block live-check`. Verify: the PR description has the block.
+- [x] 2.4 Linux proof, after the branch is pushed and before the code gate: `gh workflow run ci.yml --ref e2e-busy-icon-linux`. The target is all 3 e2e jobs green. Verify: the R29-S8 test is green in the `desktop-chromium`, `phone-chrome` and `phone-safari` jobs; the run id, the offsets of 1.1 and the name of any other known flaky test of #817 that failed (not fixed here) are in the PR "Proofs" block (`scripts/flow/pr-block proofs`).
 
 ## Workflow follow-up
 
