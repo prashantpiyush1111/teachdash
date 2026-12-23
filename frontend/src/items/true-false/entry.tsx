@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChoiceInput } from '../../ui/Choice'
+import { UnitMessages } from '../../ui/UnitMessages'
 import { catalogueRowOf } from '../catalogue'
 import { isBlank } from '../isBlank'
 import { PlainText } from '../PlainText'
@@ -122,13 +123,18 @@ function check(
 // fitted array is reported when the View mounts and when the statement count changes, only
 // when `answer` does not already fit. `disabled` makes every fieldset natively disabled. The
 // native radios announce themselves and move with the arrows, so it has no live region and no
-// key handler.
+// key handler. A statement with an error code in `errors` is marked (`aria-invalid`,
+// `tabindex`, `aria-describedby` naming its message) and shows one text under its boxes:
+// "Choose an answer." for `REQUIRED`, "no longer available" for every other code, with no
+// branch per code (R5-S4, R5-S7). A statement whose pick changed since `errors` last changed
+// is not marked (R5-S5).
 function TrueFalseView({
   content,
   lang,
   answer,
   onAnswer,
   disabled,
+  errors,
 }: ViewProps<TrueFalseContent, (string | null)[]>) {
   const { t, i18n } = useTranslation()
   const base = useId()
@@ -137,6 +143,23 @@ function TrueFalseView({
   const allowNotStated = fields?.allowNotStated === true
   const controlled = onAnswer !== undefined
   const [picks, setPicks] = useState<Readonly<Record<number, Pick>>>({})
+  // The statements whose picks changed since `errors` last changed (their marks are hidden),
+  // and the picks they were compared with. Reset in the render that receives a new `errors`
+  // value (its identity, not its content), never in an effect: the frame's focus effect reads
+  // the marked fieldsets in the commit that applies the errors.
+  const [record, setRecord] = useState<{
+    errors: typeof errors
+    picks: (string | null)[] | null
+    changed: readonly number[]
+  }>({ errors, picks: null, changed: [] })
+  // The frame focuses the first marked fieldset in the commit that applies `errors`, which also
+  // draws the messages and so leaves the layout dirty. WebKit then defers the scroll of that
+  // focus until a later layout and sometimes drops it. Reading the layout here, in the child's
+  // effect that runs before the frame's, settles it first (the test View does the same).
+  const view = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    void view.current?.offsetHeight
+  }, [errors])
 
   const latest = useRef({ answer, onAnswer })
   useEffect(() => {
@@ -173,6 +196,21 @@ function TrueFalseView({
     if (Object.keys(live).length !== Object.keys(picks).length) setPicks(live)
   }
   const shown = controlled ? fitted(answer, count, allowNotStated) : null
+  let seen = record
+  if (shown !== null) {
+    const before = record.picks
+    if (errors !== record.errors || before === null) {
+      seen = { errors, picks: shown, changed: [] }
+    } else {
+      const moved = shown.flatMap((value, at) =>
+        !record.changed.includes(at) && before[at] !== value ? [at] : [],
+      )
+      if (moved.length > 0 || before.length !== shown.length) {
+        seen = { errors, picks: shown, changed: [...record.changed, ...moved] }
+      }
+    }
+  }
+  if (seen !== record) setRecord(seen)
 
   if (statements.length === 0) {
     return (
@@ -183,49 +221,77 @@ function TrueFalseView({
   }
 
   return (
-    <div className={styles.view}>
-      {statements.map((statement, index) => (
-        <fieldset
-          key={index}
-          className={styles.statement}
-          disabled={controlled ? disabled : undefined}
-        >
-          <legend className={styles.legend}>
-            <PlainText text={statement.text} lang={lang || undefined} />
-          </legend>
-          <div className={styles.options}>
-            {ANSWERS.filter(
-              ([code]) => code !== 'not-stated' || allowNotStated,
-            ).map(([code, key]) => (
-              <label key={code} className={styles.box}>
-                <ChoiceInput
-                  type="radio"
-                  name={`${base}-${index}`}
-                  checked={
-                    shown ? shown[index] === code : live[index]?.answer === code
-                  }
-                  onChange={() => {
-                    if (onAnswer) {
-                      const reported = fitted(answer, count, allowNotStated)
-                      reported[index] = code
-                      lastPick.current = { over: answer, value: reported }
-                      onAnswer(reported)
-                      return
+    <div className={styles.view} ref={view}>
+      {statements.map((statement, index) => {
+        const marked =
+          controlled &&
+          !seen.changed.includes(index) &&
+          Array.isArray(errors?.[index]) &&
+          errors[index].length > 0
+        const messageId = `${base}-m${index}`
+        return (
+          <fieldset
+            key={index}
+            className={styles.statement}
+            aria-describedby={marked ? messageId : undefined}
+            aria-invalid={marked ? 'true' : undefined}
+            tabIndex={marked ? -1 : undefined}
+            disabled={controlled ? disabled : undefined}
+          >
+            <legend className={styles.legend}>
+              <PlainText text={statement.text} lang={lang || undefined} />
+            </legend>
+            <div className={styles.options}>
+              {ANSWERS.filter(
+                ([code]) => code !== 'not-stated' || allowNotStated,
+              ).map(([code, key]) => (
+                <label key={code} className={styles.box}>
+                  <ChoiceInput
+                    type="radio"
+                    name={`${base}-${index}`}
+                    checked={
+                      shown
+                        ? shown[index] === code
+                        : live[index]?.answer === code
                     }
-                    setPicks({
-                      ...live,
-                      [index]: { text: statement.text, answer: code },
-                    })
-                  }}
-                />
-                <span lang={i18n.resolvedLanguage ?? i18n.language}>
-                  {t(key)}
-                </span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-      ))}
+                    onChange={() => {
+                      if (onAnswer) {
+                        const reported = fitted(answer, count, allowNotStated)
+                        reported[index] = code
+                        lastPick.current = { over: answer, value: reported }
+                        onAnswer(reported)
+                        return
+                      }
+                      setPicks({
+                        ...live,
+                        [index]: { text: statement.text, answer: code },
+                      })
+                    }}
+                  />
+                  <span lang={i18n.resolvedLanguage ?? i18n.language}>
+                    {t(key)}
+                  </span>
+                </label>
+              ))}
+            </div>
+            {marked ? (
+              <UnitMessages
+                inset
+                messages={[
+                  {
+                    id: messageId,
+                    text: t(
+                      errors[index].includes('REQUIRED')
+                        ? 'items.trueFalse.unitErrors.REQUIRED'
+                        : 'items.trueFalse.unitErrors.invalid',
+                    ),
+                  },
+                ]}
+              />
+            ) : null}
+          </fieldset>
+        )
+      })}
     </div>
   )
 }

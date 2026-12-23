@@ -107,7 +107,8 @@ test.each([
       entry.draftPayload?.('en').statements,
     )
 
-    // and it has no answer frame: no `AnswerResult` and no `answerBody`
+    // and it has the client `check` of the answer frame and no `answerBody`
+    expect(entry.check).toBeTypeOf('function')
     expect(entry.AnswerResult).toBeUndefined()
     expect(entry.answerBody).toBeUndefined()
   },
@@ -409,6 +410,7 @@ test('[web-item-true-false/R4-S6] A pick survives only while its statement keeps
 test('[web-item-true-false/R4-S6] The View is controlled with `onAnswer`: the picks shown are `answer` and a press reports the whole array', () => {
   // given the View with `answer` and `onAnswer` given
   const onAnswer = vi.fn()
+  const errors = { 1: ['REQUIRED'] }
   const view = (disabled: boolean) => (
     <View
       content={THREE}
@@ -416,6 +418,7 @@ test('[web-item-true-false/R4-S6] The View is controlled with `onAnswer`: the pi
       answer={['true', null, null]}
       onAnswer={onAnswer}
       disabled={disabled}
+      errors={errors}
     />
   )
   const { rerender } = render(view(false))
@@ -432,6 +435,11 @@ test('[web-item-true-false/R4-S6] The View is controlled with `onAnswer`: the pi
   for (const input of Array.from(document.querySelectorAll('input'))) {
     expect(input.matches(':disabled')).toBe(true)
   }
+
+  // and `errors` marks the statement it names and no other
+  expect(
+    fieldsets().map((fieldset) => fieldset.getAttribute('aria-invalid')),
+  ).toEqual([null, 'true', null])
 })
 
 test.each([

@@ -1,5 +1,6 @@
-import { cleanup, fireEvent, render } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import i18next from 'i18next'
+import { useState } from 'react'
 import { afterEach, expect, test, vi } from 'vitest'
 import '../../i18n'
 import { trueFalseEntry, type TrueFalseContent } from './entry'
@@ -194,4 +195,171 @@ test('[web-item-true-false/R5-S6] While disabled every statement is a natively d
     expect(input.matches(':disabled')).toBe(true)
   }
   expect(shown()).toEqual([['True'], []])
+})
+
+type Errors = Readonly<Record<number, readonly string[]>> | undefined
+
+// A stand-in for the frame: it holds the answer and gives the View `errors`.
+function Harness({
+  start,
+  errors,
+  body = content(3),
+}: {
+  start: (string | null)[]
+  errors: Errors
+  body?: TrueFalseContent
+}) {
+  const [answer, setAnswer] = useState(start)
+  return (
+    <View
+      content={body}
+      lang="en"
+      answer={answer}
+      onAnswer={setAnswer}
+      disabled={false}
+      errors={errors}
+    />
+  )
+}
+
+const marked = (fieldset: HTMLElement) => ({
+  invalid: fieldset.getAttribute('aria-invalid'),
+  tabindex: fieldset.getAttribute('tabindex'),
+  describedby: fieldset.getAttribute('aria-describedby'),
+})
+
+test.each([
+  {
+    ui: 'en',
+    text: 'Choose an answer.',
+  },
+  { ui: 'ru', text: 'Выберите ответ.' },
+])(
+  '[web-item-true-false/R5-S4] A statement with REQUIRED is marked and its message stands under its boxes, UI language $ui',
+  async ({ ui, text }) => {
+    await i18next.changeLanguage(ui)
+    render(
+      <Harness
+        start={[null, 'false', null]}
+        errors={{ 0: ['REQUIRED'], 2: ['REQUIRED'] }}
+      />,
+    )
+    const [first, second, third] = fieldsets()
+
+    for (const fieldset of [first, third]) {
+      const state = marked(fieldset)
+      expect(state.invalid).toBe('true')
+      expect(state.tabindex).toBe('-1')
+      const message = document.getElementById(state.describedby!)!
+      expect(message.textContent).toBe(text)
+      // inside the fieldset, after the boxes, not an alert
+      expect(fieldset.contains(message)).toBe(true)
+      expect(
+        fieldset.querySelector('label')!.compareDocumentPosition(message) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy()
+      expect(message.closest('[role="alert"]')).toBeNull()
+    }
+    expect(marked(second)).toEqual({
+      invalid: null,
+      tabindex: null,
+      describedby: null,
+    })
+    // the picks stay and no box is changed
+    expect(shown()).toEqual([[], [ui === 'en' ? 'False' : 'Неверно'], []])
+  },
+)
+
+test('[web-item-true-false/R5-S5] A pick clears the mark of its statement only and a new `errors` marks again', () => {
+  const first = { 0: ['REQUIRED'], 2: ['REQUIRED'] }
+  const { rerender } = render(
+    <Harness start={[null, 'false', null]} errors={first} />,
+  )
+  expect(fieldsets().map((f) => f.getAttribute('aria-invalid'))).toEqual([
+    'true',
+    null,
+    'true',
+  ])
+
+  press(fieldsets()[0], 'True')
+  expect(marked(fieldsets()[0])).toEqual({
+    invalid: null,
+    tabindex: null,
+    describedby: null,
+  })
+  expect(screen.getAllByText('Choose an answer.')).toHaveLength(1)
+  expect(fieldsets()[2].getAttribute('aria-invalid')).toBe('true')
+
+  // the same `errors` object again marks nothing new; a new object marks the unanswered again
+  rerender(<Harness start={[null, 'false', null]} errors={first} />)
+  expect(fieldsets()[0].getAttribute('aria-invalid')).toBeNull()
+  rerender(
+    <Harness start={[null, 'false', null]} errors={{ 2: ['REQUIRED'] }} />,
+  )
+  expect(fieldsets().map((f) => f.getAttribute('aria-invalid'))).toEqual([
+    null,
+    null,
+    'true',
+  ])
+  press(fieldsets()[2], 'False')
+  expect(fieldsets()[2].getAttribute('aria-invalid')).toBeNull()
+  expect(screen.queryByText('Choose an answer.')).toBeNull()
+})
+
+test.each([
+  {
+    ui: 'en',
+    text: 'This answer is no longer available. Reload the lesson and choose again.',
+  },
+  {
+    ui: 'ru',
+    text: 'Этот ответ больше недоступен. Загрузите урок заново и выберите ответ снова.',
+  },
+])(
+  '[web-item-true-false/R5-S7] Every code at a statement reads the no-longer-available text and a pick clears it, UI language $ui',
+  async ({ ui, text }) => {
+    await i18next.changeLanguage(ui)
+    for (const code of ['INVALID_TYPE', 'INVALID_FORMAT', 'SOMETHING_ELSE']) {
+      const { unmount } = render(
+        <Harness
+          start={['true', 'not-stated', 'false']}
+          errors={{ 1: [code] }}
+        />,
+      )
+      expect(fieldsets().map((f) => f.getAttribute('aria-invalid'))).toEqual([
+        null,
+        'true',
+        null,
+      ])
+      const state = marked(fieldsets()[1])
+      expect(state.tabindex).toBe('-1')
+      expect(document.getElementById(state.describedby!)!.textContent).toBe(
+        text,
+      )
+      expect(document.querySelectorAll('[role="alert"]')).toHaveLength(0)
+      unmount()
+    }
+    // an index with no statement marks nothing and draws nothing
+    render(
+      <Harness
+        start={['true', 'false', 'false']}
+        errors={{ 5: ['INVALID_FORMAT'] }}
+      />,
+    )
+    expect(document.querySelectorAll('[aria-invalid]')).toHaveLength(0)
+    expect(document.body.textContent).not.toContain(text)
+  },
+)
+
+test('[web-item-true-false/R5-S8] A View with no unit errors marks nothing and draws no message', () => {
+  for (const errors of [undefined, {}] as Errors[]) {
+    const { unmount } = render(
+      <Harness start={['true', 'false', 'not-stated']} errors={errors} />,
+    )
+    expect(document.querySelectorAll('[aria-invalid]')).toHaveLength(0)
+    expect(document.querySelectorAll('[tabindex]')).toHaveLength(0)
+    expect(document.querySelectorAll('[aria-describedby]')).toHaveLength(0)
+    expect(document.querySelectorAll('[role="alert"]')).toHaveLength(0)
+    unmount()
+  }
 })
