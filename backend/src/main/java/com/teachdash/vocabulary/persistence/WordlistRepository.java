@@ -90,12 +90,13 @@ public class WordlistRepository {
 			List<String> translations,
 			String sourceLanguage,
 			String translationLanguage,
+			String addedBy,
 			Instant now) {
 		return jdbc.sql("""
 				insert into vocabulary_entries (id, student_id, teacher_id, course_id, lesson_id, item_id, text,
 				    translation, context, source_language, translation_language, added_by, created_at, updated_at)
-				select v.id, :studentId, :teacherId, :courseId, :lessonId, :itemId, v.text, v.translation, null,
-				    :source, :translation, 'STUDENT', :now, :now
+				select v.id, :studentId, :teacherId, :courseId, cast(:lessonId as uuid), cast(:itemId as uuid), v.text,
+				    v.translation, null, :source, :translation, :addedBy, :now, :now
 				from unnest(cast(:ids as uuid[]), cast(:texts as text[]), cast(:translations as text[]))
 				    as v(id, text, translation)
 				on conflict do nothing
@@ -111,6 +112,7 @@ public class WordlistRepository {
 				.param("translations", translations.toArray(String[]::new))
 				.param("source", sourceLanguage)
 				.param("translation", translationLanguage)
+				.param("addedBy", addedBy)
 				.param("now", Timestamp.from(now))
 				.query(UUID.class)
 				.list();
