@@ -380,6 +380,7 @@ class TranslationLimitTest extends TranslationApiTest {
 		List<Response> responses = new ArrayList<>();
 		List<List<String>> successLogs = new ArrayList<>();
 		List<String> allLog;
+		List<String> outcomeLog;
 		try (LlmLogCapture log = new LlmLogCapture()) {
 			llm.willAnswer(reply, 1, 1);
 			int before = 0;
@@ -405,6 +406,7 @@ class TranslationLimitTest extends TranslationApiTest {
 			responses.add(translate(anna, path, "zebraword", context));
 			responses.add(translate(anna, path, "quokka", context));
 			allLog = log.allMessages();
+			outcomeLog = log.messages(Level.INFO, "TranslationService");
 		}
 
 		// then
@@ -447,6 +449,14 @@ class TranslationLimitTest extends TranslationApiTest {
 			assertTrue(Pattern.compile("(?<!\\d)7(?!\\d)").matcher(line).find(), line);
 			assertTrue(line.contains("OK"), line);
 			assertTrue(line.contains(cached.get(i)), line);
+		}
+		// a refused or failed call logs one line too, with the error code as its outcome
+		for (String code : List.of("TRANSLATION_LIMIT_REACHED", "LLM_PROVIDER_ERROR", "INTERNAL_ERROR")) {
+			assertEquals(1, outcomeLog.stream()
+					.filter(line -> line.contains(code)
+							&& line.contains(scene.studentId().toString())
+							&& line.contains(scene.item().itemId().toString()))
+					.count(), code + " in " + outcomeLog);
 		}
 	}
 }
