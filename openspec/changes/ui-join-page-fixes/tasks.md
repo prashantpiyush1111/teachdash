@@ -41,7 +41,7 @@ Process rules for every Playwright or stack run: work only in this clone; never 
 - After a failed retry the panel focuses "Try again" only when focus has not moved elsewhere (C8).
 - The copy-by-hand text no longer says that the link is selected (D9).
 - A changed existing test: web-teacher-students R4-S10 asserts that the same "Try again" stays, not a new one.
-- #563 can close at the merge; the pointers of "Out of scope" are recorded: the `Panel` sentence and the notes cap (https://github.com/teachdash-org/teachdash/issues/816#issuecomment-7983768285), the 7px step and web-client R31-S11 (https://github.com/teachdash-org/teachdash/issues/899), a second link on `/set-password` (https://github.com/teachdash-org/teachdash/issues/158#issuecomment-7983769789).
+- #563 can close at the merge; the pointers of "Out of scope" are recorded: the `Panel` sentence and the notes cap (https://github.com/teachdash-org/teachdash/issues/816#issuecomment-7983768285), the 7px step and web-client R31-S11 (https://github.com/teachdash-org/teachdash/issues/899), a second link on `/set-password` (https://github.com/teachdash-org/teachdash/issues/158#issuecomment-7983769789), focus after a retry that loads (https://github.com/teachdash-org/teachdash/issues/900).
 
 ## Workflow follow-up
 
