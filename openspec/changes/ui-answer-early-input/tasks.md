@@ -22,7 +22,7 @@ Test titles start with the scenario ID. Frontend-only change: no "Failing tests"
 
   The result goes into the implementer's report and the PR. Fix a failing type here if the fix is as small as the ones above (no edits in `items/test/` or `items/numeric`), otherwise report it for a new issue.
 - [x] 2.2 `npm run lint`, `npm run format:check`, `npm run build`, `npm test`, `scripts/check-scenario-coverage.sh`, and targeted Playwright (`--project=desktop-chromium --grep-invert zshots`): `itemFreeTextAnswer`, `itemGapFill`, `answerResultLayout`.
-- [ ] 2.3 Full Playwright suite on all 3 projects, run by the test-runner before the code gate.
+- [x] 2.3 Full Playwright suite on all 3 projects, run by the test-runner before the code gate.
 
 ## Workflow follow-up
 
