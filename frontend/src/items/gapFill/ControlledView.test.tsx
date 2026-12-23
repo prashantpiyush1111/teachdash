@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import i18next from 'i18next'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { afterEach, expect, test, vi } from 'vitest'
 import '../../i18n'
 import { gapFillEntry, type GapFillContent } from './entry'
@@ -185,3 +186,71 @@ test('[web-student-content/R4-S2] Without onAnswer it is the preview, whatever t
   fireEvent.change(input('Gap 1'), { target: { value: 'z' } })
   expect(input('Gap 1').value).toBe('z')
 })
+
+test('[web-student-content/R4-S2] A keystroke made before the mount report has run is not reported over', () => {
+  // The student types in the commit that draws the gaps, before the View's report effect has
+  // run: that effect still sees no answer and must not report empty gaps over the text.
+  const report = vi.fn()
+  function Frame() {
+    const box = useRef<HTMLDivElement>(null)
+    const [answer, setAnswer] = useState<string[] | undefined>(undefined)
+    useLayoutEffect(() => {
+      const gap = box.current!.querySelector('input')!
+      Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        'value',
+      )!.set!.call(gap, 'Hello')
+      gap.dispatchEvent(new Event('input', { bubbles: true }))
+    }, [])
+    return (
+      <div ref={box}>
+        <View
+          content={content}
+          lang="en"
+          answer={answer}
+          onAnswer={(value) => {
+            report(value)
+            setAnswer(value)
+          }}
+        />
+      </div>
+    )
+  }
+  render(<Frame />)
+
+  expect(input('Gap 1').value).toBe('Hello')
+  expect(report.mock.lastCall).toEqual([['Hello', '']])
+})
+
+test.each([
+  {
+    parent: 'keeps the old answer',
+    later: null,
+    reported: ['go', 'xy', ''],
+  },
+  {
+    parent: 'passes a different answer',
+    later: ['run', 'y'],
+    reported: ['run', 'y', ''],
+  },
+])(
+  '[web-student-content/R4-S2] After a keystroke a change of the gap count is reported when the parent $parent',
+  ({ later, reported }) => {
+    const onAnswer = vi.fn()
+    const stored = ['go', 'x']
+    const more: GapFillContent = {
+      segments: [...content.segments, { type: 'gap' }],
+    }
+    const view = (body: GapFillContent, answer: string[]) => (
+      <View content={body} lang="en" answer={answer} onAnswer={onAnswer} />
+    )
+    const { rerender } = render(view(content, stored))
+    fireEvent.change(input('Gap 2'), { target: { value: 'xy' } })
+    expect(onAnswer).toHaveBeenLastCalledWith(['go', 'xy'])
+
+    // `null`: the parent still passes the very array the keystroke was made over
+    rerender(view(more, later ?? stored))
+    expect(onAnswer).toHaveBeenCalledTimes(2)
+    expect(onAnswer).toHaveBeenLastCalledWith(reported)
+  },
+)
