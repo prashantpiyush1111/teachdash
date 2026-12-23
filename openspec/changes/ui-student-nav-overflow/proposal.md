@@ -23,7 +23,7 @@ The issue's text wins over any D-item below.
 - The 4 columns include Profile and "More"; this keeps every column at least 80 CSS px wide at 320 px, enough for the full Russian labels.
 - The rule applies to every role, but only the student's list can become longer than three links in this backlog.
 
-### Decisions D1-D12, each decided by the main agent on the engineer's delegation
+### Decisions D1-D14, each decided by the main agent on the engineer's delegation
 
 - **D1** The "More" menu has a head with the title "More" / «Ещё» and no role line. Reason: R35 says a menu is named by its noninteractive header, so R35 stays unchanged. It departs from the design-code Menu head (name and role); the Rail bullet of `design-code.md` says so. **ENGINEER MUST LOOK: small design departure.**
 - **D2** The current link in the open menu: 3px accent bar at the start edge, weight 600, accent icon, `aria-current="page"`; the keyboard ring is inset past the bar. Existing tokens only. Reason: routine; it follows "current place = bar".
@@ -37,6 +37,8 @@ The issue's text wins over any D-item below.
 - **D10** R36-S18 stays as on main; the 64rem switch with "More" is only in the R48 scenario (R48-S9). Reason: the issue modifies only S2 and the role-link sentence. It replaces the S18 part of D7. Decided by the main agent on the engineer's delegation.
 - **D11** The fixture crop list is fixed at four (three until F11), all at 320 px in Russian: "More" at rest with the menu closed; the menu open with the current link focused by keyboard (amended after F10); "More" current with the menu open and the current link not focused; and, added after F11 so that "More" open but not current and the menu with no current link are shown, the menu open with a bar link current, "More" not current and focus on the first menu link. No full screen of the fixture. It replaces the count in D5. Decided by the main agent on the engineer's delegation. **ENGINEER MUST LOOK, with D5.**
 - **D12** Besides the Rail lines, `design-code.md` is updated where the new `Menu` states make it untrue (the menu item focus inset, the Menu head and the current item); nothing else in `.agents/design/`. Decided by the main agent on the engineer's delegation. **ENGINEER MUST LOOK.**
+- **D13** The other lines of `design-code.md` that name the current place, the menu, `aria-current` and the Russian rail labels now also name "More". It extends D12. Reason: visual review F1. Decided by the main agent on the engineer's delegation. **ENGINEER MUST LOOK, with D12.**
+- **D14** Four more fixture crops, eight in total: "More" current with its menu closed, and keyboard focus, press and hover on "More". It extends D11. Reason: visual review F2. Decided by the main agent on the engineer's delegation. **ENGINEER MUST LOOK, with D5.**
 
 ### Research angles
 
