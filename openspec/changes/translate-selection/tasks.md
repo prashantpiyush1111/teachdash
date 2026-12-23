@@ -27,6 +27,13 @@
 - [x] 5.1 Implement `TranslationCleanupService` and `TranslationCleanupJob`; verify R2-S7 passes
 - [x] 5.2 Run `./gradlew cleanTest test` and `scripts/check-scenario-coverage.sh`; verify the full suite is green and the approved tests are unchanged apart from R3-S8 (word count corrected by decision 21, assertions added for reviewer finding F9)
 
+## 6. Code gate findings, round 1 (backend)
+
+- [ ] 6.1 Add `maxConcurrentCalls` (default 20) to `TranslationProperties`, its check to `TranslationConfig` and the semaphore to `TranslationService` (design D-1, D-3 step 6, D-6; decision 22), and name the property in the translation comment of `application.properties`
+- [ ] 6.2 Remove the variation selectors in `TranslationWords.clean` (design D-2, decision 23)
+- [ ] 6.3 Add the emoji-only `TOO_SHORT` case to the R1-S4 test, the bound of 0 to the R2-S9 test, and write `translation/api/TranslationConcurrencyTest` for R3-S9 (design "Test plan"); verify each fails without its production change
+- [ ] 6.4 Run `./gradlew cleanTest test` and `scripts/check-scenario-coverage.sh`; verify the full suite is green, R3-S2 included
+
 ## Workflow follow-up
 
 - Check before the code gate that V39 and V40 are still free on `origin/main`.

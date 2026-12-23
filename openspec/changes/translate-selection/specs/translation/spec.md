@@ -20,8 +20,8 @@ The student and teacher translate endpoints SHALL accept `{selection, context}` 
 
 #### Scenario: translation/R1-S4 Lengths of selection and context have borders
 - **GIVEN** a readable theory item holding the words used below and, in its text, an unbroken run of 10000 letters
-- **WHEN** a student sends, one case each and otherwise valid: a selection of 10 and of 11 words; of 100 and 101 UTF-16 code units; a context of 600 and 601 code units; of 120 and 121 words; a context of 10000 letters with no space; and a selection and, in another request, a context of punctuation only
-- **THEN** the values at the border give 200, also with the long run in the item; each value over it, the 10000 letters included, gives 400 `VALIDATION_FAILED` with `TOO_LONG` on its field; and punctuation only gives `TOO_SHORT` on its field
+- **WHEN** a student sends, one case each and otherwise valid: a selection of 10 and of 11 words; of 100 and 101 UTF-16 code units; a context of 600 and 601 code units; of 120 and 121 words; a context of 10000 letters with no space; a selection and, in another request, a context of punctuation only; and a selection of only a red heart emoji (U+2764 U+FE0F)
+- **THEN** the values at the border give 200, also with the long run in the item; each value over it, the 10000 letters included, gives 400 `VALIDATION_FAILED` with `TOO_LONG` on its field; and punctuation only, like the emoji, gives `TOO_SHORT` on its field
 - **AND** in every body check a missing, null or blank value is `REQUIRED`, a value over a word or length limit is `TOO_LONG`, a value with no word is `TOO_SHORT`, and the errors of both fields come together
 - **AND** lengths count the value as sent, before cleaning, and the words of a value over its length limit are not counted
 
@@ -30,7 +30,7 @@ The student and teacher translate endpoints SHALL accept `{selection, context}` 
 - **WHEN** the student sends the selections `don't`, `mother-in-law`, `it’s`, `our` and `CAFÉ` (typed with a combining accent) with the sentence as context, and `молоко́` with the Russian sentence; then `don`, `mother` and `молоко` (no stress mark) with the same contexts; then a 10-word selection that counts `mother-in-law` as one word; then `example` with the context "example"
 - **THEN** the first group, the 10-word selection and `example` give 200, and `don`, `mother` and `молоко` give 400 `NOT_IN_ITEM` on `selection`
 - **AND** in general a word is a run of letters, combining marks and decimal digits, with apostrophes and hyphens kept between letters; words are compared in NFC and without case
-- **AND** selection, context and every item string are cleaned the same way before matching, in this order: NFC, then every format character (`\p{Cf}`) is removed and every other code point outside letters, marks, digits and other numbers (`\p{No}`, such as `½`), punctuation, separators, whitespace, math or currency signs, `°` and `№` becomes a space
+- **AND** selection, context and every item string are cleaned the same way before matching, in this order: NFC, then every format character (`\p{Cf}`) and variation selector (U+FE00 to U+FE0F, U+E0100 to U+E01EF) is removed and every other code point outside letters, marks, digits and other numbers (`\p{No}`, such as `½`), punctuation, separators, whitespace, math or currency signs, `°` and `№` becomes a space
 
 #### Scenario: translation/R1-S6 The selection must be a contiguous run of the context words
 - **GIVEN** a student with an open lesson
@@ -115,11 +115,11 @@ A miss SHALL call the metered `llm` client with a fixed prompt holding only the 
 
 #### Scenario: translation/R2-S9 A missing language name or a bad setting stops the start
 - **GIVEN** the application's configuration
-- **WHEN** it is started unchanged; with a code added to the `languages` table that has no name; with a blank name for `uk`; with a daily limit of -1; a cache TTL of 0; a maximum of 0 output tokens; and with a name for a code that is not in the table
+- **WHEN** it is started unchanged; with a code added to the `languages` table that has no name; with a blank name for `uk`; with a daily limit of -1; a cache TTL of 0; a maximum of 0 output tokens; a bound of 0 concurrent calls; and with a name for a code that is not in the table
 - **THEN** the first and the last start, and each other case stops the start
 
 ### Requirement: R3 Translation calls are limited per user and leave no text in errors, logs or metrics
-Each user, student or teacher, SHALL have at most a configurable number (default 200) of successful provider calls per UTC day; over it, 429 `TRANSLATION_LIMIT_REACHED` with `Retry-After` to the next UTC midnight. Failed calls and cache hits do not count. The token limits of #420 and the `llm` errors pass through unchanged. Selection, context, prompt and translation SHALL NOT appear in logs, metric tags or error bodies.
+Each user, student or teacher, SHALL get at most a configurable number (default 200) of successful provider calls per UTC day; over it, 429 `TRANSLATION_LIMIT_REACHED` with `Retry-After` to UTC midnight. Failures and cache hits do not count. At most a configurable number (default 20) of provider calls run at once; over it, 503 `LLM_UNAVAILABLE`. `llm` limits and errors pass through. Selection, context, prompt and translation SHALL NOT appear in logs, metric tags or error bodies.
 
 #### Scenario: translation/R3-S1 The 201st call of a UTC day is refused until midnight
 - **GIVEN** a student and a teacher each with 199 calls counted today, another user with 0, and the clock at `2030-03-15T10:00:00.500Z`
@@ -161,3 +161,8 @@ Each user, student or teacher, SHALL have at most a configurable number (default
 - **GIVEN** log output captured and a selection, context and provider reply each holding its own marker word
 - **WHEN** a student sends a successful request and its cache hit; then requests ending in a body that is not JSON, a body that is a bare JSON string, `TOO_LONG`, `NOT_IN_ITEM`, 404, 409, 429, `LLM_PROVIDER_ERROR`, `LLM_BAD_ANSWER` and an unexpected exception
 - **THEN** no log line, meter tag or error body holds a marker or the prompt; the two successful requests each logged one line with the user id, item id, word counts, outcome and `cached` (`false`, then `true`)
+
+#### Scenario: translation/R3-S9 No more provider calls run at once than the bound
+- **GIVEN** log output captured, a bound of 2 concurrent calls, a cached translation, two students, one of them with 200 calls counted today, and a provider whose calls stay open until let go
+- **WHEN** two new translations of the other student are held in the provider and each student then sends a new request and the other also the cached one; the two held calls are let go, one answering and one failing with `LLM_TIMEOUT`; and two further new requests are then held in the provider at the same time and let go
+- **THEN** both new requests sent over the bound answer 503 `LLM_UNAVAILABLE` while the two calls are still open, also for the student at the daily limit, with no provider request, no counted call, nothing cached and one log line each with the outcome `LLM_UNAVAILABLE`; the cached request answers 200; the two held calls answer 200 and 504; and both further requests reach the provider together and answer 200

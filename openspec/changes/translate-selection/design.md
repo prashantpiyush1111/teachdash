@@ -17,7 +17,7 @@ In `com.teachdash.translation`:
 - `domain.TranslationWords`: splits and compares words (D-2).
 - `domain.TranslationService`: the steps of D-3. **Not** `@Transactional` (decision 6).
 - `domain.TranslationCacheKey`: `static byte[] of(String source, String target, String model, String selection, String context)`.
-- `domain.TranslationProperties` (prefix `teachdash.translation`): `dailyLimit` 200, `cacheTtl` 30d, `maxOutputTokens` 600, `Map<String, Language(String name)> languages`; `domain.TranslationConfig` enables and checks it (D-6).
+- `domain.TranslationProperties` (prefix `teachdash.translation`): `dailyLimit` 200, `cacheTtl` 30d, `maxOutputTokens` 600, `maxConcurrentCalls` 20, `Map<String, Language(String name)> languages`; `domain.TranslationConfig` enables and checks it (D-6).
 - `domain.TranslationCleanupService.run()` and `domain.TranslationCleanupJob`.
 - `persistence.TranslationCacheRepository`, `persistence.TranslationUsageRepository` (`JdbcClient`).
 
@@ -30,7 +30,7 @@ No security change: `/api/student/**` and `/api/teacher/**` already carry the ro
 
 ## D-2 Words and matching
 
-- Cleaning (decision 17), one method for the selection, the context and every item string: NFC, then `\p{Cf}` is removed, then every other code point matching `[^\p{L}\p{M}\p{Nd}\p{No}\p{P}\p{Z}\p{Sm}\p{Sc}°№\s]` becomes a space. The result is put in NFC once more, because removing a character between a letter and its mark (`e`, U+00AD, U+0301) can leave a value that is not NFC. Matching, the cache key and the prompt use the cleaned values.
+- Cleaning (decision 17), one method for the selection, the context and every item string: NFC, then `\p{Cf}` and the variation selectors U+FE00 to U+FE0F and U+E0100 to U+E01EF are removed (decision 23), then every other code point matching `[^\p{L}\p{M}\p{Nd}\p{No}\p{P}\p{Z}\p{Sm}\p{Sc}°№\s]` becomes a space. The result is put in NFC once more, because removing a character between a letter and its mark (`e`, U+00AD, U+0301) can leave a value that is not NFC. Matching, the cache key and the prompt use the cleaned values.
 - A word is a match of `[\p{L}\p{M}\p{Nd}]++(?:(?<=[\p{L}\p{M}])['’\-](?=\p{L})[\p{L}\p{M}\p{Nd}]++)*+` on a cleaned value (decision 3): possessive loops over a character class, because a repeated alternation group overflows the stack on a few thousand letters. Words are compared lower-cased with `Locale.ROOT`.
 - Body checks, all errors collected, the code priority of `api-errors` R1: missing, null or blank is `REQUIRED`; `selection` over 100 and `context` over 600 `String.length()` of the value as sent is `TOO_LONG`, and such a value is neither cleaned nor split into words; more than 10 or 120 words is `TOO_LONG`; no word after cleaning is `TOO_SHORT` (decision 18). Only when both pass: the selection's words are a contiguous sublist of the context's words, else `NOT_IN_ITEM` on `selection` (decision 2).
 - Translatable strings: the item title (`items.title` is optional; a null title is skipped), and every string value of the student view as a JSON tree (`mapper.valueToTree`), at any depth, skipping the whole value of the keys `url`, `provider`, `embedId`, `videoId`, `mode`, `type`, `translationLanguage` (decision 4). Keys are never translatable.
@@ -43,7 +43,7 @@ No security change: `/api/student/**` and `/api/teacher/**` already carry the ro
 3. Pair: source is the course's `target_language`, target the reader's `users.native_language`; a missing source or equal codes give 409.
 4. Context against the item, 400 `NOT_IN_ITEM` on `context`.
 5. Cache: `select translation where key_hash = :key and created_at > :now - :ttl`. A hit returns.
-6. Reserve a call for the UTC day of the clock, else 429 (D-4).
+6. Take a place for a provider call with `tryAcquire` on a `Semaphore` of `maxConcurrentCalls` held by the service, else 503 `LLM_UNAVAILABLE` (decision 22). Then reserve a call for the UTC day of the clock, else 429 (D-4). The place is released in a `finally` around the reserve and step 7, so after every outcome.
 7. `MeteredLlmClient.complete` with feature `translation`, the caller's id, `maxOutputTokens`, no images and the validator `answer -> length of answer.trim() between 1 and 500`. The prompt (D-5) carries the cleaned selection and context (D-2). A failure of any kind releases the call and is rethrown unchanged: `LLM_LIMIT_REACHED`, `LLM_BUDGET_EXHAUSTED`, `LLM_UNAVAILABLE`, `LLM_TIMEOUT`, `LLM_PROVIDER_ERROR`, `LLM_BAD_ANSWER`, anything unexpected (decisions 5, 6).
 8. Upsert the cache row with `answer.trim()`; a `RuntimeException` is logged with the class name only (no exception object or message: a database message can quote the row) and the translation is returned (decision 8).
 
@@ -70,7 +70,7 @@ A fixed text in code: the system text asks for a translation of the selection, a
 
 ## D-6 Configuration (decision 11)
 
-`TranslationConfig` throws at start for `daily-limit < 0`, `cache-ttl <= 0`, `max-output-tokens < 1`, or a code of `LanguageCatalog.all()` whose name is missing or blank; extra names are ignored. Defaults of the first three are in code. No environment variable. `application-test.properties` adds `teachdash.translation.cleanup.enabled=false`.
+`TranslationConfig` throws at start for `daily-limit < 0`, `cache-ttl <= 0`, `max-output-tokens < 1`, `max-concurrent-calls < 1`, or a code of `LanguageCatalog.all()` whose name is missing or blank; extra names are ignored. Defaults of the four numbers and durations are in code. No environment variable. `application-test.properties` adds `teachdash.translation.cleanup.enabled=false`.
 
 ## Cache key and cleanup
 
@@ -111,6 +111,7 @@ Tests use the real database, `@Import(FakeLlmClient.class)`, `testClock()` and `
 - **Unexpected exception:** a `FakeLlmClient` with no scripted outcome throws `IllegalStateException`.
 - **Failing writes (R3-S7):** the test adds a trigger that raises on insert into `translation_cache`, and one that raises on update of `translation_usage` only `when (new.calls < old.calls)`, so that the reserve, which updates the same row, still works, and drops them after.
 - **Parallel (R3-S2):** the `Parallel` helper of `com.teachdash.support`.
+- **Bound (R3-S9):** its own class with `@TestPropertySource` for `teachdash.translation.max-concurrent-calls=2` and `@MockitoSpyBean` on the imported `FakeLlmClient`. The stubbed `complete` signals a semaphore `entered`, awaits a latch `gate` with a timeout and then calls the real method, which plays the script. The test starts two requests on other threads, waits with `entered.tryAcquire(2, timeout)` until both are in the provider, sends the refused and the cached requests on its own thread, and opens the gate. For the two further requests it uses a new gate and again waits for two entries. Nothing sleeps. The order of the two held calls is not fixed, so their answers are compared as a set.
 - **Limit 0 (R3-S6):** its own class with `@TestPropertySource`.
 - **Start and schedule (R2-S7, S9):** the application started again, as `LlmUsageCleanupScheduleTest` does; a row added to `languages` is deleted in `finally`.
 - **Key (R2-S5, S6):** another source language or model id is checked on `TranslationCacheKey`; that the service passes the right ones is checked by the stored `key_hash`, with `teachdash.llm.model` set to a test value by `@TestPropertySource` (the default in tests is empty).
@@ -124,6 +125,8 @@ The shared PostgreSQL test container gets `max_connections=300` (default 100): e
 ## Risks / Trade-offs
 
 - Repeated timeouts or provider errors are limited by nothing here (decision 7).
+- The bound on concurrent calls (decision 22) is one number for all users: while the provider hangs, one user can fill it and others then get 503 for translations, while the rest of the application keeps working. It holds per application instance.
+- With no free place a user over the daily limit gets 503, not 429.
 - A crash between reserve and release overcounts by one until midnight; a call in flight that later fails can refuse a parallel one (decision 6).
 - Parallel misses of one key may both call and both count (decision 8).
 - A cache hit without a configured provider works only while the model id is the same, since it is part of the key.
