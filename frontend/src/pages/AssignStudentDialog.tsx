@@ -265,7 +265,6 @@ export function AssignStudentDialog({
           )}
           {phase === 'loading' || phase === 'ready' ? (
             <Button
-              key="assign"
               ref={assignRef}
               type="submit"
               disabled={phase === 'loading'}
@@ -276,9 +275,7 @@ export function AssignStudentDialog({
             </Button>
           ) : null}
           {phase === 'error' ? (
-            // Its own key: reused as "Assign", the DOM button would keep the focus.
             <Button
-              key="retry"
               ref={retryRef}
               variant="secondary"
               ariaDisabled={retrying}

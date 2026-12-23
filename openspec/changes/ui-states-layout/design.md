@@ -15,7 +15,7 @@ See proposal.md for the motivation and the decisions. Paths are under `frontend/
 2. **Assign dialog.** `src/pages/AssignStudentDialog.tsx`:
    - For phases `loading`, `ready` and `error` the body renders one slot that keeps the field's height: a new `src/ui/FieldSpace.tsx` with its CSS module (pages import no CSS), a flex column with `min-block-size: max(1lh + var(--space-adjacent) + var(--control-height), 2lh + 2 * var(--space-group))` (the field, or a two-line banner, which is 3.2 px taller at 360; the field sits at the bottom of the space; Clarification 19) and `margin: 0 0 var(--space-block)`. It zeroes its child's margin, with a selector that beats the child's own class (the field's and the text's bottom margins do not collapse through a flex box, which would double the gap to 40 px); the slot's own margin collapses with the foot's top margin, so the gap to the foot stays 20 px, as today. It holds "Loading…", the `Select`, or the danger `StatusMessage`. `none` and `all` render no slot.
    - The `error` phase no longer uses `ErrorWithRetry`. "Try again" is a secondary `Button` in `DialogActions` after "Cancel", where "Assign" stands, with `ariaDisabled={retrying}`, `ref={retryRef}` and presses ignored while retrying.
-   - "Assign" and "Try again" have **distinct React keys**: otherwise React may reuse the retry's DOM button as "Assign" after a success, and focus would stay on it instead of moving to the select (R1-S10).
+   - "Assign" and "Try again" are separate conditional children of the foot, so React does not match them: after a success the retry's DOM button is removed, not reused as "Assign", and no `key` is needed. R1-S10 covers the focus moving to the select.
    - The existing focus effects stay; `retryRef` now points at the foot button.
    - Alternatives: keep "Try again" under the banner and reserve the error's height (rejected: 40-63 px of blank in every state, and the stacked foot still moves at 360); keep a disabled "Assign" in the error foot (rejected: contradicts R1-S10).
 3. **`reserveCount`.** `src/ui/PageHeader.tsx` gets `reserveCount?: boolean`. When it is set and there is no `count`, the `.rest` wrapper renders an `aria-hidden` placeholder span with the count's styles, whose text is CSS generated content (`'00'`) with `visibility: hidden`, so there is no DOM text. From 64rem the placeholder is `display: none`. A sample with a width, not an empty line, is needed because on `/teacher/students` the count shares a row with the action: the action must wrap while loading as it will with the count. `AdminTeacherPage.tsx` passes `reserveCount={!notFound}`; `StudentsPage.tsx` passes `reserveCount` and nothing else changes there. Alternative: a full-width blank line (rejected: in `en` at 360 the count sits beside the action, so the header would shrink on arrival).
@@ -80,7 +80,7 @@ Neither file is edited in this change.
 
 ## Risks / Trade-offs
 
-- [React reuses "Try again" as "Assign"] -> distinct keys (decision 2).
+- [React reuses "Try again" as "Assign" and focus stays on it] -> not possible: separate conditional children are not matched; R1-S10 covers the focus (decision 2).
 - [A `ru` load-error banner of three lines (320 px or zoom) is taller than the field] -> accepted; the floor is 360 px (`web-client` R7).
 - [The count line's reserve is sized with 88] -> a three-digit count is one character longer and could add a line at a rare width; accepted.
 - [The header placeholder is sized with `00`] -> on `/teacher/students` a one-digit count at about 320 px could wrap differently; accepted, 360 px is checked.
@@ -190,7 +190,7 @@ Full screens:
 Crops:
 
 4. Join-link panel load error (before and after): the separate CSS case.
-5. Assign dialog load error (before and after), loading, ready and the pending retry (`aria-disabled` "Try again" in the foot) (after): same height.
+5. Assign dialog load error (before and after), loading, ready and the pending retry (`aria-disabled` "Try again" in the foot) (after): same height. Also the field error after "Assign" with no student chosen (after): the error does not touch the foot.
 6. Lesson delete dialog with count 0 (before and after), and "Counting students…", count 3 and the failed count (after): equal height after.
 
 ### Design rules in play

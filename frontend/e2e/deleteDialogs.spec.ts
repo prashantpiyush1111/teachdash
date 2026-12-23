@@ -72,8 +72,9 @@ function lineText(copy: Copy, dialog: Dialog, count: number | 'failed') {
   return forms[`impact_${form}`].replace('{{count, number}}', String(count))
 }
 
-// The top edges of the dialog's two buttons, and the gap from the bottom of the line's area
-// (the block before the buttons' row) to the first of them.
+// The top edges of the dialog's two buttons, the gap from the bottom of the line's area
+// (the block before the buttons' row) to the first of them, and whether the reserved copy
+// of the count sentence is visible.
 async function measure(page: Page) {
   const dialog = page.getByRole('dialog')
   await settle(page)
@@ -84,7 +85,12 @@ async function measure(page: Page) {
       (button) => button.getBoundingClientRect().top,
     )
     const area = actions.previousElementSibling!.getBoundingClientRect()
-    return { tops: buttons, gap: Math.min(...buttons) - area.bottom }
+    const reserve = node.querySelector('[data-reserve]')!
+    return {
+      tops: buttons,
+      gap: Math.min(...buttons) - area.bottom,
+      copy: getComputedStyle(reserve, '::after').visibility,
+    }
   })
 }
 
@@ -121,6 +127,8 @@ async function expectStillButtons(
         expect.soft(answered.tops, `${where}: buttons`).toEqual(held.tops)
         expect.soft(held.gap, `${where}: held gap`).toBeCloseTo(20, 1)
         expect.soft(answered.gap, `${where}: answered gap`).toBeCloseTo(20, 1)
+        expect.soft(held.copy, `${where}: held copy`).toBe('hidden')
+        expect.soft(answered.copy, `${where}: answered copy`).toBe('hidden')
       }
     }
   }

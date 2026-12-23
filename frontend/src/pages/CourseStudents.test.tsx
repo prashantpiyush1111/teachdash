@@ -1064,6 +1064,9 @@ test('[web-course-students/R1-S10] The student list of the dialog cannot be load
   fireEvent.click(again)
   expect(again.getAttribute('aria-disabled')).toBe('true')
   expect(document.activeElement).toBe(again)
+  // A press while the retry is pending sends nothing.
+  fireEvent.click(again)
+  expect(reads).toBe(2)
   retry.release(problem(500, 'INTERNAL_ERROR'))
   await waitFor(() => expect(again.getAttribute('aria-disabled')).toBeNull())
   expect(reads).toBe(2)
