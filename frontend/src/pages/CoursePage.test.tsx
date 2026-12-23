@@ -17,6 +17,7 @@ import { useLayoutEffect } from 'react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import '../i18n'
 import { App } from '../App'
+import { waitForFocus } from '../test-focus'
 import en from '../i18n/en.json'
 import { setWide } from '../test-viewport'
 import { emptyStatuses, statusTexts } from '../test-status'
@@ -386,6 +387,41 @@ test('[web-content-structure/R5-S5] A pending retry keeps the error and focus, t
   last.release(json([greetings]))
   await tableLoaded()
   expect(document.activeElement).toBe(elsewhere)
+})
+
+test('[web-content-structure/R5-S5] A retry answered under a submitting dialog leaves focus to its opener', async () => {
+  // given a failed reload after a move, a held retry and a held rename
+  let list: () => Response | Promise<Response> = lists(three, 500)
+  const renamed = held()
+  backend({
+    [`GET ${LESSONS}`]: () => list(),
+    [`PATCH ${LESSONS}/l2/position`]: () => json(market),
+    [`PATCH ${LESSONS}/l1`]: () => renamed.response,
+  })
+  open()
+  await tableLoaded()
+  press('Down', 'At the market')
+  await screen.findByText(en.lessons.loadFailed)
+  const answered = held()
+  list = () => answered.response
+  await pressRetry(retryButton())
+  const opener = rowButtonFor('Rename', 'Greetings')
+  opener.focus()
+  await openRename('Greetings')
+  submitRename()
+  // a browser drops the focus of the now disabled control; jsdom keeps it
+  ;(document.activeElement as HTMLElement).blur()
+
+  // when the retry answers first and then the rename does
+  answered.release(json(three))
+  await waitFor(() =>
+    expect(screen.queryByText(en.lessons.loadFailed)).toBeNull(),
+  )
+  renamed.release(json(greetings))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+  // then
+  await waitForFocus(() => rowButtonFor('Rename', 'Greetings'))
 })
 
 test('[web-content-structure/R5-S5] A lesson created or renamed while a retry is pending ends the pending state', async () => {

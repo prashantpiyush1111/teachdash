@@ -256,8 +256,12 @@ function CourseView({ courseId }: { courseId: string }) {
       } else {
         setLoadError(false)
         setLessons(list.value)
-        // Checked before the render that removes the button.
-        if (kind === 'retry' && focusUnmoved(loadRetry.current)) {
+        // Checked before the render that removes the button. An open dialog keeps its opener.
+        if (
+          kind === 'retry' &&
+          focusUnmoved(loadRetry.current) &&
+          !document.querySelector('dialog[open]')
+        ) {
           pendingFocus.current = () => addButton.current
           setSettled((count) => count + 1)
         }
