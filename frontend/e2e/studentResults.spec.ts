@@ -1277,6 +1277,44 @@ test.describe('R5 the page.route and mixed scenarios', () => {
     await expectNotFound(page, seed, true)
   })
 
+  test('[web-course-students/R5-S7] Unassigned, at 360 CSS px from the link: the parent line "Lessons" and the back button "Back: Lessons"', async ({
+    page,
+    playwright,
+    baseURL,
+  }: Fixtures) => {
+    const seed = await seedStudent(page, playwright, baseURL, [GREETINGS], ANNA)
+    await answerGreetings(page, seed)
+    await asTeacher(page, seed)
+    await page.setViewportSize({ width: 360, height: 640 })
+    await page.goto(studentUrl(seed))
+    const link = page.getByRole('link', { name: 'Results: Greetings' })
+    await expect(link).toBeVisible()
+    const removed = await page.request.delete(
+      `/api/teacher/courses/${seed.courseId}/students/${seed.studentId}`,
+      { headers: await csrfHeaders(page.request) },
+    )
+    expect(removed.status(), 'unassigning the student').toBe(204)
+    await link.click()
+    await expect(main(page).getByRole('alert')).toHaveText(
+      en.lessonResults.notFound,
+    )
+    await expect(h1(page)).toHaveText(/^Results$/)
+    await expect(h1(page)).toBeFocused()
+    await expect(h1(page).locator('xpath=preceding-sibling::p')).toHaveText(
+      en.lessonAccess.titleFallback,
+    )
+    await expect(
+      page.getByRole('button', {
+        name: en.lessonResults.backFallback,
+        exact: true,
+      }),
+    ).toBeVisible()
+    await expect(
+      page.getByRole('link', { name: en.lessonResults.backFallback }),
+    ).toHaveCount(0)
+    await expect(page.locator('body')).not.toContainText('Anna Smith')
+  })
+
   test("[web-course-students/R5-S7] Another teacher's address, a malformed lesson id and a failing course read: the same not-found state", async ({
     page,
     playwright,
@@ -1361,6 +1399,13 @@ async function expectNotFound(page: Page, seed: Seeded, fromLink: boolean) {
     page.getByRole('link', { name: en.lessonAccess.toCourse }),
   ).toHaveAttribute('href', `/teacher/courses/${seed.courseId}`)
   await expect(h1(page)).toHaveText(/^Results$/)
+  // no student's name, also to the teacher who came from the link
+  await expect(
+    page.getByRole('link', {
+      name: en.lessonResults.backFallback,
+      exact: true,
+    }),
+  ).toBeVisible()
   await expect(page.getByRole('heading', { level: 2 })).toHaveCount(0)
   await expect(main(page).getByText(en.lessonResults.empty)).toHaveCount(0)
   if (fromLink) await expect(h1(page)).toBeFocused()

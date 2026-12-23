@@ -20,6 +20,7 @@ import {
   openLesson,
   type StudentLesson,
 } from '../api/lessonAccess'
+import { useAuth } from '../auth/AuthProvider'
 import { FrameBanner } from '../ui/AppFrame'
 import { Button } from '../ui/Button'
 import { ButtonLink } from '../ui/ButtonLink'
@@ -37,6 +38,7 @@ import { StatusBadge } from '../ui/StatusBadge'
 import { StatusMessage } from '../ui/StatusMessage'
 import { Text } from '../ui/Text'
 import { TextLink } from '../ui/TextLink'
+import { ownLinkState } from './linkState'
 
 // The link on the course page passes the student's name and the course title in the state, so
 // the h1 and the back label exist at navigation time. Anything else in the state is ignored.
@@ -113,8 +115,11 @@ function LessonsView({
   const content = useRef<HTMLDivElement>(null)
   const mounted = useRef(false)
   const loadSeq = useRef(0)
-  const fromState = stateString(location.state, 'title')
-  const courseTitle = stateString(location.state, 'courseTitle')
+  const auth = useAuth().state
+  const userId = auth.status === 'user' ? auth.user.id : undefined
+  const linkState = ownLinkState(location.state, userId)
+  const fromState = stateString(linkState, 'title')
+  const courseTitle = stateString(linkState, 'courseTitle')
 
   // The lessons and, when the link carried no name, the course's students load together, and
   // the page stays in the loading state until both have answered, so no row is live without
@@ -324,9 +329,10 @@ function LessonsView({
       }
     }
   }
-  const title = name
-    ? t('lessonAccess.title', { name })
-    : t('lessonAccess.titleFallback')
+  const title =
+    name && !notAssigned
+      ? t('lessonAccess.title', { name })
+      : t('lessonAccess.titleFallback')
   const courseLink = `/teacher/courses/${encodeURIComponent(courseId)}`
   const studentLink = `${courseLink}/students/${encodeURIComponent(studentId)}`
 
@@ -413,7 +419,11 @@ function LessonsView({
                 <ButtonRow key="actions" flush>
                   <ButtonLink
                     to={`${studentLink}/lessons/${encodeURIComponent(lesson.id)}`}
-                    state={{ lessonTitle: lesson.title, studentName: name }}
+                    state={{
+                      lessonTitle: lesson.title,
+                      studentName: name,
+                      userId,
+                    }}
                     ariaLabel={t('lessonResults.actionFor', {
                       title: lesson.title,
                     })}

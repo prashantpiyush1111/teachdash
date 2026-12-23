@@ -7,6 +7,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react'
+import { useLayoutEffect } from 'react'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { MemoryRouter, useLocation } from 'react-router'
@@ -116,7 +117,7 @@ function Where() {
 function open(
   entry: string | { pathname: string; state: unknown } = {
     pathname: '/student/courses/11',
-    state: { title: 'Basic English' },
+    state: { title: 'Basic English', userId: '1' },
   },
   wide = true,
 ) {
@@ -320,7 +321,7 @@ test('[web-student-content/R2-S14] A link row has a visible focus ring and a hov
 test('[web-student-content/R2-S3] The title comes from the router state', async () => {
   // given a link state with a title
   backend(lessons)
-  open({ pathname: direct, state: { title: 'From the link' } })
+  open({ pathname: direct, state: { title: 'From the link', userId: '1' } })
   await heading('From the link')
   await screen.findByRole('list', { name: en.studentLessons.listLabel })
   // then no lookup is sent
@@ -329,7 +330,12 @@ test('[web-student-content/R2-S3] The title comes from the router state', async 
   fetchMock.mockReset()
 
   // given states without a non-empty string title
-  for (const state of [{ title: '' }, { title: 5 }, {}, null]) {
+  for (const state of [
+    { title: '', userId: '1' },
+    { title: 5, userId: '1' },
+    { userId: '1' },
+    null,
+  ]) {
     backend(lessons)
     const view = open({ pathname: direct, state })
     // then they are ignored and the lookup runs
@@ -574,4 +580,158 @@ test('[web-student-content/R2-S12] Only a student reaches the page, and a sessio
   fireEvent.click(tryAgain())
   await heading(en.login.title)
   expect(await screen.findByText(en.login.sessionEnded)).toBeTruthy()
+})
+
+test("[web-client/R49-S3] The course page takes nothing from another student's state or a state without a user id", async () => {
+  // given the state the course link of the student's home wrote for student A
+  const probe: { state?: unknown } = {}
+  function StateProbe() {
+    const { pathname, state } = useLocation()
+    useLayoutEffect(() => {
+      if (pathname !== '/student') probe.state = state
+    })
+    return null
+  }
+  const mount = (entry: string | { pathname: string; state: unknown }) => {
+    setWide(false)
+    return render(
+      <MemoryRouter initialEntries={[entry]}>
+        <App />
+        <StateProbe />
+      </MemoryRouter>,
+    )
+  }
+  backend(lessons, {
+    'student/courses': () =>
+      Response.json([{ id: '11', title: 'Old course title' }]),
+  })
+  mount('/student')
+  fireEvent.click(await screen.findByRole('link', { name: 'Old course title' }))
+  await waitFor(() =>
+    expect(probe.state).toEqual({ title: 'Old course title', userId: '1' }),
+  )
+  const ofA = probe.state as Record<string, unknown>
+  cleanup()
+  const unstamped = { ...ofA }
+  delete unstamped.userId
+  const studentB = () =>
+    Response.json({
+      id: '2',
+      name: 'Bella Student',
+      email: 'b@example.com',
+      role: 'STUDENT',
+      timeZone: 'UTC',
+      nativeLanguage: 'en',
+    })
+
+  for (const [state, me, status] of [
+    [ofA, studentB, 404],
+    [unstamped, undefined, 200],
+  ] as const) {
+    // when the page is mounted with it and its requests are held
+    fetchMock.mockReset()
+    const lessonsHeld = pending()
+    const coursesHeld = pending()
+    backend(() => lessonsHeld.promise, {
+      ...(me ? { me } : {}),
+      'student/courses': () => coursesHeld.promise,
+    })
+    const view = mount({ pathname: direct, state })
+    await heading('Course')
+
+    // then the title is nowhere and the courses are asked for
+    expect(document.body.innerHTML).not.toContain('Old course title')
+    expect(calls('student/courses')).toHaveLength(1)
+
+    if (status === 404) {
+      lessonsHeld.finish(problem(404, 'NOT_FOUND'))
+      coursesHeld.finish(courses())
+      await screen.findByRole('alert')
+      expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
+        'Course',
+      )
+    } else {
+      lessonsHeld.finish(lessons())
+      coursesHeld.finish(courses())
+      await heading('Basic English')
+    }
+    expect(document.body.innerHTML).not.toContain('Old course title')
+    view.unmount()
+  }
+
+  // and with student B's courses read still held, B's lesson link passes no title of A on
+  backend(lessons, {
+    me: studentB,
+    'student/courses': () => pending().promise,
+    'student/courses/11/lessons/1': () => pending().promise,
+    'student/courses/11/lessons/1/answers': () => pending().promise,
+  })
+  mount({ pathname: direct, state: ofA })
+  fireEvent.click(await screen.findByRole('link', { name: /^Greetings/ }))
+  await waitFor(() =>
+    expect(probe.state).toEqual({
+      title: 'Greetings',
+      courseTitle: undefined,
+      userId: '2',
+    }),
+  )
+  expect(document.body.innerHTML).not.toContain('Old course title')
+})
+
+test('[web-client/R49-S4] A lesson link writes the user id, and the lesson page is named by that state', async () => {
+  // given the course page of a signed-in student, the lesson page's requests held
+  const probe: { state?: unknown } = {}
+  function StateProbe() {
+    const { pathname, state } = useLocation()
+    useLayoutEffect(() => {
+      if (pathname !== direct) probe.state = state
+    })
+    return null
+  }
+  const lesson = {
+    'student/courses': () => pending().promise,
+    'student/courses/11/lessons/1': () => pending().promise,
+    'student/courses/11/lessons/1/answers': () => pending().promise,
+  }
+  backend(lessons, lesson)
+  setWide(false)
+  render(
+    <MemoryRouter
+      initialEntries={[
+        { pathname: direct, state: { title: 'Basic English', userId: '1' } },
+      ]}
+    >
+      <App />
+      <StateProbe />
+    </MemoryRouter>,
+  )
+
+  // when the lesson link is activated
+  fireEvent.click(await screen.findByRole('link', { name: /^Greetings/ }))
+
+  // then the state carries the titles and the user id, and the page shows them at once
+  await heading('Greetings')
+  expect(probe.state).toEqual({
+    title: 'Greetings',
+    courseTitle: 'Basic English',
+    userId: '1',
+  })
+  const expectNamed = () =>
+    expect(
+      screen.getByRole('button', { name: 'Back: Basic English' }),
+    ).toBeTruthy()
+  expectNamed()
+  cleanup()
+
+  // and so after a reload, and after the same user has logged out and in again
+  for (let run = 0; run < 2; run++) {
+    backend(lessons, lesson)
+    const view = open(
+      { pathname: `${direct}/lessons/1`, state: probe.state },
+      false,
+    )
+    await heading('Greetings')
+    expectNamed()
+    view.unmount()
+  }
 })

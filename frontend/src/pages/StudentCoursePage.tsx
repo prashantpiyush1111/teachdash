@@ -18,6 +18,7 @@ import {
   listMyLessons,
   type StudentLesson,
 } from '../api/studentCourses'
+import { useAuth } from '../auth/AuthProvider'
 import { FrameBanner } from '../ui/AppFrame'
 import { ErrorWithRetry } from '../ui/ErrorWithRetry'
 import { Page, PageIntro } from '../ui/Page'
@@ -26,6 +27,7 @@ import { StatusMessage } from '../ui/StatusMessage'
 import { Text } from '../ui/Text'
 import { TextLink } from '../ui/TextLink'
 import { TitleBar } from '../ui/TitleBar'
+import { ownLinkState } from './linkState'
 
 // The course title the link on the student's home passed in the navigation state: only a
 // non-empty string counts.
@@ -49,8 +51,12 @@ function CourseLessons({ courseId }: { courseId: string }) {
   const wide = useOutletContext<boolean>()
   const navigate = useNavigate()
   const location = useLocation()
+  const auth = useAuth().state
+  const userId = auth.status === 'user' ? auth.user.id : undefined
   // Read once: a reload keeps the history state and so the old title, which is accepted.
-  const [fromState] = useState(() => stateTitle(location.state))
+  const [fromState] = useState(() =>
+    stateTitle(ownLinkState(location.state, userId)),
+  )
   const [lookedUp, setLookedUp] = useState<string>()
   const [lessons, setLessons] = useState<StudentLesson[]>()
   const [loadError, setLoadError] = useState(false)
@@ -183,7 +189,11 @@ function CourseLessons({ courseId }: { courseId: string }) {
               }
               linkState={
                 lesson.open
-                  ? { title: lesson.title, courseTitle: fromState ?? lookedUp }
+                  ? {
+                      title: lesson.title,
+                      courseTitle: fromState ?? lookedUp,
+                      userId,
+                    }
                   : undefined
               }
               state={t(

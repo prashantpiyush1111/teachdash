@@ -22,6 +22,7 @@ import {
   type LessonItem as LessonItemData,
   type StudentLessonView,
 } from '../api/studentLessons'
+import { useAuth } from '../auth/AuthProvider'
 import type { Lang } from '../items/registry'
 import { FrameBanner } from '../ui/AppFrame'
 import { AnswerFrame } from '../ui/AnswerFrame'
@@ -34,6 +35,7 @@ import { StatusMessage } from '../ui/StatusMessage'
 import { Text } from '../ui/Text'
 import { TextLink } from '../ui/TextLink'
 import { TitleBar } from '../ui/TitleBar'
+import { ownLinkState } from './linkState'
 
 // A title the course page passed in the navigation state: only a non-empty string counts.
 function stateText(state: unknown, key: 'title' | 'courseTitle') {
@@ -86,11 +88,16 @@ function Lesson({
   const wide = useOutletContext<boolean>()
   const navigate = useNavigate()
   const location = useLocation()
+  const auth = useAuth().state
+  const userId = auth.status === 'user' ? auth.user.id : undefined
   // Read once: the state of the link names the lesson and the course before anything loads.
-  const [fromState] = useState(() => ({
-    title: stateText(location.state, 'title'),
-    courseTitle: stateText(location.state, 'courseTitle'),
-  }))
+  const [fromState] = useState(() => {
+    const own = ownLinkState(location.state, userId)
+    return {
+      title: stateText(own, 'title'),
+      courseTitle: stateText(own, 'courseTitle'),
+    }
+  })
   const [loaded, setLoaded] = useState<Loaded>({ status: 'loading' })
   const [course, setCourse] = useState<StudentCourse>()
   const [retrying, setRetrying] = useState(false)

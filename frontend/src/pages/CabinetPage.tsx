@@ -29,6 +29,7 @@ function joinedTeacher(state: unknown): string | undefined {
 export function CabinetPage({ role }: { role: Extract<Role, 'STUDENT'> }) {
   const { t } = useTranslation()
   const { state } = useAuth()
+  const userId = state.status === 'user' ? state.user.id : undefined
   const location = useLocation()
   const navigate = useNavigate()
   // Copied once in the initialiser, so a second render under strict mode keeps it; the
@@ -130,7 +131,7 @@ export function CabinetPage({ role }: { role: Extract<Role, 'STUDENT'> }) {
             <ShortLinkItem
               key={course.id}
               to={`/student/courses/${encodeURIComponent(course.id)}`}
-              state={{ title: course.title }}
+              state={{ title: course.title, userId }}
             >
               {course.title}
             </ShortLinkItem>

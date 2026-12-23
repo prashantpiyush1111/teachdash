@@ -2527,7 +2527,11 @@ function LessonView({
               </Button>
               <ButtonLink
                 to={previewHref}
-                state={{ title: lesson.title, courseTitle: loadedCourseTitle }}
+                state={{
+                  title: lesson.title,
+                  courseTitle: loadedCourseTitle,
+                  userId,
+                }}
                 icon="eye"
                 ariaLabel={t('lessonPreview.actionFor', {
                   title: lesson.title,
@@ -2540,6 +2544,7 @@ function LessonView({
                   const state = {
                     title: lesson.title,
                     courseTitle: loadedCourseTitle,
+                    userId,
                   }
                   leaveItem(
                     () => void navigate(previewHref, { state }),

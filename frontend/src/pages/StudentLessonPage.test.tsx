@@ -7,6 +7,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react'
+import { useLayoutEffect } from 'react'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { MemoryRouter, useLocation } from 'react-router'
@@ -166,7 +167,7 @@ function Where() {
 
 const fromLink = {
   pathname: `${COURSE_LINK}/lessons/5`,
-  state: { title: 'Greetings', courseTitle: 'English B1' },
+  state: { title: 'Greetings', courseTitle: 'English B1', userId: '1' },
 }
 
 function open(
@@ -526,7 +527,7 @@ test('[web-student-content/R3-S7] The back link, the title bar and the title', a
   cleanup()
   fetchMock.mockReset()
   backend()
-  open({ pathname: direct, state: { title: '', courseTitle: 5 } })
+  open({ pathname: direct, state: { title: '', courseTitle: 5, userId: '1' } })
   await h1('Greetings')
   await screen.findByRole('link', { name: 'Back: English B1' })
 })
@@ -2428,4 +2429,102 @@ test('[web-student-content/R4-S18] A failing check clears an earlier banner, and
   expect(JSON.parse((puts()[2][1] as RequestInit).body as string)).toEqual({
     answer: ['v', '', 'v'],
   })
+})
+
+test("[web-client/R49-S3] The lesson page takes nothing from another student's state or a state without a user id", async () => {
+  // given the state the lesson link of the course page wrote for student A
+  const probe: { state?: unknown } = {}
+  function StateProbe() {
+    const { pathname, state } = useLocation()
+    useLayoutEffect(() => {
+      if (pathname !== COURSE_LINK) probe.state = state
+    })
+    return null
+  }
+  backend(lesson, {
+    'student/courses/11/lessons': () =>
+      Response.json([{ id: '5', title: 'Old lesson title', open: true }]),
+  })
+  setWide(false)
+  render(
+    <MemoryRouter
+      initialEntries={[
+        {
+          pathname: COURSE_LINK,
+          state: { title: 'Old course title', userId: '1' },
+        },
+      ]}
+    >
+      <App />
+      <StateProbe />
+    </MemoryRouter>,
+  )
+  fireEvent.click(
+    await screen.findByRole('link', { name: /^Old lesson title/ }),
+  )
+  await waitFor(() =>
+    expect(probe.state).toEqual({
+      title: 'Old lesson title',
+      courseTitle: 'Old course title',
+      userId: '1',
+    }),
+  )
+  const ofA = probe.state as Record<string, unknown>
+  cleanup()
+  const unstamped = { ...ofA }
+  delete unstamped.userId
+  const studentB = () =>
+    Response.json({
+      id: '2',
+      name: 'Bella Student',
+      email: 'b@example.com',
+      role: 'STUDENT',
+      timeZone: 'UTC',
+      nativeLanguage: 'en',
+    })
+  const heading = () => screen.getByRole('heading', { level: 1 })
+  const noOldTitle = () => {
+    expect(document.body.innerHTML).not.toContain('Old lesson title')
+    expect(document.body.innerHTML).not.toContain('Old course title')
+  }
+
+  for (const [state, me, status] of [
+    [ofA, studentB, 404],
+    [unstamped, undefined, 200],
+  ] as const) {
+    // when the page is mounted with it and its requests are held
+    const lessonHeld = pending()
+    const coursesHeld = pending()
+    const answersHeld = pending()
+    backend(() => lessonHeld.promise, {
+      ...(me ? { me } : {}),
+      'student/courses': () => coursesHeld.promise,
+      [ANSWERS]: () => answersHeld.promise,
+    })
+    const view = open(
+      { pathname: `${COURSE_LINK}/lessons/5`, state },
+      { wide: false },
+    )
+    await screen.findByRole('button', { name: 'Back: Course' })
+
+    // then neither title shows
+    expect(heading().textContent).toBe('Lesson')
+    noOldTitle()
+
+    if (status === 404) {
+      lessonHeld.finish(problem(404, 'NOT_FOUND'))
+      coursesHeld.finish(courses())
+      answersHeld.finish(problem(404, 'NOT_FOUND'))
+      await screen.findByRole('alert')
+      expect(heading().textContent).toBe('Lesson')
+    } else {
+      lessonHeld.finish(lesson())
+      coursesHeld.finish(courses())
+      answersHeld.finish(answers())
+      await screen.findByRole('button', { name: 'Back: English B1' })
+      await waitFor(() => expect(heading().textContent).toBe('Greetings'))
+    }
+    noOldTitle()
+    view.unmount()
+  }
 })

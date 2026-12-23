@@ -6,6 +6,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react'
+import { useLayoutEffect } from 'react'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { MemoryRouter, useLocation } from 'react-router'
@@ -401,4 +402,46 @@ test('[web-student-content/R1-S9] Only a student reaches the list, and a session
   fireEvent.click(tryAgain())
   await heading(en.login.title)
   expect(await screen.findByText(en.login.sessionEnded)).toBeTruthy()
+})
+
+test("[web-client/R49-S4] The course link of the student's home writes the user id, and the course page is named by that state", async () => {
+  // given the home of a signed-in student, the course page's lessons held
+  const held = { 'student/courses/11/lessons': () => pending().promise }
+  const probe: { state?: unknown } = {}
+  function StateProbe() {
+    const { pathname, state } = useLocation()
+    useLayoutEffect(() => {
+      if (pathname !== '/student') probe.state = state
+    })
+    return null
+  }
+  backend(three, held)
+  setWide(true)
+  render(
+    <MemoryRouter initialEntries={['/student']}>
+      <App />
+      <StateProbe />
+    </MemoryRouter>,
+  )
+
+  // when the course link is activated
+  fireEvent.click(await screen.findByRole('link', { name: 'Basic English' }))
+
+  // then the state carries the title and the user id, and the page shows it at once, with no
+  // courses request of its own
+  await heading('Basic English')
+  expect(probe.state).toEqual({ title: 'Basic English', userId: '1' })
+  expect(calls('student/courses')).toHaveLength(1)
+  cleanup()
+
+  // and so after a reload, and after the same user has logged out and in again
+  for (let run = 0; run < 2; run++) {
+    fetchMock.mockReset()
+    backend(three, held)
+    const view = open({ pathname: '/student/courses/11', state: probe.state })
+    await heading('Basic English')
+    await screen.findByText(en.ui.loading)
+    expect(calls('student/courses')).toHaveLength(0)
+    view.unmount()
+  }
 })

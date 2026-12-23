@@ -4874,6 +4874,7 @@ test('[web-content-items/R21-S4] A plain click with nothing to discard opens the
   expect(seen.location?.state).toEqual({
     title: 'Greetings',
     courseTitle: 'English B1',
+    userId: teacher.id,
   })
   await waitFor(() => expect(document.activeElement).toBe(h1()))
   expect(h1().textContent).toBe('Greetings')
@@ -5209,4 +5210,37 @@ test("[web-content-structure/R9-S42] An entry with no user id gives up its part 
       title: 'Hello',
     }),
   )
+})
+
+test('[web-client/R49-S4] "Preview" writes the user id, and the preview is named by that state', async () => {
+  // given the lesson page of a signed-in teacher
+  skipBackend()
+  open(lessonPath, linkState)
+  await rowsOfPart('Vocabulary')
+  const never = () => new Promise<Response>(() => {})
+  backend({
+    'teacher/courses/c1': never,
+    'teacher/courses/c1/lessons': never,
+    'teacher/courses/c1/lessons/l1/parts': never,
+  })
+
+  // when "Preview" is activated, its requests held
+  fireEvent.click(previewLink()!)
+
+  // then the state carries the titles and the user id, and the page shows them at once
+  await waitFor(() =>
+    expect(seen.location?.pathname).toBe(`${lessonPath}/preview`),
+  )
+  const written = seen.location?.state as unknown
+  expect(written).toEqual(linkState)
+  await waitFor(() => expect(h1().textContent).toBe('Greetings'))
+  cleanup()
+
+  // and so after a reload, and after the same user has logged out and in again
+  for (let run = 0; run < 2; run++) {
+    const view = open(`${lessonPath}/preview`, written)
+    await screen.findByText(en.ui.loading)
+    expect(h1().textContent).toBe('Greetings')
+    view.unmount()
+  }
 })
