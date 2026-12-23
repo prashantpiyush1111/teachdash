@@ -12,11 +12,11 @@ Frontend-only change: no "Failing tests" section and no test review task. Each g
 
 ## 2. The editor, the registration and the tests it breaks
 
-- [ ] 2.1 `TextInput.inputMode` gains `'url'` (decision 9); `frontend/src/items/video/messages.ts` and `Editor.tsx` (decisions 2 to 5); Vitest tests of web-item-video/R1-S2 to R1-S7 and R2-S1 to R2-S6 in `en` and `ru`, over `EditorPane` where focus, the banner, "Discard changes" or a 409 is asserted; the status is emptied and its timer cancelled as R1-S7 says.
-- [ ] 2.2 `entry.tsx` (decision 8) and `videoEntry` appended last in `ITEM_TYPES`; tests of web-item-video/R1-S1, R4-S1 (the preview on a saved item; a draft keeps the shared line until the first Save) and R4-S5.
-- [ ] 2.3 Edit the existing unit tests of design.md "Existing tests this change edits" for web-content-items R2, R7, R12 and R13 as modified; no assertion dropped, no THEN weakened; a further file is named before it is edited.
-- [ ] 2.4 Edit the existing Playwright specs named there: entries, Tab runs and counts in `items.spec.ts`, `itemWordBox.spec.ts`, `russianFit.spec.ts`. Measure the picker panel with twelve entries and raise each viewport height that no longer fits, recording the measured numbers in the slice report.
-- [ ] 2.5 Run lint, format check, unit tests, build, `scripts/check-scenario-coverage.sh`, and `items`, `itemWordBox`, `russianFit`, `typeCatalogueFit` on `desktop-chromium`.
+- [x] 2.1 `TextInput.inputMode` gains `'url'` (decision 9); `frontend/src/items/video/messages.ts` and `Editor.tsx` (decisions 2 to 5); Vitest tests of web-item-video/R1-S2 to R1-S7 and R2-S1 to R2-S6 in `en` and `ru`, over `EditorPane` where focus, the banner, "Discard changes" or a 409 is asserted; the status is emptied and its timer cancelled as R1-S7 says.
+- [x] 2.2 `entry.tsx` (decision 8) and `videoEntry` appended last in `ITEM_TYPES`; tests of web-item-video/R1-S1, R4-S1 (the preview on a saved item; a draft keeps the shared line until the first Save) and R4-S5.
+- [x] 2.3 Edit the existing unit tests of design.md "Existing tests this change edits" for web-content-items R2, R7, R12 and R13 as modified; no assertion dropped, no THEN weakened; a further file is named before it is edited.
+- [x] 2.4 Edit the existing Playwright specs named there: entries, Tab runs and counts in `items.spec.ts`, `itemWordBox.spec.ts`, `russianFit.spec.ts`. Measure the picker panel with twelve entries and raise each viewport height that no longer fits, recording the measured numbers in the slice report.
+- [x] 2.5 Run lint, format check, unit tests, build, `scripts/check-scenario-coverage.sh`, and `items`, `itemWordBox`, `russianFit`, `typeCatalogueFit` on `desktop-chromium`.
 
 ## 3. End to end
 
