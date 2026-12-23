@@ -47,6 +47,34 @@
     "closeDialog": "Закрыть диалог",
     "loading": "Загрузка…"
   },
+  "media": {
+    "upload": {
+      "labelImage": "Файл изображения",
+      "labelAudio": "Аудиофайл",
+      "choose": "Выбрать файл",
+      "hintImage": "или перетащите изображение сюда, или вставьте его (Ctrl+V или Cmd+V)",
+      "hintAudio": "или перетащите аудиофайл сюда",
+      "formatsImage": "JPEG, PNG, WebP или GIF",
+      "formatsAudio": "MP3 или M4A",
+      "formatsImageStudent": "JPEG, PNG или WebP",
+      "formatsAudioStudent": "WebM или MP4",
+      "formatsWithLimit": "{{formats}}, до {{size}}.",
+      "progressName": "Ход загрузки: {{name}}",
+      "preparing": "Подготовка {{name}}…",
+      "uploading": "Загружается {{name}}…",
+      "resizedSize": "{{size}} после уменьшения",
+      "cancel": "Отмена",
+      "uploaded": "Загружено: {{name}}, {{size}}.",
+      "canceled": "Загрузка отменена.",
+      "oneFile": "Только один файл за раз; использован первый.",
+      "library": "Библиотека: {{used}} из {{quota}}",
+      "errorUnsupportedImage": "Выберите JPEG, PNG, WebP или GIF",
+      "errorUnsupportedAudio": "Выберите MP3 или M4A",
+      "errorUnsupportedImageStudent": "Выберите JPEG, PNG или WebP",
+      "errorUnsupportedAudioStudent": "Выберите WebM или MP4",
+      "errorGeneric": "Не удалось загрузить файл. Попробуйте ещё раз."
+    }
+  },
   "timeZone": {
     "search": "Поиск часового пояса",
     "noMatches": "Подходящих часовых поясов нет",

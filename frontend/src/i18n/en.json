@@ -47,6 +47,34 @@
     "closeDialog": "Close dialog",
     "loading": "Loading…"
   },
+  "media": {
+    "upload": {
+      "labelImage": "Image file",
+      "labelAudio": "Audio file",
+      "choose": "Choose file",
+      "hintImage": "or drop an image here, or paste it (Ctrl+V or Cmd+V)",
+      "hintAudio": "or drop an audio file here",
+      "formatsImage": "JPEG, PNG, WebP or GIF",
+      "formatsAudio": "MP3 or M4A",
+      "formatsImageStudent": "JPEG, PNG or WebP",
+      "formatsAudioStudent": "WebM or MP4",
+      "formatsWithLimit": "{{formats}}, up to {{size}}.",
+      "progressName": "Upload progress: {{name}}",
+      "preparing": "Preparing {{name}}…",
+      "uploading": "Uploading {{name}}…",
+      "resizedSize": "{{size}} after resizing",
+      "cancel": "Cancel",
+      "uploaded": "Uploaded: {{name}}, {{size}}.",
+      "canceled": "Upload canceled.",
+      "oneFile": "Only one file at a time; the first was used.",
+      "library": "Library: {{used}} of {{quota}}",
+      "errorUnsupportedImage": "Use JPEG, PNG, WebP or GIF",
+      "errorUnsupportedAudio": "Use MP3 or M4A",
+      "errorUnsupportedImageStudent": "Use JPEG, PNG or WebP",
+      "errorUnsupportedAudioStudent": "Use WebM or MP4",
+      "errorGeneric": "The file could not be uploaded. Try again."
+    }
+  },
   "timeZone": {
     "search": "Search zones",
     "noMatches": "No time zones match",
