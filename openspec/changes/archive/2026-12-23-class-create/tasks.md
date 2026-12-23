@@ -18,11 +18,11 @@
 - [x] 3.5 Engineer approves these test changes in the PR. HARD STOP
 - [x] 3.6 Fix the two review findings (design decision 7): the controllers read `getParameterValues`, and `ApiExceptionHandler` maps `InvalidParameterException`. Done when the full backend suite and `scripts/check-scenario-coverage.sh` are green.
 - [x] 3.7 Add two deterministic race tests for `schedule` R1-S9 and R1-S10 to `ClassCreateApiTest` (code review finding F1): the test holds the teacher row with `HeldLock` (R1-S9 `for update`, the lock a removal takes; R1-S10 `for no key update`, the lock a deactivation's plain update takes), removes the enrolment (for R1-S10 also sets the teacher inactive), waits until the create is blocked, commits, and expects 404 or 401 and no class. Existing tests and production code unchanged. Proven by a mutation run, not a red run: with the locking teacher read in `ScheduleService` replaced by a read without a lock, both tests fail at their THEN (500 instead of 404 and 401); with the read weakened to `for key share`, the R1-S10 test fails at its THEN (500 instead of 401) and the R1-S9 test passes; both mutations were then removed.
-- [ ] 3.8 Engineer approves these test changes in the PR
+- [x] 3.8 Engineer approves these test changes in the PR
 
 ## 4. Review
 
-- [ ] 4.1 Slice review and whole-PR review as `openspec/workflow.md` says; fix findings; final run of the full suite
+- [x] 4.1 Slice review and whole-PR review as `openspec/workflow.md` says; fix findings; final run of the full suite
 
 ## Workflow follow-up
 
