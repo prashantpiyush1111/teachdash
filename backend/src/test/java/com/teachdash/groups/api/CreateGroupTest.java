@@ -5,7 +5,9 @@ import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -384,5 +386,29 @@ class CreateGroupTest extends ApiTest {
 				.map(row -> row.teacherId() + "|" + row.name())
 				.toList()));
 		assertEquals(2, readGroups().size());
+	}
+
+	@Test
+	@DisplayName("D2: creation and membership times are kept in whole milliseconds")
+	void creationAndMembershipTimesAreKeptInWholeMilliseconds() {
+		// given a logged-in teacher A with a student, and the clock at a time with a part below a millisecond
+		UUID teacherA = createTeacher("a@example.com", "teacher-pass-1");
+		UUID anna = insertOwnStudent(teacherA, "Anna", "anna@example.com");
+		TestClient teacher = loggedInAs("a@example.com");
+		testClock().advance(Duration.ofNanos(1_234_567));
+		Instant time = Instant.now(clock).truncatedTo(ChronoUnit.MILLIS);
+
+		// when teacher A creates a group and adds the student to it
+		var created = teacher.post(GROUPS, named("Morning"));
+		UUID id = UUID.fromString(created.path("id"));
+		var added = teacher.put(GROUPS + "/" + id + "/students/" + anna);
+
+		// then the returned creation time is the truncated time, and the same is stored
+		created.then().statusCode(201);
+		assertEquals(time, Instant.parse(created.path("createdAt")));
+		assertEquals(List.of(new GroupRow(id, teacherA, "Morning", time)), readGroups());
+		// and the stored membership time is truncated too
+		added.then().statusCode(204);
+		assertEquals(List.of(new GroupMemberRow(id, anna, teacherA, time)), readGroupMembers());
 	}
 }

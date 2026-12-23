@@ -294,4 +294,45 @@ class GroupMembersCleanupTest extends ApiTest {
 			assertEquals(List.of(), membershipsOfTeacher(teacherA), outcome);
 		}
 	}
+
+	@Test
+	@DisplayName("D6: a failed group cleanup rolls the teacher's deactivation back")
+	void aFailedGroupCleanupRollsTheDeactivationBack() {
+		// given teacher A with two groups with a member, and a database trigger that fails every group delete
+		UUID teacherA = createTeacher("a@example.com", "teacher-pass-1");
+		UUID anna = insertOwnStudent(teacherA, "Anna", "anna@example.com");
+		for (String name : List.of("Morning", "Утро")) {
+			insertGroupMember(insertGroup(teacherA, name), anna);
+		}
+		List<GroupRow> groupsBefore = readGroups(teacherA);
+		List<GroupMemberRow> membersBefore = membershipsOfTeacher(teacherA);
+		TestClient admin = loggedInAdmin();
+		jdbc.sql("""
+				create function student_groups_refuse_delete() returns trigger language plpgsql as
+				$$ begin raise exception 'Simulated delete failure'; end $$
+				""").update();
+		jdbc.sql("""
+				create trigger student_groups_refuse_delete before delete on student_groups
+				for each row execute function student_groups_refuse_delete()
+				""").update();
+		try {
+			// when the admin deactivates teacher A
+			var deactivation = admin.post("/api/admin/teachers/" + teacherA + "/deactivate");
+
+			// then the response is 500, teacher A is still active, and the groups and members stay
+			deactivation.then().statusCode(500);
+			assertTrue(jdbc.sql("select active from users where id = :id")
+					.param("id", teacherA)
+					.query(Boolean.class)
+					.single());
+			assertEquals(2, groupsBefore.size());
+			assertEquals(groupsBefore, readGroups(teacherA));
+			assertEquals(2, membersBefore.size());
+			assertEquals(membersBefore, membershipsOfTeacher(teacherA));
+		}
+		finally {
+			jdbc.sql("drop trigger student_groups_refuse_delete on student_groups").update();
+			jdbc.sql("drop function student_groups_refuse_delete()").update();
+		}
+	}
 }
