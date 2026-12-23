@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.teachdash.common.ApiException;
 import com.teachdash.common.search.PagedResponse;
 import com.teachdash.imports.api.dto.ImportDetailResponse;
 import com.teachdash.imports.api.dto.ImportLimitsResponse;
@@ -111,6 +112,12 @@ class ImportController {
 			response.setHeader(HttpHeaders.CACHE_CONTROL, "private, no-store");
 			content.transferTo(response.getOutputStream());
 		}
+	}
+
+	/** STUB: rewritten in pass 2. */
+	@PostMapping("/api/teacher/imports/{importId}/pages/{n}/crop")
+	void crop() {
+		throw new ApiException(HttpStatus.NOT_IMPLEMENTED, "NOT_IMPLEMENTED");
 	}
 
 	@DeleteMapping("/api/teacher/imports/{id}")

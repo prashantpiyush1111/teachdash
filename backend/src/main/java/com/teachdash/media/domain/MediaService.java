@@ -135,6 +135,11 @@ public class MediaService implements UploadLimit {
 		return store(file, teacherId, null, match, this::insertWithinQuota);
 	}
 
+	/** STUB: rewritten in pass 2. */
+	public MediaFile storeBytes(UUID teacherId, byte[] bytes) {
+		throw new ApiException(HttpStatus.NOT_IMPLEMENTED, "NOT_IMPLEMENTED");
+	}
+
 	private MediaFile store(
 			MultipartFile file,
 			UUID teacherId,
