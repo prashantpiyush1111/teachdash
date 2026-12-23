@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChoiceInput } from '../../ui/Choice'
 import { catalogueRowOf } from '../catalogue'
@@ -62,37 +62,117 @@ const ANSWERS = [
 type Answer = (typeof ANSWERS)[number][0]
 type Pick = { text: string; answer: Answer }
 
-// The View of a true-false item (web-item-true-false R4): a fieldset per statement with the
+// An offered code: `true` and `false`, and `not-stated` only where the setting is on.
+function offered(value: unknown, allowNotStated: boolean): value is Answer {
+  return (
+    value === 'true' ||
+    value === 'false' ||
+    (value === 'not-stated' && allowNotStated)
+  )
+}
+
+// The answer as one offered code or `null` per statement: the first values, then `null` (extra
+// values are ignored; a value that is not an offered code is `null`).
+function fitted(
+  answer: unknown,
+  count: number,
+  allowNotStated: boolean,
+): (string | null)[] {
+  const given = Array.isArray(answer) ? answer : []
+  return Array.from({ length: count }, (_, at) =>
+    offered(given[at], allowNotStated) ? (given[at] as string) : null,
+  )
+}
+
+function fitsAlready(
+  answer: unknown,
+  count: number,
+  allowNotStated: boolean,
+): boolean {
+  return (
+    Array.isArray(answer) &&
+    answer.length === count &&
+    answer.every((value) => value === null || offered(value, allowNotStated))
+  )
+}
+
+// The client check of the answer frame (web-item-true-false R5-S4): every statement with no
+// offered code is `REQUIRED`; nothing is returned when every statement is answered.
+function check(
+  value: (string | null)[],
+  content: TrueFalseContent,
+): Record<number, string[]> | undefined {
+  const found: Record<number, string[]> = {}
+  const given = Array.isArray(value) ? value : []
+  usableStatements(content?.statements).forEach((_, at) => {
+    if (!offered(given[at], content?.allowNotStated === true)) {
+      found[at] = ['REQUIRED']
+    }
+  })
+  return Object.keys(found).length > 0 ? found : undefined
+}
+
+// The View of a true-false item (web-item-true-false R4, R5): a fieldset per statement with the
 // statement as its legend and a wrapping row of option boxes, each a label holding a native
-// radio. The state is local: one pick per statement index, made on the text it shows (D23);
-// nothing is sent. It has no controlled mode until the answer issue (#536), so it ignores
-// `answer`, `onAnswer`, `disabled` and `errors`. A pick whose statement is gone, has another
-// text or no longer has the answer is dropped during the render and does not come back. The
+// radio. Without `onAnswer` the state is local: one pick per statement index, made on the text
+// it shows (D23); nothing is sent. A pick whose statement is gone, has another text or no
+// longer has the answer is dropped during the render and does not come back. With `onAnswer`
+// it is controlled by the answer frame (R5-S1): the picks are `answer` fitted to the statement
+// count and the View keeps none of its own, a press reports the whole fitted array, and the
+// fitted array is reported when the View mounts and when the statement count changes, only
+// when `answer` does not already fit. `disabled` makes every fieldset natively disabled. The
 // native radios announce themselves and move with the arrows, so it has no live region and no
 // key handler.
 function TrueFalseView({
   content,
   lang,
-}: ViewProps<TrueFalseContent, unknown>) {
+  answer,
+  onAnswer,
+  disabled,
+}: ViewProps<TrueFalseContent, (string | null)[]>) {
   const { t, i18n } = useTranslation()
   const base = useId()
   const fields = objectOf(content)
   const statements = usableStatements(fields?.statements)
   const allowNotStated = fields?.allowNotStated === true
+  const controlled = onAnswer !== undefined
   const [picks, setPicks] = useState<Readonly<Record<number, Pick>>>({})
+
+  const latest = useRef({ answer, onAnswer })
+  useEffect(() => {
+    latest.current = { answer, onAnswer }
+  })
+  // The last press and the `answer` it was made over. A press made before the report effect
+  // has run is not in the `answer` that effect sees yet; while that `answer` is still the one
+  // the press was made over, the effect fits the press and not the old answer.
+  const lastPick = useRef<{ over: unknown; value: (string | null)[] } | null>(
+    null,
+  )
+  const count = statements.length
+  useEffect(() => {
+    const { answer: rendered, onAnswer: report } = latest.current
+    const pick = lastPick.current
+    const current = pick && pick.over === rendered ? pick.value : rendered
+    if (report && !fitsAlready(current, count, allowNotStated)) {
+      report(fitted(current, count, allowNotStated))
+    }
+  }, [count, allowNotStated, controlled])
 
   // State derived from props is settled during the render, as React advises.
   const live: Record<number, Pick> = {}
-  for (const [key, pick] of Object.entries(picks)) {
-    const statement = statements[Number(key)]
-    if (
-      statement?.text === pick.text &&
-      (pick.answer !== 'not-stated' || allowNotStated)
-    ) {
-      live[Number(key)] = pick
+  if (!controlled) {
+    for (const [key, pick] of Object.entries(picks)) {
+      const statement = statements[Number(key)]
+      if (
+        statement?.text === pick.text &&
+        (pick.answer !== 'not-stated' || allowNotStated)
+      ) {
+        live[Number(key)] = pick
+      }
     }
+    if (Object.keys(live).length !== Object.keys(picks).length) setPicks(live)
   }
-  if (Object.keys(live).length !== Object.keys(picks).length) setPicks(live)
+  const shown = controlled ? fitted(answer, count, allowNotStated) : null
 
   if (statements.length === 0) {
     return (
@@ -105,25 +185,38 @@ function TrueFalseView({
   return (
     <div className={styles.view}>
       {statements.map((statement, index) => (
-        <fieldset key={index} className={styles.statement}>
+        <fieldset
+          key={index}
+          className={styles.statement}
+          disabled={controlled ? disabled : undefined}
+        >
           <legend className={styles.legend}>
             <PlainText text={statement.text} lang={lang || undefined} />
           </legend>
           <div className={styles.options}>
             {ANSWERS.filter(
-              ([answer]) => answer !== 'not-stated' || allowNotStated,
-            ).map(([answer, key]) => (
-              <label key={answer} className={styles.box}>
+              ([code]) => code !== 'not-stated' || allowNotStated,
+            ).map(([code, key]) => (
+              <label key={code} className={styles.box}>
                 <ChoiceInput
                   type="radio"
                   name={`${base}-${index}`}
-                  checked={live[index]?.answer === answer}
-                  onChange={() =>
+                  checked={
+                    shown ? shown[index] === code : live[index]?.answer === code
+                  }
+                  onChange={() => {
+                    if (onAnswer) {
+                      const reported = fitted(answer, count, allowNotStated)
+                      reported[index] = code
+                      lastPick.current = { over: answer, value: reported }
+                      onAnswer(reported)
+                      return
+                    }
                     setPicks({
                       ...live,
-                      [index]: { text: statement.text, answer },
+                      [index]: { text: statement.text, answer: code },
                     })
-                  }
+                  }}
                 />
                 <span lang={i18n.resolvedLanguage ?? i18n.language}>
                   {t(key)}
@@ -142,7 +235,7 @@ const TRUE_FALSE = catalogueRowOf('true-false')
 export const trueFalseEntry: ItemTypeEntry<
   TrueFalsePayload,
   TrueFalseContent,
-  unknown
+  (string | null)[]
 > = {
   code: TRUE_FALSE.code,
   names: TRUE_FALSE.names,
@@ -157,4 +250,5 @@ export const trueFalseEntry: ItemTypeEntry<
   Editor: TrueFalseEditor,
   project,
   View: TrueFalseView,
+  check,
 }

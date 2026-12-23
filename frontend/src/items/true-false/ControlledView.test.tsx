@@ -1,0 +1,197 @@
+import { cleanup, fireEvent, render } from '@testing-library/react'
+import i18next from 'i18next'
+import { afterEach, expect, test, vi } from 'vitest'
+import '../../i18n'
+import { trueFalseEntry, type TrueFalseContent } from './entry'
+
+// The true-false View in controlled mode and the entry's check (web-item-true-false R5-S1,
+// R5-S2, R5-S4 and R5-S6, the component parts), over its entry.
+
+afterEach(async () => {
+  cleanup()
+  await i18next.changeLanguage('en')
+})
+
+const View = trueFalseEntry.View
+const check = trueFalseEntry.check!
+
+const content = (count: number, allowNotStated = true): TrueFalseContent => ({
+  allowNotStated,
+  statements: Array.from({ length: count }, (_, at) => ({
+    text: `Statement ${at + 1}.`,
+  })),
+})
+
+const fieldsets = () =>
+  Array.from(document.querySelectorAll('fieldset')) as HTMLFieldSetElement[]
+const checkedWords = (fieldset: HTMLElement) =>
+  (Array.from(fieldset.querySelectorAll('input')) as HTMLInputElement[])
+    .filter((input) => input.checked)
+    .map((input) => input.closest('label')!.textContent)
+const press = (fieldset: HTMLElement, word: string) =>
+  fireEvent.click(
+    Array.from(fieldset.querySelectorAll('label span')).find(
+      (span) => span.textContent === word,
+    )!,
+  )
+const shown = () => fieldsets().map(checkedWords)
+
+type Answer = (string | null)[] | undefined
+const view = (
+  onAnswer: (value: (string | null)[]) => void,
+  body: TrueFalseContent,
+  answer: Answer,
+  disabled = false,
+) => (
+  <View
+    content={body}
+    lang="en"
+    answer={answer}
+    onAnswer={onAnswer}
+    disabled={disabled}
+    errors={undefined}
+  />
+)
+
+test.each([
+  { ui: 'en', words: ['True', 'Not stated'] },
+  { ui: 'ru', words: ['Верно', 'Не указано'] },
+])(
+  '[web-item-true-false/R5-S1] The controlled View shows the answer by statement and reports the fitted array, UI language $ui',
+  async ({ ui, words }) => {
+    await i18next.changeLanguage(ui)
+    const onAnswer = vi.fn()
+
+    // with `undefined` nothing is checked and the fitted array is reported once, on mount
+    const { rerender, unmount } = render(view(onAnswer, content(3), undefined))
+    expect(shown()).toEqual([[], [], []])
+    expect(onAnswer).toHaveBeenCalledTimes(1)
+    expect(onAnswer).toHaveBeenLastCalledWith([null, null, null])
+
+    // a fitting answer is shown and reports nothing
+    onAnswer.mockClear()
+    rerender(view(onAnswer, content(3), ['true', null, 'not-stated']))
+    expect(shown()).toEqual([[words[0]], [], [words[1]]])
+    expect(onAnswer).not.toHaveBeenCalled()
+
+    // a misfit answer shows its offered codes and is not reported again on a rerender
+    rerender(
+      view(onAnswer, content(3), [
+        'false',
+        'maybe',
+        5,
+        'true',
+        'false',
+      ] as never),
+    )
+    expect(shown()[0]).toHaveLength(1)
+    expect(shown()[1]).toEqual([])
+    expect(shown()[2]).toEqual([])
+    expect(onAnswer).not.toHaveBeenCalled()
+    unmount()
+
+    // on a fresh mount the misfit answer is fitted and reported once
+    render(
+      view(onAnswer, content(3), [
+        'false',
+        'maybe',
+        5,
+        'true',
+        'false',
+      ] as never),
+    )
+    expect(onAnswer).toHaveBeenCalledTimes(1)
+    expect(onAnswer).toHaveBeenLastCalledWith(['false', null, null])
+    cleanup()
+
+    // a stored "not-stated" with the setting off is no pick
+    onAnswer.mockClear()
+    render(view(onAnswer, content(3, false), ['not-stated', null, null]))
+    expect(shown()).toEqual([[], [], []])
+    expect(onAnswer).toHaveBeenCalledTimes(1)
+    expect(onAnswer).toHaveBeenLastCalledWith([null, null, null])
+    cleanup()
+
+    // a fitting answer on a fresh mount reports nothing; a content of four statements does
+    onAnswer.mockClear()
+    const two = render(view(onAnswer, content(2), ['true', null]))
+    expect(onAnswer).not.toHaveBeenCalled()
+    two.rerender(view(onAnswer, content(4), ['true', null]))
+    expect(onAnswer).toHaveBeenCalledTimes(1)
+    expect(onAnswer).toHaveBeenLastCalledWith(['true', null, null, null])
+    two.rerender(view(onAnswer, content(4), ['true', null, null, null]))
+    expect(onAnswer).toHaveBeenCalledTimes(1)
+  },
+)
+
+test('[web-item-true-false/R5-S1] A press before the report effect is not overwritten by the old answer', () => {
+  const onAnswer = vi.fn()
+  const { rerender } = render(view(onAnswer, content(2), undefined))
+  onAnswer.mockClear()
+  // the answer does not fit the statement count: the report effect fits it
+  rerender(view(onAnswer, content(3), ['true', null]))
+  expect(onAnswer).toHaveBeenLastCalledWith(['true', null, null])
+  press(fieldsets()[1], 'False')
+  expect(onAnswer).toHaveBeenLastCalledWith(['true', 'false', null])
+})
+
+test('[web-item-true-false/R5-S2] A press reports the whole array and a statement holds one pick', () => {
+  const onAnswer = vi.fn()
+  render(view(onAnswer, content(3), [null, null, null]))
+
+  press(fieldsets()[0], 'False')
+  press(fieldsets()[0], 'True')
+  press(fieldsets()[2], 'Not stated')
+
+  // the whole array each time, codes and not words, the other statements untouched
+  expect(onAnswer.mock.calls).toEqual([
+    [['false', null, null]],
+    [['true', null, null]],
+    [[null, null, 'not-stated']],
+  ])
+  // the View keeps no pick of its own: `answer` is unchanged, so nothing shows as checked
+  expect(shown()).toEqual([[], [], []])
+  // a radio group holds one name per statement
+  const names = fieldsets().map(
+    (fieldset) =>
+      new Set(Array.from(fieldset.querySelectorAll('input')).map((i) => i.name))
+        .size,
+  )
+  expect(names).toEqual([1, 1, 1])
+})
+
+test('[web-item-true-false/R5-S4] `check` marks every statement with no offered code and nothing else', () => {
+  const three = content(3)
+  expect(check(['true', 'false', 'not-stated'], three)).toBeUndefined()
+  expect(check([null, 'false', null], three)).toEqual({
+    0: ['REQUIRED'],
+    2: ['REQUIRED'],
+  })
+  expect(check([null, null, null], three)).toEqual({
+    0: ['REQUIRED'],
+    1: ['REQUIRED'],
+    2: ['REQUIRED'],
+  })
+  // a code that is not offered, a stored "not-stated" with the setting off and a short array
+  expect(check(['maybe', 'not-stated'] as never, content(3, false))).toEqual({
+    0: ['REQUIRED'],
+    1: ['REQUIRED'],
+    2: ['REQUIRED'],
+  })
+})
+
+test('[web-item-true-false/R5-S6] While disabled every statement is a natively disabled fieldset and the checked look stays', () => {
+  const onAnswer = vi.fn()
+  const { rerender } = render(view(onAnswer, content(2), ['true', null], false))
+  expect(fieldsets().map((fieldset) => fieldset.disabled)).toEqual([
+    false,
+    false,
+  ])
+
+  rerender(view(onAnswer, content(2), ['true', null], true))
+  expect(fieldsets().map((fieldset) => fieldset.disabled)).toEqual([true, true])
+  for (const input of Array.from(document.querySelectorAll('input'))) {
+    expect(input.matches(':disabled')).toBe(true)
+  }
+  expect(shown()).toEqual([['True'], []])
+})

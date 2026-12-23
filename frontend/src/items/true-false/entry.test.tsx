@@ -406,29 +406,31 @@ test('[web-item-true-false/R4-S6] A pick survives only while its statement keeps
   expect(checkedWords(fieldsets()[1])).toEqual([])
 })
 
-test('[web-item-true-false/R4-S6] The controlled props are ignored and the View works on its own state', () => {
-  // given the View with `answer`, `onAnswer`, `disabled` and `errors` given
+test('[web-item-true-false/R4-S6] The View is controlled with `onAnswer`: the picks shown are `answer` and a press reports the whole array', () => {
+  // given the View with `answer` and `onAnswer` given
   const onAnswer = vi.fn()
-  render(
+  const view = (disabled: boolean) => (
     <View
       content={THREE}
       lang="en"
-      answer="whatever"
+      answer={['true', null, null]}
       onAnswer={onAnswer}
-      disabled
-      errors={{ 0: ['REQUIRED'] }}
-    />,
+      disabled={disabled}
+    />
   )
+  const { rerender } = render(view(false))
 
   // when a box is pressed
   press(fieldsets()[0], 'False')
 
-  // then the pick changes, `onAnswer` is not called, no input is disabled and nothing is marked
-  expect(checkedWords(fieldsets()[0])).toEqual(['False'])
-  expect(onAnswer).not.toHaveBeenCalled()
+  // then the picks shown are `answer` and stay so, and `onAnswer` is called with the whole array
+  expect(checkedWords(fieldsets()[0])).toEqual(['True'])
+  expect(onAnswer).toHaveBeenLastCalledWith(['false', null, null])
+
+  // and `disabled` disables the boxes
+  rerender(view(true))
   for (const input of Array.from(document.querySelectorAll('input'))) {
-    expect(input.disabled).toBe(false)
-    expect(input.hasAttribute('aria-invalid')).toBe(false)
+    expect(input.matches(':disabled')).toBe(true)
   }
 })
 

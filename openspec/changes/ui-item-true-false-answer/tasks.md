@@ -4,10 +4,10 @@ This is a frontend-only change: no "Failing tests" section and no test review ta
 
 ## 1. The controlled View and `check`
 
-- [ ] 1.1 `frontend/src/items/true-false/entry.tsx`: the answer type `(string | null)[]`; the `View` controlled by `answer`, `onAnswer`, `disabled` and `errors` (picks derived from `answer`; a value that is not an offered code and a `not-stated` with `allowNotStated` false are no pick; a press reports the whole array; the fitted array reported on mount and when the statement count changes, only when `answer` does not already fit, as the dropdown View's `fitted` guard does; without `onAnswer` the local state of R4 unchanged). Cover web-item-true-false/R5-S1 and R5-S2 (component tests) and the local mode of R4-S6.
-- [ ] 1.2 Each statement a `<fieldset disabled={disabled}>` with the disabled look in `entry.module.css` (`.statement:disabled .box`: `--opacity-disabled`, `cursor: not-allowed`, no hover change, checked look kept); `ChoiceInput` untouched. Cover web-item-true-false/R5-S6 (component part).
-- [ ] 1.3 `entry.tsx`: the entry's `check` (`REQUIRED` at every statement without an offered code, nothing else) registered on the entry. Cover web-item-true-false/R5-S4 (component part: the `check` result).
-- [ ] 1.4 Run lint, format check, unit tests (every gap-fill, dropdown, matching and test test unchanged, said in the slice report), build and `scripts/check-scenario-coverage.sh`.
+- [x] 1.1 `frontend/src/items/true-false/entry.tsx`: the answer type `(string | null)[]`; the `View` controlled by `answer`, `onAnswer`, `disabled` and `errors` (picks derived from `answer`; a value that is not an offered code and a `not-stated` with `allowNotStated` false are no pick; a press reports the whole array; the fitted array reported on mount and when the statement count changes, only when `answer` does not already fit, as the dropdown View's `fitted` guard does; without `onAnswer` the local state of R4 unchanged). Cover web-item-true-false/R5-S1 and R5-S2 (component tests) and the local mode of R4-S6.
+- [x] 1.2 Each statement a `<fieldset disabled={disabled}>` with the disabled look in `entry.module.css` (`.statement:disabled .box`: `--opacity-disabled`, `cursor: not-allowed`, no hover change, checked look kept); `ChoiceInput` untouched. Cover web-item-true-false/R5-S6 (component part).
+- [x] 1.3 `entry.tsx`: the entry's `check` (`REQUIRED` at every statement without an offered code, nothing else) registered on the entry. Cover web-item-true-false/R5-S4 (component part: the `check` result).
+- [x] 1.4 Run lint, format check, unit tests (every gap-fill, dropdown, matching and test test unchanged, said in the slice report), build and `scripts/check-scenario-coverage.sh`.
 
 ## 2. Messages and the 400
 
