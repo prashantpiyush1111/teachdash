@@ -1,4 +1,5 @@
 import { isBlank } from '../isBlank'
+import { addOnce, firstCode, generic } from '../rowList/messageHelpers'
 import {
   MAX_OPTION_LENGTH,
   MAX_OPTIONS,
@@ -92,18 +93,8 @@ const PATH =
   /^payload\.questions(?:\[(\d+)\](?:\.(text|multiple|options)(?:\[(\d+)\](?:\.(text|correct))?)?)?)?$/
 
 const KEY = 'items.test.errors.'
+// An input shows the first of these that it is given.
 const OWN_CODES = ['REQUIRED', 'TOO_LONG', 'INVALID_FORMAT']
-
-// The one code an input shows: the first of REQUIRED, TOO_LONG, INVALID_FORMAT, else the first
-// given.
-function firstCode(codes: readonly string[]): string | undefined {
-  return OWN_CODES.find((code) => codes.includes(code)) ?? codes[0]
-}
-
-const generic = (code: string): Message => ({
-  key: `fieldErrors.${code}`,
-  values: {},
-})
 
 function textMessage(code: string): Message {
   return code === 'REQUIRED' || code === 'TOO_LONG'
@@ -157,10 +148,6 @@ function questionsMessage(code: string): Message {
   return generic(code)
 }
 
-function addOnce(list: Message[], message: Message) {
-  if (!list.some((other) => other.key === message.key)) list.push(message)
-}
-
 // The messages for `errors` (backend paths to codes) against `snapshot`. It reads nothing else
 // (R2-S8). A key it cannot place (a question or option the snapshot does not have, an unknown
 // field, the bare `payload`) gives no message, so the footer banner says it (R2-S11). One
@@ -189,7 +176,7 @@ export function testMessages(
       continue
     }
     const question = snapshot[Number(questionAt)]
-    const code = firstCode(codes)
+    const code = firstCode(codes, OWN_CODES)
     if (question === undefined || code === undefined) continue
     if (field === undefined || field === 'multiple') {
       questionLevel.set(question.id, generic(code))

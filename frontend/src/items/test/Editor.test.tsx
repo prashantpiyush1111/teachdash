@@ -24,6 +24,7 @@ import {
   type PayloadErrors,
 } from '../registry'
 import { TestEditor, type TestPayload } from './Editor'
+import rowStyles from '../rowList/RowList.module.css'
 import styles from './Editor.module.css'
 
 // The test Editor over a test registry (web-item-test R1 and R2): the lesson page with the
@@ -447,7 +448,7 @@ test.each([
       groupEl().getAttribute('aria-describedby')!,
     )!
     expect(hintElement.textContent).toBe(hint)
-    expect(hintElement.className).toContain(styles.hint)
+    expect(hintElement.className).toContain(rowStyles.hint)
     const list = groupEl().querySelector('ol')!
     expect(
       hintElement.compareDocumentPosition(list) &
@@ -636,8 +637,9 @@ test.each([
     expect(addQuestion().disabled).toBe(false)
 
     // the counters are in tabular figures, no live region, no role
+    expect(questionCounter().className).toContain(rowStyles.counter)
+    expect(optionCounter(1).className).toContain(styles.counter)
     for (const counter of [questionCounter(), optionCounter(1)]) {
-      expect(counter.className).toContain(styles.counter)
       expect(counter.hasAttribute('role')).toBe(false)
       expect(counter.closest('[aria-live]')).toBeNull()
       expect(counter.closest('[role="status"]')).toBeNull()
