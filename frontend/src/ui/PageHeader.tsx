@@ -13,6 +13,7 @@ export function PageHeader({
   count,
   action,
   reserveAction,
+  reserveCount,
   phoneTitleBar,
   back,
 }: {
@@ -22,6 +23,8 @@ export function PageHeader({
   // Keeps the action's height while it is not there yet (below 64rem it is a row of its own),
   // so below 64rem its arrival moves nothing below the header.
   reserveAction?: boolean
+  // Keeps the count's line below 64rem while the count can still come.
+  reserveCount?: boolean
   phoneTitleBar?: boolean
   // The phone title bar's back button and parent line; pass it only below 64rem.
   back?: Back
@@ -39,9 +42,16 @@ export function PageHeader({
           {title}
         </Title>
       )}
-      {count || action || reserveAction ? (
+      {count || action || reserveAction || reserveCount ? (
         <div className={styles.rest}>
-          {count ? <span className={styles.count}>{count}</span> : null}
+          {count ? (
+            <span className={styles.count}>{count}</span>
+          ) : reserveCount ? (
+            <span
+              className={`${styles.count} ${styles.countPlaceholder}`}
+              aria-hidden="true"
+            />
+          ) : null}
           {action ? (
             <div className={styles.action}>{action}</div>
           ) : reserveAction ? (

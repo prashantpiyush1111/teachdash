@@ -6,7 +6,7 @@ import { assignStudent } from '../api/courseStudents'
 import { listStudents, type Student } from '../api/teacherStudents'
 import { Button } from '../ui/Button'
 import { Dialog, DialogActions } from '../ui/Dialog'
-import { ErrorWithRetry } from '../ui/ErrorWithRetry'
+import { FieldSpace } from '../ui/FieldSpace'
 import { Form } from '../ui/Form'
 import { Select } from '../ui/Select'
 import { StatusMessage } from '../ui/StatusMessage'
@@ -200,19 +200,34 @@ export function AssignStudentDialog({
       busy={submitting}
     >
       <Form onSubmit={onSubmit}>
-        {phase === 'loading' ? <Text>{t('ui.loading')}</Text> : null}
-        {phase === 'error' ? (
-          <ErrorWithRetry
-            message={t('courseStudents.assignDialog.loadFailed')}
-            retryVariant="secondary"
-            busy={retrying}
-            retryRef={retryRef}
-            onRetry={() => {
-              setRetrying(true)
-              void loadList()
-            }}
-          />
-        ) : null}
+        {noSelect ? null : (
+          <FieldSpace>
+            {phase === 'loading' ? <Text>{t('ui.loading')}</Text> : null}
+            {phase === 'error' ? (
+              <StatusMessage tone="danger">
+                {t('courseStudents.assignDialog.loadFailed')}
+              </StatusMessage>
+            ) : null}
+            {phase === 'ready' ? (
+              <Select
+                label={t('courseStudents.assignDialog.field')}
+                placeholder={t('courseStudents.assignDialog.placeholder')}
+                ariaRequired
+                value={choice}
+                options={offered.map((student) => student.id)}
+                labels={optionLabels(offered)}
+                error={errors.student}
+                inputRef={selectRef}
+                disabled={submitting}
+                onChange={(value) => {
+                  setChoice(value)
+                  setGone(false)
+                  fieldErrors.clear('student')
+                }}
+              />
+            ) : null}
+          </FieldSpace>
+        )}
         <StatusMessage tone="neutral">
           {phase === 'none'
             ? t('courseStudents.assignDialog.none')
@@ -226,24 +241,6 @@ export function AssignStudentDialog({
               {t('courseStudents.assignDialog.toStudents')}
             </TextLink>
           </Text>
-        ) : null}
-        {phase === 'ready' ? (
-          <Select
-            label={t('courseStudents.assignDialog.field')}
-            placeholder={t('courseStudents.assignDialog.placeholder')}
-            ariaRequired
-            value={choice}
-            options={offered.map((student) => student.id)}
-            labels={optionLabels(offered)}
-            error={errors.student}
-            inputRef={selectRef}
-            disabled={submitting}
-            onChange={(value) => {
-              setChoice(value)
-              setGone(false)
-              fieldErrors.clear('student')
-            }}
-          />
         ) : null}
         {gone ? (
           <StatusMessage tone="danger">
@@ -275,6 +272,20 @@ export function AssignStudentDialog({
               busyLabel={t('courseStudents.assignDialog.submitting')}
             >
               {t('courseStudents.assignDialog.submit')}
+            </Button>
+          ) : null}
+          {phase === 'error' ? (
+            <Button
+              ref={retryRef}
+              variant="secondary"
+              ariaDisabled={retrying}
+              onClick={() => {
+                if (retrying) return
+                setRetrying(true)
+                void loadList()
+              }}
+            >
+              {t('ui.tryAgain')}
             </Button>
           ) : null}
         </DialogActions>

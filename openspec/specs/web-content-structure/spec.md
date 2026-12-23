@@ -971,6 +971,7 @@ The lesson, part and item delete dialogs (R7, R12, web-content-items R3) SHALL r
 - **WHEN** the teacher opens the lesson, the part and the item delete dialog, one per run
 - **THEN** the line reads "3 students lose access to this lesson, and the answers in it are deleted.", "3 students lose access to this part, and the answers in it are deleted." and "3 students lose access to this item, and the answers to it are deleted." respectively, in the place of "Counting students…", with the number and the noun joined by U+00A0
 - **AND** the title, the body text, the position line and the buttons are those of R7-S6, R12-S1 and web-content-items/R3-S14, the delete button is enabled, and focus stays on the safe button when the answer arrives
+- **AND** in each dialog, at 1280 and at 360 CSS px, the buttons are where they were while "Counting students…" was shown
 
 #### Scenario: web-content-structure/R13-S3 One student and several students in English
 - **GIVEN** UI language `en` and the count answered 200 with 1, in a second run with 2
@@ -988,7 +989,7 @@ The lesson, part and item delete dialogs (R7, R12, web-content-items R3) SHALL r
 #### Scenario: web-content-structure/R13-S5 No affected student, no line
 - **GIVEN** the count request answered 200 `{"affectedStudents": 0}`
 - **WHEN** the teacher opens the lesson, the part and the item delete dialog, one per run
-- **THEN** once the answer arrives no count line is shown: the dialog's paragraphs are exactly those of R7-S6, R12-S1 and web-content-items/R3-S14, with no empty paragraph and no extra space above the buttons
+- **THEN** once the answer arrives no count line is shown: the dialog's paragraphs are exactly those of R7-S6, R12-S1 and web-content-items/R3-S14, with no empty paragraph; the height of the count sentence stays blank above the buttons, so at 1280 and at 360 CSS px, in English and Russian, the buttons are where they were while "Counting students…" was shown
 - **AND** the delete button is enabled and focus stays on the safe button
 
 #### Scenario: web-content-structure/R13-S6 A failed count says so and does not block the delete
@@ -996,6 +997,7 @@ The lesson, part and item delete dialogs (R7, R12, web-content-items R3) SHALL r
 - **WHEN** the teacher opens the lesson, the part and the item delete dialog
 - **THEN** the line reads "Could not count the students who see this." in the place of "Counting students…", with the same muted look, no icon, no banner, no danger colour and no `role="alert"`, and no second count request is sent while the dialog stays open
 - **AND** the delete button is enabled, focus stays on the safe button, and confirming sends one `DELETE` and runs the delete as R7-S8, R12-S3 and web-content-items/R3-S17 say
+- **AND** at 1280 and at 360 CSS px the buttons are where they were while "Counting students…" was shown
 
 #### Scenario: web-content-structure/R13-S7 The line is announced once in a polite status region
 - **GIVEN** the count request held
