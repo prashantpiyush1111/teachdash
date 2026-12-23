@@ -17,13 +17,14 @@
 3. **`Menu`.** A link action takes `current?: boolean` and renders `aria-current="page"`; `roleLabel` becomes optional and the role line is left out without it. "More" passes `name={t('rail.more')}`. Alternative: a second menu component, rejected (it would copy the keyboard behaviour of R35).
 4. **Navigation.** A hidden link's `onSelect` does what Profile's does: focus the opener, `guard.guardClick(event, proceed, opener)`, else `preventDefault()` and `navigate(to)`. Both use one helper. Without `preventDefault` the `<a href>` reloads the app. `navigate` pushes, so the h1 is focused also for the current path (D4).
 5. **Press fill (D9).** Each bar button carries its own key and the bar's `data-touch-pressed` names it (`profile` or `more`); the CSS matches the button by that key, not by its tag. Links keep their attribute.
-6. **Tests (D6).** A Vitest component test renders `Rail` with stand-in links. An `App` test wraps the real `Rail` through `vi.mock('./ui/Rail')` with five links, a real route among the hidden ones, for h1 focus and the 64rem switch. A Playwright fixture `e2e/fixtures/rail.tsx` with `mountRail.ts`, built like `mountMenu.ts`, proves layout, press fill, markers and menu bounds. Stand-in links use existing i18n keys only; no copy of later issues is invented.
+6. **Tests (D6).** A Vitest component test renders `Rail` with stand-in links. An `App` test wraps the real `Rail` through `vi.mock('./ui/Rail')` with five links, a real route among the hidden ones, for h1 focus and the 64rem switch. A Playwright fixture `e2e/fixtures/rail.tsx` with `mountRail.ts`, built like `mountMenu.ts`, proves layout, press fill, markers and menu bounds. Stand-in links use existing i18n keys only; no copy of later issues is invented. In the layout run the two bar links carry the longest current rail labels, `rail.teachers` («Учителя») and `rail.students` («Ученики»). `Rail` imports `setUiLanguage` from `../i18n`, whose top-level await an IIFE cannot hold, so `mountRail.ts` aliases that import as `mountMediaUpload.ts` does, to a module that wires `initReactI18next` and exports `setUiLanguage`: `fixtureI18n.ts`, shared with other mounts, gains exports only, or the rail fixture has its own alias file.
 7. **No new dependency, token, radius or shadow. No Flyway migration.**
+8. **Design code (D12).** Besides the "Rail and phone tab bar" lines, `design-code.md` changes in `#States` (the focus inset of the current menu item) and in `#Components/Menu` (the title-only head of "More" and the current link), because the new `Menu` states would make those sentences untrue.
 
 ## Risks / Trade-offs
 
-- [The fixture pulls `../i18n` into a `page.setContent` page with no origin, where storage throws; not tried] → R19-S5 tolerates it; if the build or the start fails, the fixture sets the i18next language itself.
-- ["More" cannot be live-checked before later issues add links] → the fixture, the two crops and a PR note.
+- [The IIFE fixture cannot bundle `src/i18n` (top-level await), and `fixtureI18n.ts` today has no `setUiLanguage` and no `initReactI18next`] → the alias of decision 6.
+- ["More" cannot be live-checked before later issues add links] → the fixture, the three crops and a PR note.
 - [A later change that lengthens a list makes counts in other specs false (`web-student-content`, `web-student-teachers`, R36-S2)] → that change modifies them; this one keeps today's counts true.
 - [A real label of #494 may wrap to two lines] → allowed (D8); #494 picks the label.
 - [At 200% text a long label breaks mid-word] → as today with three columns.
@@ -77,7 +78,7 @@ Used by the button and by the menu title.
 - Keyboard: the shared menu (R35): arrows, Home, End, Escape to "More", Tab closes. Space also chooses a link.
 - `aria-haspopup="menu"`, `aria-expanded`, `aria-controls` on "More"; the menu is `aria-labelledby` its title; `aria-current="page"` on "More" and on the current menu link.
 - Hidden links exist once, in the menu, out of the accessibility tree while it is closed.
-- Crossing 64rem: focus lands on the Profile button (R36-S18), never on `<body>`.
+- Crossing 64rem: focus lands on the Profile button (R48-S9), never on `<body>`.
 - The current state is not colour alone: a bar and weight 600.
 
 ### Components and tokens
@@ -86,23 +87,23 @@ Reused: `Menu`, `Rail`, the `more` icon. Changed: `Menu` (current link item, opt
 
 ### Visual plan
 
-From the research; its Q1, Q2 and Q3 are D1, D2 and D3.
+From the research; its open points are decided as D1, D2 and D3.
 
 Phone tab bar, links + Profile <= 4 (every real role today): no visual change.
 
 Phone tab bar with 'More' (below 64rem; five links)
 - Order: link 1, link 2, 'More', Profile; four equal columns (`repeat(4, minmax(0, 1fr))`), one row, 80 px each at 320 px.
 - Hierarchy: the current item is primary (surface fill, top accent bar, weight 600, accent icon); the other items are equal secondary (text colour, muted icon); the divider and `--color-rail` pane are tertiary.
-- 'More': `--icon-size-rail` `more` icon above the word, `--text-small`, `--line-height-tight`; no chevron (Q3); no tooltip.
+- 'More': `--icon-size-rail` `more` icon above the word, `--text-small`, `--line-height-tight`; no chevron (D3); no tooltip.
 - States: rest; hover `--color-surface-sunken` (hover devices); press `--color-tabbar-pressed`, only the pressed item; open `--color-surface-sunken`; current as above; current and open: bar stays, sunken fill; focus ring inset as the other items.
 - Density: unchanged `--space-adjacent` padding; labels wrap, never clip; the bar grows and `--tabbar-occupied-height` follows.
 - Loading, empty, error, disabled, success: none (a static list).
 
 'More' menu (open)
 - Above the bar, right edge on the 'More' button's right edge, clamped to the `--space-inline` viewport inset; `--menu-width`; scrolls inside on a short screen.
-- Hierarchy: the current link primary; other links secondary; the title "More"/«Ещё» (weight 600, head style) and divider tertiary (Q1).
+- Hierarchy: the current link primary; other links secondary; the title "More"/«Ещё» (weight 600, head style) and divider tertiary (D1).
 - Items: `--control-height`, icon (`--icon-size`, muted) + word at `--text-base`, `--space-inline` gap, list order, one group, no radios.
-- Current link: `--selection-bar-width` `--color-accent` bar on the start edge, weight 600, accent icon, no fill; keyboard ring inset past the bar (Q2).
+- Current link: `--selection-bar-width` `--color-accent` bar on the start edge, weight 600, accent icon, no fill; keyboard ring inset past the bar (D2).
 - States: one filled item at a time (R35-S7); press `--color-neutral-background`; focus on the first link on open; Escape returns to 'More'.
 - Surface: `--color-surface`, `--color-control-border`, `--radius`, `--shadow-overlay` (as today).
 
@@ -117,6 +118,7 @@ Components: `Menu` gains a current item and an optional head; `Rail` gains `link
 - `/teacher` and `/teacher/students`, teacher, en and ru, 360 px: unchanged bar, no 'More'. Not a shot: phone width.
 - `/admin`, admin, 360 px: two columns unchanged. Not a shot: phone width.
 - Any of the above on a real iPhone: holding Profile and each link darkens only that item (press code changes for G5). Not a shot: touch.
+- `/student`, student, en and ru, desktop (64rem and wider) and 360 px: open the Profile menu; its head still shows the name and the role, and its items look as before (the shared `Menu` changes). Not a shot: unchanged, and 360 px is phone width.
 - 'More' itself cannot be live-checked until #494 and a later issue add links; say so in the PR.
 
 ### Design rules in play
@@ -155,7 +157,10 @@ Layout, copy, accessibility
 
 ### Shot list
 
-D5 takes the two fixture crops; files under `frontend/screenshots/ui-student-nav-overflow/`.
+Three fixture crops (D5, D11), from the temporary zshots spec over `mountRail`, not committed: five links, `ru`, 320 px wide; files under `frontend/screenshots/ui-student-nav-overflow/`.
 
-- App (1280x800): none required. The rail and every real phone bar look the same before and after, so there is no "before" shot. If the gate needs one full screen: `student-home-rail.png` (`/student`, student, en), reason: shows no 'More' on the rail.
-- Only if Q5 (a), fixture crops, five links, ru, 320 px wide, not committed specs: `more-bar-current.png` (hidden route: 'More' current beside three items, proves four columns and Russian labels); `more-menu-open.png` (menu with the current link focused by keyboard, proves the marker, the ring and the bounds).
+- `more-bar-rest.png`: a bar link current, "More" at rest, menu closed. Proves four columns, the Russian labels and "More" beside a current link.
+- `more-menu-open.png`: the menu open with no current hidden link, focus on the first link. Proves the head, the items and the bounds.
+- `more-menu-current.png`: "More" current with its menu open, the current link (not the first) not focused. Proves both current markers apart from the focus ring.
+
+No full screen, of the fixture or of the app (1280x800): the rail and every real phone bar look the same before and after, so there is nothing to compare.

@@ -30,10 +30,11 @@ Below 64rem the bottom bar SHALL have at most four columns. When the role's link
 - **THEN** the bar shows every one of those links and then Profile, and no "More"
 
 #### Scenario: web-client/R47-S5 Four columns fit a narrow phone in both languages
-- **GIVEN** a role list of five links, at 360 and at 320 CSS px, in English and in Russian
+- **GIVEN** a role list of five links, the first two carrying the longest current rail labels («Учителя» and «Ученики» in Russian, the same keys in English), at 360 and at 320 CSS px, in English and in Russian
 - **WHEN** the bar is rendered
 - **THEN** its four columns have equal width and the four items are on one row
 - **AND** every label is visible in full, wrapping where it must, with nothing truncated or clipped
+- **AND** "More" (Russian «Ещё») and the Profile button are fully visible
 - **AND** the page has no horizontal scroll
 
 ### Requirement: R48 The More menu holds the further links
@@ -70,7 +71,7 @@ Below 64rem the bottom bar SHALL have at most four columns. When the role's link
 - **WHEN** a link is chosen, then "Keep editing"; in a second run the link is chosen and then "Discard changes"
 - **THEN** the choice opens "Discard changes?" and the address does not change
 - **AND** "Keep editing" closes it with the draft kept and focus on "More"
-- **AND** "Discard changes" opens the link's page
+- **AND** "Discard changes" opens the link's page with focus on its h1
 
 #### Scenario: web-client/R48-S6 Escape, Tab, outside press and arrows follow the shared menu
 - **GIVEN** the open "More" menu with three links
@@ -89,15 +90,17 @@ Below 64rem the bottom bar SHALL have at most four columns. When the role's link
 - **AND** on the route of a link in the bar, and on `/profile`, neither "More" nor any link in its menu is current
 
 #### Scenario: web-client/R48-S8 A held press fills only the pressed button
-- **GIVEN** a bar with "More" below 64rem with a touch primary input, on a page where "More" is not current
-- **WHEN** a press is held on the Profile button, and in a second run on "More", then released
+- **GIVEN** a bar with "More" below 64rem with a touch primary input
+- **WHEN** a press is held, then released, in separate runs: on the Profile button and on "More" on a page where "More" is not current, and on "More" on the route of a link in its menu
 - **THEN** only the held button has the `--color-tabbar-pressed` fill, not the other button and no link
+- **AND** on the route of a link in the menu, the accent bar on "More" stays visible while the press is held
 - **AND** after release no hover fill stays
 
 #### Scenario: web-client/R48-S9 Crossing 64rem closes the menu and keeps focus off the body
-- **GIVEN** focus on "More", and in a second run on a link in its open menu
+- **GIVEN** a role list of five links below 64rem, with focus on "More", and in a second run on a link in its open menu
 - **WHEN** the viewport reaches 64rem
 - **THEN** the menu is closed, the rail shows every link and no "More", and focus is on the rail's Profile button
+- **AND** focus does not fall to `<body>` in either run
 - **AND** going back below 64rem shows "More" with its menu closed
 
 ## MODIFIED Requirements
@@ -250,10 +253,10 @@ h1 of the open signed-in page, except as web-auth R6 says.
 - **AND** the localized Back control of web-profile R1-S4 supplies the Back copy for R15-S3, and signed-in logout feedback follows R36-S11 (R31-S2)
 
 #### Scenario: web-client/R36-S18 Focus never falls to the body when the layout switches
-- **GIVEN** a logged-in teacher with focus on a role link, a Profile button, the "More" button (R47) or an item in the open Profile or "More" menu in either layout, or on the narrow Back control on `/profile`
+- **GIVEN** a logged-in teacher with focus on a role link, a Profile button or an item in the open Profile menu in either layout, or on the narrow Back control on `/profile`
 - **AND** a logged-in admin on `/admin` in separate runs starting in each layout, with focus on the Add teacher button or on a control in its open dialog
 - **WHEN** the viewport crosses 64rem in the corresponding direction
-- **THEN** the open menu, Profile or "More", closes and focus from its items, a replaced navigation control or the disappearing Back control lands on the resulting layout's Profile button
+- **THEN** the Profile menu closes if open and focus from its items, a replaced navigation control or the disappearing Back control lands on the resulting layout's Profile button
 - **AND** a focused Add teacher button retains focus in either direction
 - **AND** an open Add teacher dialog stays open with focus on its focused control in either direction, and closing it with Cancel or Escape returns focus to the same button that opened it
 - **AND** focus does not fall to `<body>` in any run
