@@ -544,6 +544,10 @@ test('[web-content-items/R11-S4] The preview fits with 25 gaps and a long word, 
   })
   await lesson.open()
   await outline(page).getByRole('button').click()
+  // below 64rem the editor heading takes focus late: wait, or that takes focus from the input
+  if (phone) {
+    await expect(pane(page).getByRole('heading', { level: 2 })).toBeFocused()
+  }
 
   // when the preview is shown and the last input is focused
   const inputs = pane(page).getByRole('textbox', { name: /^Gap \d+$/ })

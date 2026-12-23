@@ -10,7 +10,7 @@ Cause: `LessonPage.tsx:1474-1487` focuses Title in a passive effect after `openD
 
 Change: one helper in `e2e/itemSetup.ts` that asserts the Title textbox is focused (accessible name in the given language, exact match). The helpers of Clarifications 3 call it last, after their URL check. `pickFreeText` has no URL check: its item is created by a `POST` and then focuses Title (R2-S14). `pickDraft` asserts what the stub draft focuses, which is Title today. No other pick needs it: the URL checks at `itemTrueFalse.spec.ts:364`, `itemWordBox.spec.ts:448`, `itemSort.spec.ts:551` and `itemReorder.spec.ts:616` come after a `pick*` call, and the inline picks do not type afterwards.
 
-Same late focus by another route: below 64rem a row tap focuses the editor heading in the same effect (`LessonPage.tsx:1418`), so `openSecond` (`itemsPhone`) and the row taps of `itemGapFill` R11-S1 and `itemFreeText` (phone branch) wait for that heading to be focused. From 64rem the row is focused at once.
+Same late focus by another route: below 64rem a row tap focuses the editor heading in the same effect (`LessonPage.tsx:1418`), so `openSecond` (`itemsPhone`) and the row taps of `itemGapFill` R11-S1 and R11-S4 and `itemFreeText` (phone branch) wait for that heading to be focused. From 64rem the row is focused at once.
 
 Rejected: waiting in the three failing tests only (the same race stays in every other caller); clicking the target field before `fill` (the late effect can still take focus back).
 

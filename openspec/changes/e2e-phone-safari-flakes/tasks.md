@@ -15,6 +15,7 @@ A tooling change with `skip_specs: true`: no "Failing tests" section, no Red ste
 
 - [x] 1.1 Add the Title-focused helper to `e2e/itemSetup.ts`; call it from the ten `pick*` helpers and from `pickDraft` (design 1). A separate call at `itemTrueFalse.spec.ts:364`, `itemWordBox.spec.ts:448`, `itemSort.spec.ts:551` and `itemReorder.spec.ts:616` is not needed: those are URL checks after a `pick*` helper call, not inline picks, so the helper has already waited. Proof: forced order on `itemTest` R2-S9, `itemTrueFalse` R3-S15 and `itemWordBox` R2-S18; the `item*.spec.ts` files are green on all three projects.
 - [x] 1.2 Fix round (code-gate F1): wait for the editor heading focus after a row tap below 64rem (design 1). Proof: forced order on `itemsPhone` R3-S23 (phone-safari).
+- [x] 1.3 Fix round (reviewer round 2 F1): the same wait after the row tap in `itemGapFill` R11-S4 (design 1). Proof: forced order on `itemGapFill` R11-S4 (phone-safari).
 
 ## 2. `online` listener
 
