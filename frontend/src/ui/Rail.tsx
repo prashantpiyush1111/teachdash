@@ -4,6 +4,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type MouseEvent,
   type PointerEvent,
   type RefObject,
 } from 'react'
@@ -29,7 +30,7 @@ export const cabinetTitle = {
   STUDENT: 'cabinet.student',
 } as const
 
-type RoleItem = {
+export type RoleItem = {
   to: string
   icon: IconName
   label: string
@@ -82,6 +83,9 @@ const roleItems: Record<User['role'], RoleItem[]> = {
   ],
 }
 
+// The phone tab bar's limit, counting the links, "More" and Profile (web-client R47).
+const TAB_BAR_MAX_COLUMNS = 4
+
 // The frame wants the Profile button of the layout shown, to hand focus over.
 const ProfileButtonRef =
   createContext<RefObject<HTMLButtonElement | null> | null>(null)
@@ -102,6 +106,7 @@ function ProfileTrigger({ ref, ...props }: MenuTriggerProps) {
       }}
       type="button"
       className={styles.item}
+      data-item="profile"
       aria-current={onProfile ? 'page' : undefined}
     >
       <span className={styles.iconRow}>
@@ -113,6 +118,29 @@ function ProfileTrigger({ ref, ...props }: MenuTriggerProps) {
   )
 }
 
+// Whether the current page is one of the links under "More".
+const MoreCurrent = createContext(false)
+
+// Defined once, as ProfileTrigger is.
+function MoreTrigger({ ref, ...props }: MenuTriggerProps) {
+  const { t } = useTranslation()
+  const current = useContext(MoreCurrent)
+  const Icon = icons.more
+  return (
+    <button
+      {...props}
+      ref={ref}
+      type="button"
+      className={styles.item}
+      data-item="more"
+      aria-current={current ? 'page' : undefined}
+    >
+      <Icon size="rail" />
+      <span>{t('rail.more')}</span>
+    </button>
+  )
+}
+
 // The role destination and Profile menu are shared across both layouts.
 export function Rail({
   user,
@@ -120,12 +148,15 @@ export function Rail({
   profileButton,
   loggingOut,
   onLogout,
+  links = roleItems[user.role],
 }: {
   user: User
   wide: boolean
   profileButton: RefObject<HTMLButtonElement | null>
   loggingOut: boolean
   onLogout: () => void
+  /** The navigation links, in priority order; the role's own by default. */
+  links?: RoleItem[]
 }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -135,7 +166,12 @@ export function Rail({
   const guard = useLeaveGuard()
   const { codes, labels, current } = useUiLanguages()
   const { pathname } = useLocation()
-  const roleLinks = roleItems[user.role]
+  // A bar that would pass the limit keeps its first links and puts the rest under "More".
+  const overflows = !wide && links.length + 1 > TAB_BAR_MAX_COLUMNS
+  const shownLinks = overflows ? links.slice(0, TAB_BAR_MAX_COLUMNS - 2) : links
+  const moreLinks = overflows ? links.slice(TAB_BAR_MAX_COLUMNS - 2) : []
+  const isCurrent = (item: RoleItem) =>
+    item.current.some((route) => matchPath(route, pathname))
   const nav = useRef<HTMLElement>(null)
   const [touchPressed, setTouchPressed] = useState<string>()
 
@@ -163,11 +199,12 @@ export function Rail({
     if (event.pointerType !== 'touch' || !event.isPrimary) return
     const target =
       event.target instanceof Element ? event.target.closest('button, a') : null
-    if (target?.parentElement !== event.currentTarget) return
+    if (!target || target.parentElement !== event.currentTarget) return
+    // A button is told by its `data-item`, a link by its address.
     setTouchPressed(
-      target === profileButton.current
-        ? 'profile'
-        : (target?.getAttribute('href') ?? undefined),
+      target.getAttribute('data-item') ??
+        target.getAttribute('href') ??
+        undefined,
     )
   }
 
@@ -177,11 +214,26 @@ export function Rail({
     }
   }
 
+  // A link chosen in a menu. A plain click: the router navigates, the browser does not load.
+  // With unsaved changes it asks first, and "Keep editing" returns to the menu button, since
+  // the menu has closed.
+  function openFromMenu(
+    to: string,
+    opener: HTMLButtonElement,
+    event: MouseEvent<HTMLElement>,
+  ) {
+    opener.focus()
+    const proceed = () => void navigate(to)
+    if (guard.guardClick(event, proceed, opener)) return
+    event.preventDefault()
+    proceed()
+  }
+
   const items = (
     <>
-      {roleLinks.map((item) => {
+      {shownLinks.map((item) => {
         const Icon = icons[item.icon]
-        const current = item.current.some((route) => matchPath(route, pathname))
+        const current = isCurrent(item)
         return (
           <Link
             key={item.to}
@@ -199,6 +251,29 @@ export function Rail({
           </Link>
         )
       })}
+      {moreLinks.length > 0 && (
+        <MoreCurrent value={moreLinks.some(isCurrent)}>
+          <Menu
+            trigger={MoreTrigger}
+            name={t('rail.more')}
+            placement="above"
+            groups={[
+              {
+                id: 'more',
+                actions: moreLinks.map((item) => ({
+                  id: item.to,
+                  label: t(item.label),
+                  icon: item.icon,
+                  href: item.to,
+                  current: isCurrent(item),
+                  onSelect: (opener, event) =>
+                    openFromMenu(item.to, opener, event),
+                })),
+              },
+            ]}
+          />
+        </MoreCurrent>
+      )}
       <Menu
         trigger={ProfileTrigger}
         name={user.name}
@@ -213,20 +288,8 @@ export function Rail({
                 label: t('header.profile'),
                 icon: 'profile',
                 href: '/profile',
-                onSelect: (opener, event) => {
-                  // A plain click: the router navigates, the browser does not load. With
-                  // unsaved changes it asks first, and "Keep editing" returns to the menu
-                  // button, since the menu has closed.
-                  opener.focus()
-                  const asked = guard.guardClick(
-                    event,
-                    () => void navigate('/profile'),
-                    opener,
-                  )
-                  if (asked) return
-                  event.preventDefault()
-                  void navigate('/profile')
-                },
+                onSelect: (opener, event) =>
+                  openFromMenu('/profile', opener, event),
               },
             ],
           },
@@ -288,9 +351,11 @@ export function Rail({
           className={styles.tabBar}
           aria-label={navLabel}
           data-frame-layout="tabs"
-          data-columns={roleLinks.length + 1}
+          data-columns={Math.min(links.length + 1, TAB_BAR_MAX_COLUMNS)}
           data-touch-pressed={
-            touchPressed === 'profile' ? 'profile' : undefined
+            touchPressed === 'profile' || touchPressed === 'more'
+              ? touchPressed
+              : undefined
           }
           onPointerDown={startTouchPress}
           onPointerUp={endTouchPress}

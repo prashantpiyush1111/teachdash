@@ -6,11 +6,11 @@ No existing test file is expected to change (design.md "Existing tests this chan
 
 ## 1. "More" in the bar and its menu
 
-- [ ] 1.1 Add `rail.more` ("More" / «Ещё») to `frontend/src/i18n/en.json` and `ru.json`; verify the bundle parity and copy-rule tests pass with `VITEST_MAX_WORKERS=4`.
-- [ ] 1.2 `Menu.tsx` and `Menu.module.css`: the current link item and the optional role line (design.md decision 3, D2); verify `frame.test.tsx` passes unchanged with `VITEST_MAX_WORKERS=4`.
-- [ ] 1.3 `Rail.tsx` and `Rail.module.css`: `links`, `TAB_BAR_MAX_COLUMNS`, the "More" trigger and menu, the navigation helper, the 4-column rule, the press key (decisions 1, 2, 4, 5); verified by 1.4.
-- [ ] 1.4 Vitest component test `frontend/src/ui/Rail.test.tsx`: web-client/R47-S1, R47-S2, R47-S3, R48-S2, R48-S5 (a registered page with unsaved changes: the question and "Keep editing"), R48-S6, and the attribute parts of R48-S1 and R48-S7; verify it passes with `VITEST_MAX_WORKERS=4`.
-- [ ] 1.5 Run lint, format check, the full unit tests (`VITEST_MAX_WORKERS=4`, under the unit lock), build and `scripts/check-scenario-coverage.sh`.
+- [x] 1.1 Add `rail.more` ("More" / «Ещё») to `frontend/src/i18n/en.json` and `ru.json`; verify the bundle parity and copy-rule tests pass with `VITEST_MAX_WORKERS=4`.
+- [x] 1.2 `Menu.tsx` and `Menu.module.css`: the current link item and the optional role line (design.md decision 3, D2); verify `frame.test.tsx` passes unchanged with `VITEST_MAX_WORKERS=4`.
+- [x] 1.3 `Rail.tsx` and `Rail.module.css`: `links`, `TAB_BAR_MAX_COLUMNS`, the "More" trigger and menu, the navigation helper, the 4-column rule, the press key (decisions 1, 2, 4, 5); verified by 1.4.
+- [x] 1.4 Vitest component test `frontend/src/ui/Rail.test.tsx`: web-client/R47-S1, R47-S2, R47-S3, R48-S2, R48-S5 (a registered page with unsaved changes: the question and "Keep editing"), R48-S6, and the attribute parts of R48-S1 and R48-S7; verify it passes with `VITEST_MAX_WORKERS=4`.
+- [x] 1.5 Run lint, format check, the full unit tests (`VITEST_MAX_WORKERS=4`, under the unit lock), build and `scripts/check-scenario-coverage.sh`.
 
 ## 2. Focus, navigation and the layout switch in the app
 

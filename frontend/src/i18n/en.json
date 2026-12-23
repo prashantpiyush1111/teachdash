@@ -358,7 +358,8 @@
     "home": "Home",
     "teachers": "Teachers",
     "courses": "Courses",
-    "students": "Students"
+    "students": "Students",
+    "more": "More"
   },
   "uiLanguage": {
     "menuLabel": "Interface language",
