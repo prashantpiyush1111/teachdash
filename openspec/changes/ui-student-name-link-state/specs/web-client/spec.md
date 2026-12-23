@@ -14,14 +14,14 @@ The state a link passes to the student's lessons page, the results page, the les
 - **AND** at every one of these points the texts "Anna Smith", "Greetings" and "English B1" are nowhere in the page: not in visible or hidden text, not in an accessible name, not in an `alert` or `status` region and not in the document title, which stays "teachdash"
 
 #### Scenario: web-client/R49-S2 A teacher's page takes nothing from another user's state or a state without a user id
-- **GIVEN** (Vitest) for each of the student's lessons page, the results page and the lesson preview, the state that the real link wrote while teacher A was signed in, with the page's requests held, UI language `en`
+- **GIVEN** (Vitest, below 64rem) for each of the student's lessons page, the results page and the lesson preview, the state that the real link wrote while teacher A was signed in, with the page's requests held, UI language `en`
 - **WHEN** the page is mounted with that state while teacher B is signed in, and the requests then answer 404; and in a second run it is mounted with the same state without the key `userId` for B's own data, and the requests answer 200
 - **THEN** in both runs, while the requests are held, no name or title of the state is shown: the student's lessons page reads "Lessons" with the back button "Back: Course" below 64rem and requests the course's students; the results page reads "Results" with "Back: Lessons"; the preview reads "Lesson" with "Back: Lesson" and, below 64rem, the parent line "Course"
 - **AND** after the 404 each page shows its not-found state with the same generic `h1`, back link and parent line
 - **AND** after the 200 the student's lessons page shows the name from the students list and the preview the titles from its own reads, while the results page, which has no lookup, keeps "Results" and "Back: Lessons"
 
 #### Scenario: web-client/R49-S3 A student's page takes nothing from another user's state or a state without a user id
-- **GIVEN** (Vitest) for each of the student's course page and lesson page, the state that the real link wrote while student A was signed in, with the titles "Old course title" and "Old lesson title", which the backend no longer holds, and the page's requests held, UI language `en`
+- **GIVEN** (Vitest, below 64rem) for each of the student's course page and lesson page, the state that the real link wrote while student A was signed in, with the titles "Old course title" and "Old lesson title", which the backend no longer holds, and the page's requests held, UI language `en`
 - **WHEN** the page is mounted with that state while student B is signed in, and the requests then answer 404; and in a second run it is mounted with the same state without the key `userId` for B's own data, and the requests answer 200
 - **THEN** in both runs, while the requests are held, neither title is shown: the course page reads "Course" and requests the student's courses for the title; the lesson page reads "Lesson" with "Back: Course"
 - **AND** after the 404 each page shows its not-found state with "Course" or "Lesson" as the `h1` and no title of the state

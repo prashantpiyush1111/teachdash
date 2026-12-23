@@ -26,6 +26,7 @@ No new dependency. No Flyway migration. Nothing logged (constitution section 5).
 
 ## Risks
 
+- web-course-students R3 loses its sentence "The scenarios give the details.": with it the description is over the 500-character limit of `--strict`.
 - On a history entry written before the deploy the results page shows "Results" and "Back: Lessons" for good (no lookup). One-off.
 - The student's lessons page with a dropped state now requests the course's students; a 404 of it gives the same not-assigned state.
 - web-course-students R4-S1, R4-S2 and R5-S13 speak of names in the `h1` or parent line across several states. They stay as they are: in the not-found states there is now no name to translate or wrap.
@@ -78,6 +79,7 @@ Focus order, focus moves and keyboard are unchanged. The back button's accessibl
 - `/teacher/courses/:c/students/:s` and `.../lessons/:l`, teacher A then teacher B in one tab, `en`, 1280 and 360 px: B presses Back; no name of A anywhere, also after the alert. Not a shot: needs a real logout, login and Back.
 - `/teacher/courses/:c/lessons/:l/preview`, the same two teachers, `en`, 360 px: back button and parent line are generic. Not a shot: phone width.
 - `/student/courses/:c` and a lesson, student A then student B in one tab, `en`: no course or lesson title of A. Not a shot: needs the account switch.
+- `/teacher/courses/:c/students/:s` and `.../lessons/:l`, teacher A from the link, student unassigned elsewhere, `ru`, 360 px: no student's name in the title bar, parent line or back button name. Not a shot: locale and width.
 - Own teacher, `ru`, 360 px: a reload of the results page keeps «Результаты: ...» and the back name. Not a shot: locale and width.
 
 ### Design rules in play
