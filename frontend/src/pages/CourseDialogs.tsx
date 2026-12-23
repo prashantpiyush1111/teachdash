@@ -46,12 +46,13 @@ export function CreateCourseDialog({
   const { error, submitting, inFlight, run } = useSubmit()
   useRefocusAfterError(titleRef, error, submitting)
 
-  function onSubmit(event: FormEvent) {
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (inFlight.current) {
       return
     }
     fieldErrors.clearAll()
+    fieldErrors.rememberFocus(event.currentTarget)
     void run(
       async () => {
         const created = await createCourse({
@@ -62,6 +63,7 @@ export function CreateCourseDialog({
         onCreated(created)
       },
       (failure) => failure instanceof ApiError && fieldErrors.place(failure),
+      fieldErrors.endRequest,
     )
   }
 
@@ -158,17 +160,19 @@ export function RenameCourseDialog({
   const { error, submitting, inFlight, run } = useSubmit()
   useRefocusAfterError(titleRef, error, submitting)
 
-  function onSubmit(event: FormEvent) {
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (inFlight.current) {
       return
     }
     fieldErrors.clearAll()
+    fieldErrors.rememberFocus(event.currentTarget)
     void run(
       async () => {
         onRenamed(await renameCourse(course.id, title))
       },
       (failure) => failure instanceof ApiError && fieldErrors.place(failure),
+      fieldErrors.endRequest,
     )
   }
 

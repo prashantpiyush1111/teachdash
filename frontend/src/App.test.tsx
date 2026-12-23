@@ -700,9 +700,12 @@ test('[web-client/R29-S7] Starting a login announces nothing and moves no focus,
   await waitFor(() => expect(loginCalls()).toHaveLength(1))
   await screen.findByRole('button', { name: en.login.submitting })
 
-  // then nothing was announced and the focus is where it was
+  // then nothing was announced, both fields are disabled and no other control has focus
   expect(announcers()).toHaveLength(before)
-  expect(document.activeElement).toBe(password)
+  const email = screen.getByLabelText<HTMLInputElement>(en.login.email)
+  expect(email.disabled).toBe(true)
+  expect(password.disabled).toBe(true)
+  expect([password, document.body]).toContain(document.activeElement)
 
   // and a failure with a field error moves the focus to that field
   release(
@@ -716,6 +719,44 @@ test('[web-client/R29-S7] Starting a login announces nothing and moves no focus,
     screen.getByRole<HTMLButtonElement>('button', { name: en.login.submit })
       .disabled,
   ).toBe(false)
+})
+
+test('[web-client/R29-S9] The login fields and "Show" are disabled while the request runs and enabled after a failure', async () => {
+  // given a login request that is held
+  let release: (response: Response) => void = () => undefined
+  backend({
+    'auth/login': () =>
+      new Promise<Response>((resolve) => {
+        release = resolve
+      }),
+  })
+  open('/login')
+  await screen.findByRole('button', { name: en.login.submit })
+  const controls = () => [
+    screen.getByLabelText<HTMLInputElement>(en.login.email),
+    screen.getByLabelText<HTMLInputElement>(en.login.password),
+    screen.getByRole<HTMLButtonElement>('button', { name: /^Show / }),
+  ]
+
+  // when the form is submitted
+  await submitLogin()
+  await screen.findByRole('button', { name: en.login.submitting })
+
+  // then
+  expect(controls().map((control) => control.disabled)).toEqual([
+    true,
+    true,
+    true,
+  ])
+
+  // and after the failure they are enabled and focus is on the submit button
+  release(problem(500, 'INTERNAL_ERROR'))
+  expect(await screen.findByText(en.errors.INTERNAL_ERROR)).toBeTruthy()
+  expect(controls().map((control) => control.disabled)).toEqual([
+    false,
+    false,
+    false,
+  ])
 })
 
 test('[web-client/R12-S5] Opening the login page asks for the current user once', async () => {

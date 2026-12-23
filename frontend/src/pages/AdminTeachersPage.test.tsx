@@ -545,6 +545,19 @@ test('[web-admin-teachers/R2-S5] The form is not sent twice', async () => {
       name: en.adminTeachers.create.cancel,
     }).disabled,
   ).toBe(true)
+  for (const label of [
+    en.adminTeachers.create.name,
+    en.adminTeachers.create.email,
+    en.adminTeachers.create.nativeLanguage,
+    en.timeZone.search,
+  ]) {
+    expect(screen.getByLabelText<HTMLInputElement>(label).disabled).toBe(true)
+  }
+  expect(
+    screen.getByRole<HTMLSelectElement>('combobox', {
+      name: en.adminTeachers.create.timeZone,
+    }).disabled,
+  ).toBe(true)
 })
 
 test('[web-admin-teachers/R2-S6] Network failure on create', async () => {
@@ -560,6 +573,8 @@ test('[web-admin-teachers/R2-S6] Network failure on create', async () => {
 
   // when
   const form = submitButton().closest('form')!
+  // no control has the focus, as after a click in a browser that does not focus a button
+  ;(document.activeElement as HTMLElement).blur()
   fireEvent.click(submitButton())
 
   // then
@@ -575,6 +590,8 @@ test('[web-admin-teachers/R2-S6] Network failure on create', async () => {
   ).toBe('anna@example.com')
   expect(languageSelect().value).toBe('de')
   expect(submitButton().disabled).toBe(false)
+  // and focus is on the submit button, not on Name
+  await waitFor(() => expect(document.activeElement).toBe(submitButton()))
 })
 
 test.each([

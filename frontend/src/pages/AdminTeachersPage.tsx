@@ -51,6 +51,7 @@ import { LiveStatus } from '../ui/LiveStatus'
 import { useDebouncedCallback } from '../ui/useDebouncedCallback'
 import { useFieldErrors } from '../ui/useFieldErrors'
 import { missingFields, USER_FIELDS } from '../userRules'
+import { useRefocusAfterError } from './useSubmit'
 import type { IconName } from '../ui/icons'
 
 const badges: Record<TeacherStatus, { tone: StatusTone; icon: IconName }> = {
@@ -256,19 +257,12 @@ function CreateDialog({
     { ...USER_FIELDS.nativeLanguage, ref: nativeLanguageRef },
   ])
   const { errors } = fieldErrors
+  useRefocusAfterError(nameRef, error, submitting)
 
+  // Declared after the two above, so that it wins: a refused create has nothing to correct.
   useEffect(() => {
-    // Field errors own their focus. After a form-level error, put focus
-    // back inside only if disabling the submit button moved it out.
-    const nameInput = nameRef.current
-    const dialog = nameInput?.closest('dialog')
-    if (!error || submitting || !dialog?.open) {
-      return
-    }
-    if (refused.current) {
+    if (error && !submitting && refused.current) {
       submitRef.current?.focus()
-    } else if (!dialog.contains(document.activeElement)) {
-      nameInput?.focus()
     }
   }, [error, submitting])
 
@@ -279,7 +273,7 @@ function CreateDialog({
     }
   }, [])
 
-  async function onSubmit(event: FormEvent) {
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (inFlight.current) {
       return
@@ -291,6 +285,7 @@ function CreateDialog({
       fieldErrors.show(missing)
       return
     }
+    fieldErrors.rememberFocus(event.currentTarget)
     inFlight.current = true
     setSubmitting(true)
     const submitted = { name, email, timeZone, nativeLanguage }
@@ -313,6 +308,7 @@ function CreateDialog({
     } finally {
       inFlight.current = false
       if (mounted.current) {
+        fieldErrors.endRequest()
         setSubmitting(false)
       }
     }
@@ -337,6 +333,7 @@ function CreateDialog({
         <TextInput
           label={t('adminTeachers.create.name')}
           required
+          disabled={submitting}
           value={name}
           onChange={(value) => {
             setName(value)
@@ -349,6 +346,7 @@ function CreateDialog({
           label={t('adminTeachers.create.email')}
           type="email"
           required
+          disabled={submitting}
           value={email}
           onChange={(value) => {
             setEmail(value)
@@ -360,6 +358,7 @@ function CreateDialog({
         <TimeZoneSelect
           label={t('adminTeachers.create.timeZone')}
           required
+          disabled={submitting}
           value={timeZone}
           onChange={(value) => {
             setTimeZone(value)
@@ -372,6 +371,7 @@ function CreateDialog({
         <LanguageSelect
           label={t('adminTeachers.create.nativeLanguage')}
           ariaRequired
+          disabled={submitting}
           value={nativeLanguage}
           onChange={(value) => {
             setNativeLanguage(value)
