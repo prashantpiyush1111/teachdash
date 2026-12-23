@@ -6,7 +6,7 @@ Issue #420. The run is unattended; every gate and question is delegated to the m
 
 Each decision below is **decided by the main agent on the engineer's delegation**:
 
-1. **Tokens of a failed call are recorded.** `HttpLlmClient` of #419 throws a plain error, with no tokens, when the first answer is rejected and the retry fails, or when a 200 has usage but blank content. It now throws a failure that carries the tokens, with the same codes, statuses, log lines and counters. Reason: the issue wants a row for every call with at least one answer, and `llm.tokens` already counts these tokens.
+1. **Tokens of a failed call are recorded.** `HttpLlmClient` of #419 throws a plain error, with no tokens, when the first answer is rejected and the retry fails, or when a 200 has usage but blank content. It now throws a failure that carries the tokens, with the same codes, statuses, log lines and counters. Reason: the issue wants a row for every call with at least one answer (a provider answer is a 200 with valid token counts), and `llm.tokens` already counts these tokens.
 2. **User limit first (429), then global cap (503)**, both before the provider call; 503 has no `Retry-After`. Reason: the user's own limit is the more specific answer and has a known reset; no retry time is promised for the shared budget.
 3. **Admin:** rows are written and count in the global sum; no user limit; the global cap still refuses the admin. Reason: the cap guards the cost. The issue's "the admin is not metered" means the user limit.
 4. **A failed usage write** never loses the answer nor replaces the original error; an ERROR log line without prompt or answer. A user deleted during the call is the same case. Reason: the tokens are already spent, and the record is less important than the result.
@@ -23,6 +23,7 @@ Each decision below is **decided by the main agent on the engineer's delegation*
 15. **No frontend text** for the new codes. Reason: no feature calls the model yet; the feature issues add it.
 16. **No request to a real provider**; tests use `FakeLlmClient` or `StubLlmServer` on localhost; no default base URL, model or key. Reason: no cost and no secret in the project.
 17. **Limits are checked before the "not configured" answer** of #419, so a user over the limit gets 429 also then. Reason: the limit check does not depend on the adapter's state.
+18. **`active` is not checked by `MeteredLlmClient`** (spec-critic finding F1): metering is not access control. A signed-in request of a deactivated user already gets 401; a background caller (a queued job) must check the user before it calls, and the Javadoc of the seam says so. Undo: one check in `LlmUsageService.check`.
 
 Research (one angle, code facts, decided by the main agent on the engineer's delegation): no production code calls `LlmClient` yet and `HttpLlmClient` is its only bean; `FakeLlmClient` is a test component that throws scripted errors without tokens; `ApiException.rateLimited` is tied to `RATE_LIMITED`, so a new factory is needed; the frontend shows a generic text for unknown codes; advisory lock `..._003` and migration V37 are free; no production code deletes users; `anyRequest().authenticated()` already covers the new endpoint.
 
@@ -47,7 +48,7 @@ None.
 
 ### Modified Capabilities
 
-- `llm`: ADDED R4 (usage records and retention), R5 (daily limits), R6 (own usage). R1-R3 are unchanged.
+- `llm`: ADDED R4 (usage records and retention), R5 (daily limits), R6 (own usage). R1-R3 are unchanged; for the metered client the checks of R5 come before the `LLM_UNAVAILABLE` of R3.
 
 ## Impact
 

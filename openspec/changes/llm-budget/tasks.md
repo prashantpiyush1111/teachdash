@@ -3,11 +3,10 @@
 ## 1. Failing tests
 
 - [ ] 1.1 Add `V37__llm_usage.sql` (design "Migration") and the signatures of design D-1, each unimplemented one marked `STUB`: `MeteredLlmClient`, `LlmUsageService`, `LlmLimits`, `LlmUsageCleanupService` and `LlmUsageController` answer 501; `LlmLimitProperties` with `LlmUsageConfig` has no defaults and no check; `LlmAnsweredException` holds its counts and `LlmBadAnswerException` extends it; no cleanup job yet; verify the backend compiles and the existing tests pass
-- [ ] 1.2 Extend `FakeLlmClient` as in design D-4; verify `FakeLlmClientTest` passes unchanged
-- [ ] 1.3 Write tests for llm R4-S1 to S13, one per scenario with the ID in `@DisplayName` and `// given`, `// when`, `// then` (design "Test plan")
-- [ ] 1.4 Write tests for llm R5-S1 to S10 the same way
-- [ ] 1.5 Write tests for llm R6-S1 to S4 the same way; rows and sessions are created directly
-- [ ] 1.6 Run `./gradlew test` and `scripts/check-scenario-coverage.sh`; verify every new test fails at its THEN step (not in setup), every other test passes and the coverage script passes; R4-S13 is a guard and passes already; report any other new test that passes and list the stubs for `stubs.md`
+- [ ] 1.2 Write tests for llm R4-S1 to S13, one per scenario with the ID in `@DisplayName` and `// given`, `// when`, `// then` (design "Test plan")
+- [ ] 1.3 Write tests for llm R5-S1 to S10 the same way
+- [ ] 1.4 Write tests for llm R6-S1 to S4 the same way; rows and sessions are created directly
+- [ ] 1.5 Run `./gradlew test` and `scripts/check-scenario-coverage.sh`; verify every new test fails at its THEN step (not in setup), every other test passes and the coverage script passes; R4-S13 is a guard and passes already; report any other new test that passes and list the stubs for `stubs.md`
 
 ## 2. Test review
 
@@ -19,7 +18,7 @@
 
 ## 4. Records and limits (backend)
 
-- [ ] 4.1 Implement `LlmUsageRepository`, `LlmLimitProperties`, `LlmLimits`, `LlmUsageService`, `MeteredLlmClient` and the two `ApiException` factories (design D-1, D-2); add the three limit lines to `application.properties`; verify R4-S1 to S9 and S13 and R5-S1 to S10 pass
+- [ ] 4.1 Implement `LlmUsageRepository`, `LlmLimitProperties`, `LlmLimits`, `LlmUsageService`, `MeteredLlmClient` and the two `ApiException` factories (design D-1, D-2); the Javadoc of `MeteredLlmClient` says that it does not check `active` and that a background caller checks the user before it calls (decision 18); add the three limit lines to `application.properties`; verify R4-S1 to S9 and S13 and R5-S1 to S10 pass
 
 ## 5. Own usage (backend)
 

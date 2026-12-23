@@ -14,7 +14,7 @@ In `com.teachdash.llm` (beside `LlmClient`):
 
 - `MeteredLlmClient` (`@Component`, public, does **not** implement `LlmClient`):
   `MeteredLlmClient(LlmClient client, LlmProperties properties, LlmUsageService usage)`, `LlmResponse complete(LlmRequest request)`.
-- `LlmAnsweredException extends ApiException`: `LlmAnsweredException(HttpStatus status, String code, int inputTokens, int outputTokens)`, `int inputTokens()`, `int outputTokens()`. "The call failed after at least one answer."
+- `LlmAnsweredException extends ApiException`: `LlmAnsweredException(HttpStatus status, String code, int inputTokens, int outputTokens)`, `int inputTokens()`, `int outputTokens()`. "The call failed after at least one provider answer (a 200 with valid token counts)."
 - `LlmBadAnswerException extends LlmAnsweredException`, constructor and accessors as before.
 
 `llm.domain`:
@@ -35,7 +35,7 @@ In `com.teachdash.llm` (beside `LlmClient`):
 
 ## D-2 One metered call
 
-1. `usage.check(userId)`: if `TransactionSynchronizationManager.isActualTransactionActive()`, throw `IllegalStateException`; a null or unknown `userId` throws `IllegalArgumentException`; then the user's sum against `LlmLimits` (429), then the global sum against the cap (503). `Retry-After` is the time to the next UTC midnight rounded up to whole seconds, at least 1.
+1. `usage.check(userId)`: if `TransactionSynchronizationManager.isActualTransactionActive()`, throw `IllegalStateException`; a null or unknown `userId` throws `IllegalArgumentException`; then the user's sum against `LlmLimits` (429), then the global sum against the cap (503). `Retry-After` is the time to the next UTC midnight rounded up to whole seconds, at least 1. `active` is not checked (decision 18): metering is not access control, and a background caller checks the user itself; the Javadoc of `MeteredLlmClient` says so. These checks come before the adapter's `LLM_UNAVAILABLE` (decision 17).
 2. `client.complete(request)`, outside any transaction; each repository call above is its own autocommit statement, so no connection is held.
 3. On a response, or on `LlmAnsweredException`, `usage.record(...)` with `feature` (`unknown` when null) and `properties.model()`; then return the response or rethrow the same exception. Any other exception passes through unrecorded.
 4. `record` catches `RuntimeException` and logs one ERROR line: user ID, input and output tokens, exception class name. It passes neither the exception object nor its message to the logger (decision 4, constitution section 5).
@@ -45,17 +45,6 @@ The sums are `coalesce(sum(input_tokens + output_tokens), 0)::bigint` over `crea
 ## D-3 The adapter keeps the tokens (decision 1)
 
 `LlmFailure` gets an optional pair of counts. `send` sets it for a 200 with valid usage and blank content. `attempt` adds the first attempt's counts when the second `send` fails, with or without counts of its own. `complete` throws `LlmAnsweredException` when the failure has counts, else the plain `ApiException` as now. Status, code, log line, `llm.calls` and `llm.tokens` do not change. Both sums of two attempts become `(int) Math.min((long) a + b, Integer.MAX_VALUE)` (decision 11).
-
-## D-4 Test fake
-
-`FakeLlmClient` follows the adapter:
-
-- a scripted error on the retry after a rejection is rethrown as `LlmAnsweredException` with the same status and code and the first attempt's tokens;
-- new `willFail(ApiException error, int inputTokens, int outputTokens)`: an attempt that was answered and failed; its counts are added to an earlier attempt's;
-- a blank answer throws `LlmAnsweredException` with its counts; negative counts stay a plain error;
-- the sums are capped as in D-3.
-
-`willFail(ApiException)` on the first attempt still throws the very same object.
 
 ## Migration
 
@@ -95,7 +84,7 @@ An empty value binds to nothing, so the `@DefaultValue` of the record applies; t
 
 Tests use the real database. R4 and R5 need no extra application context: they build `MeteredLlmClient` by hand from a client and an autowired or hand-built `LlmUsageService` (hand-built for other limits). Rows that set up a state are inserted by SQL.
 
-- **Provider behaviour (R4):** the real `HttpLlmClient` against a `StubLlmServer` with the 200 ms read timeout of `LlmTestData`, so D-3 is tested, not the fake. R5 uses `FakeLlmClient` (its `requests()` proves the provider was not called), except the unconfigured case of R5-S6.
+- **Provider behaviour (R4):** the real `HttpLlmClient` against a `StubLlmServer` with the 200 ms read timeout of `LlmTestData`, so D-3 is tested. R5 uses `FakeLlmClient` (its `requests()` proves the provider was not called), except the unconfigured case of R5-S6.
 - **Clock:** `MutableClock` has only `advance` and `reset`; a test sets a time with `advance(Duration.between(clock.instant(), target))`. R6 moves it to 12:00 UTC of the current day, so no test depends on the real midnight.
 - **While the call runs** (R4-S7, S8, R5-S2, S7): the request's validator runs inside `complete`, between the provider's answer and the write. It deletes the user, advances the clock, makes the nested call or reads the pool.
 - **No connection held:** the validator checks `TransactionSynchronizationManager.getResourceMap()` is empty and waits up to 2 s for `HikariDataSource.getHikariPoolMXBean().getActiveConnections()` to be 0 (the wait absorbs a background task; a connection held by the call never returns).
@@ -104,10 +93,11 @@ Tests use the real database. R4 and R5 need no extra application context: they b
 - **Configuration (R5-S9):** an application context runner that loads `application.properties` and `LlmUsageConfig`.
 - **Source guard (R4-S13):** reads `src/main/java` and matches the whole words `LlmClient` and `HttpLlmClient`.
 
-Unchanged: every test of #419 (`llm/*Test`, `FakeLlmClientTest` and the support classes `LlmTestData`, `StubLlmServer`, `LlmLogCapture`). Only `FakeLlmClient` itself is extended.
+Unchanged: every test of #419 (`llm/*Test`, `FakeLlmClientTest`) and the support classes `FakeLlmClient`, `LlmTestData`, `StubLlmServer`, `LlmLogCapture`.
 
 ## Risks / Trade-offs
 
 - Concurrent calls can overshoot both limits by the calls in flight (decision 9).
+- Calls that the provider may bill but that report no tokens (a 200 without valid counts, a read timeout, a failure status) write no row and count against no limit.
 - A failed write under-counts usage; the ERROR line and `llm.tokens` show it (decision 4).
 - The global sum reads all rows of the day; `created_at` is indexed and a day's rows are few at this scale.

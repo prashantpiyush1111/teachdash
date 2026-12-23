@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: R4 Every provider answer is recorded and the record is kept 90 days
-Features SHALL call the model only through the metered client. A call with at least one provider answer SHALL write one `llm_usage` row (user, feature, model, summed input and output tokens, time), whatever its outcome; other calls write none. The answer or error reaches the caller unchanged, also when the write fails. A call without a known user or inside a transaction is refused before the provider. Rows older than 90 days are deleted nightly; a user's rows go with the user.
+Features SHALL call the model only through the metered client. A call with at least one provider answer (a 200 with valid token counts) SHALL write one `llm_usage` row (user, feature, model, summed tokens, time), whatever its outcome; other calls write none. The answer or error reaches the caller unchanged, also when the write fails. A call without a known user or inside a transaction is refused before the provider. Rows older than 90 days are deleted nightly; a user's rows go with the user.
 
 #### Scenario: llm/R4-S1 An answered call writes one row and returns the answer
 - **GIVEN** teacher A, the model `test-model`, the clock at `2030-03-15T10:00:00Z`, and a provider answering `Hello` with 120 input and 7 output tokens
@@ -44,9 +44,9 @@ Features SHALL call the model only through the metered client. A call with at le
 - **THEN** the first call saw no connection held and returns the answer; the second throws an `IllegalStateException`, the provider got no second request and there is still one row
 
 #### Scenario: llm/R4-S9 A call without a known user is refused before the provider
-- **GIVEN** a provider counting requests
-- **WHEN** the metered client is called with a null user ID and with an ID that no user has
-- **THEN** each call throws an `IllegalArgumentException`, the provider got no request and nothing is written
+- **GIVEN** a provider counting requests, and a client that is not configured
+- **WHEN** each client's metered client is called with a null user ID and with an ID that no user has
+- **THEN** each call throws an `IllegalArgumentException`, not `LLM_UNAVAILABLE`, the provider got no request and nothing is written
 
 #### Scenario: llm/R4-S10 Rows older than 90 days are deleted and a user's rows go with the user
 - **GIVEN** teacher A with rows created exactly 90 days before the clock, 90 days and 1 millisecond before it, and one hour before it, and teacher B with one new row
@@ -69,12 +69,12 @@ Features SHALL call the model only through the metered client. A call with at le
 - **THEN** no such source names `LlmClient` or `HttpLlmClient`, the metered client is not an `LlmClient`, and the context still has exactly one `LlmClient` bean
 
 ### Requirement: R5 Daily token limits per user and for all users stop a call before the provider
-Before a call, the current UTC day's tokens SHALL be summed. A teacher or student at or over their role's limit gets 429 `LLM_LIMIT_REACHED` with `Retry-After` to the next UTC midnight; the admin has no user limit. Otherwise a sum over all users at or over the global cap gives 503 `LLM_BUDGET_EXHAUSTED`. A refused call reaches no provider and writes nothing; a call started below a limit may end above it. Limits are configuration: 0 refuses all calls, a negative value stops the start.
+A teacher or student at or over their role's limit of the UTC day's tokens SHALL get 429 `LLM_LIMIT_REACHED` with `Retry-After` in seconds, rounded up, to UTC midnight; the admin has no user limit. Then a sum over all users at or over the global cap gives 503 `LLM_BUDGET_EXHAUSTED`. These and R4's caller checks precede `LLM_UNAVAILABLE`. A refused call reaches no provider and writes nothing. A limit of 0 refuses all calls; a negative one stops the start. `active` is the caller's check.
 
 #### Scenario: llm/R5-S1 A user at or over the limit gets 429 with the seconds to midnight
 - **GIVEN** the teacher limit 200000, teacher A with 150000 input and 50000 output tokens today, teacher B with 200001, and the clock at `2030-03-15T10:00:00Z`
-- **WHEN** A and B call the metered client, and A calls again at `2030-03-15T23:59:59.500Z`
-- **THEN** each call throws 429 `LLM_LIMIT_REACHED` with `Retry-After` 50400, 50400 and 1, the provider got no request and no row is added
+- **WHEN** A and B call the metered client, and A calls again at `2030-03-15T10:00:00.500Z` and at `2030-03-15T23:59:59.500Z`
+- **THEN** each call throws 429 `LLM_LIMIT_REACHED` with `Retry-After` 50400, 50400, 50400 and 1, the provider got no request and no row is added
 
 #### Scenario: llm/R5-S2 A call started below the limit may end above it
 - **GIVEN** the teacher limit 200000, teacher A with 199999 tokens today, and a provider answering with 500 and 100 tokens
@@ -102,9 +102,9 @@ Before a call, the current UTC day's tokens SHALL be summed. A teacher or studen
 - **THEN** both calls throw 429 `LLM_LIMIT_REACHED`, not `LLM_BUDGET_EXHAUSTED` or `LLM_UNAVAILABLE`
 
 #### Scenario: llm/R5-S7 The UTC day resets both limits and a row belongs to the day it was recorded
-- **GIVEN** teacher A with 200000 tokens recorded at `2030-03-15T23:59:00Z`, other users' rows on that day that fill the global cap, and teacher B with no rows
-- **WHEN** A and B call at `2030-03-15T23:59:59Z`, then both call at `2030-03-16T00:00:00Z`, and B then makes a call that starts at `2030-03-16T23:59:59Z` and is answered at `2030-03-17T00:00:01Z`
-- **THEN** A gets 429 and B 503 on the 15th, both calls on the 16th reach the provider, and B's last row has `created_at` `2030-03-17T00:00:01Z` and counts for the 17th only
+- **GIVEN** teacher A with 200000 tokens recorded at `2030-03-15T23:59:00Z`, other users' rows on that day that fill the global cap, teacher B with no rows, and teacher C with one row of 200000 tokens created at exactly `2030-03-16T00:00:00.000Z`
+- **WHEN** A, B and C call at `2030-03-15T23:59:59Z` and again at `2030-03-16T00:00:00Z`; B then makes a call that starts at `2030-03-16T23:59:59Z` and is answered with 200000 tokens at `2030-03-17T00:00:01Z`, and calls once more
+- **THEN** on the 15th A gets 429 and B and C get 503; on the 16th the calls of A and B reach the provider and C gets 429; the long call's row has `created_at` `2030-03-17T00:00:01Z`, and B's last call gets 429 because that row counts for the 17th
 
 #### Scenario: llm/R5-S8 A limit of 0 refuses every call
 - **GIVEN** no usage rows, and the teacher and student limits 0 with the default global cap, then default user limits with the global cap 0
