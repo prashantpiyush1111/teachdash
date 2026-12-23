@@ -1470,20 +1470,9 @@ const CASES: Case[] = [
 test.each(CASES)(
   '[web-item-label-pictures/R2-S19] Another server error: $field $code',
   async ({ field, code, at, text, banner: shownBanner }) => {
-    // a REQUIRED file message stands only on a row without a file
-    const pictures =
-      field === 'payload.pictures[1].mediaId'
-        ? [A, { mediaId: '', label: 'B' }]
-        : [A, B]
-    await openStored(pickStored(pictures, ['a ferry']), {
+    await openStored(pickStored([A, B], ['a ferry']), {
       [patch]: refused([{ field, code }]),
     })
-    // the client check would stop a row without a file
-    if (field === 'payload.pictures[1].mediaId') {
-      pick(2)
-      await succeed('F2')
-      return
-    }
     await save()
     await waitFor(() => expect(writes()).toEqual([patch]))
     const expected = text(copy().errors)
