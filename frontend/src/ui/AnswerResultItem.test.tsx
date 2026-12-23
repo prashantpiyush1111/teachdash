@@ -10,9 +10,11 @@ import {
   type AnyItemTypeEntry,
   type ItemTypeEntry,
 } from '../items/registry'
+import { freeTextEntry } from '../items/free-text/entry'
 import { gapFillEntry } from '../items/gapFill/entry'
 import { matchingEntry } from '../items/matching/entry'
 import { testEntry } from '../items/test/entry'
+import { trueFalseEntry } from '../items/true-false/entry'
 import { AnswerResultItem } from './AnswerResultItem'
 
 afterEach(async () => {
@@ -54,7 +56,9 @@ const noResult: ItemTypeEntry = {
 }
 const registry: readonly AnyItemTypeEntry[] = [
   gapFillEntry,
+  freeTextEntry,
   testEntry,
+  trueFalseEntry,
   projectThrows,
   resultThrows,
   noResult,
@@ -159,7 +163,7 @@ test('[web-course-students/R6-S4] An empty or null title takes the catalogue nam
   // given titles that are null, empty, and a title that is not
   show([
     { type: 'voice-recording', title: null, result: 'unchecked' },
-    { type: 'free-text', title: '', result: 'unchecked' },
+    { type: 'free-text', title: '', result: 'unchecked', answer: 'A text' },
     { type: 'x-unknown', title: null, result: 'unchecked' },
     { type: 'x-unknown', title: 'Kept as is', result: 'unchecked' },
   ])
@@ -168,6 +172,12 @@ test('[web-course-students/R6-S4] An empty or null title takes the catalogue nam
   expect(
     screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent),
   ).toEqual(['Voice recording', 'Written answer', 'Other item', 'Kept as is'])
+  // and the written answer, a string, shows the label and the box (the others show neither)
+  expect(
+    screen.getByRole('group', { name: en.items.freeText.result.sent })
+      .textContent,
+  ).toBe(`${en.items.freeText.result.sent}A text`)
+  expect(screen.getAllByRole('group')).toHaveLength(1)
 })
 
 test('[web-course-students/R6-S4] The untitled headings read in Russian', async () => {
@@ -175,7 +185,7 @@ test('[web-course-students/R6-S4] The untitled headings read in Russian', async 
   await i18n.changeLanguage('ru')
   show([
     { type: 'voice-recording', title: null, result: 'unchecked' },
-    { type: 'free-text', title: '', result: 'unchecked' },
+    { type: 'free-text', title: '', result: 'unchecked', answer: 'A text' },
     { type: 'x-unknown', title: null, result: 'unchecked' },
   ])
 
@@ -187,6 +197,10 @@ test('[web-course-students/R6-S4] The untitled headings read in Russian', async 
     ru.items.types.freeText.full,
     ru.items.types.other.full,
   ])
+  // and the label of the box
+  expect(
+    screen.getByRole('group', { name: ru.items.freeText.result.sent }),
+  ).toBeTruthy()
 })
 
 const failing: [string, Item][] = [
@@ -335,3 +349,49 @@ test('[web-item-test/R6-S9] A wrong test item shows the same rows with no conten
   )
   expect(view.container.querySelectorAll('[lang]')).toHaveLength(0)
 })
+
+test.each([
+  { lang: '', expected: [] as string[] },
+  { lang: 'en', expected: ['en', 'en', 'en'] },
+])(
+  '[web-item-true-false/R6-S9] The teacher results page shows the true-false rows, content language "$lang"',
+  ({ lang, expected }) => {
+    const view = render(
+      <ItemTypesContext value={registry}>
+        <AnswerResultItem
+          type="true-false"
+          title="Facts"
+          payload={{
+            allowNotStated: true,
+            statements: [
+              { text: 'London is the capital of France.', answer: 'false' },
+              { text: 'Water boils at 100 degrees.', answer: 'true' },
+              { text: 'The guide speaks Italian.', answer: 'not-stated' },
+            ],
+          }}
+          result="wrong"
+          answer={['true', 'true', null]}
+          marks={['wrong', 'correct', 'wrong']}
+          acceptedAnswers={[['false'], ['true'], ['not-stated']]}
+          lang={lang}
+        />
+      </ItemTypesContext>,
+      { onCaughtError },
+    )
+    const rows = screen
+      .getByRole('list', { name: 'Result per statement' })
+      .querySelectorAll('li')
+    expect(Array.from(rows).map((row) => row.textContent)).toEqual([
+      'Not correctLondon is the capital of France.Your answer: TrueRight answer: False',
+      'CorrectWater boils at 100 degrees.Your answer: True',
+      'Not correctThe guide speaks Italian.No answerRight answer: Not stated',
+    ])
+    expect(
+      Array.from(view.container.querySelectorAll('[lang]')).map((node) =>
+        node.getAttribute('lang'),
+      ),
+    ).toEqual(expected)
+    // the answer's code words never leak into the content
+    expect(view.container.textContent).not.toContain('not-stated')
+  },
+)

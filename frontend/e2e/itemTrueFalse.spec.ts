@@ -1812,7 +1812,7 @@ test('[web-item-true-false/R4-S9] The lesson preview page shows the statements a
 // ---- The student's lesson page (R4-S10) ----
 
 for (const lang of ['en', 'ru'] as const) {
-  test(`[web-item-true-false/R4-S10] Until #536 a student sees the live statements and no Send button (${lang})`, async ({
+  test(`[web-item-true-false/R4-S10] A student sees the answer form of the live statements with one Send button (${lang})`, async ({
     page,
     playwright,
     baseURL,
@@ -1876,7 +1876,8 @@ for (const lang of ['en', 'ru'] as const) {
       const at = `${lang} at ${width}`
 
       // then the statements stand in the order received, "Not stated" only where the setting
-      // is on, and there is no "Send" button and no "cannot be shown" line
+      // is on, each item's fieldsets in one form with exactly one "Send" button, and there is
+      // no "cannot be shown" line
       expect(
         await views.evaluateAll((all) =>
           all.map((el) => el.querySelector('legend')?.textContent),
@@ -1887,9 +1888,33 @@ for (const lang of ['en', 'ru'] as const) {
           all.map((el) => el.querySelectorAll('label').length),
         ),
       ).toEqual([3, 3, 2, 2])
-      await expect(
-        page.getByRole('button', { name: copy(lang).studentLesson.send }),
-      ).toHaveCount(0)
+      const forms = await views.evaluateAll((all) =>
+        all.map((el) => {
+          const form = el.closest('form')
+          return form === null
+            ? null
+            : Array.from(document.querySelectorAll('form')).indexOf(form)
+        }),
+      )
+      // every fieldset is in a form; the two of an item share it, and the items have two
+      expect(forms, at).toEqual([0, 0, 1, 1])
+      const send = page.getByRole('button', {
+        name: copy(lang).studentLesson.send,
+        exact: true,
+      })
+      await expect(send, at).toHaveCount(2)
+      for (const each of [0, 1]) {
+        await expect(
+          page
+            .locator('main form')
+            .nth(each)
+            .getByRole('button', {
+              name: copy(lang).studentLesson.send,
+              exact: true,
+            }),
+          at,
+        ).toHaveCount(1)
+      }
       await expect(
         page.getByText(copy(lang).studentLesson.unsupported),
       ).toHaveCount(0)

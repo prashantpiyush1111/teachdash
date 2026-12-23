@@ -417,9 +417,9 @@ The results page SHALL list the answered items flat, in the order the answers en
 - **AND** each result line has an icon and a word (never colour alone) in the text colour of its tone, and the list of items has no form, no input and no button
 
 #### Scenario: web-course-students/R6-S2 A type with no `AnswerResult` shows the heading and the result line only
-- **GIVEN** (Playwright against the real backend) an item of the type `free-text` titled "Describe your room" created through the API and answered by the student through the API (the result is `unchecked`), in the same lesson as a gap-fill item, and a Vitest test with a stub registry holding an entry with no `AnswerResult`
+- **GIVEN** (Playwright with `page.route` answering the answers request) an item of the type `voice-recording` (a registered catalogue code with no registry entry) titled "Describe your room" with the result `unchecked`, next to a gap-fill item, and a Vitest test with a stub registry holding an entry with no `AnswerResult`
 - **WHEN** the teacher opens the results page, and in the Vitest test the stub entry's item is rendered
-- **THEN** the free-text item is an `h2` "Describe your room" followed by the result line "Waiting for the teacher" and nothing else: no answer text, no "cannot be shown" line, no control
+- **THEN** the `voice-recording` item is an `h2` "Describe your room" followed by the result line "Waiting for the teacher" and nothing else: no answer text, no "cannot be shown" line, no control
 - **AND** the item of the stub entry shows the same: the heading and the result line, with no extra element
 - **AND** the neighbouring gap-fill item is shown as in R6-S1
 
@@ -430,9 +430,9 @@ The results page SHALL list the answered items flat, in the order the answers en
 - **AND** the headings of the page are the `h1` and these `h2` only, with no level skipped
 
 #### Scenario: web-course-students/R6-S4 An item with no title takes the type's catalogue name
-- **GIVEN** (Playwright with `page.route` answering the answers request) entries whose `item.title` is `null` or an empty string and whose `item.type` is `voice-recording` (a registered catalogue code with no registry entry), another with an empty title and the code `free-text`, and another with the title `null` and the code `x-unknown` that is in no catalogue, UI language `en`, and a second run with `ru`
+- **GIVEN** (Playwright with `page.route` answering the answers request) entries whose `item.title` is `null` or an empty string and whose `item.type` is `voice-recording` (a registered catalogue code with no registry entry), another with an empty title and the code `free-text` and the answer "A text", and another with the title `null` and the code `x-unknown` that is in no catalogue, UI language `en`, and a second run with `ru`
 - **WHEN** the teacher opens the results page
-- **THEN** the headings read "Voice recording", "Written answer" and "Other item", each followed by its result line only, and in `ru` «Запись голоса», «Письменный ответ» and «Другой элемент»
+- **THEN** the headings read "Voice recording", "Written answer" and "Other item", the first and the third followed by their result line only and "Written answer" followed by its result line, the label "Sent answer" and the box holding "A text", and in `ru` «Запись голоса», «Письменный ответ» and «Другой элемент» (the label «Отправленный ответ»)
 - **AND** a title that is not empty is shown as it is, and no heading is empty
 
 #### Scenario: web-course-students/R6-S5 The item is shown as it was answered
@@ -461,9 +461,9 @@ The results page SHALL list the answered items flat, in the order the answers en
 - **AND** in the fourth run (the answers request answers 200 with items) the page shows the not-found state of R5-S7 and none of the items, as in its fifth run
 
 #### Scenario: web-course-students/R6-S9 The results read in Russian
-- **GIVEN** (Playwright against the real backend) the UI language `ru`, the course «Литература 9 класс» (instruction language `ru`) and the student «Анна Иванова» with the gap-fill item «Лес» (gaps («ёлка») and («ёж»)) answered with ["ёлка", "уж"], and the free-text item «Опишите комнату» answered
+- **GIVEN** (Playwright against the real backend) the UI language `ru`, the course «Литература 9 класс» (instruction language `ru`) and the student «Анна Иванова» with the gap-fill item «Лес» (gaps («ёлка») and («ёж»)) answered with ["ёлка", "уж"], and the free-text item «Опишите комнату» answered with «Зелёная дверь»
 - **WHEN** the teacher opens the results page
-- **THEN** the `h2` «Лес» is followed by the result «Неверно», the list named «Результат по пропускам» with the rows «Пропуск 1» and «Пропуск 2» and, for the wrong gap, «Правильный ответ:» with «ёж», and the free-text item shows «Опишите комнату» and the result «Ждёт проверки учителем»
+- **THEN** the `h2` «Лес» is followed by the result «Неверно», the list named «Результат по пропускам» with the rows «Пропуск 1» and «Пропуск 2» and, for the wrong gap, «Правильный ответ:» with «ёж», and the free-text item shows «Опишите комнату», the result «Ждёт проверки учителем», the label «Отправленный ответ» and the box with «Зелёная дверь»
 - **AND** no text on the page is English
 
 #### Scenario: web-course-students/R6-S10 Many gaps and long answers fit a phone

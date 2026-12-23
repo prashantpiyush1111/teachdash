@@ -92,8 +92,9 @@ test.each([
     ])
     expect(entry.draftPayload?.('en')).not.toBe(entry.draftPayload?.('en'))
 
-    // and it has no answer frame: no `AnswerResult` and no `answerBody`
-    expect(entry.AnswerResult).toBeUndefined()
+    // and it has an `AnswerResult` and a `check` and no `answerBody`
+    expect(entry.check).toBeTypeOf('function')
+    expect(entry.AnswerResult).toBeTypeOf('function')
     expect(entry.answerBody).toBeUndefined()
   },
 )
@@ -233,21 +234,19 @@ test('[web-item-numeric/R3-S3] Typed text is kept as typed by question index and
   rerender(<View content={R1} lang="en" />)
   expect(inputs().map((input) => input.value)).toEqual([' 42 ', ''])
 
-  // and with the controlled props given the View still works on its own state
-  const onAnswer = vi.fn()
+  // and without `onAnswer` the other controlled props are ignored: the View still works on its
+  // own state (the controlled mode, with `onAnswer`, is in ControlledView.test.tsx)
   rerender(
     <View
       content={R1}
       lang="en"
-      answer="7"
-      onAnswer={onAnswer}
+      answer={['7', '8']}
       disabled
       errors={{ 0: ['REQUIRED'] }}
     />,
   )
   fireEvent.change(inputs()[1], { target: { value: '9' } })
   expect(inputs().map((input) => input.value)).toEqual([' 42 ', '9'])
-  expect(onAnswer).not.toHaveBeenCalled()
   expect(inputs().map((input) => input.disabled)).toEqual([false, false])
   expect(inputs().map((input) => input.getAttribute('aria-invalid'))).toEqual([
     null,
@@ -257,6 +256,39 @@ test('[web-item-numeric/R3-S3] Typed text is kept as typed by question index and
   // and no button or result mark is shown
   expect(screen.queryByRole('button')).toBeNull()
   expect(document.querySelector('[role="alert"],[role="status"]')).toBeNull()
+
+  // and in the last run, with `onAnswer` given, the View is controlled (R5): a keystroke calls
+  // `onAnswer` with the new array, the texts shown are `answer`, `disabled` disables the inputs
+  // and `errors` marks the fields
+  const onAnswer = vi.fn()
+  cleanup()
+  const controlled = render(
+    <View
+      content={R1}
+      lang="en"
+      answer={['7', '8']}
+      onAnswer={onAnswer}
+      errors={{ 0: ['REQUIRED'] }}
+    />,
+  )
+  expect(inputs().map((input) => input.value)).toEqual(['7', '8'])
+  expect(inputs().map((input) => input.getAttribute('aria-invalid'))).toEqual([
+    'true',
+    null,
+  ])
+  onAnswer.mockClear()
+  fireEvent.change(inputs()[1], { target: { value: '9' } })
+  expect(onAnswer).toHaveBeenCalledWith(['7', '9'])
+  controlled.rerender(
+    <View
+      content={R1}
+      lang="en"
+      answer={['7', '8']}
+      onAnswer={onAnswer}
+      disabled
+    />,
+  )
+  expect(inputs().map((input) => input.disabled)).toEqual([true, true])
 })
 
 const questionsOf = (value: unknown) => value as NumericContent
@@ -276,12 +308,16 @@ test('[web-item-numeric/R3-S4] project gives the student shape in the stored ord
 
   // then the result has the key questions only, with text and unit, no answer or tolerance
   expect(first).toEqual({
-    questions: [{ text: TRAIN, unit: 'km/h' }, { text: FREEZE }],
+    questions: [
+      { text: TRAIN, unit: 'km/h', at: 0 },
+      { text: FREEZE, at: 1 },
+    ],
+    count: 2,
   })
-  expect(Object.keys(first)).toEqual(['questions'])
+  expect(Object.keys(first)).toEqual(['questions', 'count'])
   expect(JSON.stringify(first)).not.toMatch(/answer|tolerance|60|0\.1/)
   expect(second).toEqual(first)
-  expect(Object.keys(first.questions[1])).toEqual(['text'])
+  expect(Object.keys(first.questions[1])).toEqual(['text', 'at'])
 
   // and a blank, non-string or null question is left out, in the stored order
   const project = (payload: unknown) =>
@@ -296,29 +332,38 @@ test('[web-item-numeric/R3-S4] project gives the student shape in the stored ord
         { text: 'b' },
       ],
     }),
-  ).toEqual({ questions: [{ text: 'a' }, { text: 'b' }] })
+  ).toEqual({
+    questions: [
+      { text: 'a', at: 0 },
+      { text: 'b', at: 4 },
+    ],
+    count: 5,
+  })
 
   // and a unit that is absent, blank, empty or not a text gives no unit key; m/s is kept
   const units = [undefined, '   ', '', 5, null, {}].map(
     (unit) => project({ questions: [{ text: 'a', unit }] }).questions[0],
   )
-  for (const question of units) expect(Object.keys(question)).toEqual(['text'])
+  for (const question of units) {
+    expect(Object.keys(question)).toEqual(['text', 'at'])
+  }
   expect(
     project({ questions: [{ text: 'a', unit: 'm/s' }] }).questions[0],
-  ).toEqual({ text: 'a', unit: 'm/s' })
+  ).toEqual({ text: 'a', unit: 'm/s', at: 0 })
 
   // and null, a non-array and a payload with nothing left give no question, without throwing
-  expect(project(null)).toEqual({ questions: [] })
-  expect(project({ questions: 'x' })).toEqual({ questions: [] })
+  expect(project(null)).toEqual({ questions: [], count: 0 })
+  expect(project({ questions: 'x' })).toEqual({ questions: [], count: 0 })
   expect(project({ questions: [{ text: ' ' }, null] })).toEqual({
     questions: [],
+    count: 2,
   })
-  expect(project(undefined)).toEqual({ questions: [] })
+  expect(project(undefined)).toEqual({ questions: [], count: 0 })
 
   // and the backend's own shape comes back with the same keys
   expect(
     questionsOf(project({ questions: [{ text: 'A', unit: 'm' }] })),
-  ).toEqual({ questions: [{ text: 'A', unit: 'm' }] })
+  ).toEqual({ questions: [{ text: 'A', unit: 'm', at: 0 }], count: 1 })
 })
 
 test('[web-item-numeric/R3-S7] The input is a text input with the keyboard hints and no autocorrection', () => {

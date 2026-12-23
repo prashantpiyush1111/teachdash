@@ -102,6 +102,23 @@
   border-color: var(--color-accent);
 }
 
+/* A disabled fieldset (busy or held, R5-S6): the boxes are dimmed, show the not-allowed cursor
+   and do not change on hover; the checked look stays. */
+.statement:disabled .box,
+.statement:disabled .box > input {
+  cursor: not-allowed;
+}
+
+.statement:disabled .box {
+  opacity: var(--opacity-disabled);
+}
+
+@media (hover: hover) {
+  .statement:disabled .box:not(:has(input:checked)):hover {
+    border-color: var(--color-control-border);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .box {
     transition: none;

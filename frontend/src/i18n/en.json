@@ -843,6 +843,16 @@
         "confirm": "Remove question"
       },
       "questionCounter": "Questions: {{count}} of {{max}}",
+      "unitErrors": {
+        "number": "Enter a number.",
+        "tooLong": "Enter a number of at most 32 characters."
+      },
+      "result": {
+        "perQuestion": "Result per question",
+        "yourAnswer": "Your answer: {{answer}}",
+        "noAnswer": "No answer",
+        "rightAnswer": "Right answer: {{answer}}"
+      },
       "errors": {
         "text": {
           "REQUIRED": "Enter the question.",
@@ -882,6 +892,13 @@
           "BELOW_MIN": "Enter a maximum of {{min, number}} or more."
         }
       },
+      "answerErrors": {
+        "REQUIRED": "Enter your answer.",
+        "INVALID_FORMAT": "The text has a hidden character that cannot be sent. Delete the pasted part and type it again."
+      },
+      "result": {
+        "sent": "Sent answer"
+      },
       "view": {
         "answerLabel": "Your answer"
       },
@@ -892,7 +909,10 @@
         "min_other": "{{count, number}}\u00a0characters, at least {{min, number}}",
         "max": "{{n, number}} of {{max, number}}",
         "both": "{{n, number}} of {{max, number}}, at least {{min, number}}",
-        "over": "{{n, number}} of {{max, number}}, {{over, number}} too many"
+        "over": "{{n, number}} of {{max, number}}, {{over, number}} too many",
+        "short": "{{n, number}} of {{max, number}}, {{short, number}} more needed",
+        "shortNoMax_one": "{{count, number}}\u00a0character, {{short, number}} more needed",
+        "shortNoMax_other": "{{count, number}}\u00a0characters, {{short, number}} more needed"
       },
       "status": {
         "short": "Below the minimum length.",
@@ -901,6 +921,16 @@
       }
     },
     "trueFalse": {
+      "unitErrors": {
+        "REQUIRED": "Choose an answer.",
+        "invalid": "This answer is no longer available. Reload the lesson and choose again."
+      },
+      "result": {
+        "perStatement": "Result per statement",
+        "yourAnswer": "Your answer: {{answer}}",
+        "noAnswer": "No answer",
+        "rightAnswer": "Right answer: {{answer}}"
+      },
       "label": "Statements",
       "hint": "Add {{min, number}} to {{max, number}} statements and choose the correct answer for each. A statement is up to {{textLength, number}}\u00a0characters.",
       "allowNotStated": "Allow “not stated”",

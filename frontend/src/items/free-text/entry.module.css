@@ -16,3 +16,30 @@
   line-height: var(--line-height);
   text-wrap: pretty;
 }
+
+/* The sent text under the result line (web-item-free-text R6): the label, then a read-only box
+   of the sunken surface. The text keeps its spaces and line breaks, wraps anywhere and is
+   never clamped. */
+.sent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-adjacent);
+  min-inline-size: 0;
+}
+
+.sentLabel {
+  font-size: var(--text-base);
+  font-weight: var(--weight-strong);
+  line-height: var(--line-height);
+}
+
+.sentBox {
+  padding: var(--space-group);
+  border-radius: var(--radius);
+  background: var(--color-surface-sunken);
+  font-size: var(--text-base);
+  line-height: var(--line-height);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-inline-size: 0;
+}
