@@ -102,24 +102,26 @@ class ItemController {
 		return ItemResponse.from(items.moveToPart(teacherId, source, itemId, target, request.position()));
 	}
 
-	// STUB
 	@PutMapping("/api/teacher/courses/{courseId}/lessons/{lessonId}/parts/{partId}/items/{itemId}/teacher-only")
-	@ResponseStatus(HttpStatus.NOT_IMPLEMENTED)
-	void setTeacherOnly(
+	ItemResponse setTeacherOnly(
 			@PathVariable UUID courseId,
 			@PathVariable UUID lessonId,
 			@PathVariable UUID partId,
-			@PathVariable UUID itemId) {
+			@PathVariable UUID itemId,
+			Principal principal) {
+		UUID teacherId = UUID.fromString(principal.getName());
+		return ItemResponse.from(items.setTeacherOnly(teacherId, courseId, lessonId, partId, itemId, true));
 	}
 
-	// STUB
 	@DeleteMapping("/api/teacher/courses/{courseId}/lessons/{lessonId}/parts/{partId}/items/{itemId}/teacher-only")
-	@ResponseStatus(HttpStatus.NOT_IMPLEMENTED)
-	void clearTeacherOnly(
+	ItemResponse clearTeacherOnly(
 			@PathVariable UUID courseId,
 			@PathVariable UUID lessonId,
 			@PathVariable UUID partId,
-			@PathVariable UUID itemId) {
+			@PathVariable UUID itemId,
+			Principal principal) {
+		UUID teacherId = UUID.fromString(principal.getName());
+		return ItemResponse.from(items.setTeacherOnly(teacherId, courseId, lessonId, partId, itemId, false));
 	}
 
 	@DeleteMapping("/api/teacher/courses/{courseId}/lessons/{lessonId}/parts/{partId}/items/{itemId}")
