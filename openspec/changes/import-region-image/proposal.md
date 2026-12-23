@@ -31,6 +31,11 @@ Spec review, round 1 (findings F1-F8, each decided by the main agent on the engi
 - **F7**: grey with alpha is scaled by its bit depth; a 16-bit page is in R18-S3.
 - **F8**: no action here: #501 (open) specifies that the photo is re-encoded upright before the upload and that the page is shown with `image-orientation: none`.
 
+Tests phase (decided by the main agent on the engineer's delegation):
+
+- The existing test support `LogCapture.text()` also returns the key-value pairs of a log event (reviewer F1), so R17-S10 sees a rectangle logged that way. Every test that uses it gets stricter; no existing test is edited.
+- `RecordingImageReaders` never recorded a JPEG read, because its PNG provider replaced the JPEG one in the registry. Fixed with the D13 extension; the tests that use it are unedited and stay green.
+
 Research (two angles, decided by the main agent on the engineer's delegation):
 
 - Code seams on `main`: only the status `ready` exists; `ImportService.openPage` is reusable (missing bytes are 404); `MediaService` and `MediaSniffer` widen from `MultipartFile` to `InputStreamSource`; there is no error-code registry, so `PAGE_UNREADABLE` is an `ApiException` factory and a spec line; `RecordingImageReaders` exists.
