@@ -32,7 +32,7 @@ Unattended run (orchestrator mode). The issue's Scope, Contract and Decisions (#
 - **D7 Replace.** Decided by the orchestrator in an unattended run (delegated by the engineer to the main agent). As Picture labels: "Replace image" swaps in a `MediaUpload` (with `pageWidePaste`) and the quiet button "Keep the current image"; the old file stays in the library. With no image the control is shown at once.
 - **D8 Image CSS (Q6, Q7).** Decided by the orchestrator in an unattended run (delegated by the engineer to the main agent). `max-inline-size: 100%` and `block-size: auto` (never upscaled; the issue's `width: 100%` would upscale), `loading="lazy"`, `decoding="async"`, the divider edge and `--radius`; the layout shift on load is accepted (the issue).
 - **D9 Accessibility (Q8, Q9).** Decided by the orchestrator in an unattended run (delegated by the engineer to the main agent). `alt` is the payload's alt text or ""; `<figure>` with `<figcaption>`, caption and alt in the content `lang`; order image, caption, "Open full size" (native link in a new tab, hidden suffix "(opens in a new tab)", visible name only); the link is shown in every state; "Try again" remounts the `<img>`, keeps focus while pending, then focus moves to "Open full size" on success.
-- **D10 Copy and outline (Q10).** Decided by the orchestrator in an unattended run (delegated by the engineer to the main agent). The copy table of design.md (messages end with a full stop); outline text: the caption's first line, else the alt text's first line, else empty, so the row shows the type name alone.
+- **D10 Copy and outline (Q10).** Decided by the orchestrator in an unattended run (delegated by the engineer to the main agent). The copy table of design.md (messages end with a full stop); outline text: the caption's first non-blank line, else the alt text's, else empty (blank as `isBlank`), so the row shows the type name alone.
 - **D11 Safari WebP (O-1, #476 comment point 2).** Decided by the orchestrator in an unattended run (delegated by the engineer to the main agent). Not changed (`web-media` unchanged); added by comment to #480 (comment 8013052628) as a follow-up point; live check LC2.
 - **D12 Animated GIF (O-2).** A GIF loops; accepted, no control. Decided by the orchestrator in an unattended run (delegated by the engineer to the main agent).
 - **D13 `FRONTEND_CAPABILITIES` (O-3).** `web-item-image` is added in `scripts/check-scenario-coverage.sh`. Decided by the orchestrator in an unattended run (delegated by the engineer to the main agent).
@@ -40,14 +40,23 @@ Unattended run (orchestrator mode). The issue's Scope, Contract and Decisions (#
 - **D15 Reuse.** Decided by the orchestrator in an unattended run (delegated by the engineer to the main agent). `mediaUrl` and the placeholder logic of `PictureFrame` may move to a shared module under `frontend/src/items/` (no behaviour change of Picture labels) or be copied; the View needs its own own-ratio frame with a retry.
 - **D16 Merge rule and run rules.** Decided by the orchestrator in an unattended run (delegated by the engineer to the main agent). tasks.md "Run rules": merge `origin/main` before the full run, machine load limits, and the PR #940 note.
 
+### Critique round 1 (`frontend-spec-critic-1`), decided by the orchestrator in an unattended run
+
+- F1 fixed as the critic proposed, decided by the orchestrator in an unattended run: "first tabbable control", with a `tabindex="-1"` wrapper stub in web-content-items R15-S9.
+- F2 fixed as the critic proposed, decided by the orchestrator in an unattended run: the lazy `<img>` stays laid out and invisible (`opacity: 0`), never `display: none`; R3-S2 proves it in Chromium and WebKit with an image below the fold.
+- F3 fixed as the critic proposed, decided by the orchestrator in an unattended run: every "browser test" scenario is a Playwright task in tasks.md.
+- F4 fixed as the critic proposed, decided by the orchestrator in an unattended run: the `draftFocus` clause in the R15 paragraph and the R7 sentence "The entries are the registered types." restored.
+- F5 fixed as the critic proposed, decided by the orchestrator in an unattended run: "up to the text column width" in `design-code.md` line 375 and design.md.
+- F6 fixed as the critic proposed, decided by the orchestrator in an unattended run: the first non-blank line by `isBlank`, a U+00A0 case in R4-S5, the blank-values input of R4-S4 marked mocked.
+- F7 fixed as the critic proposed, decided by the orchestrator in an unattended run: two crops added (shots 16 and 17) and the editor's loading state listed under "Not shot".
+
 ### Readings where the issue and the log are silent (not decisions; each is one line to change)
 
 1. An open replacement that has given no new file (canceled or failed) does not block Save: the item keeps its stored image and the `PATCH` sends it (the issue only disables Save while an upload runs; Picture labels blocks it, this type does not).
 2. "Upload an image." and "Upload the image again." leave when a new file arrives; the caption and alt text messages stay until the next Save (as Picture labels).
 3. The success of an upload is announced "Image uploaded." and moves focus to "Replace image" only when focus was in the control or on `<body>` (as Picture labels).
-4. A `draftFocus` Editor with no focusable control leaves the focus on the Title field.
+4. A `draftFocus` Editor with no tabbable control leaves the focus on the Title field.
 5. The editor's image has the same placeholder, failed message and "Try again" as the View, with no "Open full size".
-6. R7's sentence "The entries are the registered types." is dropped to keep the requirement under 500 characters; R7-S1 still lists the entries exactly.
 
 ## Research
 

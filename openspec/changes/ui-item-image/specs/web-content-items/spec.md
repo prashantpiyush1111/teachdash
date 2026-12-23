@@ -192,7 +192,7 @@ Each part SHALL offer the quiet button "Add item", opening the type picker: a po
 
 ### Requirement: R7 Item type registry, editor contract and the Theory editor
 
-The client SHALL keep a registry of item types, one entry per type with `code`, names, icon, `initialPayload(lang)` (or `null` and then `draftPayload(lang)`, sent only by the first Save, and an optional `draftFocus`, R15), `outlineText`, `Editor`, `project`, `View`, an optional `answerBody` and, for answerable types, `AnswerResult`. An `Editor` may register a check that stops Save with payload errors. A payload error shown by fewer controls than keys also shows the footer banner.
+The client SHALL keep a registry of item types, each with `code`, names, icon, `initialPayload(lang)` (or `null` and `draftPayload(lang)`, sent only by the first Save), `draftFocus` (optional, R15), `outlineText`, `Editor`, `project`, `View`, an optional `answerBody` and, for answerable types, `AnswerResult`. An `Editor` may register a check that stops Save with payload errors. A payload error shown by fewer controls than keys also shows the footer banner. The entries are the registered types.
 
 #### Scenario: web-content-items/R7-S1 The picker lists the registered types
 - **GIVEN** the picker rendered with a test registry of two entries, "Stub A" and "Stub B" in that order, whose codes are in no catalogue group, each with an icon, a full name and a description (a component test), and in a second run the application's registry
@@ -421,7 +421,7 @@ Every type's short name SHALL fit on one line in the type column of an outline r
 
 ### Requirement: R15 A pick of a type with no starting payload opens a local draft
 
-A pick in the type picker of a type whose `initialPayload(lang)` returns `null` SHALL send no request and open a local draft: one row, last in its part and selected, with `?item=new` in the address, and in the editor pane the type's `Editor` over `draftPayload(lang)`, the Title field and a footer. At most one draft exists. In a part of 50 items the pick shows the picker's limit banner at once and opens no draft.
+A pick in the type picker of a type whose `initialPayload(lang)` returns `null` SHALL send no request and open a local draft: one row, last in its part and selected, with `?item=new` in the address, and in the editor pane the type's `Editor` over `draftPayload(lang)`, the Title field and a footer. At most one draft exists. The Title field starts focused unless the entry sets `draftFocus`. A part of 50 items shows the picker's limit banner at once and opens no draft.
 
 #### Scenario: web-content-items/R15-S1 A pick opens the draft, sends no request and focuses the Title field
 - **GIVEN** a test registry (a component test) with the entries "Stub ready" (`initialPayload` returns a payload) and "Stub draft" (short name "Stub", full name "Stub draft", `initialPayload` returns `null`, `draftPayload` returns `{"value": ""}`, an `Editor` with one text input "Value"), the part "Vocabulary" with two theory items, the picker open at 80rem and wider, and the course language `en`
@@ -479,9 +479,9 @@ A pick in the type picker of a type whose `initialPayload(lang)` returns `null` 
 - **AND** `items.created`, `items.editor.saved` and `errors.ITEM_LIMIT_REACHED` keep their texts, and no other message for the draft is added
 
 #### Scenario: web-content-items/R15-S9 A draft of an entry with `draftFocus` focuses the first control of its Editor
-- **GIVEN** the test registry of R15-S1 with one more entry "Stub focus" (`initialPayload` returns `null`, `draftPayload` returns `{"value": ""}`, `draftFocus` `'editor'`, an `Editor` with the text input "Value" first and a button "Other" after it), and in a further run an entry "Stub bare" with `draftFocus` `'editor'` whose `Editor` holds no focusable control; the picker open at 80rem and wider, and in a second run at 360 CSS px
+- **GIVEN** the test registry of R15-S1 with one more entry "Stub focus" (`initialPayload` returns `null`, `draftPayload` returns `{"value": ""}`, `draftFocus` `'editor'`, an `Editor` with a wrapper element with `tabindex="-1"` first, then the text input "Value" and a button "Other" after it), and in a further run an entry "Stub bare" with `draftFocus` `'editor'` whose `Editor` holds no tabbable control (only an element with `tabindex="-1"`); the picker open at 80rem and wider, and in a second run at 360 CSS px
 - **WHEN** the teacher activates "Stub focus", and in further runs "Stub bare" and "Stub draft"
-- **THEN** in both widths no request is sent, the draft opens as R15-S1 and R15-S3 say (row, `?item=new`, head, footer, "Not saved yet"), and focus is on the input "Value", the first focusable control inside the `Editor`'s region, with the Title field still shown above it and not focused
+- **THEN** in both widths no request is sent, the draft opens as R15-S1 and R15-S3 say (row, `?item=new`, head, footer, "Not saved yet"), and focus is on the input "Value", the first tabbable control inside the `Editor`'s region (natively focusable, `tabindex` not `-1`, not disabled, visible), and not on the `tabindex="-1"` wrapper before it, with the Title field still shown above it and not focused
 - **AND** the tab order after the head is still the Title field, the `Editor`'s controls, "Save" and "Discard" (R15-S2): only the starting focus differs
 - **AND** for "Stub bare" focus is on the Title field, and for "Stub draft" (no `draftFocus`) it is on the Title field as R15-S1 says
 - **AND** a second draft opened over an untouched one (R15-S5) takes its focus from its own entry: "Stub focus" over "Stub draft" focuses "Value", "Stub draft" over "Stub focus" focuses the Title field

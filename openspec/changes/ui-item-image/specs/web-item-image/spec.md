@@ -16,7 +16,7 @@ The client SHALL register the type `image` (sixteenth entry, group "Material"; a
 - **WHEN** the teacher activates "Image" («Изображение»)
 - **THEN** no create request is sent (the only request is the limits request of the upload control), and below "Title (optional)" the pane shows, in this order, the upload control for images in a group named "Image file" («Файл изображения») with "Choose file", its hint and its formats line (web-media R1), the empty textarea "Caption (optional)" («Подпись (необязательно)»), the empty textarea "Alt text (optional)" («Альтернативный текст (необязательно)») with its hint (copy table), and then "Save", "Discard" and the note "Not saved yet"
 - **AND** no image block and no placeholder frame is shown before a file exists, and under "How students see it" stands the muted line of a draft (web-content-items R15-S2)
-- **AND** focus is on "Choose file", not on the Title field, and the tab order is Title, "Choose file", "Caption (optional)", "Alt text (optional)", "Save", "Discard"
+- **AND** focus is on "Choose file", the first tabbable control of the Editor, not on the Title field and not on the `tabindex="-1"` group around the upload area, and the tab order is Title, "Choose file", "Caption (optional)", "Alt text (optional)", "Save", "Discard"
 
 #### Scenario: web-item-image/R1-S3 A pasted screenshot is uploaded at once
 - **GIVEN** the draft of R1-S2 with a fake upload that holds the request (a browser test), focus on "Choose file" where it landed, and in a second run after a click on the page body
@@ -87,7 +87,7 @@ The client SHALL register the type `image` (sixteenth entry, group "Material"; a
 #### Scenario: web-item-image/R1-S13 The editor's image shows a placeholder, then the image at its own ratio, or the failure
 - **GIVEN** a stored image item whose file request is held (a browser test), then answered with a portrait PNG of 600 by 900 pixels, with a landscape PNG of 900 by 300 and with a PNG of 40 by 30, and in a further run answered with a network error
 - **WHEN** the teacher opens the item
-- **THEN** while held the block shows the frame of the View (4:3, the muted picture icon at `--icon-size-placeholder`); once loaded each image keeps its own ratio, is at most `--thumbnail-width` wide, is never upscaled (the small one stays 40 pixels wide) and is not cropped, with the divider edge and `--radius`
+- **THEN** while held the block shows the frame of the View (4:3, the muted picture icon at `--icon-size-placeholder`, the `<img>` invisible but laid out as R3-S2 says); once loaded each image keeps its own ratio, is at most `--thumbnail-width` wide, is never upscaled (the small one stays 40 pixels wide) and is not cropped, with the divider edge and `--radius`
 - **AND** on the network error the frame shows the picture icon, "The image could not be loaded." («Не удалось загрузить изображение.») with the alert icon and "Try again", "Replace image" works as usual, and "Try again" loads the file again
 
 #### Scenario: web-item-image/R1-S14 The editor fits 360 px
@@ -172,8 +172,9 @@ The View of `image` SHALL be one figure: a 4:3 frame with the muted placeholder 
 #### Scenario: web-item-image/R3-S2 The 4:3 placeholder stands until the image has loaded
 - **GIVEN** the student page or the preview with the file request held (a browser test), and a caption and the link
 - **WHEN** the page is shown, and then the request is answered
-- **THEN** while held a 4:3 frame (`--color-surface-sunken` with the divider edge and `--radius`) shows the picture icon at `--icon-size-placeholder` in the muted colour with `aria-hidden`, the `<img>` is in the page under it (not shown) so it loads, and the caption and the link are already shown
+- **THEN** while held a 4:3 frame (`--color-surface-sunken` with the divider edge and `--radius`) shows the picture icon at `--icon-size-placeholder` in the muted colour with `aria-hidden`, the `<img>` is in the page with a layout box over the frame, invisible (`opacity: 0`, absolutely positioned inside the frame; never `display: none` or `hidden`, which stop a lazy load), so it loads, and the caption and the link are already shown
 - **AND** once the image has loaded the frame is gone and the image is shown with no icon
+- **AND** in a further run the item is below the fold (the page not scrolled to it): the file request starts when the item nears the viewport, and the placeholder ends once it has loaded; the run is made in Chromium and in WebKit (`phone-safari`) alike
 
 #### Scenario: web-item-image/R3-S3 A loaded image keeps its own ratio and is never wider than the column nor upscaled
 - **GIVEN** the student page at 1280 CSS px with the text column `--reading-width` (40rem, 640 CSS px) and the files answered as a portrait PNG of 600 by 1200 pixels, a landscape PNG of 1600 by 1000, a PNG of 200 by 100 and a PNG of 800 by 1400 (a browser test)
@@ -223,7 +224,7 @@ The View of `image` SHALL be one figure: a 4:3 frame with the muted placeholder 
 
 ### Requirement: R4 The preview and the outline row show the image item
 
-"How students see it", the lesson preview page and the student page SHALL show one View over `project(payload)`, with local state only and the image read through `/api/media/<mediaId>`. The box follows the typed caption, alt text and image after its delay. A payload with no usable `mediaId` shows one muted line. The outline row SHALL read the caption's first line, else the alt text's first line, else the type name alone.
+"How students see it", the lesson preview page and the student page SHALL show one View over `project(payload)`, with local state only and the image read through `/api/media/<mediaId>`. The box follows the typed caption, alt text and image after its delay. A payload with no usable `mediaId` shows one muted line. The outline row SHALL read the caption's first non-blank line, else the alt text's, else the type name alone (blank as `isBlank`, R4-S5).
 
 #### Scenario: web-item-image/R4-S1 `project` builds the student content from the payload
 - **GIVEN** `project` of the entry (a unit test)
@@ -244,12 +245,13 @@ The View of `image` SHALL be one figure: a 4:3 frame with the muted placeholder 
 - **AND** the preview page shows the figure of R3-S1 with the image loaded, its caption and the link "Open full size"
 
 #### Scenario: web-item-image/R4-S4 The outline row shows the caption, else the alt text, else the type name alone
-- **GIVEN** the lesson page with stored image items with the caption "A red bus\nSecond line", with no caption and the alt text "\nA black cab", with a blank caption and alt text (sent as typed by an API client), and with neither, at 80rem and wider, UI language `en`, and in a second run `ru`
+- **GIVEN** the lesson page with stored image items with the caption "A red bus\nSecond line", with no caption and the alt text "\nA black cab", with a blank caption and alt text (a mocked list, since the backend rejects blank values: item-image R2), and with neither, at 80rem and wider, UI language `en`, and in a second run `ru`
 - **WHEN** the rows are shown
 - **THEN** the rows show the icon `tImage`, "Image" («Картинка») and the texts "A red bus", "A black cab", "" and "" in the normal text colour, so the last two show the type name alone, and their accessible names are "Image, A red bus", "Image, A black cab" and "Image" («Картинка, …»)
 - **AND** a 300-character caption wraps in the row and is never clamped, and the draft row of R1-S2 reads "Image" and "Not saved yet"
 
 #### Scenario: web-item-image/R4-S5 `outlineText` takes the first non-blank line
 - **GIVEN** `outlineText` of the entry (a unit test)
-- **WHEN** it is called with a caption "\n\n  First line \nSecond", with a blank caption and the alt text " Alt line\nmore", with only a `mediaId`, with `{"caption": 5}` and with `null`
-- **THEN** it returns "First line", "Alt line", "", "" and "", never throwing, so a row with no text shows the type name alone and never "Image Image"
+- **WHEN** it is called with a caption "\n\n  First line \nSecond", with a blank caption and the alt text " Alt line\nmore", with a caption of U+00A0 only, with only a `mediaId`, with `{"caption": 5}` and with `null`
+- **THEN** it returns "First line", "Alt line", "\u00a0" (not blank, as web-item-image/R1-S6 stores it), "", "" and "", never throwing, so a row with no text shows the type name alone and never "Image Image"
+- **AND** a line is blank as `isBlank` says (Java whitespace, so U+00A0 is not blank) and is cut of that whitespace at both ends, never by JavaScript `trim()`, which would turn the U+00A0 caption of R1-S6 into ""

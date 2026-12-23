@@ -12,15 +12,15 @@ Frontend only: no "Failing tests" section and no test review. Each group lands i
 
 - [x] 1.1 Add `web-item-image` to `FRONTEND_CAPABILITIES` in `scripts/check-scenario-coverage.sh` (done with the proposal; `scripts/check-scenario-coverage.sh` lists it).
 - [x] 1.2 Edit only the images clause of the "Lesson" line of `.agents/design/design-code.md` (done with the proposal; `scripts/check-design-index` passes and `git diff` of `.agents/design/` shows that one line).
-- [ ] 1.3 The optional `draftFocus?: 'editor'` field of the registry entry type and its use when a draft opens (`pages/LessonPage.tsx`: the first focusable control of the Editor's region after it mounted, else the Title field; design.md decision 3). Tests: web-content-items/R7-S8 (type test), R7-S18, R15-S9; R15-S1, R15-S3, R15-S5 and R2-S14 keep the Title focus for entries without the field.
+- [ ] 1.3 The optional `draftFocus?: 'editor'` field of the registry entry type and its use when a draft opens (`pages/LessonPage.tsx`: the first tabbable control of the Editor's region after it mounted (the `tabindex="-1"` wrapper is skipped), else the Title field; design.md decision 3). Tests: web-content-items/R7-S8 (type test), R7-S18, R15-S9; R15-S1, R15-S3, R15-S5 and R2-S14 keep the Title focus for entries without the field.
 - [ ] 1.4 `items/image/project.ts` (`mediaUrl`, `project`, `outlineText`, `limits.ts`) and a minimal `entry.tsx` (names and icon from the catalogue, `initialPayload` `null`, `draftPayload`, `draftFocus: 'editor'`, a placeholder Editor and View completed in groups 2 to 4); append the entry to `ITEM_TYPES` (sixteenth). Tests: web-item-image/R1-S1, R4-S1, R4-S5.
 - [ ] 1.5 Edit the existing unit and e2e tests of design.md "Existing tests this change edits" (web-content-items R2, R7-S1, R12-S6, R12-S9, R13-S4) under its rule; name any further edit in the PR.
 - [ ] 1.6 Run lint, format check, `VITEST_MAX_WORKERS=4` unit tests of the touched files, build, `scripts/check-scenario-coverage.sh` and targeted Playwright (`items`, `russianFit`, `itemWordBox`, `itemSort`, `typeCatalogueFit`, `itemLabelPictures`, `itemEmbed`) with `--workers=2`.
 
 ## 2. The Editor: upload, image, fields (R1)
 
-- [ ] 2.1 The copy keys of the copy table in `en.json` and `ru.json`; `ImageFrame` (placeholder, loaded, failed with a retry, reset by URL); the upload area (control, "Replace image", "Keep the current image", the announcement and the focus rules, `onBusy` only from handlers, design.md decision 5); the Caption and Alt text fields with the hint; the payload (blank dropped, nothing trimmed) and the reset on Discard and "Load saved version". Tests: web-item-image/R1-S2 to R1-S4, R1-S6 to R1-S13, R1-S15.
-- [ ] 2.2 `frontend/e2e/itemImage.spec.ts` against the real backend: R1-S5, and R1-S14 on the phone projects.
+- [ ] 2.1 The copy keys of the copy table in `en.json` and `ru.json`; `ImageFrame` (placeholder, loaded, failed with a retry, reset by URL); the upload area (control, "Replace image", "Keep the current image", the announcement and the focus rules, `onBusy` only from handlers, design.md decision 5); the Caption and Alt text fields with the hint; the payload (blank dropped, nothing trimmed) and the reset on Discard and "Load saved version". Tests: web-item-image/R1-S2, R1-S4, R1-S6 to R1-S12, R1-S15 (Vitest); R1-S3 and R1-S13 are Playwright tests of 2.2.
+- [ ] 2.2 `frontend/e2e/itemImage.spec.ts`: against the real backend R1-S5, and R1-S14 on the phone projects; with routed (held, answered or failed) file requests and a fake upload R1-S3 (paste and drop; a synthetic event, the real clipboard is LC1) and R1-S13 (sizes, ratios, `--thumbnail-width`).
 - [ ] 2.3 Run lint, format check, unit tests of the touched files (`VITEST_MAX_WORKERS=4`), build, `scripts/check-scenario-coverage.sh` and `itemImage` on `desktop-chromium` with `--workers=2`.
 
 ## 3. Errors (R2)
@@ -31,13 +31,13 @@ Frontend only: no "Failing tests" section and no test review. Each group lands i
 
 ## 4. The student View (R3)
 
-- [ ] 4.1 `View.tsx` and `View.module.css`: the figure, `ImageFrame` states, the caption, the link, the failed state with `ErrorWithRetry`, the retry and its focus rules, the UI and content `lang` (design.md decisions 8 and 9). Tests: web-item-image/R3-S1, R3-S4 to R3-S6; R3-S2, R3-S3 and R3-S10 as Playwright tests (sizes, ratios and the focus ring need a real browser).
+- [ ] 4.1 `View.tsx` and `View.module.css`: the figure, `ImageFrame` states, the caption, the link, the failed state with `ErrorWithRetry`, the retry and its focus rules, the UI and content `lang` (design.md decisions 8 and 9). Tests: web-item-image/R3-S1 and R3-S4 (Vitest); R3-S2 (including the image below the fold, on `desktop-chromium` and `phone-safari`), R3-S3, R3-S5, R3-S6 and R3-S10 as Playwright tests of `itemImage.spec.ts` (sizes, ratios, the lazy load, the focus ring and the retry need a real browser).
 - [ ] 4.2 Real backend: R3-S7, R3-S8; phone projects: R3-S9.
 - [ ] 4.3 Run lint, format check, unit tests, build, `scripts/check-scenario-coverage.sh` and `itemImage` on `desktop-chromium`, then on `phone-chrome` and `phone-safari` once.
 
 ## 5. Preview and outline row (R4)
 
-- [ ] 5.1 The preview box and the lesson preview page over `project(payload)` (the muted line for no usable image), the outline row text. Tests: web-item-image/R4-S2, R4-S3, R4-S4.
+- [ ] 5.1 The preview box and the lesson preview page over `project(payload)` (the muted line for no usable image), the outline row text. Tests: web-item-image/R4-S3 (the box, a component test) and R4-S4 (Vitest over the lesson page); Playwright in `itemImage.spec.ts`: R4-S2 (80rem, two columns, the preview box) and the lesson preview page half of R4-S3 over the real backend.
 - [ ] 5.2 Run lint, format check, unit tests, build, `scripts/check-scenario-coverage.sh --strict` and `itemImage` on `desktop-chromium`.
 
 ## 6. Merge, full run, shots, live check
