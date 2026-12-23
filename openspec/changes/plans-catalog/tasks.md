@@ -12,10 +12,10 @@
 
 Starts after the tests are approved in the PR (hard stop).
 
-- [ ] 2.1 Add `Plan`, `PlanRepository` and `PlanService` (design D2); verified by R2-S1 and R2-S2
-- [ ] 2.2 Replace the stub with `PlanController` and `PlanResponse`; verified by R2-S1, R2-S2 and R2-S4
-- [ ] 2.3 Add the `SecurityConfig` rule (design D3); verified by R2-S3 and R2-S4
-- [ ] 2.4 Run the full backend suite, `spotlessCheck` and `scripts/check-scenario-coverage.sh`; all pass
+- [x] 2.1 Add `Plan`, `PlanRepository` and `PlanService` (design D2); verified by R2-S1 and R2-S2
+- [x] 2.2 Replace the stub with `PlanController` and `PlanResponse`; verified by R2-S1, R2-S2 and R2-S4
+- [x] 2.3 Add the `SecurityConfig` rule (design D3); verified by R2-S3 and R2-S4
+- [x] 2.4 Run the full backend suite, `spotlessCheck` and `scripts/check-scenario-coverage.sh`; all pass
 
 ## 3. Before the code gate
 

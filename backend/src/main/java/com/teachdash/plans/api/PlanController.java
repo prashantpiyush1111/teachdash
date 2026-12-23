@@ -1,17 +1,27 @@
 package com.teachdash.plans.api;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+import java.util.List;
+
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-// STUB
+import com.teachdash.plans.api.dto.PlanResponse;
+import com.teachdash.plans.domain.PlanService;
+
 @RestController
 class PlanController {
 
-	// STUB
+	private final PlanService plans;
+
+	PlanController(PlanService plans) {
+		this.plans = plans;
+	}
+
 	@GetMapping("/api/plans")
-	ResponseEntity<Void> plans() {
-		return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+	List<PlanResponse> plans() {
+		return plans.all().stream()
+				.map(plan -> new PlanResponse(plan.code(), plan.rank(), plan.isDefault(), plan.maxStudents(),
+						plan.mediaQuotaBytes(), plan.llmDailyTokens()))
+				.toList();
 	}
 }
