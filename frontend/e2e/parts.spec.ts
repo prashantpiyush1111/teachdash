@@ -755,6 +755,8 @@ test('[web-content-structure/R9-S40] A pointer press on a head revealed only by 
       }
       await page.keyboard.press('Escape')
       await expect(dialog, word).toHaveCount(0)
+      // the dialog returns focus after it leaves the DOM: wait, or it takes back the next focus
+      await expect(pressed, word).toBeFocused()
     }
 
     // and from then on the head is held as the part of the last action
@@ -803,6 +805,10 @@ test("[web-content-structure/R9-S41] A pointer press on a keyboard-revealed head
     const dialog = page.getByRole('dialog')
     await dialog.getByLabel(en.parts.create.titleLabel).press('Enter')
     await expect(dialog, word).toHaveCount(0)
+    // the dialog returns focus after it leaves the DOM: wait, or it takes back the next focus
+    await expect(
+      page.getByRole('button', { name: 'Rename: Vocabulary', exact: true }),
+    ).toBeFocused()
     // and the head of "Dialogues" revealed only by keyboard focus on its first row
     await focusByKeyboard(page, firstRow('Dialogues'), browserName, isMobile)
     await expect(deleteOf('Vocabulary'), word).toHaveCount(1)
@@ -850,6 +856,8 @@ test("[web-content-structure/R9-S41] A pointer press on a keyboard-revealed head
       }
       await page.keyboard.press('Escape')
       await expect(dialog, word).toHaveCount(0)
+      // the same late focus return
+      await expect(pressed, word).toBeFocused()
     }
 
     // and once the click has landed "Dialogues" is the part of the last action and the

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ru from '../src/i18n/ru.json' with { type: 'json' }
+import { expectTitleFocused } from './itemSetup'
 import { settle } from './layout'
 import { LESSON, mountItemDraft } from './fixtures/itemDraft/mountItemDraft'
 
@@ -40,6 +41,7 @@ async function pickDraft(page: Page) {
     .getByRole('button', { name: /Stub draft/ })
     .click()
   await expect(page).toHaveURL(/\?item=new$/)
+  await expectTitleFocused(page)
 }
 
 async function expectNoSideScroll(page: Page) {

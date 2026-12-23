@@ -10,6 +10,7 @@ import {
 } from './accounts'
 import { holdRequest } from './hold'
 import { fieldMessage, settle, stableBox } from './layout'
+import { goOnline, trackOnlineListeners } from './online'
 import {
   expectNoSideScroll,
   expectTabbedInputsClearOfTabBar,
@@ -100,9 +101,10 @@ test('[web-client/R15-S6] Russian pages fit a phone screen: login, set-password,
       ? route.fulfill(problem(401, 'UNAUTHENTICATED'))
       : route.abort(),
   )
+  await trackOnlineListeners(page)
   await page.goto('/login')
   await expect(page.getByLabel(ru.login.email)).toBeVisible()
-  await page.evaluate(() => window.dispatchEvent(new Event('online')))
+  await goOnline(page)
   await expect(page.getByRole('alert')).toHaveText(ru.login.unreachable)
   await expectFits(page, 'login, unreachable banner')
   await page.unroute('**/api/me')

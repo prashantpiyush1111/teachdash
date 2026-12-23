@@ -8,7 +8,7 @@ import {
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ru from '../src/i18n/ru.json' with { type: 'json' }
 import { chooseLanguage, createTeacherAndLoginInUi } from './accounts'
-import { post } from './itemSetup'
+import { expectTitleFocused, post } from './itemSetup'
 import { settle } from './layout'
 
 // The gap-fill item type (web-content-items R9-R11) against the real backend: the draft flow,
@@ -102,6 +102,7 @@ async function pickGapFill(page: Page, lang: Lang = 'en') {
     })
     .click()
   await expect(page).toHaveURL(/\?item=new$/)
+  await expectTitleFocused(page, lang)
 }
 
 // Every request of the API sent from now on.
@@ -487,6 +488,10 @@ test('[web-content-items/R11-S1] Each preview input is --answer-width wide and -
   })
   await lesson.open()
   await outline(page).getByRole('button').click()
+  // below 64rem the editor heading takes focus late: wait, or that lands during the fill
+  if (phone) {
+    await expect(pane(page).getByRole('heading', { level: 2 })).toBeFocused()
+  }
 
   // when the teacher types into the two inputs
   const first = previewInput(page, 'Gap 1')
@@ -539,6 +544,10 @@ test('[web-content-items/R11-S4] The preview fits with 25 gaps and a long word, 
   })
   await lesson.open()
   await outline(page).getByRole('button').click()
+  // below 64rem the editor heading takes focus late: wait, or that takes focus from the input
+  if (phone) {
+    await expect(pane(page).getByRole('heading', { level: 2 })).toBeFocused()
+  }
 
   // when the preview is shown and the last input is focused
   const inputs = pane(page).getByRole('textbox', { name: /^Gap \d+$/ })
