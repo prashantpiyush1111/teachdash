@@ -23,7 +23,7 @@ Frontend only: no "Failing tests" section and no test review. Each group lands i
 
 ## 4. Real-backend Playwright
 
-- [ ] 4.1 `frontend/e2e/itemLink.spec.ts` (helpers of `itemSetup` and the student setup of the sibling answer specs): web-item-link/R1-S3, R1-S4, R3-S5, R3-S6 (the lesson preview part), R3-S7 (rows), R3-S8 (360 px, `en` and `ru`) and R3-S9 (keyboard; skipped on WebKit).
+- [x] 4.1 `frontend/e2e/itemLink.spec.ts` (helpers of `itemSetup` and the student setup of the sibling answer specs): web-item-link/R1-S3, R1-S4, R3-S5, R3-S6 (the lesson preview part), R3-S7 (rows), R3-S8 (360 px, `en` and `ru`) and R3-S9 (keyboard; skipped on WebKit).
 - [ ] 4.2 Run lint, format check, unit tests, build, `scripts/check-scenario-coverage.sh --strict` and `itemLink` on `desktop-chromium`, then on `phone-chrome` and `phone-safari` once.
 
 ## 5. Full run, shots, live check, review
