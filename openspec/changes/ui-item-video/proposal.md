@@ -63,9 +63,15 @@ Further choices of the same round, decided the same way:
 - The link is start-aligned, as wide as its text.
 - Each shot has a reason; crops of the empty draft editor, the link's focus ring and the picker entry are added; at most 5 full screens.
 
+### Decision D24 on the spec critic's round 2, decided by the main agent on the engineer's delegation (unattended run)
+
+F12 and F13 were accepted.
+
+- **D24** When the address stops being recognised the announcement baseline is forgotten, so the same address recognised again is announced after the pause. On a resync (Discard, Load saved version) the baseline becomes the id and start of the reset payload, as on mount: nothing is announced then.
+
 ### Readings where the issue and the log are silent (not decisions; each is one line to change)
 
-1. "Changed" in D3 means differing from the id and start last written to the status, or from those at mount; an address that stops being recognised empties the status (D22).
+1. "Changed" in D3 means differing from the baseline: the id and start last written to the status, or those at mount. An address that stops being recognised empties the status and forgets the baseline (D22, D24); a resync sets the baseline to the reset payload's (D24).
 2. In D4 "edited" means an edit made after the message appeared; a 400 that arrives after the teacher edited the address during the request is still shown, and the next edit removes it.
 
 ### Differs from the issue

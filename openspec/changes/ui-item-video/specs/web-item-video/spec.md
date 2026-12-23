@@ -55,12 +55,13 @@ The client SHALL register the item type `video` as a type with no starting paylo
 
 #### Scenario: web-item-video/R1-S7 The recognised line is announced once, after a pause, and never on mount
 - **GIVEN** the editor over a saved item with a recognised address (a component test with fake timers)
-- **WHEN** it mounts, then the teacher changes the video id, types on within one second and then stops, then types into the video title and adds `&si=x` to the address, then adds `&t=30`, then clears the address; in further runs the address is changed to one that is not recognised within one second of an edit, and the payload is reset to the saved one, as "Discard changes" and "Load saved version" do (R1-S6), once after the line was written and once within one second of an edit of the id
+- **WHEN** it mounts, then the teacher changes the video id, types on within one second and then stops, then types into the video title and adds `&si=x` to the address, then adds `&t=30`, then clears the address, then puts the same address back; in further runs the address is changed to one that is not recognised within one second of an edit, and the payload is reset to the saved one, as "Discard changes" and "Load saved version" do (R1-S6), once after the line was written and once within one second of an edit of the id, and then the discarded address is typed again
 - **THEN** a visually hidden `role="status"` region is in the DOM from the mount and holds no text at the mount
 - **AND** one second after the last edit of the address it holds the recognised line of the new id, once; nothing is written before that
 - **AND** the video title and `&si=x` write nothing, since the id and the start are the same; `&t=30` writes the line with "starts at 0:30" after one second
 - **AND** clearing the address, or changing it to one that is not recognised, empties the region at once and cancels a pending timer, so nothing is written later
-- **AND** a reset of the payload empties the region and cancels a pending timer, so a discarded id is never announced
+- **AND** the same address put back after the region was emptied is written again after one second
+- **AND** a reset of the payload empties the region and cancels a pending timer, so nothing is announced then; the discarded address typed again is written after one second
 
 #### Scenario: web-item-video/R1-S8 The keyboard goes through the fields in order
 - **GIVEN** a saved video item with unsaved changes, in the editor at 80rem and wider (a browser test, the player stubbed)
@@ -133,7 +134,7 @@ The `View` SHALL show the video title, if any, a 16:9 full-width iframe of `http
 - **AND** in each further run the `src` has no `?start` and the `href` of the link no `&t`
 
 #### Scenario: web-item-video/R3-S2 The link to YouTube is always there
-- **GIVEN** the first two contents of R3-S1, each with every mix of content language `en` and `ru` and UI language `en` and `ru`, among them an English course with the Russian UI and a Russian course with the English UI (a component test)
+- **GIVEN** the first two contents of R3-S1, each with every mix of content language `en` and `ru` and UI language `en` and `ru`, among them an English course with the Russian UI and a Russian course with the English UI, and with an empty content language (a component test)
 - **WHEN** the `View` is shown, before and after the iframe's `load`
 - **THEN** below the frame stands a link with the visible text "Watch on YouTube" («Смотреть на YouTube», «на» and «YouTube» joined by U+00A0), `target="_blank"` and `rel="noopener noreferrer"`, whose accessible name ends with the visually hidden "(opens in a new tab)" of the existing key `content.opensInNewTab`, with no icon
 - **AND** its `href` is `https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=90s`, and without a start `https://www.youtube.com/watch?v=dQw4w9WgXcQ`
@@ -155,7 +156,7 @@ The `View` SHALL show the video title, if any, a 16:9 full-width iframe of `http
 - **AND** in the aborted run the link stays visible and no failure message is claimed
 
 #### Scenario: web-item-video/R3-S5 No valid video shows only a muted line
-- **GIVEN** the contents `{}`, `null` and the number 5, and, each with a title and a start, `{"provider": "youtube"}` and contents with a `videoId` of `""`, of 10 characters, of 12 characters, with `/` or `?` in it, and the number 5, in every mix of content language `en` and `ru` and UI language `en` and `ru` (a component test)
+- **GIVEN** the contents `{}`, `null` and the number 5, and, each with a title and a start, `{"provider": "youtube"}` and contents with a `videoId` of `""`, of 10 characters, of 12 characters, with `/` or `?` in it, and the number 5, in every mix of content language `en` and `ru` and UI language `en` and `ru`, and with an empty content language (a component test)
 - **WHEN** the `View` is shown
 - **THEN** it shows only the muted line "The video appears here once the address is recognised." («Видео появится здесь, когда адрес будет распознан.») in the UI language, with `lang` = the UI language, also with an empty content language
 - **AND** there is no iframe, no link and no title, and nothing throws
