@@ -27,8 +27,8 @@ A frontend-only change: no "Failing tests" section and no test review task. Desi
 
 ## 5. The sort editor
 
-- [ ] 5.1 Move the shell parts of `items/sort/Editor.tsx` and its CSS to the shell (focus on `title`, fallback `input`, scroll after Add, adjacent list-end gap), make its `messages.ts` use the shared helpers, and delete its dialog file.
-- [ ] 5.2 Proof: `items/sort/` unit tests and `e2e/itemSort.spec.ts` pass with only the allowed edits (the negative total-counter `over` assertions on `rowStyles`); `messages.test.ts` unchanged. Commit.
+- [x] 5.1 Move the shell parts of `items/sort/Editor.tsx` and its CSS to the shell (focus on `title`, fallback `input`, scroll after Add, adjacent list-end gap), make its `messages.ts` use the shared helpers, and delete its dialog file.
+- [x] 5.2 Proof: `items/sort/` unit tests and `e2e/itemSort.spec.ts` pass with only the allowed edits (the negative total-counter `over` assertions on `rowStyles`); `messages.test.ts` unchanged. Commit.
 
 ## 6. Small slips
 

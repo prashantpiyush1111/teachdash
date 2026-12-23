@@ -1,4 +1,5 @@
 import { isBlank } from '../isBlank'
+import { addOnce, firstCode, generic } from '../rowList/messageHelpers'
 import {
   MAX_COLUMNS,
   MAX_TITLE_LENGTH,
@@ -164,11 +165,6 @@ export function sortErrors(
   return Object.keys(found).length > 0 ? found : null
 }
 
-const generic = (code: string): Message => ({
-  key: `fieldErrors.${code}`,
-  values: {},
-})
-
 const TITLE = 'items.sort.errors.title.'
 const WORDS = 'items.sort.errors.words.'
 
@@ -239,8 +235,6 @@ const CAUSES_OF_CODE: Record<string, readonly WordsCause[]> = {
 
 // The codes a control shows first: the ones the Editor has a text for.
 const OWN_CODES = ['REQUIRED', 'TOO_SHORT', 'TOO_LONG', 'INVALID_FORMAT']
-const firstCode = (codes: readonly string[]): string | undefined =>
-  OWN_CODES.find((code) => codes.includes(code)) ?? codes[0]
 
 function listMessage(code: string, snapshot: Snapshot): Message {
   if (code === 'REQUIRED' || code === 'TOO_SHORT') {
@@ -261,10 +255,6 @@ function listMessage(code: string, snapshot: Snapshot): Message {
         }
   }
   return generic(code)
-}
-
-function addOnce(list: Message[], message: Message) {
-  if (!list.some((other) => other.key === message.key)) list.push(message)
 }
 
 // The messages for `errors` (backend paths to codes) against `snapshot`. It reads nothing else
@@ -289,7 +279,7 @@ export function sortMessages(
   const titles = titleCodes(snapshot.columns)
   const columnLevel = new Map<number, Message>()
   for (const [path, codes] of Object.entries(errors)) {
-    const code = firstCode(codes)
+    const code = firstCode(codes, OWN_CODES)
     if (code === undefined) continue
     const match = COLUMNS.exec(path)
     if (!match) continue
