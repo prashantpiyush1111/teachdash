@@ -1,6 +1,7 @@
 import { createContext, type ComponentType } from 'react'
 import type { IconName } from '../ui/icons'
 import { dropdownEntry } from './dropdown/entry'
+import { embedEntry } from './embed/entry'
 import { freeTextEntry } from './free-text/entry'
 import { gapFillEntry } from './gapFill/entry'
 import { linkEntry } from './link/entry'
@@ -132,6 +133,7 @@ export const ITEM_TYPES: readonly AnyItemTypeEntry[] = [
   wordBoxEntry,
   videoEntry,
   linkEntry,
+  embedEntry,
 ]
 
 // The registry the picker, the rows and the editor pane read; a component test gives a stub.

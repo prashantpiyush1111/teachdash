@@ -17,7 +17,7 @@ const fixture = import.meta.glob('/e2e/fixtures/typeCatalogue/entry.tsx', {
 }) as Record<string, string>
 
 test('[web-content-items/R13-S4] The test-only setup does not reach production', () => {
-  // the production registry holds the thirteen codes only
+  // the production registry holds the fourteen codes only
   expect(ITEM_TYPES.map((entry) => entry.code)).toEqual([
     'theory',
     'gap-fill',
@@ -32,6 +32,7 @@ test('[web-content-items/R13-S4] The test-only setup does not reach production',
     'gap-fill-word-box',
     'video',
     'link',
+    'embed',
   ])
 
   // no file under src imports from the e2e folder

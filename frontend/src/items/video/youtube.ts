@@ -35,7 +35,7 @@ function parametersOf(query: string): Parameter[] {
     })
 }
 
-function scan(url: string) {
+export function scan(url: string) {
   if (FORBIDDEN.test(url)) return undefined
   const scheme = ['https://', 'http://'].find(
     (prefix) => asciiLower(url.slice(0, prefix.length)) === prefix,
