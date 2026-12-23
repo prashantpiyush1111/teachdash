@@ -1971,17 +1971,23 @@ for (const lang of ['en', 'ru'] as const) {
     await expect(link).toBeFocused()
     // after the link only a browser's own stop (Chromium adds one for the formula in the
     // link) may follow before focus leaves the content; the formulas are never visited again
-    for (let press = 0; press < 2; press++) {
-      await page.keyboard.press(tab)
-      const inside = await page.evaluate(
+    const focusInside = () =>
+      page.evaluate(
         () =>
           document.activeElement?.closest('[data-testid=column]') !== null &&
           document.activeElement !== document.body,
       )
-      if (!inside) break
-      await expect(wide).not.toBeFocused()
-      await expect(fits).not.toBeFocused()
+    let inside = true
+    for (let press = 0; press < 2 && inside; press++) {
+      await page.keyboard.press(tab)
+      inside = await focusInside()
+      if (inside) {
+        await expect(wide).not.toBeFocused()
+        await expect(fits).not.toBeFocused()
+      }
     }
+    // focus has left the content: no renderer stop follows the link
+    expect(inside).toBe(false)
 
     // widened until the formula fits: an unfocused one goes back to -1 without role and name
     await page.evaluate(() => (document.activeElement as HTMLElement).blur())
@@ -2253,7 +2259,6 @@ const CUE_TEXT = [
   `$$${CUE_FORMULA}$$`,
   '$$x^2$$',
 ].join('\n\n')
-const CUE_KINDS = ['table', 'table', 'code', 'code', 'formula', 'formula']
 const FITS = [false, true, false, true, false, true]
 
 for (const viewport of [DESKTOP, PHONE]) {
@@ -2354,7 +2359,6 @@ for (const viewport of [DESKTOP, PHONE]) {
       await expect(region).not.toHaveCSS('outline-color', guide)
       await expectCue(region, 'end')
       await page.evaluate(() => (document.activeElement as HTMLElement).blur())
-      void CUE_KINDS[index]
     }
 
     // a code region keeps its fill and edge with the cue on (the layers do not replace it)
@@ -2720,7 +2724,7 @@ function numberedList(kind: string, nested = false) {
 
 // The ink of the marker: the right-most column of marks in a strip left of the first
 // element of an item, read from a screenshot (the marker is no element and has no box).
-async function markerInkRight(page: Page, item: Locator, first: Locator) {
+async function markerInkRight(page: Page, first: Locator) {
   const geometry = await first.evaluate((element) => {
     const box = element.getClientRects()[0]
     return {
@@ -2730,7 +2734,6 @@ async function markerInkRight(page: Page, item: Locator, first: Locator) {
       ratio: window.devicePixelRatio,
     }
   })
-  void item
   // the strip starts above the element too (WebKit sets the marker higher than a block's top)
   // and stops 3 px short of the element: rounding to device pixels must not take in a
   // pixel of its text, and the marker ink is further away than that without the padding too
@@ -2816,15 +2819,12 @@ for (const width of [1280, 360]) {
       const ink: number[] = []
       for (const n of [0, 9]) {
         await first(n).scrollIntoViewIfNeeded()
-        ink.push(await markerInkRight(page, items.nth(n), first(n)))
+        ink.push(await markerInkRight(page, first(n)))
       }
       for (const [at, n] of [0, 9].entries()) {
         await first(n).scrollIntoViewIfNeeded()
         // reach the element from the previous stop with the keyboard
         await page.keyboard.press(tab)
-        if (at === 0 || kind !== 'link') {
-          // the first stop is item 1
-        }
         const target = first(n)
         let reached = await target.evaluate((e) => e === document.activeElement)
         for (let i = 0; i < 3 && !reached; i += 1) {
@@ -2857,7 +2857,7 @@ for (const width of [1280, 360]) {
         }
       })
       await first(0).scrollIntoViewIfNeeded()
-      const bare = await markerInkRight(page, items.nth(0), first(0))
+      const bare = await markerInkRight(page, first(0))
       expect(bare).toBeCloseTo(ink[0], 0)
     })
   }

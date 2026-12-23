@@ -242,7 +242,7 @@
 
 /* Forced colours replace the fills: no cue; the classic scrollbar and the code edge remain. */
 @media (forced-colors: active) {
-  :is(.scroll, .formulaScroll, .formula) {
+  :is(.scroll, .formulaScroll, .formula)[data-more] {
     background-image: none;
   }
 }
