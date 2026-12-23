@@ -82,7 +82,7 @@ class TeacherOnlyHomeworkApiTest extends HomeworkReviewApiTest {
 		List<String> items = itemSnapshot();
 		TestClient client = loggedInAs("a@example.com");
 
-		// when teacher A creates with a hidden item, adds one, and creates with the hidden item of a closed lesson
+		// when teacher A creates with a hidden item and adds one, and does both with the hidden item of a closed lesson
 		List<Executable> checks = new ArrayList<>();
 		for (Refusals c : courses) {
 			String path = homeworkPath(c.course(), student);
@@ -90,12 +90,16 @@ class TeacherOnlyHomeworkApiTest extends HomeworkReviewApiTest {
 			Response theory = client.post(path, itemIds(c.theory()));
 			Response added = client.put(homeworkItemPath(c.course(), student, c.homework(), c.hidden()));
 			Response shut = client.post(path, itemIds(c.shut()));
+			Response addedTheory = client.put(homeworkItemPath(c.course(), student, c.homework(), c.theory()));
+			Response addedShut = client.put(homeworkItemPath(c.course(), student, c.homework(), c.shut()));
 
-			// then the first three are 409 ITEM_TEACHER_ONLY and the last is 409 LESSON_NOT_OPEN
+			// then a hidden item of an open lesson is 409 ITEM_TEACHER_ONLY, of a closed one 409 LESSON_NOT_OPEN
 			checks.add(() -> assertCode(mixed, 409, "ITEM_TEACHER_ONLY"));
 			checks.add(() -> assertCode(theory, 409, "ITEM_TEACHER_ONLY"));
 			checks.add(() -> assertCode(added, 409, "ITEM_TEACHER_ONLY"));
 			checks.add(() -> assertCode(shut, 409, "LESSON_NOT_OPEN"));
+			checks.add(() -> assertCode(addedTheory, 409, "ITEM_TEACHER_ONLY"));
+			checks.add(() -> assertCode(addedShut, 409, "LESSON_NOT_OPEN"));
 		}
 		// and nothing is stored or changed
 		checks.add(() -> assertEquals(before, rows()));

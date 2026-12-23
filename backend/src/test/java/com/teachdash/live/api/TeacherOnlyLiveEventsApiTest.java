@@ -116,6 +116,8 @@ class TeacherOnlyLiveEventsApiTest extends LiveDraftApiTest {
 
 		// when she sends a draft for the hidden item
 		Response toHidden = send(student, hidden, "text");
+		// and one with a wrong body, which the lookup refuses before the body is read
+		Response wrongBody = student.put(STUDENT_SESSION + "/drafts/" + hidden, "[]");
 		// and one for the visible item that is hidden between the first check and the keeping of the draft
 		doAnswer(call -> {
 			hideItem(visible);
@@ -123,10 +125,10 @@ class TeacherOnlyLiveEventsApiTest extends LiveDraftApiTest {
 		}).when(store).put(eq(session), eq(anna), eq(visible), anyString(), any());
 		Response hiddenMeanwhile = send(student, visible, "text");
 
-		// then both are the identical 404 NOT_FOUND
+		// then all are the identical 404 NOT_FOUND
 		List<Executable> checks = new ArrayList<>();
 		checks.add(() -> assertEquals(404, unknown.statusCode(), unknown.asString()));
-		for (Response response : List.of(toHidden, hiddenMeanwhile)) {
+		for (Response response : List.of(toHidden, wrongBody, hiddenMeanwhile)) {
 			checks.add(() -> assertEquals(404, response.statusCode(), response.asString()));
 			checks.add(() -> assertEquals("NOT_FOUND", response.jsonPath().getString("code")));
 			checks.add(() -> assertEquals(bodyWithoutInstance(unknown), bodyWithoutInstance(response)));

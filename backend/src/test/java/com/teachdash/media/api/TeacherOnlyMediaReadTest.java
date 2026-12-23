@@ -79,6 +79,9 @@ class TeacherOnlyMediaReadTest extends MediaApiTest {
 		UUID onlyF1 = linkedItem(teacher, part, "image", image, f1, 1);
 		UUID hiddenF2 = linkedItem(teacher, part, "audio", audio, f2, 2);
 		linkedItem(teacher, part, "audio", audio, f2, 3);
+		// and a visible item with F1 in a lesson that is not open to the student
+		UUID closed = createLesson(teacher, course, "Closed", 2);
+		linkedItem(teacher, createPart(teacher, closed, "Later", 1), "image", image, f1, 1);
 		TestClient student = loggedInAs("anna@example.com");
 		TestClient owner = loggedInAs("a@example.com");
 		TestClient admin = loggedInAdmin();
@@ -123,6 +126,9 @@ class TeacherOnlyMediaReadTest extends MediaApiTest {
 		UUID hidden = linkedItem(teacher, part, "image", "{\"mediaId\":\"%s\"}", hiddenFile, 1);
 		linkedItem(teacher, part, "image", "{\"mediaId\":\"%s\"}", visibleFile, 2);
 		hideItem(hidden);
+		// and a visible item with the hidden item's file in a lesson that neither link shares
+		UUID unshared = createLesson(teacher, createCourse(teacher, "English C1", "en", "en"), "Unshared", 1);
+		linkedItem(teacher, createPart(teacher, unshared, "Later", 1), "image", "{\"mediaId\":\"%s\"}", hiddenFile, 1);
 		ShareFixtures shares = new ShareFixtures(jdbc, clock, sessions);
 		String lessonToken = shares.lessonLink(teacher, lesson);
 		String courseToken = shares.courseLink(teacher, course);

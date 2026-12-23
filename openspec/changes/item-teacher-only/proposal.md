@@ -24,6 +24,7 @@ The engineer delegated all gates and questions of the run (unattended). Every an
 18. `content-sharing` R4, R5 and R9 are not modified, a deviation from the issue's wording: they hold by reference to `student-content` R3 and `content-sharing` R7.
 19. Where are the homework 409s? In `homework` R3, not R1 and R2.
 20. Which existing tests change in pass 1? Only additively: the exact property sets and values gain `teacherOnly` in `AddItemTest`, `ListItemsTest`, `EditItemTest`, `MoveItemTest`, `MoveItemToPartTest`, `AdminContentApiTest`, `AnswersReadApiTest`, `ChoiceAnswersApiTest` and `TeacherAnswersTest` (R9-S1 also asserts false). 26 existing test methods that use these sets are red until the property exists. The helpers `ApiTest` and `TestClient` gain methods only. In pass 2 the mocks of `LiveDraftServiceRaceTest` follow the new draft query (task 5.1).
+21. Which cases did the tests review add without changing the delta specs? Three: `live-lesson/R13-S9` also sends the hidden item's draft with body `[]` (identical 404); `homework/R3-S10` also adds the hidden theory item (409 `ITEM_TEACHER_ONLY`) and the closed lesson's hidden item (409 `LESSON_NOT_OPEN`) to the existing homework; `media-files/R3-S29` and `R3-S30` also give the file of the hidden item to a visible item of a closed or unshared lesson (still 404). Reason: the approved requirement texts of `live-lesson` R13, `homework` R3 and `media-files` R3 already demand these cases; the tests only cover more of them.
 
 Research angles (agreed under the delegation):
 
