@@ -747,7 +747,7 @@ test.each(UI.flatMap((ui) => CASES.map((each) => [ui, ...each] as const)))(
     expect(message(target())).toBe(
       key === undefined ? i18next.t(`fieldErrors.${code}`) : COPY[ui][key],
     )
-    expect(document.activeElement).toBe(target())
+    await waitFor(() => expect(document.activeElement).toBe(target()))
     expect(banner()).toBeNull()
     expect(address().value).toBe(APPS)
     expect(activityTitle().value).toBe('Past simple')
@@ -774,7 +774,7 @@ test.each(UI)(
     await waitFor(() => expect(invalid(address())).toBe('true'))
     expect(message(address())).toBe(COPY[ui].format)
     expect(message(activityTitle())).toBe(COPY[ui].titleLong)
-    expect(document.activeElement).toBe(address())
+    await waitFor(() => expect(document.activeElement).toBe(address()))
     expect(banner()).toBeNull()
   },
 )
