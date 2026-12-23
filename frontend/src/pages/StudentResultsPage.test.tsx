@@ -7,6 +7,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react'
+import { useLayoutEffect } from 'react'
 import { MemoryRouter, useLocation } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { App } from '../App'
@@ -151,7 +152,11 @@ function Where() {
 
 const fromLink = {
   pathname: ADDRESS,
-  state: { lessonTitle: 'Greetings', studentName: 'Anna Smith' },
+  state: {
+    lessonTitle: 'Greetings',
+    studentName: 'Anna Smith',
+    userId: '1',
+  },
 }
 
 function open(
@@ -218,7 +223,11 @@ test('[web-course-students/R5-S4] Each key of the state is read on its own: a mi
   ]
   for (const [state, heading, back] of cases) {
     backend()
-    const view = open({ pathname: ADDRESS, state })
+    const own =
+      typeof state === 'object' && state !== null
+        ? { ...state, userId: '1' }
+        : state
+    const view = open({ pathname: ADDRESS, state: own })
     await h1(heading)
     expect(screen.getByRole('link', { name: back })).toBeTruthy()
     view.unmount()
@@ -327,6 +336,20 @@ test('[web-course-students/R5-S7] A 404 of the answers is the not-found state: t
   ).toBe('/teacher/courses/c1')
   expect(screen.queryByRole('heading', { level: 2 })).toBeNull()
   expect(screen.queryByText(en.lessonResults.empty)).toBeNull()
+  // no student's name, although the state holds one
+  expect(screen.getByRole('link', { name: 'Back: Lessons' })).toBeTruthy()
+  expect(document.body.textContent).not.toContain('Anna Smith')
+
+  // and below 64rem the parent line and the back button
+  cleanup()
+  open(fromLink, { wide: false })
+  await screen.findByRole('alert')
+  expect(screen.getByRole('button', { name: 'Back: Lessons' })).toBeTruthy()
+  expect(
+    screen.getByRole('heading', { level: 1 }).previousElementSibling
+      ?.textContent,
+  ).toBe('Lessons')
+  expect(document.body.textContent).not.toContain('Anna Smith')
 })
 
 test('[web-course-students/R5-S7] A 404 of the course shows the not-found state and none of the answered items; a first load moves no focus', async () => {
@@ -381,7 +404,11 @@ test('[web-course-students/R5-S12] The page reads in Russian: the h1, the back l
   })
   open({
     pathname: ADDRESS,
-    state: { lessonTitle: 'Приветствия', studentName: 'Анна Иванова' },
+    state: {
+      lessonTitle: 'Приветствия',
+      studentName: 'Анна Иванова',
+      userId: '1',
+    },
   })
   await h1('Результаты: Приветствия')
   expect(screen.getByRole('link', { name: 'Назад: Анна Иванова' })).toBeTruthy()
@@ -621,4 +648,104 @@ test('[web-item-dropdown/R6-S8] The teacher results page shows the dropdown rows
     .flatMap((row) => [...row.querySelectorAll('span[lang]')])
   expect(spans.map((span) => span.textContent)).toEqual(['was', 'is', 'dog'])
   expect(spans.every((span) => span.getAttribute('lang') === 'en')).toBe(true)
+})
+
+test("[web-client/R49-S2] The results page takes nothing from another teacher's state or a state without a user id", async () => {
+  // given the state the "Results" link wrote for teacher A
+  const lessons = 'teacher/courses/c1/students/s1/lessons'
+  backend({
+    [lessons]: () =>
+      Response.json([
+        {
+          id: 'l1',
+          title: 'Greetings',
+          position: 1,
+          open: true,
+          openedAt: null,
+        },
+      ]),
+  })
+  const probe: { state?: unknown } = {}
+  function StateProbe() {
+    const { pathname, state } = useLocation()
+    useLayoutEffect(() => {
+      if (pathname === ADDRESS) probe.state = state
+    })
+    return null
+  }
+  setWide(false)
+  render(
+    <MemoryRouter
+      initialEntries={[
+        {
+          pathname: STUDENT_ADDRESS,
+          state: { title: 'Anna Smith', userId: '1' },
+        },
+      ]}
+    >
+      <App />
+      <StateProbe />
+    </MemoryRouter>,
+  )
+  fireEvent.click(
+    await screen.findByRole('link', { name: 'Results: Greetings' }),
+  )
+  await h1('Results: Greetings')
+  expect(probe.state).toEqual(fromLink.state)
+  cleanup()
+  const written = probe.state as Record<string, unknown>
+  const unstamped = { ...written }
+  delete unstamped.userId
+  const teacherB = () =>
+    Response.json({
+      id: '2',
+      name: 'Boris Petrov',
+      email: 'b@example.com',
+      role: 'TEACHER',
+      timeZone: 'UTC',
+      nativeLanguage: 'en',
+    })
+
+  for (const [state, me, status] of [
+    [written, teacherB, 404],
+    [unstamped, undefined, 200],
+  ] as const) {
+    // when the page is mounted with it and its requests are held
+    const course_ = gate(() =>
+      status === 404 ? problem(404, 'NOT_FOUND') : Response.json(course()),
+    )
+    const answers = gate(() =>
+      status === 404 ? problem(404, 'NOT_FOUND') : Response.json([cats]),
+    )
+    backend({
+      ...(me ? { me } : {}),
+      [paths.course]: course_.route,
+      [paths.answers]: answers.route,
+    })
+    const view = open({ pathname: ADDRESS, state }, { wide: false })
+    await h1('Results')
+
+    // then nothing of the state shows
+    const expectGeneric = () => {
+      expect(screen.getByRole('button', { name: 'Back: Lessons' })).toBeTruthy()
+      expect(
+        screen.getByRole('heading', { level: 1 }).previousElementSibling
+          ?.textContent,
+      ).toBe('Lessons')
+      expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
+        'Results',
+      )
+      expect(document.body.innerHTML).not.toContain('Anna Smith')
+      expect(document.body.innerHTML).not.toContain('Greetings')
+    }
+    expectGeneric()
+
+    // and so after the answer, as the page has no lookup
+    course_.release()
+    answers.release()
+    if (status === 404) await screen.findByText(en.lessonResults.notFound)
+    else await screen.findByRole('heading', { level: 2, name: 'Cats' })
+    expectGeneric()
+    view.unmount()
+  }
 })

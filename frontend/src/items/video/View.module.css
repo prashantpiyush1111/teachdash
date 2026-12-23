@@ -1,0 +1,85 @@
+/* The Video View in the preview box, on the lesson preview page and on the student page
+   (web-item-video R3): the title, the 16:9 frame and the link under each other. */
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-inline);
+  min-inline-size: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-reading);
+  font-weight: var(--weight-regular);
+  line-height: var(--line-height-reading);
+  color: var(--color-text);
+}
+
+.frame {
+  position: relative;
+  inline-size: 100%;
+  aspect-ratio: 16 / 9;
+}
+
+/* The placeholder and the player fill the frame; the player, later in the DOM, is on top. */
+.placeholder,
+.player {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: var(--radius);
+}
+
+.placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-muted);
+  background: var(--color-surface-sunken);
+  border: var(--border-width) solid var(--color-divider);
+}
+
+.placeholder > svg {
+  inline-size: var(--icon-size-placeholder);
+  block-size: var(--icon-size-placeholder);
+}
+
+.player {
+  border: 0;
+}
+
+/* As wide as its text, so the focus ring and the click area do not span the column. */
+.link {
+  align-self: flex-start;
+  color: var(--color-accent);
+  font-size: var(--text-base);
+  line-height: var(--line-height);
+  text-underline-offset: var(--underline-offset);
+}
+
+@media (hover: hover) {
+  .link:hover {
+    color: var(--color-accent-hover);
+  }
+}
+
+.visuallyHidden {
+  position: absolute;
+  inline-size: var(--size-visually-hidden);
+  block-size: var(--size-visually-hidden);
+  margin: calc(-1 * var(--size-visually-hidden));
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The line shown for a content with no video (as the Theory view's). */
+.empty {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-base);
+  line-height: var(--line-height);
+  text-wrap: pretty;
+}

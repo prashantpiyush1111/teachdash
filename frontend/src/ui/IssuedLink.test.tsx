@@ -1,8 +1,10 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { startTransition, useLayoutEffect, useState } from 'react'
+import { StrictMode, startTransition, useLayoutEffect, useState } from 'react'
 import { afterEach, expect, test, vi } from 'vitest'
+import i18next from 'i18next'
 import '../i18n'
 import en from '../i18n/en.json'
+import ru from '../i18n/ru.json'
 import { emptyStatuses, statusTexts } from '../test-status'
 import buttonStyles from './Button.module.css'
 import { IssuedLink, type CopyStatus, type IssuedLinkFocus } from './IssuedLink'
@@ -10,8 +12,9 @@ import statusStyles from './StatusMessage.module.css'
 
 const LINK = 'https://app.example.com/set-password#token=abc123'
 
-afterEach(() => {
+afterEach(async () => {
   cleanup()
+  await i18next.changeLanguage('en')
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
   vi.useRealTimers()
@@ -483,4 +486,476 @@ test('[web-admin-teachers/R3-S13] A moved box keeps the link selected after a fa
     longLink.length,
   ])
   expect(scrolled).toHaveBeenLastCalledWith(0)
+})
+
+test('[web-admin-teachers/R3-S13] A moved box keeps "Copied" and the start of the link', async () => {
+  // given: a successful "Copy", then focus on the link field
+  stubClipboard(() => Promise.resolve())
+  const focusMemoryRef = { current: null as IssuedLinkFocus | null }
+  const { rerender } = render(<Moving place="above" memory={focusMemoryRef} />)
+  await pressCopy()
+  const before = screen.getByDisplayValue<HTMLInputElement>(longLink)
+  before.focus()
+  before.setSelectionRange(longLink.length, longLink.length)
+  const scrolled = vi.spyOn(Element.prototype, 'scrollLeft', 'set')
+
+  // when
+  rerender(<Moving place="row" memory={focusMemoryRef} />)
+
+  // then
+  const field = screen.getByDisplayValue<HTMLInputElement>(longLink)
+  expect(field).not.toBe(before)
+  expect(statusTexts()).toEqual([en.issuedLink.copied])
+  expect(document.activeElement).toBe(field)
+  expect([field.selectionStart, field.selectionEnd]).toEqual([0, 0])
+  expect(scrolled).toHaveBeenLastCalledWith(0)
+})
+
+test('[web-admin-teachers/R3-S11] After another link replaces a waiting repeat, the next Copy shows without a wait', async () => {
+  // given: one box element, a repeated press in its wait, then another link
+  vi.useFakeTimers()
+  stubClipboard(() => Promise.resolve())
+  const { rerender } = render(<IssuedLink name="Anna Smith" link={LINK} />)
+  await pressCopy()
+  await pressCopy()
+  rerender(<IssuedLink name="Bob Brown" link={`${LINK}2`} />)
+
+  // when
+  await pressCopy()
+
+  // then
+  expect(statusTexts()).toEqual([en.issuedLink.copied])
+})
+
+// An owner as the pages are: it keeps the copy status and the focus memory while the box moves
+// (`place` is the key of the box element). "Close" removes the box.
+function Moving({
+  place,
+  memory,
+  link = longLink,
+  told,
+}: {
+  place: string
+  memory: { current: IssuedLinkFocus | null }
+  link?: string
+  told?: (copy: CopyStatus) => void
+}) {
+  const [copy, setCopy] = useState<CopyStatus>('idle')
+  const [closed, setClosed] = useState(false)
+  return (
+    <>
+      <button type="button">elsewhere</button>
+      {closed ? null : (
+        <IssuedLink
+          key={place}
+          name="Anna Smith"
+          link={link}
+          copy={copy}
+          onCopyChange={(next) => {
+            told?.(next)
+            setCopy(next)
+          }}
+          focusMemoryRef={memory}
+          onClose={() => setClosed(true)}
+        />
+      )}
+    </>
+  )
+}
+
+// Clipboard writes that the test settles one by one.
+function heldClipboard() {
+  const writes: { succeed: () => void; fail: () => void }[] = []
+  stubClipboard(
+    () =>
+      new Promise<void>((done, fail) => {
+        writes.push({ succeed: done, fail: () => fail(new Error('denied')) })
+      }),
+  )
+  return writes
+}
+
+const settle = (write: () => void) => act(async () => write())
+
+// A held "Copy" in a box above the list; `move` puts the box elsewhere.
+async function pendingCopy(
+  options: { link?: string; strict?: boolean; focus?: boolean } = {},
+) {
+  const writes = heldClipboard()
+  const memory = { current: null as IssuedLinkFocus | null }
+  const told = vi.fn()
+  const view = (place: string, link = options.link) => {
+    const page = (
+      <Moving place={place} memory={memory} link={link} told={told} />
+    )
+    return options.strict ? <StrictMode>{page}</StrictMode> : page
+  }
+  const { rerender } = render(view('above'))
+  if (options.focus ?? true) {
+    screen.getByRole('button', { name: i18next.t('issuedLink.copy') }).focus()
+  }
+  await act(async () => {
+    fireEvent.click(
+      screen.getByRole('button', { name: i18next.t('issuedLink.copy') }),
+    )
+  })
+  return {
+    writes,
+    told,
+    memory,
+    move: (place: string, link?: string) => rerender(view(place, link)),
+  }
+}
+
+const field = () => screen.getByRole<HTMLInputElement>('textbox')
+const selection = () => [field().selectionStart, field().selectionEnd]
+const selectedLength = () => field().selectionEnd! - field().selectionStart!
+const button = (name: string) => screen.getByRole('button', { name })
+const bundles = { en, ru }
+
+test.each(['en', 'ru'] as const)(
+  '[web-admin-teachers/R3-S14] A pending copy that succeeds shows "Copied" in the moved box (%s)',
+  async (language) => {
+    // given
+    await i18next.changeLanguage(language)
+    const { writes, told, move } = await pendingCopy()
+
+    // when
+    move('row')
+    await settle(writes[0].succeed)
+
+    // then
+    expect(statusTexts()).toEqual([bundles[language].issuedLink.copied])
+    expect(told.mock.calls).toEqual([[{ link: longLink, result: 'copied' }]])
+    expect(document.activeElement).toBe(
+      button(bundles[language].issuedLink.copy),
+    )
+    expect(selectedLength()).toBe(0)
+  },
+)
+
+test.each([
+  ['en', 'The link could not be copied. Copy it by hand.'],
+  ['ru', 'Не удалось скопировать ссылку. Скопируйте её вручную.'],
+] as const)(
+  '[web-admin-teachers/R3-S14] A pending copy that fails selects the link when focus is in the moved box (%s)',
+  async (language, text) => {
+    // given
+    await i18next.changeLanguage(language)
+    const { writes, move } = await pendingCopy()
+    vi.spyOn(HTMLInputElement.prototype, 'select').mockImplementation(
+      () => undefined,
+    )
+
+    // when
+    move('row')
+    const scrolled = vi.spyOn(field(), 'scrollLeft', 'set')
+    await settle(writes[0].fail)
+
+    // then
+    expect(statusTexts()).toEqual([text])
+    expect(document.activeElement).toBe(field())
+    expect(selection()).toEqual([0, longLink.length])
+    expect(scrolled).toHaveBeenLastCalledWith(0)
+  },
+)
+
+test('[web-admin-teachers/R3-S14] A pending copy that fails leaves focus outside the box', async () => {
+  // given: focus moved away while the write is pending
+  const { writes, move } = await pendingCopy()
+  const elsewhere = button('elsewhere')
+  elsewhere.focus()
+
+  // when
+  move('row')
+  await settle(writes[0].fail)
+
+  // then
+  expect(statusTexts()).toEqual([en.issuedLink.copyByHand])
+  expect(document.activeElement).toBe(elsewhere)
+  expect(selectedLength()).toBe(0)
+})
+
+test('[web-admin-teachers/R3-S14] A box that moves with focus on the page body focuses nothing', async () => {
+  // given: focus was in no control of the box
+  const { writes, move } = await pendingCopy({ focus: false })
+  expect(document.activeElement).toBe(document.body)
+
+  // when
+  move('row')
+  await settle(writes[0].succeed)
+
+  // then
+  expect(statusTexts()).toEqual([en.issuedLink.copied])
+  expect(document.activeElement).toBe(document.body)
+})
+
+test.each(['succeeds', 'fails'])(
+  '[web-admin-teachers/R3-S14] A repeated press in its wait moves with the box (the write %s)',
+  async (outcome) => {
+    // given: "Copied" shown, a second press, and its write answered within the wait
+    vi.useFakeTimers()
+    const { writes, told, move } = await pendingCopy()
+    await settle(writes[0].succeed)
+    await pressCopy()
+    await settle(writes[1][outcome === 'succeeds' ? 'succeed' : 'fail'])
+
+    // when
+    move('row')
+    await wait(99)
+    expect(statusTexts()).toEqual([])
+    await wait(1)
+
+    // then
+    expect(statusTexts()).toEqual([
+      outcome === 'succeeds' ? en.issuedLink.copied : en.issuedLink.copyByHand,
+    ])
+    expect(told.mock.calls.at(-1)).toEqual([
+      { link: longLink, result: outcome === 'succeeds' ? 'copied' : 'manual' },
+    ])
+    expect(selectedLength()).toBe(outcome === 'succeeds' ? 0 : longLink.length)
+  },
+)
+
+test('[web-admin-teachers/R3-S14] A repeated press that does not move is answered by its own box', async () => {
+  // given: "Copied" shown, then a second press with focus outside the box
+  const { writes, told } = await pendingCopy()
+  await settle(writes[0].succeed)
+  vi.useFakeTimers()
+  button('elsewhere').focus()
+  await pressCopy()
+
+  // when its write fails
+  await settle(writes[1].fail)
+  await wait(100)
+
+  // then it selects the link, as any press of this box does, and reports once
+  expect(document.activeElement).toBe(field())
+  expect(selection()).toEqual([0, longLink.length])
+  expect(told.mock.calls).toEqual([
+    [{ link: longLink, result: 'copied' }],
+    ['idle'],
+    [{ link: longLink, result: 'manual' }],
+  ])
+})
+
+test.each(['succeeds', 'fails'])(
+  '[web-admin-teachers/R3-S14] A box moved twice before the write settles shows the result (the write %s)',
+  async (outcome) => {
+    // given
+    const { writes, told, move } = await pendingCopy()
+
+    // when
+    move('row')
+    move('above again')
+    await settle(writes[0][outcome === 'succeeds' ? 'succeed' : 'fail'])
+
+    // then
+    expect(statusTexts()).toEqual([
+      outcome === 'succeeds' ? en.issuedLink.copied : en.issuedLink.copyByHand,
+    ])
+    expect(told).toHaveBeenCalledOnce()
+  },
+)
+
+test('[web-admin-teachers/R3-S14] An answered copy is not followed again when the box moves', async () => {
+  // given
+  const { writes, told, move } = await pendingCopy()
+  await settle(writes[0].fail)
+  button('elsewhere').focus()
+
+  // when
+  await act(async () => move('row'))
+
+  // then
+  expect(told).toHaveBeenCalledOnce()
+  expect(statusTexts()).toEqual([en.issuedLink.copyByHand])
+})
+
+test('[web-admin-teachers/R3-S14] "Close" in the moved box drops the pending copy', async () => {
+  // given
+  const { writes, told, move } = await pendingCopy()
+  move('row')
+  const elsewhere = button('elsewhere')
+
+  // when "Close", which puts focus elsewhere, then the write fails
+  fireEvent.click(button(en.issuedLink.close))
+  elsewhere.focus()
+  await settle(writes[0].fail)
+
+  // then
+  expect(told).not.toHaveBeenCalled()
+  expect(statusTexts()).toEqual([])
+  expect(document.activeElement).toBe(elsewhere)
+})
+
+test.each([
+  ['a new box', 'bob'],
+  ['the same box element', 'row'],
+])(
+  '[web-admin-teachers/R3-S14] Another link in %s drops the pending copy',
+  async (_run, place) => {
+    // given: a moved box with a pending copy
+    const { writes, told, move } = await pendingCopy()
+    move('row')
+
+    // when another link replaces it, and the write fails
+    move(place, `${LINK}-Bob`)
+    await settle(writes[0].fail)
+
+    // then
+    expect(statusTexts()).toEqual([])
+    expect(selectedLength()).toBe(0)
+    expect(told).not.toHaveBeenCalled()
+
+    // and when that box moves, it follows nothing
+    await act(async () => move('row again', `${LINK}-Bob`))
+    expect(statusTexts()).toEqual([])
+    expect(told).not.toHaveBeenCalled()
+  },
+)
+
+test('[web-admin-teachers/R3-S14] A pending copy of a second link in the same box element moves with the box', async () => {
+  // given: the box element gets a second link, and "Copy" is pressed for it
+  const second = `${LINK}-Bob`
+  const { writes, move } = await pendingCopy()
+  move('above', second)
+  button(en.issuedLink.copy).focus()
+  await pressCopy()
+
+  // when the box moves before the write settles
+  move('row', second)
+  await settle(writes[1].succeed)
+
+  // then
+  expect(statusTexts()).toEqual([en.issuedLink.copied])
+  expect(document.activeElement).toBe(button(en.issuedLink.copy))
+})
+
+test('[web-admin-teachers/R3-S14] A newer press in the moved box wins', async () => {
+  // given
+  const { writes, told, move } = await pendingCopy()
+  move('row')
+  await pressCopy()
+
+  // when the first write fails and the newer one succeeds
+  await settle(writes[0].fail)
+  expect(statusTexts()).toEqual([])
+  await settle(writes[1].succeed)
+
+  // then
+  expect(statusTexts()).toEqual([en.issuedLink.copied])
+  expect(selectedLength()).toBe(0)
+  expect(told.mock.calls).toEqual([[{ link: longLink, result: 'copied' }]])
+})
+
+test.each(['succeeds', 'fails'])(
+  '[web-admin-teachers/R3-S14] A pending copy shows its result under StrictMode (the write %s)',
+  async (outcome) => {
+    // given
+    const { writes, move } = await pendingCopy({ strict: true })
+
+    // when
+    move('row')
+    await settle(writes[0][outcome === 'succeeds' ? 'succeed' : 'fail'])
+
+    // then
+    expect(statusTexts()).toEqual([
+      outcome === 'succeeds' ? en.issuedLink.copied : en.issuedLink.copyByHand,
+    ])
+    expect(selectedLength()).toBe(outcome === 'succeeds' ? 0 : longLink.length)
+  },
+)
+
+test.each(['succeeds', 'fails'])(
+  '[web-client/R31-S8] A repeated Copy is dropped when the owner starts a request as the status clears, in a box with a focus memory (the write %s)',
+  async (outcome) => {
+    // given: "Copied" shown in a box with a focus memory, and focus on "Copy"
+    vi.useFakeTimers()
+    const writes = heldClipboard()
+    const memory = { current: null as IssuedLinkFocus | null }
+    const told = vi.fn()
+    function Page() {
+      const [copy, setCopy] = useState<CopyStatus>('idle')
+      const [busy, setBusy] = useState(false)
+      return (
+        <IssuedLink
+          name="Anna Smith"
+          link={LINK}
+          copy={copy}
+          disabled={busy}
+          onCopyChange={(next) => {
+            told(next)
+            setCopy(next)
+            if (next === 'idle') setBusy(true)
+          }}
+          focusMemoryRef={memory}
+        />
+      )
+    }
+    render(<Page />)
+    button(en.issuedLink.copy).focus()
+    await pressCopy()
+    await settle(writes[0].succeed)
+
+    // when the next press clears the status and disables the box in one commit
+    await pressCopy()
+    await settle(writes[1][outcome === 'succeeds' ? 'succeed' : 'fail'])
+    await wait(200)
+
+    // then
+    expect(statusTexts()).toEqual([])
+    expect(selectedLength()).toBe(0)
+    expect(told.mock.calls).toEqual([
+      [{ link: LINK, result: 'copied' }],
+      ['idle'],
+    ])
+  },
+)
+
+test('[web-client/R31-S8] After an answered repeat, a status the owner cleared is filled again without a wait', async () => {
+  // given: a repeated press answered, then the owner clears the status for the same link
+  vi.useFakeTimers()
+  stubClipboard(() => Promise.resolve())
+  function Page() {
+    const [copy, setCopy] = useState<CopyStatus>('idle')
+    return (
+      <>
+        <button type="button" onClick={() => setCopy('idle')}>
+          clear
+        </button>
+        <IssuedLink
+          name="Anna Smith"
+          link={LINK}
+          copy={copy}
+          onCopyChange={setCopy}
+        />
+      </>
+    )
+  }
+  render(<Page />)
+  await pressCopy()
+  await pressCopy()
+  await wait(100)
+  fireEvent.click(screen.getByRole('button', { name: 'clear' }))
+  expect(statusTexts()).toEqual([])
+
+  // when
+  await pressCopy()
+
+  // then
+  expect(statusTexts()).toEqual([en.issuedLink.copied])
+})
+
+test('A box that leaves with nothing to carry keeps no link in the focus memory', async () => {
+  // given: an answered "Copy" and focus outside the box
+  const { writes, memory } = await pendingCopy({ focus: false })
+  await settle(writes[0].succeed)
+
+  // when
+  fireEvent.click(button(en.issuedLink.close))
+
+  // then
+  expect(screen.queryByRole('textbox')).toBeNull()
+  expect(memory.current).toBeNull()
 })

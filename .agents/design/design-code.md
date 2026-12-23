@@ -49,11 +49,13 @@ All values live in `frontend/src/styles/tokens.css` and are the only place custo
 | Token | Value | Use |
 |---|---|---|
 | `--font-body` | `system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif` | all text (project rules C4) |
+| `--font-code` | `ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace` | inline code and code blocks in lesson content only; system fonts, nothing loaded |
 | `--text-small` | `0.8125rem` | the smallest size, never undercut: metadata, hints, table headers, badges, rail labels, item type names |
 | `--text-base` | `1rem` | default |
 | `--text-reading` | `1.0625rem` | student lesson and homework text, the builder preview |
 | `--text-large` | `1.25rem` | dialog title and section heading, course name, item editor title, lesson text headings, phone title bar, question numbers |
 | `--text-title` | `1.5rem` | page title |
+| `--text-code` | `0.9em` | inline code and code blocks: 0.9 of the text around them (a code block's own `code` inherits it, so it is not applied twice) |
 | `--weight-regular` / `--weight-strong` | `400` / `600` | the only two weights |
 | `--line-height` | `1.45` | default |
 | `--line-height-small` | `1.4` | with `--text-small` |
@@ -176,7 +178,7 @@ Done across all `src/ui` CSS in one PR with before and after screenshots; no ali
 - Body and field text: `--text-base`. Student reading text (lesson, homework, builder preview): `--text-reading` with `--line-height-reading`.
 - Never below `--text-small`. It is the size for hints, table headers, badges, rail labels, item type names, metadata and tooltips; student content is never small.
 - Labels are 600 at base size. Headings use `text-wrap: balance`, paragraphs `text-wrap: pretty`. Numbers in columns and counters use `font-variant-numeric: tabular-nums`.
-- Hierarchy comes from size, weight and colour, never a second typeface (project rules C4, C23). Sentence case, no all-caps (C1, C2).
+- Hierarchy comes from size, weight and colour, never a second typeface (project rules C4, C23). The one exception is code in lesson content (inline code and code blocks): `--font-code` at `--text-code`, system monospace fonts only. Sentence case, no all-caps (C1, C2).
 
 ## Space and shape
 
@@ -343,7 +345,7 @@ For short lists (student home): inset on wide screens, rows on the page backgrou
 
 Built with the first builder issue (#116/#117). Rail-coloured pane, `--tree-width`, padding `--space-group`. Top: a "Course" label (muted, `--text-small`) above the course name (`--text-large` 600); at `80rem` and wider a "Hide" button (icon `sidebar` + word) on its own line above the name. Then a nested list:
 
-- Lesson row: a chevron button (`aria-expanded`, `aria-controls`, `--icon-size-small`, turns 90 degrees when open) and the lesson name, a link that opens the lesson's first part; a muted state or count on the right. The current lesson is an expanded white tab (surface fill, `--radius`), its name 600.
+- Lesson row: a chevron button (`aria-expanded`, `aria-controls`, `--icon-size-small`, turns 90 degrees when open) and the lesson name, a link that opens the lesson's first part; a muted state or count on its own line under the name. The current lesson is an expanded white tab (surface fill, `--radius`), its name 600.
 - Parts: a list indented by `--tree-indent` with a `--border-width` guide line in `--color-tree-guide` on its left; part names start where the lesson name starts; part rows are `--row-action-size` high, muted `--text-small`, hover on the sunken fill and text colour. The current part is text colour, 600, with a 3px accent bar over the guide line (`aria-current`). Below the lessons: a quiet "Add lesson" button (icon + word).
 - Closed lessons (student view) are muted with a `lock` icon.
 

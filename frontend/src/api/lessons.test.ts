@@ -51,6 +51,33 @@ test('lessons are listed from the course path with string ids', async () => {
   })
 })
 
+test('the list keeps the counts, zeros included', async () => {
+  answer([{ ...valid, partCount: 0, itemCount: 12 }])
+  const [lesson] = await listLessons('1')
+  expect(lesson).toEqual({ ...valid, id: '7', partCount: 0, itemCount: 12 })
+})
+
+test.each([
+  ['missing', undefined],
+  ['null', null],
+  ['negative', -1],
+  ['not an integer', 1.5],
+  ['not a number', '3'],
+])(
+  'a count that is %s leaves the lesson without both counts',
+  async (_name, bad) => {
+    answer([
+      { ...valid, partCount: bad, itemCount: 2 },
+      { ...valid, id: 8, partCount: 2, itemCount: bad },
+    ])
+    const lessons = await listLessons('1')
+    expect(lessons).toEqual([
+      { ...valid, id: '7' },
+      { ...valid, id: '8' },
+    ])
+  },
+)
+
 test('a lesson list answer that is not a list is rejected', async () => {
   answer({ lessons: [] })
   await expect(listLessons('1')).rejects.toThrow('not a list')

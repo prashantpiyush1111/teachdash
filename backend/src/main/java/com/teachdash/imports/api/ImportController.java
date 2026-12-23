@@ -3,8 +3,6 @@ package com.teachdash.imports.api;
 import java.io.IOException;
 import java.io.InputStream;
 import java.security.Principal;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.UUID;
 
 import org.springframework.http.HttpHeaders;
@@ -20,9 +18,6 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
-import com.teachdash.common.ApiException;
-import com.teachdash.common.FieldErrorCodes;
-import com.teachdash.common.FieldErrorDetail;
 import com.teachdash.common.search.PagedResponse;
 import com.teachdash.imports.api.dto.CropRequest;
 import com.teachdash.imports.api.dto.ImportDetailResponse;
@@ -30,7 +25,6 @@ import com.teachdash.imports.api.dto.ImportLimitsResponse;
 import com.teachdash.imports.api.dto.ImportPageResponse;
 import com.teachdash.imports.api.dto.ImportSummaryResponse;
 import com.teachdash.imports.api.dto.ImportTypeLimitResponse;
-import com.teachdash.imports.domain.CropRect;
 import com.teachdash.imports.domain.ImportCropService;
 import com.teachdash.imports.domain.ImportFile;
 import com.teachdash.imports.domain.ImportService;
@@ -47,9 +41,6 @@ import jakarta.validation.constraints.Min;
 class ImportController {
 
 	private static final String READY = "ready";
-
-	/** The page edge, with room for the rounding of a sum of fractions. */
-	private static final double MAX_EDGE = 1 + 1e-9;
 
 	private final ImportService imports;
 	private final ImportCropService crops;
@@ -138,23 +129,8 @@ class ImportController {
 			@PathVariable UUID importId,
 			@PathVariable int n,
 			Principal principal) {
-		MediaFile saved = crops.crop(UUID.fromString(principal.getName()), importId, n, cropRect(request.rect()));
+		MediaFile saved = crops.crop(UUID.fromString(principal.getName()), importId, n, request.rect().toCropRect());
 		return new UploadResponse(saved.id(), saved.kind(), saved.contentType(), saved.sizeBytes());
-	}
-
-	/** The rule over two fields, checked by hand: class-level constraints are not supported. */
-	private static CropRect cropRect(CropRequest.Rect rect) {
-		List<FieldErrorDetail> outside = new ArrayList<>();
-		if (rect.x() + rect.width() > MAX_EDGE) {
-			outside.add(new FieldErrorDetail("rect.width", FieldErrorCodes.INVALID_FORMAT));
-		}
-		if (rect.y() + rect.height() > MAX_EDGE) {
-			outside.add(new FieldErrorDetail("rect.height", FieldErrorCodes.INVALID_FORMAT));
-		}
-		if (!outside.isEmpty()) {
-			throw ApiException.fields(outside);
-		}
-		return new CropRect(rect.x(), rect.y(), rect.width(), rect.height());
 	}
 
 	@DeleteMapping("/api/teacher/imports/{id}")

@@ -27,7 +27,7 @@ import {
   updateItem,
   type Item,
 } from '../api/items'
-import { listLessons, type Lesson } from '../api/lessons'
+import { listLessons, type Lesson, type ListedLesson } from '../api/lessons'
 import { listParts, movePart, type Part } from '../api/parts'
 import { useAuth } from '../auth/AuthProvider'
 import {
@@ -148,7 +148,7 @@ type ShownItem = {
 
 // A lesson the backend created, placed by the position it returned; a copy the list already
 // holds (a load that answered after the create was sent) is replaced, never doubled.
-function withLesson(list: Lesson[], created: Lesson) {
+function withLesson(list: ListedLesson[], created: ListedLesson) {
   const next = list.filter((lesson) => lesson.id !== created.id)
   next.splice(
     Math.max(0, Math.min(created.position - 1, next.length)),
@@ -160,7 +160,10 @@ function withLesson(list: Lesson[], created: Lesson) {
 
 // A list from a load that started before these lessons were created: each one it lacks is
 // added at its position.
-function withCreated(list: Lesson[], created: { lesson: Lesson }[]) {
+function withCreated(
+  list: ListedLesson[],
+  created: { lesson: ListedLesson }[],
+) {
   return created.reduce(
     (next, { lesson }) =>
       next.some((entry) => entry.id === lesson.id)
@@ -226,7 +229,7 @@ function LessonView({
     language?: string
     failed: boolean
   }>()
-  const [lessons, setLessons] = useState<Lesson[]>()
+  const [lessons, setLessons] = useState<ListedLesson[]>()
   const [parts, setParts] = useState<Part[]>()
   const [lessonsFailed, setLessonsFailed] = useState(false)
   const [partsFailed, setPartsFailed] = useState(false)
@@ -284,7 +287,7 @@ function LessonView({
   const addLessonButton = useRef<HTMLButtonElement>(null)
   // The lessons created from the tree, each with the load sequence at its answer: a load that
   // was already running then may answer without it, and must not take it away (R20-S29).
-  const createdLessons = useRef<{ lesson: Lesson; seq: number }[]>([])
+  const createdLessons = useRef<{ lesson: ListedLesson; seq: number }[]>([])
   // The "Try again" buttons of the parts whose items failed, by part id.
   const [itemRetries] = useState(() => new Map<string, HTMLButtonElement>())
   // The "Add item" buttons of the parts whose items are shown, by part id.
@@ -690,6 +693,38 @@ function LessonView({
     parts,
     () => lock.current === 'move',
     (partId) => void reloadPartsFor(partId, false),
+  )
+
+  // The open lesson's tree row counts the rows the page shows, so no change site patches a
+  // count. The item count needs the items of every part: until then the last one shown stays.
+  // Parts kept from an earlier load under a load error are not rows the page shows.
+  const loadedItemCount = parts?.reduce<number | undefined>((sum, part) => {
+    const entry = items.of(part.id)
+    return sum !== undefined && entry?.status === 'ready'
+      ? sum + entry.items.length
+      : undefined
+  }, 0)
+  const [shownItemCount, setShownItemCount] = useState<number>()
+  if (
+    lessons &&
+    !partsFailed &&
+    loadedItemCount !== undefined &&
+    loadedItemCount !== shownItemCount
+  ) {
+    setShownItemCount(loadedItemCount)
+  }
+  // A row whose listed counts are missing has no line, whatever the page has loaded.
+  const treeLessons = lessons?.map((entry) =>
+    entry.id === lessonId &&
+    entry.partCount !== undefined &&
+    parts &&
+    !partsFailed
+      ? {
+          ...entry,
+          partCount: parts.length,
+          itemCount: loadedItemCount ?? shownItemCount ?? entry.itemCount,
+        }
+      : entry,
   )
 
   // The selected item is `?item` and nothing else (R1-S15). Its state against the parts is
@@ -2339,8 +2374,10 @@ function LessonView({
   ) {
     if (!mounted.current || lessonDialog.current !== dialog) return
     const { opener } = dialog
-    createdLessons.current.push({ lesson: created, seq: loadSeq.current })
-    setLessons((current) => withLesson(current ?? [], created))
+    // A new lesson is empty; the create answers without counts.
+    const listed = { ...created, partCount: 0, itemCount: 0 }
+    createdLessons.current.push({ lesson: listed, seq: loadSeq.current })
+    setLessons((current) => withLesson(current ?? [], listed))
     const message = t('lessons.created', { title: created.title })
     if (drawerLive.current) {
       setDrawerAnnouncement(message)
@@ -2374,7 +2411,10 @@ function LessonView({
     if (!mounted.current || lessonDialog.current !== dialog) return
     const { opener } = dialog
     setLessons((current) =>
-      current?.map((entry) => (entry.id === renamed.id ? renamed : entry)),
+      // Merged: the rename answers without counts.
+      current?.map((entry) =>
+        entry.id === renamed.id ? { ...entry, ...renamed } : entry,
+      ),
     )
     setStatus({ kind: 'lessonRenamed', title: renamed.title })
     const current = latestLocation.current
@@ -2403,7 +2443,7 @@ function LessonView({
     return (
       <LessonTree
         courseName={treeCourseName}
-        lessons={lessons}
+        lessons={treeLessons}
         lessonsStatus={lessons ? 'ok' : lessonsFailed ? 'error' : 'loading'}
         currentId={lessonId}
         currentPartId={
@@ -2527,7 +2567,11 @@ function LessonView({
               </Button>
               <ButtonLink
                 to={previewHref}
-                state={{ title: lesson.title, courseTitle: loadedCourseTitle }}
+                state={{
+                  title: lesson.title,
+                  courseTitle: loadedCourseTitle,
+                  userId,
+                }}
                 icon="eye"
                 ariaLabel={t('lessonPreview.actionFor', {
                   title: lesson.title,
@@ -2540,6 +2584,7 @@ function LessonView({
                   const state = {
                     title: lesson.title,
                     courseTitle: loadedCourseTitle,
+                    userId,
                   }
                   leaveItem(
                     () => void navigate(previewHref, { state }),

@@ -36,7 +36,7 @@ Frontend only: no "Failing tests" section and no test review. Each group lands i
 ## 6. Merge of main (#901)
 
 - [x] 6.1 Copy the delta specs again from `main` (web-content-items R2, R7, R12, R13 plus this change's words; D16, D17).
-- [ ] 6.2 Merge `origin/main`: both types in the registry (`linkEntry` last), lists, counts and picker heights (design.md "Existing tests this change edits"); run lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh --strict`.
+- [x] 6.2 Merge `origin/main`: both types in the registry (`linkEntry` last), lists, counts and picker heights (design.md "Existing tests this change edits"); run lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh --strict`.
 
 ## Workflow follow-up
 

@@ -10,7 +10,7 @@ content, in English and Russian, on desktop and phones.
 
 ### Requirement: R4 Markdown rendering
 
-The shared content renderer SHALL turn a teacher's Markdown text into safe HTML: a fixed CommonMark and table subset, raw HTML shown as literal text, links only for `http` and `https` that open in a new tab and say so (others, and a link inside a kept link, are shown as their label; one with no name is dropped), images shown as alt text, headings placed from a level given by the caller, the content language on its root, text over a size cap shown as plain text, and nothing for empty text.
+The shared content renderer SHALL turn a teacher's Markdown text into safe HTML: a fixed CommonMark and table subset, raw HTML as literal text, links only for `http` and `https` that open in a new tab and say so (others, and a link inside a kept link, shown as their label; one with no name dropped), images as alt text, headings from a level the caller gives, the content language on its root, text over a size cap as plain text, nothing for empty text, and no `tabindex` inside a link.
 
 #### Scenario: web-content-items/R4-S1 The Markdown subset is rendered as elements
 - **GIVEN** the renderer with the language `en`
@@ -112,7 +112,7 @@ The shared content renderer SHALL turn a teacher's Markdown text into safe HTML:
 - **GIVEN** the renderer with the UI language `en`
 - **WHEN** it renders `Before.`, a blank line, `[$$\frac{a}{b}$$](https://example.com)`, a blank line and `After.`; the text `See [the proof $$a$$ here](https://example.com).`; the text `Read the gypsy jug [proof that $$\frac{a}{b}$$ holds](https://example.com) Ёлка Йод now.`; and the text `[the $a$ link](https://example.com)`; and in a second run the three lines `[see`, `$$a$$` and `here](https://example.com)` (a `$$` line inside a link label that spans lines)
 - **THEN** each text of the first run holds exactly one `a` element, its `href` is `https://example.com`, and its label, its formula and the "(opens in a new tab)" hint of R4-S5 are inside it
-- **AND** each formula is drawn inline as R5-S26 says (no KaTeX display element, the inline wrapper with `tabindex="-1"`), and no text of the first run holds an element with `role="group"`, so the link is the only tab stop
+- **AND** each formula is drawn inline as R5-S26 says (no KaTeX display element, and the inline wrapper carries no `tabindex` attribute inside a link, as R4-S19 says), and no text of the first run holds an element with `role="group"`, so the link is the only tab stop
 - **AND** in a browser at 1280 px the link is inline: the paragraph of the third text is a single line, with "Read the gypsy jug proof that", the formula, "holds Ёлка Йод now." on it
 - **AND** in a browser the formula inside each link carries a rule under it as wide as the formula's wrapper (not the link or the column), `--border-width` thick and in the link's text colour, and the link's text keeps its underline
 - **AND** with the link focused by Tab it shows the global focus ring
@@ -131,6 +131,13 @@ The shared content renderer SHALL turn a teacher's Markdown text into safe HTML:
 - **AND** what a dropped link's label held stays in place as plain content (its white space and invisible characters, an empty `em`, a `code` element of one space), and nothing is added in place of the link
 - **AND** a link has a name only when its label, as rendered, shows a drawn formula or text: a character of literal text, escapes and entities, code span content, image alt or line breaks that matches neither `\s` nor `\p{Default_Ignorable_Code_Point}` (ECMAScript regular expression, `u` flag); a formula inside an image alt is not drawn (the alt text drops it), so it is no name
 - **AND** in the second run each link stays one `a` element with its hint: an image alt with visible text, a drawn formula and visible text beside an invisible character are names
+
+#### Scenario: web-content-items/R4-S19 No element inside a link has a tabindex
+- **GIVEN** the renderer with the UI language `en`
+- **WHEN** it renders `[$a$](https://example.com)`, `[$$\frac{a}{b}$$](https://example.com)`, `[the $a$ link](https://example.com)` and the plain text `A $a$ formula.`, and in a second run, in a column narrower than the formula, `[$$\frac{a_{1} + a_{2} + a_{3} + a_{4} + a_{5} + a_{6} + a_{7} + a_{8} + a_{9} + a_{10} + a_{11} + a_{12} + a_{13} + a_{14} + a_{15} + a_{16} + a_{17} + a_{18}}{b_1 + b_2}$$](https://example.com)` (a fraction has no break point, so it does not wrap)
+- **THEN** no `a` element of the first run holds a descendant with a `tabindex` attribute, with `role="group"` or with an `aria-label`, whether the formula is wide or not
+- **AND** the inline wrapper of the plain text keeps `tabindex="-1"` as R5-S26 says
+- **AND** in the second run the link is reached by Tab with the global focus ring, and the formula is not clipped: the part beyond the column can be scrolled to (a browser may add its own tab stop after the link for it; the renderer adds none)
 
 ### Requirement: R5 Formulas
 
@@ -301,29 +308,29 @@ The shared content renderer SHALL render `$...$` inline and `$$...$$` display fo
 #### Scenario: web-content-items/R5-S26 A `$$` formula inside paragraph text is drawn inline
 - **GIVEN** the renderer
 - **WHEN** it renders `Before $$a^2 + b^2 = c^2$$ after`, `gypsy $$\frac{a}{b}$$ jug`, and the two lines `a $$x +` and `y$$ b` in one paragraph
-- **THEN** each text is one paragraph that holds its text before and after and one formula drawn as an inline formula exactly as a `$...$` formula is (R5-S1): KaTeX in text style with no display element, in the inline wrapper with `tabindex="-1"`, no element with `role="group"` and no tab stop
+- **THEN** each text is one paragraph that holds its text before and after and one formula drawn as an inline formula exactly as a `$...$` formula is (R5-S1): KaTeX in text style with no display element, in the inline wrapper, which while the formula fits its line has `tabindex="-1"`, no `role` and no tab stop (a formula wider than its line is R6-S8)
 - **AND** no dollar sign is shown, and in a browser at 1280 px each formula sits on the same line as the text around it and the paragraph is a single line
 
 #### Scenario: web-content-items/R5-S27 A `$$` formula inside emphasis is drawn inline
 - **GIVEN** the renderer
 - **WHEN** it renders `**gypsy $$\frac{a}{b}$$ jug**`, `*$$\frac{a}{b}$$*` and `x **$$a$$** y`; and in a second run the three lines `**gypsy`, `$$a$$` and `jug**` (a `$$` line inside emphasis that spans lines)
-- **THEN** each formula of the first run is drawn inline as R5-S26 says, inside its `strong` or `em` element, with no element with `role="group"`
+- **THEN** each formula of the first run is drawn inline as R5-S26 says, inside its `strong` or `em` element, with no element with `role="group"` (these formulas fit their line; a wider one is R6-S8)
 - **AND** in the second run the `$$a$$` line is a display formula in its own group that interrupts the paragraph (R5-S14): the block wins, there is no `strong` element, and the lines before and after it show as text with their asterisks, `**gypsy` and `jug**`
 
 #### Scenario: web-content-items/R5-S28 A `$$` formula inside a heading is drawn inline
 - **GIVEN** the renderer
 - **WHEN** it renders `## Area $$\frac{a}{b}$$ of Ёлка` and `## $$a$$`
-- **THEN** each text is one heading that holds its formula drawn inline as R5-S26 says, with no element with `role="group"`
+- **THEN** each text is one heading that holds its formula drawn inline as R5-S26 says, with no element with `role="group"` (the formula fits its line; a wider one is R6-S8)
 
 #### Scenario: web-content-items/R5-S29 A `$$` formula inside a table cell is drawn inline
 - **GIVEN** the renderer
 - **WHEN** it renders the table `| Ёлка | $$\frac{a}{b}$$ |`, `|---|---|`, `| gypsy | jug |`
-- **THEN** the second header cell holds the formula drawn inline as R5-S26 says, and the table's scroll region is the only element with `role="group"`
+- **THEN** the second header cell holds the formula drawn inline as R5-S26 says, and, while the formula fits its line, the table's scroll region is the only element with `role="group"` (a wider one is R6-S8)
 
 #### Scenario: web-content-items/R5-S30 A line that starts with `$$` and has text after the closing `$$` is a paragraph
 - **GIVEN** the renderer
 - **WHEN** it renders `$$\frac{a}{b}$$ gypsy jug` and `$$a$$ $$b$$`; the three lines `$$\begin{aligned}`, `a &= b`, `\end{aligned}$$ (1)`; and the three lines `$$`, `a`, `$$ (1)`
-- **THEN** each text is one paragraph whose formulas are drawn inline as R5-S26 says, with the text after the first formula kept (" gypsy jug" in the first text, " (1)" in the third and the fourth), and no element with `role="group"`: the closing `$$` of a block must end its line
+- **THEN** each text is one paragraph whose formulas are drawn inline as R5-S26 says, with the text after the first formula kept (" gypsy jug" in the first text, " (1)" in the third and the fourth), and, while the formulas fit their line, no element with `role="group"` (a wider one is R6-S8): the closing `$$` of a block must end its line
 
 #### Scenario: web-content-items/R5-S31 A `$$` that does not make a formula stays text
 - **GIVEN** the renderer
@@ -372,7 +379,7 @@ The shared content renderer SHALL render `$...$` inline and `$$...$$` display fo
 
 ### Requirement: R6 Reading layout and overflow
 
-The shared content renderer SHALL lay out its text for reading from the design tokens. Every table, code block and display formula SHALL sit in a keyboard-reachable scroll region named in the UI language. At 360 px wide the page SHALL not scroll sideways, whatever is wide; the wide part scrolls in its region, table cells keep their words, and KaTeX fonts load only from the application's own domain.
+The shared content renderer SHALL lay out its text for reading from the design tokens, with code in a monospace system font. Every table, code block and display formula SHALL sit in a keyboard-reachable scroll region named in the UI language, with a cue on a side that has more content. At 360 px wide the page SHALL not scroll sideways, whatever is wide; the wide part scrolls in its region, table cells keep their words, and KaTeX fonts load only from the application's own domain.
 
 #### Scenario: web-content-items/R6-S1 Prose uses the reading typography
 - **GIVEN** the renderer shown in a page of 1280 px, with a heading `# Title`, a paragraph, a list, a block quote and a link
@@ -382,9 +389,11 @@ The shared content renderer SHALL lay out its text for reading from the design t
 - **AND** the block quote has a rule on its start side in the tree guide colour and no accent bar
 
 #### Scenario: web-content-items/R6-S2 Code uses the body font
-- **GIVEN** the renderer
-- **WHEN** it renders inline code and a code block
-- **THEN** both use the body font of the page, with the sunken surface fill, a divider edge and the page radius
+- **GIVEN** the renderer in a page of 1280 px with the UI language `en`
+- **WHEN** it renders inline code and a code block, inline code inside a paragraph, a heading, a table cell and a link label, and one paragraph with inline code and one of the same text without it
+- **THEN** inline code and the code block use the code font, a stack of system monospace fonts of which nothing is loaded from the network, at 0.9 of the size of the text around them, so that code in a heading, a cell and a link is 0.9 of that parent and never below the small text size
+- **AND** the text of the code block is the size of the block (the 0.9 is not applied twice), and a paragraph with inline code is as high as one without
+- **AND** both keep the sunken surface fill on a surface host (R6-S10 says the rest), a divider edge and the page radius
 - **AND** the code block keeps its line breaks and spaces and does not wrap
 
 #### Scenario: web-content-items/R6-S3 Tables, code blocks and display formulas are keyboard-reachable scroll regions
@@ -392,7 +401,7 @@ The shared content renderer SHALL lay out its text for reading from the design t
 - **WHEN** it renders a table, a code block and a display formula, and a user presses Tab through the content
 - **THEN** each of the three sits in an element with `role="group"`, `tabindex="0"`, `overflow-x: auto` and an accessible name: "Table, scrolls sideways", "Code, scrolls sideways" and "Formula, scrolls sideways" in `en`, and "Таблица, прокручивается по горизонтали", "Код, прокручивается по горизонтали" and "Формула, прокручивается по горизонтали" in `ru`
 - **AND** Tab reaches each region once, in the order of the text, and shows the focus ring on the region; the arrow keys scroll it
-- **AND** an inline formula has no tab stop
+- **AND** an inline formula that fits its line has no tab stop; one wider than its line is R6-S8
 
 #### Scenario: web-content-items/R6-S4 A wide table, code line and formula do not scroll the page at 360 px
 - **GIVEN** a phone-sized screen of 360 px and the renderer showing a table of five columns with long Cyrillic cells (the last cell of the far, fifth column holds a link `[x](https://e.com)` and an inline formula `$y$`), a code line of 200 characters, a display formula wider than the screen and an unbreakable inline formula wider than the screen
@@ -412,6 +421,51 @@ The shared content renderer SHALL lay out its text for reading from the design t
 - **WHEN** the page loads under the Content Security Policy of the running stack, in each browser project
 - **THEN** every font the page requests is requested from the page's own origin, none is a `data:` address, and the browser reports no font violation
 - **AND** the built style sheet holds no `data:` address for a KaTeX font, including the smallest font file
+
+#### Scenario: web-content-items/R6-S7 A scroll region with more content shows a cue on that side
+- **GIVEN** a page of 1280 px, and in a second run 360 px, with a table, a code block and a display formula each wider than its region, and one of each that fits
+- **WHEN** a region is at rest, scrolled to the middle and scrolled to the end
+- **THEN** at rest a region shows a cue on its end side only, in the middle on both sides, and at the end on its start side only; a region that fits shows none
+- **AND** the cue is a fade from the tree guide colour to transparent, inside the region, behind its content, with no shadow and no transition, and it hides no text
+- **AND** the focus ring of a focused region is the global ring, outside the region and unchanged, and the cue does not touch it
+- **AND** the same holds at 360 px, where a table of five columns shows the cue on its cut edge
+
+#### Scenario: web-content-items/R6-S8 An inline formula wider than its line is a keyboard-reachable scroll region
+- **GIVEN** the renderer with the UI language `en`, and in a second run `ru`, and an inline formula wider than the column outside a link, one that fits, and one wider inside a link
+- **WHEN** the content is shown and a user presses Tab
+- **THEN** the wide formula outside a link has `role="group"`, `tabindex="0"` and the accessible name "Formula, scrolls sideways" (ru: "Формула, прокручивается по горизонтали"), is reached once by Tab, shows the global focus ring, and the arrow keys scroll it
+- **AND** the formula that fits keeps `tabindex="-1"` and is no tab stop, and the wide one inside a link has none of these attributes (R4-S19)
+- **AND** when the window is widened until the formula fits, the wide one goes back to `tabindex="-1"` without `role` and `aria-label`, but not while it has focus: a focused one keeps its attributes and its focus until it loses focus, and the restore happens then
+- **AND** the wide formula shows the cue of R6-S7 on its cut edge
+
+#### Scenario: web-content-items/R6-S9 Table cells size to their content and wrap at a cap
+- **GIVEN** a page of 360 px, and the renderer showing a table of five columns with short cells, a table of two columns that fits the region, and a table of two columns with one cell of about 190 characters of prose, and a table with one cell that holds a single 60-character URL
+- **WHEN** the tables are shown
+- **THEN** the table of five columns keeps every cell on one line and scrolls in its region, showing the cue of R6-S7, and each row is one line high
+- **AND** the table that fits fills its region
+- **AND** the long cell wraps between words at no more than 30 characters of its font and is not truncated, so the table is not several times the width of the region
+- **AND** one word longer than the 30-character cap (for example a URL of 60 characters) stays whole and widens its cell past the cap, and the table scrolls in its region (R6-S5)
+- **AND** the words of every cell stay whole (R6-S5)
+
+#### Scenario: web-content-items/R6-S10 Inline code differs from its host
+- **GIVEN** the renderer shown in the builder preview host, a sunken box, and in a second run in the student reading area, a white surface
+- **WHEN** it renders a paragraph with inline code and a code block
+- **THEN** on the sunken host the inline code has the surface fill, so it differs from the host fill, and on the surface host it has the sunken fill, in both cases with the divider edge
+- **AND** the code block on the sunken host keeps its fill as before
+- **AND** the real preview box of the item editor in the builder (`EditorPane.tsx`) carries the sunken host marker `data-surface="sunken"`, so the rule applies there and not only in the fixture
+
+#### Scenario: web-content-items/R6-S11 The focus ring of an ordered list item is clear of its marker
+- **GIVEN** a page of 1280 px, and in a second run 360 px, with a numbered list whose items open with a display formula, a code block, a table and a link, and a list that runs to the item `10.`
+- **WHEN** the first element of each of these items is focused
+- **THEN** its focus ring is at least 2 px from the marker, at `1.` and at `10.`, and the marker does not move
+- **AND** the text of an ordered item starts one adjacent space later than before, and a bulleted list is unchanged
+- **AND** nested lists keep their block gap, and at 360 px the item text still fits without sideways scrolling of the page
+
+#### Scenario: web-content-items/R6-S12 A text edit leaves no stale cue or attribute
+- **GIVEN** the renderer, as the builder preview uses it (the text changes on every edit and the content is drawn again), showing a table, a code block, a display formula and an inline formula outside a link
+- **WHEN** the text is edited so that a region that overflowed now fits, a region that fitted now overflows, and an over-wide inline formula is edited short and a short one is edited wide
+- **THEN** each region shows the cue of R6-S7 for its new content only: none when it fits, the end side at rest when it overflows, and no cue of the old content is left
+- **AND** the inline formula that is now short has `tabindex="-1"` and no `role` and no `aria-label`, and the one that is now wide has `tabindex="0"`, `role="group"` and the name of R6-S8
 
 ### Requirement: R1 Items in a part, selection and the editor pane
 
@@ -682,7 +736,7 @@ Each part SHALL offer the quiet button "Add item", opening the type picker: a po
 - **GIVEN** the lesson page at 80rem and wider, "Add item" of a part high enough in the viewport that the panel fits below its top edge
 - **WHEN** the teacher presses "Add item"
 - **THEN** the button has `aria-expanded="true"`, and a panel named "Item type" opens with its left edge one `--space-adjacent` right of the button and its top edge level with the button's top edge, over the editor pane, with the overlay shadow
-- **AND** it holds four groups in this order: the muted group label "Material" (Russian «Материал») over a list with the entry "Theory" (600) and the muted line "Explanation or text to read.", the group label "Gaps" («Пропуски») over a list with the entries "Gap fill" (600), "List choice" (600) and "Gap fill with a word box" (600) in that order, the group label "Questions" («Вопросы») over a list with the entries "Multiple choice" (600), "True or false" (600), "Number answer" (600) and "Written answer" (600) in that order, and the group label "Order and match" («Порядок и соответствие») over a list with the entries "Matching" (600), "Ordering" (600) and "Sorting into columns" (600) in that order, each with its muted line, "The student types the missing words.", "The student picks the word for each gap from a list.", "The student fills the gaps from a box of words.", "Questions with one or more right options.", "Statements the student marks true or false.", "A question with a number as the answer.", "The student writes an answer, the teacher reads it.", "The student matches left and right items.", "The student puts words, sentences or letters in order." and "The student sorts words into columns." (Russian «Теория», «Объяснение или текст для чтения.», «Пропуски», «Ученик вписывает пропущенные слова.», «Выбор из списка», «Ученик выбирает слово для каждого пропуска из списка.», «Пропуски со списком слов», «Ученик заполняет пропуски словами из набора.», «Тест с вариантами», «Вопросы с одним или несколькими верными вариантами.», «Верно или неверно», «Утверждения, которые ученик отмечает верными или неверными.», «Числовой ответ», «Вопрос, ответ на который число.», «Письменный ответ», «Ученик пишет ответ, учитель читает его.», «Соответствие» with «Ученик соотносит элементы левой и правой колонок.», «Расстановка по порядку» with «Ученик расставляет слова, предложения или буквы по порядку.» and «Сортировка по столбцам» with «Ученик раскладывает слова по столбцам.»), each entry a native button with its type icon, and no label for a group with no registered type (R2-S30)
+- **AND** it holds four groups in this order: the muted group label "Material" (Russian «Материал») over a list with the entries "Theory" (600) and "Video" (600) in that order, the group label "Gaps" («Пропуски») over a list with the entries "Gap fill" (600), "List choice" (600) and "Gap fill with a word box" (600) in that order, the group label "Questions" («Вопросы») over a list with the entries "Multiple choice" (600), "True or false" (600), "Number answer" (600) and "Written answer" (600) in that order, and the group label "Order and match" («Порядок и соответствие») over a list with the entries "Matching" (600), "Ordering" (600) and "Sorting into columns" (600) in that order, each with its muted line, "Explanation or text to read.", "A YouTube video.", "The student types the missing words.", "The student picks the word for each gap from a list.", "The student fills the gaps from a box of words.", "Questions with one or more right options.", "Statements the student marks true or false.", "A question with a number as the answer.", "The student writes an answer, the teacher reads it.", "The student matches left and right items.", "The student puts words, sentences or letters in order." and "The student sorts words into columns." (Russian «Теория», «Объяснение или текст для чтения.», «Видео», «Видео с YouTube.», «Пропуски», «Ученик вписывает пропущенные слова.», «Выбор из списка», «Ученик выбирает слово для каждого пропуска из списка.», «Пропуски со списком слов», «Ученик заполняет пропуски словами из набора.», «Тест с вариантами», «Вопросы с одним или несколькими верными вариантами.», «Верно или неверно», «Утверждения, которые ученик отмечает верными или неверными.», «Числовой ответ», «Вопрос, ответ на который число.», «Письменный ответ», «Ученик пишет ответ, учитель читает его.», «Соответствие» with «Ученик соотносит элементы левой и правой колонок.», «Расстановка по порядку» with «Ученик расставляет слова, предложения или буквы по порядку.» and «Сортировка по столбцам» with «Ученик раскладывает слова по столбцам.»), each entry a native button with its type icon, and no label for a group with no registered type (R2-S30)
 - **AND** focus is on that first entry, shown with the inset focus ring
 
 #### Scenario: web-content-items/R2-S3 The popover flips up when there is no room below
@@ -691,9 +745,9 @@ Each part SHALL offer the quiet button "Add item", opening the type picker: a po
 - **THEN** the panel's bottom edge is level with the button's bottom edge, its left edge is as in R2-S2, and the panel is inside the viewport with the viewport inset `--space-inline` kept
 
 #### Scenario: web-content-items/R2-S4 A panel taller than the viewport scrolls inside
-- **GIVEN** the placement function for the popover, given a panel height greater than the viewport height minus twice the viewport inset (the real panel with its eleven entries and four group labels is taller than one with three entries, so a browser reaches this only with a viewport shorter than the panel plus twice the inset)
+- **GIVEN** the placement function for the popover, given a panel height greater than the viewport height minus twice the viewport inset (the real panel with its twelve entries and four group labels is taller than one with three entries, so a browser reaches this only with a viewport shorter than the panel plus twice the inset)
 - **WHEN** it places the panel
-- **THEN** the panel's height is limited to the viewport height minus twice the viewport inset with an inner scroll (`overflow-y: auto`, `overscroll-behavior: contain`), and its top edge is held inside the viewport (proven by a unit test of `placePicker`, as R2-S5; a browser reaches it only with a viewport shorter than the panel, for information the panel with eleven entries measured 765.9 CSS px in `en` and 802.2 in `ru` at 320 CSS px wide, both more than the 704 usable at 1280 x 720)
+- **THEN** the panel's height is limited to the viewport height minus twice the viewport inset with an inner scroll (`overflow-y: auto`, `overscroll-behavior: contain`), and its top edge is held inside the viewport (proven by a unit test of `placePicker`, as R2-S5; a browser reaches it only with a viewport shorter than the panel, for information the panel with eleven entries measured 765.9 CSS px in `en` and 802.2 in `ru` at 320 CSS px wide, both more than the 704 usable at 1280 x 720, and the twelfth entry makes it taller)
 
 #### Scenario: web-content-items/R2-S5 A panel that would pass the right edge is clamped
 - **GIVEN** the placement function for the popover, given an anchor rectangle, the panel size and a viewport width in which the panel placed right of the anchor would end past the viewport's right edge minus the inset
@@ -778,19 +832,19 @@ Each part SHALL offer the quiet button "Add item", opening the type picker: a po
 #### Scenario: web-content-items/R2-S19 The picker in Russian and on a phone fits
 - **GIVEN** the UI language `ru` at 360 CSS px, and in a second run at 80rem and wider
 - **WHEN** the teacher opens the picker
-- **THEN** "Add item" reads «Добавить элемент», the panel is named «Тип элемента», and the group labels read «Материал», «Пропуски», «Вопросы» and «Порядок и соответствие» and the entries show «Теория» with «Объяснение или текст для чтения.», «Пропуски» with «Ученик вписывает пропущенные слова.», «Выбор из списка» with «Ученик выбирает слово для каждого пропуска из списка.», «Пропуски со списком слов» with «Ученик заполняет пропуски словами из набора.», «Тест с вариантами» with «Вопросы с одним или несколькими верными вариантами.», «Верно или неверно» with «Утверждения, которые ученик отмечает верными или неверными.», «Числовой ответ» with «Вопрос, ответ на который число.», «Письменный ответ» with «Ученик пишет ответ, учитель читает его.» and «Соответствие» with «Ученик соотносит элементы левой и правой колонок.», «Расстановка по порядку» with «Ученик расставляет слова, предложения или буквы по порядку.» and «Сортировка по столбцам» with «Ученик раскладывает слова по столбцам.» without clipping or horizontal scroll
+- **THEN** "Add item" reads «Добавить элемент», the panel is named «Тип элемента», and the group labels read «Материал», «Пропуски», «Вопросы» and «Порядок и соответствие» and the entries show «Теория» with «Объяснение или текст для чтения.», «Видео» with «Видео с YouTube.», «Пропуски» with «Ученик вписывает пропущенные слова.», «Выбор из списка» with «Ученик выбирает слово для каждого пропуска из списка.», «Пропуски со списком слов» with «Ученик заполняет пропуски словами из набора.», «Тест с вариантами» with «Вопросы с одним или несколькими верными вариантами.», «Верно или неверно» with «Утверждения, которые ученик отмечает верными или неверными.», «Числовой ответ» with «Вопрос, ответ на который число.», «Письменный ответ» with «Ученик пишет ответ, учитель читает его.» and «Соответствие» with «Ученик соотносит элементы левой и правой колонок.», «Расстановка по порядку» with «Ученик расставляет слова, предложения или буквы по порядку.» and «Сортировка по столбцам» with «Ученик раскладывает слова по столбцам.» without clipping or horizontal scroll
 - **AND** the banner of R2-S16 and R2-S17 wraps inside the panel
 
 #### Scenario: web-content-items/R2-S20 Keyboard order around the picker
 - **GIVEN** the lesson page at 80rem and wider with focus on the last row of a part
 - **WHEN** the teacher presses Tab, then Enter, then Tab, and so on
-- **THEN** focus goes to "Add item", Enter opens the picker with focus on its first entry, "Theory" (the panel follows the button in the DOM), the next Tab moves to "Gap fill", the one after it to "List choice", the next to "Gap fill with a word box", the one after that to "Multiple choice", the next to "True or false", the next to "Number answer", the one after that to "Written answer", the next to "Matching", the one after that to "Ordering" and the one after that to "Sorting into columns" with the panel still open, and the Tab after that, from the last entry, closes the panel and moves on to the next control after the panel: the next part's first row when its head is hidden (web-content-structure/R9-S33), its "Delete" when the head is revealed, and "Add part" after the last part
+- **THEN** focus goes to "Add item", Enter opens the picker with focus on its first entry, "Theory" (the panel follows the button in the DOM), the next Tab moves to "Video", the one after it to "Gap fill", the next to "List choice", the next to "Gap fill with a word box", the one after that to "Multiple choice", the next to "True or false", the next to "Number answer", the one after that to "Written answer", the next to "Matching", the one after that to "Ordering" and the one after that to "Sorting into columns" with the panel still open, and the Tab after that, from the last entry, closes the panel and moves on to the next control after the panel: the next part's first row when its head is hidden (web-content-structure/R9-S33), its "Delete" when the head is revealed, and "Add part" after the last part
 - **AND** no key handler other than Escape exists on the entries: Enter and Space activate the native button
 
 #### Scenario: web-content-items/R2-S21 A panel that fits neither below nor above is clamped to the top inset
 - **GIVEN** the placement function for the popover, given an anchor in the middle of a 200 CSS px high viewport and a panel 150 CSS px high
 - **WHEN** it places the panel
-- **THEN** the panel is flipped up and its top edge is then held at the viewport inset `--space-inline`, so it is inside the viewport (proven by a unit test of `placePicker` with the sizes given; the real panel with eleven entries and four group labels reaches this state only on a viewport of a few hundred CSS px or less)
+- **THEN** the panel is flipped up and its top edge is then held at the viewport inset `--space-inline`, so it is inside the viewport (proven by a unit test of `placePicker` with the sizes given; the real panel with twelve entries and four group labels reaches this state only on a viewport of a few hundred CSS px or less)
 
 #### Scenario: web-content-items/R2-S22 The popover follows its button while the page scrolls
 - **GIVEN** the popover open at 80rem and wider with "Add item" still in view
@@ -1052,8 +1106,8 @@ The client SHALL keep a registry of item types, one entry per type with `code`, 
 - **GIVEN** the picker rendered with a test registry of two entries, "Stub A" and "Stub B" in that order, whose codes are in no catalogue group, each with an icon, a full name and a description (a component test), and in a second run the application's registry
 - **WHEN** the teacher opens the picker, and in the first run picks "Stub B"
 - **THEN** the first run shows two entries in the registry's order under no group label (R7-S17), each with its icon, its full name and its description, and the pick sends one `POST` whose `type` is the entry's `code` and whose `payload` is the entry's `initialPayload(lang)` called with the content language (R1-S22)
-- **AND** in the second run the picker holds the group "Material" with the entry "Theory", the group "Gaps" with the entries "Gap fill", "List choice" and "Gap fill with a word box", the group "Questions" with the entries "Multiple choice", "True or false", "Number answer" and "Written answer" and the group "Order and match" with the entries "Matching", "Ordering" and "Sorting into columns", as web-content-items/R2-S2 says, the picker taking its order from the catalogue
-- **AND** in the second run the registry holds exactly the entries Theory, gap fill, List choice, Matching, Multiple choice, Number answer, Written answer, True or false, Ordering, Sorting into columns and Gap fill with a word box (codes `theory`, `gap-fill`, `dropdown`, `matching`, `test`, `numeric`, `free-text`, `true-false`, `reorder`, `sort`, `gap-fill-word-box`, in that order), and no other
+- **AND** in the second run the picker holds the group "Material" with the entries "Theory" and "Video", the group "Gaps" with the entries "Gap fill", "List choice" and "Gap fill with a word box", the group "Questions" with the entries "Multiple choice", "True or false", "Number answer" and "Written answer" and the group "Order and match" with the entries "Matching", "Ordering" and "Sorting into columns", as web-content-items/R2-S2 says, the picker taking its order from the catalogue
+- **AND** in the second run the registry holds exactly the entries Theory, gap fill, List choice, Matching, Multiple choice, Number answer, Written answer, True or false, Ordering, Sorting into columns, Gap fill with a word box and Video (codes `theory`, `gap-fill`, `dropdown`, `matching`, `test`, `numeric`, `free-text`, `true-false`, `reorder`, `sort`, `gap-fill-word-box`, `video`, in that order), and no other
 
 #### Scenario: web-content-items/R7-S2 A row takes its icon, short name and outline text from the entry
 - **GIVEN** a part holding an item of the type `stub`, with a test registry entry `stub` whose icon is the Theory type icon, whose short name is "Stub" and whose `outlineText` returns "3 gaps" for the item's payload (a component test), and a theory item whose text is "\n\nFirst line\nSecond line"
@@ -1941,9 +1995,9 @@ The client SHALL keep one catalogue of the 19 item types in the picker's order, 
 
 #### Scenario: web-content-items/R12-S6 The registry entries take their parts from the catalogue
 - **GIVEN** the application's registry (a unit test), the UI language `en` and in a second run `ru`
-- **WHEN** the entries of `theory`, `gap-fill`, `dropdown`, `matching`, `test`, `numeric`, `free-text`, `true-false`, `reorder`, `sort` and `gap-fill-word-box` are read
-- **THEN** each entry's name keys, description key and icon are the catalogue's for its code, so the full name, short name and description are the texts of R12-S3 and R12-S4 ("Theory", "Theory", "Explanation or text to read."; "Gap fill", "Gaps", "The student types the missing words."; "List choice", "List", "The student picks the word for each gap from a list."; "Matching", "Match", "The student matches left and right items."; "Multiple choice", "Test", "Questions with one or more right options."; "Number answer", "Value", "A question with a number as the answer."; "Written answer", "Text", "The student writes an answer, the teacher reads it."; "True or false", "T / F", "Statements the student marks true or false."; "Ordering", "Order", "The student puts words, sentences or letters in order."; "Sorting into columns", "Sort", "The student sorts words into columns."; "Gap fill with a word box", "Words", "The student fills the gaps from a box of words.")
-- **AND** the keys of Theory and Gap fill stay `items.types.theory.*` and `items.types.gapFill.*`, those of the list choice are `items.types.dropdown.*`, those of the matching are `items.types.matching.*` and those of the multiple choice are `items.types.test.*` and those of the number answer are `items.types.numeric.*` and those of the written answer are `items.types.freeText.*` and those of the true or false are `items.types.trueFalse.*` those of the ordering are `items.types.reorder.*` and those of the sorting are `items.types.sort.*` and those of the word box are `items.types.gapFillWordBox.*`
+- **WHEN** the entries of `theory`, `gap-fill`, `dropdown`, `matching`, `test`, `numeric`, `free-text`, `true-false`, `reorder`, `sort`, `gap-fill-word-box` and `video` are read
+- **THEN** each entry's name keys, description key and icon are the catalogue's for its code, so the full name, short name and description are the texts of R12-S3 and R12-S4 ("Theory", "Theory", "Explanation or text to read."; "Gap fill", "Gaps", "The student types the missing words."; "List choice", "List", "The student picks the word for each gap from a list."; "Matching", "Match", "The student matches left and right items."; "Multiple choice", "Test", "Questions with one or more right options."; "Number answer", "Value", "A question with a number as the answer."; "Written answer", "Text", "The student writes an answer, the teacher reads it."; "True or false", "T / F", "Statements the student marks true or false."; "Ordering", "Order", "The student puts words, sentences or letters in order."; "Sorting into columns", "Sort", "The student sorts words into columns."; "Gap fill with a word box", "Words", "The student fills the gaps from a box of words."; "Video", "Video", "A YouTube video.")
+- **AND** the keys of Theory and Gap fill stay `items.types.theory.*` and `items.types.gapFill.*`, those of the list choice are `items.types.dropdown.*`, those of the matching are `items.types.matching.*` and those of the multiple choice are `items.types.test.*` and those of the number answer are `items.types.numeric.*` and those of the written answer are `items.types.freeText.*` and those of the true or false are `items.types.trueFalse.*` those of the ordering are `items.types.reorder.*` and those of the sorting are `items.types.sort.*` and those of the word box are `items.types.gapFillWordBox.*` and those of the video are `items.types.video.*`
 
 #### Scenario: web-content-items/R12-S7 The picker shows the group names in both languages
 - **GIVEN** the picker with an entry for a type of each of the five groups (a component test), in an English UI and in a second run in Russian
@@ -1962,7 +2016,7 @@ The client SHALL keep one catalogue of the 19 item types in the picker's order, 
 - **WHEN** the teacher opens the picker
 - **THEN** the first run shows "Material" with "Theory" and "Gaps" with "Gap fill"
 - **AND** the second run shows "Video" in "Material" after "Theory", with its catalogue description, its icon and no other change: no group, label, string or order was edited for it
-- **AND** the application's registry holds the entries of `theory`, `gap-fill`, `dropdown`, `matching`, `test`, `numeric`, `free-text`, `true-false`, `reorder`, `sort` and `gap-fill-word-box` only, in that order, so no test entry reaches the production picker
+- **AND** the application's registry holds the entries of `theory`, `gap-fill`, `dropdown`, `matching`, `test`, `numeric`, `free-text`, `true-false`, `reorder`, `sort`, `gap-fill-word-box` and `video` only, in that order, so no test entry reaches the production picker
 
 ### Requirement: R13 Short names, full names and group labels fit at 360 px and wider in both languages
 
@@ -1991,8 +2045,8 @@ Every type's short name SHALL fit on one line in the type column of an outline r
 #### Scenario: web-content-items/R13-S4 The test-only setup does not reach production
 - **GIVEN** the production registry, the sources under `frontend/src` and the built application (`frontend/dist` after `npm run build`)
 - **WHEN** the registry's codes are listed, the imports of `frontend/src` are read and `dist` is searched for the marker string of the fixture registry
-- **THEN** the codes are `theory`, `gap-fill`, `dropdown`, `matching`, `test`, `numeric`, `free-text`, `true-false`, `reorder`, `sort` and `gap-fill-word-box` only, and no file under `frontend/src` imports from `frontend/e2e/` (a unit test)
-- **AND** the search of `dist` finds no marker (a grep step run after the build), so the fixtures that register the other 8 types, which live under `frontend/e2e/`, are not part of the application bundle
+- **THEN** the codes are `theory`, `gap-fill`, `dropdown`, `matching`, `test`, `numeric`, `free-text`, `true-false`, `reorder`, `sort`, `gap-fill-word-box` and `video` only, and no file under `frontend/src` imports from `frontend/e2e/` (a unit test)
+- **AND** the search of `dist` finds no marker (a grep step run after the build), so the fixtures that register the other 7 types, which live under `frontend/e2e/`, are not part of the application bundle
 
 #### Scenario: web-content-items/R13-S5 Every full name wraps in the editor head
 - **GIVEN** the editor head of a title-less item of each of the 19 types, mounted through the same test-only setup (a stub editor), in `en` and in `ru`, at 360 CSS px and at 1280 CSS px (a browser test)

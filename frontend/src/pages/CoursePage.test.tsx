@@ -2501,3 +2501,50 @@ test('[web-client/R31-S7] The lesson list status is in the page before its messa
   )
   expect(before).toContain(message.closest('[role="status"]'))
 })
+
+test("[web-client/R49-S4] The student's name link writes the user id, and the lessons page is named by that state", async () => {
+  // given the course page of a signed-in teacher, the lessons page's request held
+  const path = '/teacher/courses/c1/students/s1'
+  const routes = {
+    'GET teacher/courses/c1/students': () =>
+      json([
+        { id: 's1', name: 'Ira Volkova', assignedAt: '2026-12-01T10:00:00Z' },
+      ]),
+    [`GET teacher/courses/c1/students/s1/lessons`]: () => held().response,
+  }
+  backend(routes)
+  render(
+    <MemoryRouter initialEntries={['/teacher/courses/c1']}>
+      <App />
+      <LocationProbe />
+    </MemoryRouter>,
+  )
+
+  // when the student's name is activated
+  fireEvent.click(await screen.findByRole('link', { name: 'Ira Volkova' }))
+
+  // then the state carries the names and the user id, and the page shows them at once
+  await waitFor(() => expect(location?.pathname).toBe(path))
+  expect(heading().textContent).toBe('Lessons for Ira Volkova')
+  const written = location?.state as unknown
+  expect(written).toEqual({
+    title: 'Ira Volkova',
+    courseTitle: 'English B1',
+    userId: teacher.id,
+  })
+  // the course page's own students request is the only one
+  expect(calls('GET', 'teacher/courses/c1/students')).toHaveLength(1)
+  cleanup()
+
+  // and so on two remounts of the written state, as after a reload, with no
+  // students request
+  for (let run = 0; run < 2; run++) {
+    fetchMock.mockReset()
+    backend(routes)
+    const view = open({ pathname: path, state: written })
+    await screen.findByText(en.ui.loading)
+    expect(heading().textContent).toBe('Lessons for Ira Volkova')
+    expect(calls('GET', 'teacher/courses/c1/students')).toHaveLength(0)
+    view.unmount()
+  }
+})

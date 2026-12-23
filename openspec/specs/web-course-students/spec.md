@@ -181,7 +181,7 @@ With the UI language `ru` the section, both dialogs and their messages SHALL sho
 
 ### Requirement: R3 Open and close lessons for one student
 
-Each student's name in the course page's Students section (R1) SHALL link to `/teacher/courses/{courseId}/students/{studentId}`, a page that lists the course's lessons for that student, each with a "Closed" badge or the visually hidden word "Open", the link "Results" (R5) and one word button "Open" or "Close". The page SHALL list the lessons only when the student's name is known, and a press SHALL send `PUT` or `DELETE`, one request at a time, and change the row after the 204. The scenarios give the details.
+Each student's name in the course page's Students section (R1) SHALL link to `/teacher/courses/{courseId}/students/{studentId}`, a page that lists the course's lessons for that student, each with a "Closed" badge or the visually hidden word "Open", the link "Results" (R5) and one word button "Open" or "Close". The page SHALL list the lessons only when the student's name is known, and a press SHALL send `PUT` or `DELETE`, one request at a time, and change the row after the 204.
 
 #### Scenario: web-course-students/R3-S1 The lessons of one student are listed with their access
 - **GIVEN** the course "English B1" (id `c1`) with the assigned students "Anna Smith" (id `s1`) and "Boris Ivanov", and the backend returns for `s1`, in this order, the lessons "Greetings" (position 1, closed), "At the market" (position 2, open since 2026-12-02T10:00:00Z) and "Past simple" (position 3, closed)
@@ -197,7 +197,7 @@ Each student's name in the course page's Students section (R1) SHALL link to `/t
 - **WHEN** the teacher looks at the Students table and tabs through it
 - **THEN** each name is a link in accent text with the page's link underline offset, whose address is `/teacher/courses/c1/students/` followed by the student's id; the muted "Assigned December 1, 2026" line and the muted "Unassign" button with the accessible name "Unassign: Anna Smith" are unchanged
 - **AND** the tab order in a row is the name link, then "Unassign"
-- **AND** the link carries the router state `{title: "Anna Smith", courseTitle: "English B1"}`, so the target page shows the name and the course title without a lookup
+- **AND** the link carries the router state `{title: "Anna Smith", courseTitle: "English B1"}` and the key `userId` (the signed-in teacher's id, web-client R49), so the target page shows the name and the course title without a lookup
 
 #### Scenario: web-course-students/R3-S3 A page opened without the link finds the name itself
 - **GIVEN** the teacher opens `/teacher/courses/c1/students/s1` directly (a pasted address, so there is no router state), the backend returns "Anna Smith" with id `s1` and "Boris Ivanov" from `GET /api/teacher/courses/c1/students`, and the lessons request answers 200
@@ -205,7 +205,7 @@ Each student's name in the course page's Students section (R1) SHALL link to `/t
 - **THEN** the page requests the lessons and the course's students once each, together; until both have answered it shows the loading state of R3-S4 (the `h1` reads "Lessons", never another student's name, and no table or row button is shown); then the `h1` reads "Lessons for Anna Smith", taken from the entry whose id is `s1`, and the table is shown
 - **AND** in a second run where the students request fails with status 500 the page shows the load error of R3-S4 with "Try again" and no table, and "Try again" requests both again
 - **AND** in a third run where the students request answers 200 without `s1`, and in a fourth where the students request answers 404 `NOT_FOUND`, the page shows the not-assigned state of R3-S9
-- **AND** when the router state holds a name the students request is not made, and on the phone title bar the parent line and the back button's label are the course title from the state or, without a state, the word "Course"
+- **AND** when the signed-in teacher's own router state (web-client R49) holds a name the students request is not made, and on the phone title bar the parent line and the back button's label are the course title from that state or, without one, the word "Course"
 
 #### Scenario: web-course-students/R3-S4 The lessons are loading, or cannot be loaded and can be retried
 - **GIVEN** the lessons request is held in one run and fails with status 500 in a second run (the students lookup of R3-S3 failing with a status other than 404 gives the same state)
@@ -241,10 +241,10 @@ Each student's name in the course page's Students section (R1) SHALL link to `/t
 
 #### Scenario: web-course-students/R3-S9 The student is no longer assigned
 - **GIVEN** the lessons request answers 404 `NOT_FOUND` (the student was unassigned, the course or the student does not exist, or the id is malformed such as `not-a-uuid`)
-- **WHEN** the teacher opens the page, and in a second run presses "Open" on a row, the `PUT` answers 404 and the reload of the list answers 404
+- **WHEN** the teacher opens the page, and in a second run presses "Open" on a row, the `PUT` answers 404 and the reload of the list answers 404; and in a third run the teacher opens the address directly, the name comes from the students lookup of R3-S3, and after the student is unassigned elsewhere presses "Open" with the same two 404 answers
 - **THEN** in every run the page shows the alert "This student is no longer assigned to this course." and the link "Go to the course" to `/teacher/courses/c1`, with no table and no "Open" or "Close" button
-- **AND** in the second run the table is replaced and focus is on the `h1`; in a first-load run (a pasted address or a reload) the app moves no focus, as web-client R36-S17 says, while a view change from the name link focuses the `h1`
-- **AND** the `h1` shows the student's name when it is known and "Lessons" otherwise, never another name
+- **AND** in the second and third runs the table is replaced and focus is on the `h1`; when the not-found state answers the first load (a pasted address or a reload) the app moves no focus, as web-client R36-S17 says, while a view change from the name link focuses the `h1`
+- **AND** the `h1` reads "Lessons" in every run, also when the name was known from the link or from the students lookup, and no student's name is shown anywhere on the page
 
 #### Scenario: web-course-students/R3-S10 A lesson that no longer exists
 - **GIVEN** the lesson "Greetings" was deleted in another tab, so the `PUT` answers 404 `NOT_FOUND`, and the reload of the list answers 200 without it
@@ -316,7 +316,7 @@ Each row of the student's lessons page (R3) SHALL hold a link "Results" to `/tea
 - **WHEN** the teacher opens `/teacher/courses/c1/students/s1`
 - **THEN** the actions cell of each of the three rows holds, in the one row of controls and in this order, a link with the word "Results" and the accessible name "Results: Greetings", "Results: At the market" or "Results: Past simple", and then the button "Open" or "Close" of R3-S1; closed and never-opened lessons have the link too
 - **AND** the link is an `a` element with the address `/teacher/courses/c1/students/s1/lessons/` followed by the lesson's id, has no icon, the muted look (muted text colour, `--control-height` high, the text colour on hover only where the device can hover) and the global focus ring, and the button beside it keeps its muted look
-- **AND** the link carries the router state `{lessonTitle: "Greetings", studentName: "Anna Smith"}` (the lesson's own title and the student's name), the keys `lessonTitle` and `studentName` only
+- **AND** the link carries the router state `{lessonTitle: "Greetings", studentName: "Anna Smith"}` (the lesson's own title and the student's name), the keys `lessonTitle`, `studentName` and `userId` (the signed-in teacher's id, web-client R49) only
 - **AND** while the `PUT` or `DELETE` of a row is held, the link is not `aria-disabled` and a press on it still navigates, and the pending row's button keeps R3-S6 and R3-S8
 
 #### Scenario: web-course-students/R5-S2 Activating the link opens the results page with the names from the state
@@ -336,7 +336,7 @@ Each row of the student's lessons page (R3) SHALL hold a link "Results" to `/tea
 - **WHEN** the teacher opens the results address directly (a pasted address has no router state), and in a second run opens it from the link and then reloads the page
 - **THEN** in the first run the page requests the answers and the course once each, together, and no other request to `/api/teacher` is made; the `h1` reads "Results" before and after the answers arrive, never a student's name or another lesson's title, the back link reads "Back: Lessons" and leads to `/teacher/courses/c1/students/s1`, the items of R6 are shown, and below 64rem the title bar has the back button named "Back: Lessons" and the parent line "Lessons" (`lessonAccess.titleFallback`, as R3-S3 shows "Course")
 - **AND** in the second run, after the reload, the `h1` still reads "Results: Greetings" and the back link "Back: Anna Smith" (the browser keeps the history state across a reload)
-- **AND** in a Vitest test each key of the router state is read on its own: a `lessonTitle` or a `studentName` that is missing, empty or not a string is ignored and its fallback of the first run is shown, so a state with a valid `studentName` and no `lessonTitle` gives the `h1` "Results" and the back link "Back: Anna Smith", and the reverse gives "Results: Greetings" and "Back: Lessons"
+- **AND** in a Vitest test each key of the signed-in teacher's own router state (web-client R49) is read on its own: a `lessonTitle` or a `studentName` that is missing, empty or not a string is ignored and its fallback of the first run is shown, so such a state with a valid `studentName` and no `lessonTitle` gives the `h1` "Results" and the back link "Back: Anna Smith", and the reverse gives "Results: Greetings" and "Back: Lessons"
 - **AND** a first load moves no focus (web-client R36-S17)
 
 #### Scenario: web-course-students/R5-S5 The answers are loading
@@ -353,9 +353,10 @@ Each row of the student's lessons page (R3) SHALL hold a link "Results" to `/tea
 - **AND** in the third run the page shows the not-found state of R5-S7 and focus is on the `h1`
 
 #### Scenario: web-course-students/R5-S7 Not found is one state for every cause
-- **GIVEN** (Playwright against the real backend) teacher A's course `c1` with the student "Anna Smith" and the lesson "Greetings", UI language `en`, and the answers request answered 404 `NOT_FOUND` in each of the first four runs: the student was unassigned after the teacher opened the student's page; the lesson was deleted; teacher B (who owns neither) opens the address of teacher A; the address has the malformed lesson id `not-a-uuid`; and in a fifth run the answers request answers 200 with one answered item and the course read answers 404 (as R6-S8 run 4)
-- **WHEN** the teacher presses "Results: Greetings" (the first two runs) or opens the address (the others)
+- **GIVEN** (Playwright against the real backend) teacher A's course `c1` with the student "Anna Smith" and the lesson "Greetings", UI language `en`, and the answers request answered 404 `NOT_FOUND` in each of the first four runs: the student was unassigned after the teacher opened the student's page; the lesson was deleted; teacher B (who owns neither) opens the address of teacher A; the address has the malformed lesson id `not-a-uuid`; and in a fifth run the answers request answers 200 with one answered item and the course read answers 404 (as R6-S8 run 4); a sixth run repeats the first at 360 CSS px
+- **WHEN** the teacher presses "Results: Greetings" (the first, second and sixth runs) or opens the address (the others)
 - **THEN** in every run the page shows the alert "These results are not available. The student may have been unassigned or the lesson removed." and the link "Go to the course" to `/teacher/courses/c1`, no items (the answered item of the fifth run is not shown) and no "No answers yet.", and the `h1` reads "Results" even when the router state holds a title, and no title or name of teacher A's data is shown to teacher B
+- **AND** at 64rem and wider the back link reads "Back: Lessons", and below 64rem there is no back link, the parent line reads "Lessons" and the back button is named "Back: Lessons": no student's name is shown, also to the teacher who opened the page from the link
 - **AND** when the page was reached from the link, focus is on the `h1`; on a first load (a pasted address) the app moves no focus
 
 #### Scenario: web-course-students/R5-S8 A lesson without answers

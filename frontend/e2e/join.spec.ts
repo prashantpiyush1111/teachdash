@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import {
   createStudent,
@@ -178,4 +178,150 @@ test('A long teacher name without spaces wraps inside the Join button at 360 CSS
   expect(layout.textInside).toBe(true)
   expect(layout.right).toBeLessThanOrEqual(360)
   expect(layout.scroll).toBeLessThanOrEqual(layout.client)
+})
+
+// The join request waits until the returned function is called, then fails.
+async function holdJoin(page: Page) {
+  const sent: string[] = []
+  let release: () => void = () => undefined
+  await page.route('**/api/join-links/join', async (route) => {
+    sent.push(route.request().url())
+    await new Promise<void>((resolve) => (release = resolve))
+    await route.fulfill({
+      status: 429,
+      contentType: 'application/problem+json',
+      body: JSON.stringify({ status: 429, code: 'RATE_LIMITED' }),
+    })
+  })
+  return { sent, release: () => release() }
+}
+
+async function stubTeacher(page: Page) {
+  await page.route('**/api/join-links/preview', (route) =>
+    route.fulfill({
+      json: {
+        teacherName:
+          route.request().postDataJSON().token === 'abc' ? 'Мария' : 'Ольга',
+      },
+    }),
+  )
+}
+
+async function fillJoinForm(page: Page) {
+  await page.getByLabel(en.join.name).fill('Anna')
+  await page.getByLabel(en.join.email).fill('anna@example.com')
+  await page.getByLabel(en.join.nativeLanguage).selectOption('en')
+  await page
+    .getByLabel(en.join.password, { exact: true })
+    .fill('student-pass-1')
+  await page.getByLabel(en.join.confirm, { exact: true }).fill('student-pass-1')
+}
+
+test('[web-auth/R7-S12] After a failed join focus returns to the control that had it', async ({
+  page,
+}) => {
+  // given a filled form and a held join
+  await stubTeacher(page)
+  const join = await holdJoin(page)
+  await page.goto('/join#token=abc')
+  await fillJoinForm(page)
+  const submit = page.getByRole('button', { name: en.join.submit })
+  const password = page.getByLabel(en.join.password, { exact: true })
+  const busy = page.getByRole('button', { name: en.join.submitting })
+  const fail = async (requests: number) => {
+    await expect(busy).toBeDisabled()
+    await expect(password).toBeDisabled()
+    await expect.poll(() => join.sent.length).toBe(requests)
+    join.release()
+    await expect(page.getByRole('alert')).toHaveText(en.errors.RATE_LIMITED)
+  }
+
+  // when the submit is clicked, then it has the focus again
+  await submit.click()
+  await fail(1)
+  await expect(submit).toBeFocused()
+
+  // when Enter is pressed in a field, then that field has it
+  await password.press('Enter')
+  await fail(2)
+  await expect(password).toBeFocused()
+
+  // when the person moves to the link while the request runs, then the link keeps it
+  await submit.click()
+  await expect(busy).toBeDisabled()
+  const link = page
+    .getByRole('main')
+    .getByRole('link', { name: en.join.signIn })
+  await link.focus()
+  await fail(3)
+  await expect(link).toBeFocused()
+})
+
+test('[web-auth/R8-S5] After a failed join focus returns to the Join button', async ({
+  page,
+}) => {
+  // given a signed-in student and a held join
+  await page.route('**/api/me', (route) =>
+    route.fulfill({
+      json: {
+        id: '1',
+        name: 'Anna',
+        email: 'anna@example.com',
+        role: 'STUDENT',
+        timeZone: 'UTC',
+        nativeLanguage: 'en',
+      },
+    }),
+  )
+  await stubTeacher(page)
+  const join = await holdJoin(page)
+  await page.goto('/join#token=abc')
+  const button = page.getByRole('button', {
+    name: en.join.joinButton.replace('{{teacher}}', 'Мария'),
+  })
+
+  for (const requests of [1, 2]) {
+    // when the button is pressed and the request fails
+    await button.click()
+    await expect(
+      page.getByRole('button', { name: en.join.joining }),
+    ).toBeDisabled()
+    await expect.poll(() => join.sent.length).toBe(requests)
+    join.release()
+
+    // then
+    await expect(page.getByRole('alert')).toHaveText(en.errors.RATE_LIMITED)
+    await expect(button).toBeFocused()
+  }
+})
+
+test('[web-auth/R7-S21] A link pasted into the same tab is checked, and the title takes focus', async ({
+  page,
+}) => {
+  // given a partly filled form
+  await stubTeacher(page)
+  const urls: string[] = []
+  const bodies: string[] = []
+  page.on('request', (request) => {
+    urls.push(request.url())
+    if (request.url().endsWith('/api/join-links/preview')) {
+      bodies.push(request.postData() ?? '')
+    }
+  })
+  await page.goto('/join#token=abc')
+  await page.getByLabel(en.join.name).fill('Anna')
+  await page.evaluate(() => Object.assign(window, { sameDocument: true }))
+
+  // when only the fragment changes
+  await page.goto('/join#token=def')
+
+  // then the new teacher's empty form, in the same document
+  await expect(
+    page.getByText(en.join.intro.replace('{{teacher}}', 'Ольга')),
+  ).toBeVisible()
+  await expect(page.getByLabel(en.join.name)).toHaveValue('')
+  await expect(page.getByRole('heading', { name: en.join.title })).toBeFocused()
+  expect(await page.evaluate(() => 'sameDocument' in window)).toBe(true)
+  expect(bodies).toEqual(['{"token":"abc"}', '{"token":"def"}'])
+  expect(urls.filter((url) => url.includes('def'))).toEqual([])
 })

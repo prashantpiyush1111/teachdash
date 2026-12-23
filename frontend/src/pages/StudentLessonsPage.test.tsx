@@ -153,7 +153,11 @@ function rowButtons() {
     'button',
   )
 }
-const linkState = { title: 'Anna Smith', courseTitle: 'English B1' }
+const linkState = {
+  title: 'Anna Smith',
+  courseTitle: 'English B1',
+  userId: '1',
+}
 
 function h1() {
   return screen.getByRole('heading', { level: 1 })
@@ -367,10 +371,38 @@ test('[web-course-students/R3-S9] The student is no longer assigned', async () =
     expect(screen.queryByRole('table')).toBeNull()
     expect(within(screen.getByRole('main')).queryByRole('button')).toBeNull()
 
-    // and the h1 shows the name when it is known and "Lessons" otherwise
-    expect(h1().textContent).toBe(
-      state ? 'Lessons for Anna Smith' : a.titleFallback,
+    // and the h1 reads "Lessons" and no name shows, known from the link or not
+    expect(h1().textContent).toBe(a.titleFallback)
+    expect(screen.getByRole('main').textContent).not.toContain('Anna Smith')
+    view.unmount()
+  }
+
+  // and in a run where the students lookup gave the name and "Open" then finds the student
+  // unassigned
+  {
+    document.cookie = 'XSRF-TOKEN=token'
+    let reads = 0
+    backend({
+      [LESSONS]: () =>
+        reads++ === 0 ? json(lessonList) : problem(404, 'NOT_FOUND'),
+      [PUT_L1]: () => problem(404, 'NOT_FOUND'),
+    })
+    const view = open()
+    await heading('Lessons for Anna Smith')
+    fireEvent.click(await rowButton('Open lesson: Greetings'))
+
+    // then the not-assigned state replaces the table, focus is on the h1 and no name stays
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      a.notAssigned,
     )
+    expect(
+      screen.getByRole('link', { name: a.toCourse }).getAttribute('href'),
+    ).toBe('/teacher/courses/c1')
+    expect(screen.queryByRole('table')).toBeNull()
+    expect(within(screen.getByRole('main')).queryByRole('button')).toBeNull()
+    expect(h1().textContent).toBe(a.titleFallback)
+    await waitFor(() => expect(document.activeElement).toBe(h1()))
+    expect(screen.getByRole('main').textContent).not.toContain('Anna Smith')
     view.unmount()
   }
 
@@ -400,7 +432,8 @@ test('[web-course-students/R3-S9] The student is no longer assigned', async () =
   expect(screen.queryByRole('table')).toBeNull()
   expect(within(screen.getByRole('main')).queryByRole('button')).toBeNull()
   expect(screen.getByRole('link', { name: a.toCourse })).toBeTruthy()
-  expect(h1().textContent).toBe('Lessons for Anna Smith')
+  expect(h1().textContent).toBe(a.titleFallback)
+  expect(screen.getByRole('main').textContent).not.toContain('Anna Smith')
   await waitFor(() => expect(document.activeElement).toBe(h1()))
 
   cleanup()
@@ -1008,7 +1041,11 @@ test('[web-course-students/R5-S1] Every row has the link Results before its butt
   await waitFor(() =>
     expect(JSON.parse(screen.getByTestId('location').textContent!)).toEqual({
       path: '/teacher/courses/c1/students/s1/lessons/l1',
-      state: { lessonTitle: 'Greetings', studentName: 'Anna Smith' },
+      state: {
+        lessonTitle: 'Greetings',
+        studentName: 'Anna Smith',
+        userId: '1',
+      },
     }),
   )
   put.release(noContent())
@@ -1096,4 +1133,123 @@ test('[web-client/R31-S10] A press after an error replaces the alert with the pr
   answer.release(noContent())
   const message = await screen.findByText('Greetings is open.')
   expect(message.closest('[role="status"]')).toBe(region)
+})
+
+const teacherB = () =>
+  json({
+    id: '2',
+    name: 'Boris Petrov',
+    email: 'boris@example.com',
+    role: 'TEACHER',
+    timeZone: 'UTC',
+  })
+
+test("[web-client/R49-S2] The lessons page takes nothing from another teacher's state or a state without a user id", async () => {
+  // given the state the student's name link on the course page wrote for teacher A
+  backend()
+  render(
+    <MemoryRouter initialEntries={['/teacher/courses/c1']}>
+      <App />
+      <LocationProbe />
+    </MemoryRouter>,
+  )
+  fireEvent.click(await screen.findByRole('link', { name: 'Anna Smith' }))
+  await waitFor(() =>
+    expect(screen.getByTestId('location').textContent).toContain(PATH),
+  )
+  const written = JSON.parse(screen.getByTestId('location').textContent!)
+    .state as Record<string, unknown>
+  expect(written).toEqual(linkState)
+  cleanup()
+  setWide(false)
+  const unstamped = { ...written }
+  delete unstamped.userId
+
+  for (const [state, me, status] of [
+    [written, teacherB, 404],
+    [unstamped, undefined, 200],
+  ] as const) {
+    // when the page is mounted with it and its requests are held
+    fetchMock.mockReset()
+    const lessonsHeld = held()
+    const studentsHeld = held()
+    backend({
+      ...(me ? { 'GET me': me } : {}),
+      [LESSONS]: () => lessonsHeld.response,
+      [STUDENTS]: () => studentsHeld.response,
+    })
+    const view = open(state)
+    await heading(a.titleFallback)
+
+    // then nothing of the state shows and the students of the course are asked for
+    const back = () => screen.getByRole('button', { name: 'Back: Course' })
+    expect(back()).toBeTruthy()
+    expect(h1().previousElementSibling?.textContent).toBe('Course')
+    expect(document.body.innerHTML).not.toContain('English B1')
+    expect(screen.getByRole('main').textContent).not.toContain('Anna Smith')
+    expect(calls(STUDENTS)).toHaveLength(1)
+
+    if (status === 404) {
+      lessonsHeld.release(problem(404, 'NOT_FOUND'))
+      studentsHeld.release(problem(404, 'NOT_FOUND'))
+      expect((await screen.findByRole('alert')).textContent).toContain(
+        a.notAssigned,
+      )
+      expect(h1().textContent).toBe(a.titleFallback)
+      expect(document.body.innerHTML).not.toContain('Anna Smith')
+    } else {
+      lessonsHeld.release(json(lessonList))
+      studentsHeld.release(json(students))
+      await heading('Lessons for Anna Smith')
+    }
+    expect(back()).toBeTruthy()
+    expect(h1().previousElementSibling?.textContent).toBe('Course')
+    expect(document.body.innerHTML).not.toContain('English B1')
+    view.unmount()
+  }
+})
+
+test('[web-client/R49-S4] "Results" writes the user id, and the results page is named by that state', async () => {
+  // given the lessons page of a signed-in teacher, the results requests held
+  const results = {
+    'GET teacher/courses/c1': () => held().response,
+    'GET teacher/courses/c1/students/s1/lessons/l1/answers': () =>
+      held().response,
+  }
+  backend(results)
+  render(
+    <MemoryRouter initialEntries={[{ pathname: PATH, state: linkState }]}>
+      <App />
+      <LocationProbe />
+    </MemoryRouter>,
+  )
+
+  // when "Results" is activated
+  fireEvent.click(
+    await screen.findByRole('link', { name: 'Results: Greetings' }),
+  )
+
+  // then the state carries the names and the user id, and the page shows them at once
+  await heading('Results: Greetings')
+  const written = JSON.parse(screen.getByTestId('location').textContent!)
+    .state as unknown
+  expect(written).toEqual({
+    lessonTitle: 'Greetings',
+    studentName: 'Anna Smith',
+    userId: '1',
+  })
+  expect(screen.getByRole('link', { name: 'Back: Anna Smith' })).toBeTruthy()
+  cleanup()
+
+  // and so on two remounts of the written state, as after a reload
+  for (const run of ['reload', 'second remount']) {
+    backend(results)
+    const view = open(written, `${PATH}/lessons/l1`)
+    await heading('Results: Greetings')
+    expect(
+      screen.getByRole('link', { name: 'Back: Anna Smith' }),
+      run,
+    ).toBeTruthy()
+    view.unmount()
+  }
 })

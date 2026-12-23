@@ -41,6 +41,7 @@ class ImportProductionLimitsTest extends ImportApiTest {
 						"teachdash.media.cleanup.enabled=false",
 						"teachdash.import.cleanup.enabled=false",
 						"teachdash.llm.usage-cleanup.enabled=false",
+						"teachdash.translation.cleanup.enabled=false",
 						"APP_BASE_URL=" + environment.getProperty("APP_BASE_URL"))
 				.run()) {
 			int serverPort = Integer.parseInt(app.getEnvironment().getProperty("local.server.port"));

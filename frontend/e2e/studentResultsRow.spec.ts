@@ -113,7 +113,13 @@ for (const [label, width] of [
       await page.evaluate(
         () => (history.state as { usr?: unknown } | null)?.usr,
       ),
-    ).toEqual({ lessonTitle: 'Greetings', studentName: 'Anna Smith' })
+    ).toEqual({
+      lessonTitle: 'Greetings',
+      studentName: 'Anna Smith',
+      userId: (
+        (await (await page.request.get('/api/me')).json()) as { id: string }
+      ).id,
+    })
   })
 }
 

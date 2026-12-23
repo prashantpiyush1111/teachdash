@@ -31,6 +31,7 @@ public final class FieldErrorCodes {
 	public static final String UNSUPPORTED_COURSE_LANGUAGE = "UNSUPPORTED_COURSE_LANGUAGE";
 	public static final String UNKNOWN_TYPE = "UNKNOWN_TYPE";
 	public static final String UNKNOWN_FIELD = "UNKNOWN_FIELD";
+	public static final String NOT_IN_ITEM = "NOT_IN_ITEM";
 
 	private static final Pattern CONTAINER_ELEMENT_NODE = Pattern
 			.compile("(?:<K>\\[])?\\.<(?:list element|iterable element|map value|map key)>");

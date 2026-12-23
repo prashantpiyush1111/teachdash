@@ -206,6 +206,9 @@ function FreeTextView({
     }
     if (onAnswer) {
       if (!seen.edited) setRecord({ errors: seen.errors, edited: true })
+      // The pending report effect still sees the old `answer`: without this it would report
+      // "" over the keystroke.
+      reported.current = true
       onAnswer(next)
     } else setLocal(next)
   }

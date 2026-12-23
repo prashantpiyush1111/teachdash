@@ -6,6 +6,7 @@ import {
   useOutletContext,
   useParams,
 } from 'react-router'
+import { useAuth } from '../auth/AuthProvider'
 import { FrameBanner } from '../ui/AppFrame'
 import { BackLink } from '../ui/BackLink'
 import { ErrorWithRetry } from '../ui/ErrorWithRetry'
@@ -16,6 +17,7 @@ import { StatusMessage } from '../ui/StatusMessage'
 import { Text } from '../ui/Text'
 import { TextLink } from '../ui/TextLink'
 import { TitleBar } from '../ui/TitleBar'
+import { ownLinkState } from './linkState'
 import { type PreviewPart, useLessonPreview } from './useLessonPreview'
 
 // A title the lesson page passed in the navigation state: only a non-empty string counts.
@@ -50,11 +52,16 @@ function Preview({
   const wide = useOutletContext<boolean>()
   const navigate = useNavigate()
   const location = useLocation()
+  const auth = useAuth().state
+  const userId = auth.status === 'user' ? auth.user.id : undefined
   // Read once: the state of the link names the lesson and the course before anything loads.
-  const [fromState] = useState(() => ({
-    title: stateText(location.state, 'title'),
-    courseTitle: stateText(location.state, 'courseTitle'),
-  }))
+  const [fromState] = useState(() => {
+    const own = ownLinkState(location.state, userId)
+    return {
+      title: stateText(own, 'title'),
+      courseTitle: stateText(own, 'courseTitle'),
+    }
+  })
   const preview = useLessonPreview(courseId, lessonId)
   const title = useRef<HTMLHeadingElement>(null)
   const intro = useRef<HTMLDivElement>(null)
