@@ -1,4 +1,4 @@
-import type { Page, Route } from '@playwright/test'
+import { expect, type Page, type Route } from '@playwright/test'
 
 /**
  * Holds every request with the given method and URL pattern until `release()`, then
@@ -34,5 +34,28 @@ export async function holdRequest(page: Page, pattern: string, method: string) {
       await Promise.all(answered)
       await page.unroute(pattern, handler)
     },
+  }
+}
+
+/**
+ * Holds every GET that matches the pattern until the test answers it, in the order they
+ * came: `answer()` waits for the next one and fulfils it.
+ */
+export async function holdAnswers(page: Page, pattern: string | RegExp) {
+  const waiting: ((answer: { status: number; json: unknown }) => void)[] = []
+  await page.route(pattern, async (route) => {
+    if (route.request().method() !== 'GET') {
+      await route.fallback()
+      return
+    }
+    const { status, json } = await new Promise<{
+      status: number
+      json: unknown
+    }>((resolve) => waiting.push(resolve))
+    await route.fulfill({ status, json })
+  })
+  return async (status: number, json: unknown) => {
+    await expect.poll(() => waiting.length).toBeGreaterThan(0)
+    waiting.shift()!({ status, json })
   }
 }

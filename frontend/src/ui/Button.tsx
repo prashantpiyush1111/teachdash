@@ -5,6 +5,7 @@ import { icons, type IconName } from './icons'
 export function Button({
   children,
   onClick,
+  onMouseDown,
   type = 'button',
   variant = 'primary',
   disabled,
@@ -23,6 +24,7 @@ export function Button({
 }: {
   children: ReactNode
   onClick?: (event: MouseEvent<HTMLButtonElement>) => void
+  onMouseDown?: (event: MouseEvent<HTMLButtonElement>) => void
   type?: 'button' | 'submit'
   variant?:
     'primary' | 'secondary' | 'quiet' | 'dangerText' | 'muted' | 'danger'
@@ -76,6 +78,7 @@ export function Button({
       aria-expanded={ariaExpanded}
       aria-controls={ariaControls}
       onClick={onClick}
+      onMouseDown={onMouseDown}
     >
       {Icon && <Icon />}
       {showBusyLabel ? (

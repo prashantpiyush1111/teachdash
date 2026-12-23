@@ -4,7 +4,8 @@ import type { DeleteImpactState } from './useDeleteImpact'
 
 // The delete dialog's count line: a muted paragraph in a polite status region that is there from
 // the first frame. `pluralKey` names the dialog's count sentence (`<key>_one`, `<key>_other`, …);
-// a count of 0 leaves the region with no text and no paragraph.
+// a count of 0 leaves the region with no text and no paragraph. Every state keeps the height of
+// the count sentence, so the buttons below never move.
 export function DeleteImpactLine({
   impact,
   pluralKey,
@@ -21,5 +22,10 @@ export function DeleteImpactLine({
   } else if (impact.count > 0) {
     text = t(pluralKey, { count: impact.count })
   }
-  return <Text live>{text}</Text>
+  // 88 takes the `_many` form in `ru`, the longest of its plural forms.
+  return (
+    <Text live reserve={t(pluralKey, { count: 88 })}>
+      {text}
+    </Text>
+  )
 }

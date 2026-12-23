@@ -53,12 +53,13 @@ export function TitleDialog({
   const { error, submitting, inFlight, run } = useSubmit()
   useRefocusAfterError(titleRef, error, submitting)
 
-  function onSubmit(event: FormEvent) {
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (inFlight.current) {
       return
     }
     fieldErrors.clearAll()
+    fieldErrors.rememberFocus(event.currentTarget)
     void run(
       () => send(title),
       (failure) => {
@@ -68,6 +69,7 @@ export function TitleDialog({
         }
         return failure instanceof ApiError && fieldErrors.place(failure)
       },
+      fieldErrors.endRequest,
     )
   }
 

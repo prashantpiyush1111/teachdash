@@ -19,6 +19,7 @@ import {
 } from '../api/client'
 import { joinWithToken, type JoinDetails } from '../api/joinLink'
 import { updateProfile as sendProfile } from '../api/profile'
+import { focusUnmoved } from '../ui/focusUnmoved'
 
 export type Role = 'ADMIN' | 'TEACHER' | 'STUDENT'
 
@@ -36,7 +37,8 @@ export type SessionEnded = { path: string }
 
 export type AuthState =
   | { status: 'loading' }
-  | { status: 'error' }
+  // `retrying`: a startup retry is pending, the error stays until it answers.
+  | { status: 'error'; retrying?: boolean }
   // `loggedOut`: the person pressed Log out; the login page consumes it once.
   | { status: 'anonymous'; sessionEnded?: SessionEnded; loggedOut?: boolean }
   | { status: 'user'; user: User }
@@ -65,6 +67,11 @@ export type AuthContextValue = {
     nativeLanguage?: string,
   ) => Promise<User>
   retry: () => void
+  // The retry of the guards' startup error: the error stays while it runs, and after a
+  // success the page that opens takes focus on its h1 (`takeStartupFocus`).
+  retryStartup: () => void
+  // True once after such a success; the gate that renders a page calls it.
+  takeStartupFocus: () => boolean
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined)
@@ -101,6 +108,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loggingOut, setLoggingOut] = useState(false)
   const leaving = useRef<Promise<void>>(undefined)
   const logoutFailureListeners = useRef(new Set<() => void>())
+  // The pending startup retry: what had focus and on which path it was pressed.
+  const startupPress = useRef<{ focused: Element | null; path: string }>(
+    undefined,
+  )
+  const startupFocus = useRef(false)
 
   // Writes the ref with the state, so a 401 that arrives before the next render sees it.
   const apply = useCallback((next: AuthState) => {
@@ -124,10 +136,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const epoch = currentSessionEpoch()
     // After a sign-in the answer is about a session that was replaced.
     const ignored = () => cancelled || epoch !== currentSessionEpoch()
+    // A retry that found out who is logged in hands focus to the page that opens, unless
+    // the person has left the page or moved focus meanwhile.
+    const answered = (next: AuthState) => {
+      const press = startupPress.current
+      startupPress.current = undefined
+      if (
+        press &&
+        press.path === window.location.pathname &&
+        focusUnmoved(press.focused)
+      ) {
+        startupFocus.current = true
+      }
+      apply(next)
+    }
     readCurrentUser(request)
       .then((user) => {
         if (!ignored()) {
-          apply({ status: 'user', user })
+          answered({ status: 'user', user })
         }
       })
       .catch((error: unknown) => {
@@ -135,8 +161,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return
         }
         if (error instanceof ApiError && error.status === 401) {
-          apply({ status: 'anonymous' })
+          answered({ status: 'anonymous' })
         } else {
+          startupPress.current = undefined
           apply({ status: 'error' })
         }
       })
@@ -339,6 +366,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setAttempt((current) => current + 1)
   }, [apply])
 
+  const retryStartup = useCallback(() => {
+    startupPress.current = {
+      focused: document.activeElement,
+      path: window.location.pathname,
+    }
+    apply({ status: 'error', retrying: true })
+    setAttempt((current) => current + 1)
+  }, [apply])
+
+  const takeStartupFocus = useCallback(() => {
+    const take = startupFocus.current
+    startupFocus.current = false
+    return take
+  }, [])
+
   const value = useMemo(
     () => ({
       state,
@@ -351,6 +393,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       joinWithLink,
       updateProfile,
       retry,
+      retryStartup,
+      takeStartupFocus,
     }),
     [
       state,
@@ -363,6 +407,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       joinWithLink,
       updateProfile,
       retry,
+      retryStartup,
+      takeStartupFocus,
     ],
   )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

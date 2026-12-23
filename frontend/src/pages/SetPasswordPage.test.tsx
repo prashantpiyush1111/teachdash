@@ -367,6 +367,47 @@ test('[web-client/R29-S3] The set-password button shows its busy label while the
   expect(again.getAttribute('aria-busy')).toBeNull()
 })
 
+test('[web-client/R29-S9] The set-password fields and both "Show" buttons are disabled while the request runs', async () => {
+  // given a password-link request that is held
+  let release: (response: Response) => void = () => undefined
+  fetchMock.mockImplementation((url: string) =>
+    url.endsWith('/password-links')
+      ? new Promise<Response>((resolve) => {
+          release = resolve
+        })
+      : Promise.resolve(problem(401, 'UNAUTHENTICATED')),
+  )
+  open('#token=abc')
+  await screen.findByRole('button', { name: en.setPassword.submit })
+  const controls = () => [
+    screen.getByLabelText<HTMLInputElement>(en.setPassword.password),
+    screen.getByLabelText<HTMLInputElement>(en.setPassword.confirm),
+    ...screen.getAllByRole<HTMLButtonElement>('button', { name: /^Show / }),
+  ]
+
+  // when the form is submitted
+  await submit('long-enough-1')
+  await screen.findByRole('button', { name: en.setPassword.submitting })
+
+  // then
+  expect(controls().map((control) => control.disabled)).toEqual([
+    true,
+    true,
+    true,
+    true,
+  ])
+
+  // and after the failure they are enabled
+  release(problem(500, 'INTERNAL_ERROR'))
+  expect(await screen.findByText(en.errors.INTERNAL_ERROR)).toBeTruthy()
+  expect(controls().map((control) => control.disabled)).toEqual([
+    false,
+    false,
+    false,
+    false,
+  ])
+})
+
 // Holds /api/me until `release`; a time-limit abort rejects it, as `fetch` does.
 function holdMe() {
   let release: (response: Response) => void = () => undefined

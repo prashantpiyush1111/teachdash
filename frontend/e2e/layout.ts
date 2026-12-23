@@ -38,6 +38,11 @@ export async function stableBox(locator: Locator): Promise<Box> {
   return stable!
 }
 
+// The page header is the first block of `main`; what follows it starts at its bottom edge.
+export function headerBox(page: Page) {
+  return stableBox(page.locator('main > div').first())
+}
+
 // A button behind an open modal dialog takes no focus from a script, and the dialog covers it.
 export async function expectInert(button: Locator) {
   await button.focus()

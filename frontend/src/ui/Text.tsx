@@ -6,18 +6,21 @@ import styles from './Text.module.css'
 // `reserveControl` keeps the line as tall as a button, for a state that a button replaces.
 // `live` puts the line in a polite status region that is always rendered, so it exists before
 // its text changes; the paragraph is there only while there is text, so no text adds no space.
+// `reserve`, with `live`, keeps the region as tall as that text would be, whatever it holds.
 export function Text({
   children,
   wrap,
   strong,
   reserveControl,
   live,
+  reserve,
 }: {
   children?: ReactNode
   wrap?: boolean
   strong?: boolean
   reserveControl?: boolean
   live?: boolean
+  reserve?: string
 }) {
   const classes = [styles.text]
   if (wrap) classes.push(styles.wrap)
@@ -28,8 +31,15 @@ export function Text({
     return paragraph
   }
   const empty = children === undefined || children === null || children === ''
+  // A plain block with no margin or padding: the paragraph's margin collapses through it.
+  const region = <div role="status">{empty ? null : paragraph}</div>
+  if (reserve === undefined) {
+    return region
+  }
+  // The hidden copy is outside the region, so it is never announced.
   return (
-    // A plain block with no margin or padding: the paragraph's margin collapses through it.
-    <div role="status">{empty ? null : paragraph}</div>
+    <div className={styles.reserve} data-reserve={reserve}>
+      {region}
+    </div>
   )
 }

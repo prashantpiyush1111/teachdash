@@ -36,6 +36,7 @@ and Russian, on desktop and phones, and by keyboard.
 - **AND** while the retry is pending the alert and the "Try again" button stay on the page, the button keeps its label, is marked `aria-disabled="true"` (not natively disabled), a press sends no second request, and focus stays on that same button
 - **AND** a successful retry shows the name or the empty text and moves focus to the h1, not to `<body>`
 - **AND** a failed retry keeps the alert and the button, and focus is on "Try again", not on `<body>`
+- **AND** also a mouse press on the pending button in WebKit keeps focus on it
 
 #### Scenario: web-student-teachers/R1-S5 The result is announced
 - **GIVEN** a polite status region present from the first render

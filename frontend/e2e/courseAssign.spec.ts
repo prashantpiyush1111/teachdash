@@ -1,8 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
+import ru from '../src/i18n/ru.json' with { type: 'json' }
 import { createTeacherAndLoginInUi } from './accounts'
 import { holdRequest } from './hold'
-import { expectInert } from './layout'
+import { expectInert, settle, stableBox } from './layout'
 
 async function mockCoursePage(page: Page) {
   await page.route('**/api/teacher/courses/c1/students', (route) =>
@@ -155,3 +156,105 @@ test('[web-course-students/R1-S18] The page behind the busy assign dialog is ine
   await lesson.focus()
   await expect(lesson).toBeFocused()
 })
+
+// The dialog's height and the tops of its title and foot buttons, with the gap under the
+// field's space (the first element of the body) to the first foot button.
+async function assignGeometry(page: Page, buttons: string[]) {
+  await settle(page)
+  const dialog = page.getByRole('dialog')
+  const [first, second] = buttons.map((name) =>
+    dialog.getByRole('button', { name, exact: true }),
+  )
+  const space = await stableBox(dialog.locator('form > :first-child'))
+  const firstBox = await stableBox(first)
+  return {
+    height: (await stableBox(dialog)).height,
+    title: (await stableBox(dialog.getByRole('heading'))).y,
+    first: firstBox.y,
+    second: (await stableBox(second)).y,
+    gap: firstBox.y - (space.y + space.height),
+  }
+}
+
+for (const width of [1280, 360]) {
+  for (const [language, texts] of Object.entries({ en, ru })) {
+    test(`[web-course-students/R1-S10] The assign dialog keeps its height and foot at ${width} px in ${language}`, async ({
+      page,
+      playwright,
+      baseURL,
+    }) => {
+      await page.setViewportSize({ width, height: 800 })
+      await createTeacherAndLoginInUi(page, playwright, baseURL, 'Anna')
+      await mockCoursePage(page)
+      // the first read of the student list is held, then fails; the retry succeeds
+      let release: () => void = () => undefined
+      const gate = new Promise<void>((resolve) => {
+        release = resolve
+      })
+      let reads = 0
+      await page.route('**/api/teacher/students?*', async (route) => {
+        if (reads++ > 0) {
+          await route.fallback()
+          return
+        }
+        await gate
+        await route.fulfill({
+          status: 500,
+          contentType: 'application/problem+json',
+          body: JSON.stringify({ status: 500, code: 'INTERNAL_ERROR' }),
+        })
+      })
+      await page.evaluate(
+        (value) => localStorage.setItem('teachdash.lang', value),
+        language,
+      )
+      await page.goto('/teacher/courses/c1')
+      await page
+        .getByRole('button', { name: texts.courseStudents.assign })
+        .click()
+      const dialog = page.getByRole('dialog')
+      const copy = texts.courseStudents.assignDialog
+
+      await expect(dialog.getByText(texts.ui.loading)).toBeVisible()
+      const loading = await assignGeometry(page, [copy.cancel, copy.submit])
+      release()
+      const alert = dialog.getByRole('alert')
+      await expect(alert).toBeVisible()
+      const failed = await assignGeometry(page, [
+        copy.cancel,
+        texts.ui.tryAgain,
+      ])
+      const banner = await stableBox(alert)
+      const body = await stableBox(dialog.locator('form'))
+      expect
+        .soft(banner.width, 'banner fills the body')
+        .toBeCloseTo(body.width, 0)
+      await dialog.getByRole('button', { name: texts.ui.tryAgain }).click()
+      const select = dialog.getByLabel(copy.field)
+      await expect(select).toBeFocused()
+      const ready = await assignGeometry(page, [copy.cancel, copy.submit])
+
+      for (const [state, geometry] of Object.entries({ failed, ready })) {
+        for (const key of ['height', 'title', 'first', 'second'] as const) {
+          expect
+            .soft(geometry[key], `${state}: ${key} as while loading`)
+            .toBeCloseTo(loading[key], 0)
+        }
+      }
+      for (const [state, { gap }] of Object.entries({
+        loading,
+        failed,
+        ready,
+      })) {
+        expect.soft(gap, `${state}: gap to the foot`).toBeCloseTo(20, 0)
+      }
+      const selectBox = await stableBox(select)
+      expect
+        .soft(
+          ready.first - (selectBox.y + selectBox.height),
+          'ready: gap from the select to the foot',
+        )
+        .toBeCloseTo(20, 0)
+    })
+  }
+}

@@ -169,7 +169,23 @@ test('[web-client/R32-S3] A running create or deactivate request prevents or rec
     }
     await expect(closeTooltip(dialog)).toBeHidden()
 
-    const input = dialog.getByLabel(en.adminTeachers.create.email)
+    // the create fields are disabled; focus is on no control outside the dialog
+    const fields = [
+      dialog.getByLabel(en.adminTeachers.create.name),
+      dialog.getByLabel(en.adminTeachers.create.email),
+      dialog.getByLabel(en.adminTeachers.create.timeZone, { exact: true }),
+      dialog.getByLabel(en.adminTeachers.create.nativeLanguage),
+    ]
+    const focusInside = () =>
+      dialog.evaluate(
+        (element) =>
+          document.activeElement === document.body ||
+          element.contains(document.activeElement),
+      )
+    if (create) {
+      for (const field of fields) await expect(field).toBeDisabled()
+      expect(await focusInside()).toBe(true)
+    }
     await dialog.evaluate((element) => {
       for (const type of ['cancel', 'close']) {
         element.addEventListener(type, () => {
@@ -177,7 +193,8 @@ test('[web-client/R32-S3] A running create or deactivate request prevents or rec
         })
       }
     })
-    if (create) await input.focus()
+    await dialog.focus()
+    await expect(dialog).toBeFocused()
     for (let press = 0; press < 3; press += 1) {
       await page.keyboard.press('Escape')
     }
@@ -196,16 +213,19 @@ test('[web-client/R32-S3] A running create or deactivate request prevents or rec
     })
     await expect(dialog).not.toHaveAttribute('data-events')
 
-    if (create) await input.focus()
     await dialog.evaluate((element) => (element as HTMLDialogElement).close())
     await expect(dialog.and(page.locator('dialog:modal'))).toBeVisible()
-    if (create) await expect(input).toBeFocused()
+    if (create) {
+      for (const field of fields) await expect(field).toBeDisabled()
+      expect(await focusInside()).toBe(true)
+    }
     await expect(button(dialog, busy)).toBeDisabled()
     hold.release()
     await hold.stop()
     if (create) {
       await expect(button(dialog, cancel)).toBeEnabled()
       await expect(dialog.getByRole('alert')).toBeVisible()
+      await expect(button(dialog, submit)).toBeFocused()
       // one Escape closes the idle dialog again
       await page.keyboard.press('Escape')
     }
@@ -276,11 +296,7 @@ test('[web-client/R32-S5] A failed create retains values and keyboard focus in t
     dialog.getByLabel(en.adminTeachers.create.nativeLanguage),
   ).toHaveValue('de')
   await expect(submit).toBeEnabled()
-  await expect
-    .poll(() =>
-      dialog.evaluate((element) => element.contains(document.activeElement)),
-    )
-    .toBe(true)
+  await expect(submit).toBeFocused()
   await dialog.getByLabel(en.adminTeachers.create.name).focus()
   await page.keyboard.press('Tab')
   await expect(dialog.getByLabel(en.adminTeachers.create.email)).toBeFocused()
