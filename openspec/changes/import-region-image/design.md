@@ -61,6 +61,7 @@ Properties (D11), validated at start: `teachdash.import.extract-max-side` (2000,
 ### D-3 Storing bytes: refactor of the media code
 
 - `MediaSniffer.sniff`, `ImageHeaderParser.hasReadableHeader` and the private `readHead`, `write` and `store` of `MediaService` take `org.springframework.core.io.InputStreamSource` instead of `MultipartFile`. `MultipartFile` extends it, so `upload`, `ImportService` and `AnswerFileSniffer` (which keeps `MultipartFile` for `getSize`) keep calling as today. The student path and `media-files` behaviour do not change.
+- The log text of the shared write path holds no storage key or path: a failed write is wrapped with the exception class name only, as `ImportService.storageFailure` does, and the two upload warnings name the media file id.
 - New `public MediaFile storeBytes(UUID teacherId, byte[] bytes)`: empty or not sniffed as an image -> `unsupportedFileType` (audio is filtered out); over the image limit -> `fileTooLarge`; the unlocked quota pre-check; then `store(new ByteArrayResource(bytes), ..., this::insertWithinQuota)`, the path of `upload`, so the lock, the 401 and the byte delete on failure are shared (D10).
 
 ### D-4 Service flow and transaction boundary

@@ -40,6 +40,7 @@ Code phase (decided by the main agent on the engineer's delegation):
 
 - Four tests added after the tests approval (reviewer F2-F5), no approved assertion changed: a JPEG whose data ends early but has an end marker (R17-S7), an invalid colour profile without an end marker (R17-S7), an empty string for a number (R17-S5), a page stream that fails to close (R17-S10).
 - A failed close of the page stream reports only the class name of the error, so no storage key or path reaches the log.
+- The log text of the shared media write path (upload, student answer upload, stored crop) no longer holds the storage key or path (code-gate F1); tests added for F1 and for a `y` below 0 and missing `y` and `width` (F2), no approved assertion changed.
 
 Research (two angles, decided by the main agent on the engineer's delegation):
 

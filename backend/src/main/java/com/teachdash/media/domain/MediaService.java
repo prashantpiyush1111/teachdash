@@ -167,10 +167,10 @@ public class MediaService implements UploadLimit {
 		catch (RuntimeException e) {
 			if (callbackDone.get()) {
 				// The commit itself failed: it may have gone through, so the bytes stay.
-				log.warn("The commit of the upload failed, keeping the media bytes {}", key);
+				log.warn("The commit of the upload failed, keeping the bytes of media file {}", media.id());
 			}
 			else {
-				deleteQuietly(key);
+				deleteQuietly(media);
 			}
 			throw e;
 		}
@@ -198,7 +198,7 @@ public class MediaService implements UploadLimit {
 		if (size > answerMaxBytes) {
 			throw ApiException.fileTooLarge(answerMaxBytes);
 		}
-		AtomicReference<String> insertedKey = new AtomicReference<>();
+		AtomicReference<UUID> insertedId = new AtomicReference<>();
 		try {
 			return transaction.execute(status -> {
 				// The teacher's row first, then the student's, as the teacher paths and the cleanup do.
@@ -217,19 +217,19 @@ public class MediaService implements UploadLimit {
 				MediaFile media = write(file, teacherId, studentId, match, key);
 				try {
 					files.insert(media);
-					insertedKey.set(key);
+					insertedId.set(media.id());
 				}
 				catch (RuntimeException e) {
-					deleteQuietly(key);
+					deleteQuietly(media);
 					throw e;
 				}
 				return media;
 			});
 		}
 		catch (RuntimeException e) {
-			if (insertedKey.get() != null) {
+			if (insertedId.get() != null) {
 				// The commit itself failed: it may have gone through, so the bytes stay.
-				log.warn("The commit of the upload failed, keeping the media bytes {}", insertedKey.get());
+				log.warn("The commit of the upload failed, keeping the bytes of media file {}", insertedId.get());
 			}
 			throw e;
 		}
@@ -247,7 +247,7 @@ public class MediaService implements UploadLimit {
 			stored = storage.put(key, in);
 		}
 		catch (IOException e) {
-			throw new UncheckedIOException(e);
+			throw storageFailure(e);
 		}
 		return new MediaFile(
 				UUID.randomUUID(),
@@ -337,13 +337,19 @@ public class MediaService implements UploadLimit {
 		files.insert(media);
 	}
 
-	private void deleteQuietly(String key) {
+	private void deleteQuietly(MediaFile media) {
 		try {
-			storage.delete(key);
+			storage.delete(media.storageKey());
 		}
 		catch (IOException e) {
-			log.warn("Could not delete media bytes {} after a failed upload", key, e);
+			log.warn("Could not delete the bytes of media file {} after a failed upload: {}", media.id(),
+					e.getClass().getSimpleName());
 		}
+	}
+
+	/** The IOException message can hold the storage path and key, so only its class name reaches the 500 log. */
+	private static UncheckedIOException storageFailure(IOException e) {
+		return new UncheckedIOException("media storage failed", new IOException(e.getClass().getSimpleName()));
 	}
 
 	private static byte[] readHead(InputStreamSource source) {
