@@ -83,6 +83,7 @@ list. Close SHALL restore focus to the available issuing action or Add teacher.
 - **AND** the field is not scrolled sideways, so the start of the link is visible
 
 #### Scenario: web-admin-teachers/R3-S13 A moved box keeps the field at the start of the link
-- **GIVEN** the standalone link of R3-S8 with focus on its link field
+- **GIVEN** the standalone link of R3-S8 with focus on its link field, in one run without a failed copy and in a second run after a failed "Copy"
 - **WHEN** the held lookup succeeds and the box moves to the teacher's row
-- **THEN** the field of the moved box has focus with a caret at position 0 and is not scrolled sideways
+- **THEN** in the first run the field of the moved box has focus with a caret at position 0 and is not scrolled sideways
+- **AND** in the second run the copy-by-hand message is still shown, the field of the moved box has focus with the whole link selected from its first to its last character, and it is not scrolled sideways

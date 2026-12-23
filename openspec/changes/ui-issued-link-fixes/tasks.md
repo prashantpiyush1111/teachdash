@@ -26,7 +26,7 @@ Process rules for every Playwright or stack run: wait for a free Playwright queu
 ## 4. Checks
 
 - [ ] 4.1 `npm --prefix frontend run lint`, the unit tests, the build and `scripts/check-scenario-coverage.sh` pass.
-- [x] 4.2 Take the final shots of the agreed set per `.agents/zshots.md`, all of them (a `src/ui` change retakes the full set), into `frontend/screenshots/ui-issued-link-fixes/`, keeping `before/`: `students-join-link-created-en` (full), `students-join-link-off-en` (full), `students-join-link-loading-en` (crop), `students-join-link-load-error-en` (crop), `students-join-link-replace-failed-en` (crop), `students-join-link-copied-en` (crop), `admin-issued-link-copy-failed-en` (crop, with a link longer than its field).
+- [x] 4.2 Take the final shots of the agreed set per `.agents/zshots.md`, all of them (a `src/ui` change retakes the full set), into `frontend/screenshots/ui-issued-link-fixes/`, keeping `before/`: `students-join-link-created-en` (full), `students-join-link-off-en` (full), `students-join-link-loading-en` (crop), `students-join-link-load-error-en` (crop), `students-join-link-replace-failed-en` (crop), `students-join-link-create-failed-en` (crop, added after code review and taken in 5.4), `students-join-link-copied-en` (crop), `admin-issued-link-copy-failed-en` (crop, with a link longer than its field).
 - [ ] 4.3 The test-runner runs the full local Playwright suite on all 3 projects.
 - [ ] 4.4 Publish the "Live check" block (`scripts/flow/pr-block live-check <file>`) with the text below. The checks are a person's and are not done in this run.
 - [ ] 4.5 Publish the "Decisions to check" block (`scripts/flow/pr-block decisions <file>`) with the text below.
@@ -53,7 +53,16 @@ Process rules for every Playwright or stack run: wait for a free Playwright queu
 - **Engineer must look.** A changed existing test: `CopyStatus` carries its link, so the expected value at `ui/IssuedLink.test.tsx:161` changes from `['copied']` to `[{ link: LINK, result: 'copied' }]` (D4).
 - R36-S27 adds `/join` at both widths (D5). The shot set is the agreed small set (D7).
 - web-admin-teachers R3 text is shortened below 500 characters with no behaviour change; R3-S13 states the focus-restore path of the field start.
+- **Engineer must look.** An approved scenario changed after code review: web-admin-teachers R3-S13 gets a second run, where a box that moves after a failed copy keeps the whole link selected instead of a caret at the start; the spec gate is asked again.
 - #563 stays open for PR 2 (`hashchange`, `EMAIL_TAKEN`, R7-S5 wording, after #878; the web-client R31-S11 cleanup, after #880): keep it open or reopen it at the merge.
+
+## 5. Fix round 1
+
+- [ ] 5.1 `ui/IssuedLink.tsx`: a focus restore into the field after a failed copy selects the whole link and shows its start (decision 2, code-gate F1). Test `[web-admin-teachers/R3-S13]` in `ui/IssuedLink.test.tsx` gets the second run, after a failed "Copy"; the first run stays as it is.
+- [ ] 5.2 Code-gate F2: `[web-teacher-students/R4-S15]` in `pages/StudentsJoinLink.test.tsx` also asserts that the panel's box reserves the height while loading and no longer after the load, also after a failed load.
+- [ ] 5.3 `reviewer` F1: a regression test `[web-admin-teachers/R3-S11]` in `ui/IssuedLink.test.tsx` that tells the layout-effect cleanup from a passive one (it fails with `useEffect`). `reviewer` F2: the `/join` check of `[web-client/R36-S27]` in `frame.test.tsx` fails when the page has a title bar, also one without a Back button.
+- [ ] 5.4 Take the new shot `students-join-link-create-failed-en` and the retakes `.agents/zshots.md` asks for (the fix of 5.1 is in `src/ui`, so every shot of the agreed set), keeping `before/`.
+- [ ] 5.5 The test-runner runs the full local Playwright suite on all 3 projects again.
 
 ## Workflow follow-up
 

@@ -29,6 +29,12 @@ Decisions after critique round 1 (`frontend-spec-critic-1.md`):
 - **C3** The existing test `ui/IssuedLink.test.tsx:161` gets one new expected value (`{link, result}` instead of `'copied'`) because of D4; the critic judged that it does not weaken web-client R31-S8. It is a changed existing test (Engineer must look).
 - **C4** web-admin-teachers R3-S13 (caret at the start when the box moves) stays: it is the same defect on the third focus path.
 
+Decisions after code review round 1 (`code-gate-reviewer-1.md`, `visual-reviewer-1.md`, `reviewer-1.md`):
+
+- **V1** `code-gate-reviewer` F1 is fixed in this PR: web-admin-teachers R3-S13 gets a second run, where a box that moves after a failed copy keeps the whole link selected. No new scenario and no change of the requirement text. Reason: otherwise the persisting message says the link is selected while nothing is. An approved spec changed, so the spec gate is asked again.
+- **V2** `visual-reviewer` F1: the shot `students-join-link-create-failed-en` is added.
+- **V3** `code-gate-reviewer` F3 and `visual-reviewer` F2 and F3 are outside this PR and go to a follow-up: the `design-code.md` sentence about `Panel`, and the 7px height and alert width of the load-error state, which existed before this change.
+
 ## Research
 
 One angle, `frontend-researcher-1` (the issued-link box, the join-link panel, `/join`):
@@ -46,8 +52,8 @@ The issued-link box shows the end of a focused link, a pending copy can mark ano
 
 ## What Changes
 
-- The focused link field starts at the beginning of the link, after "Create link", after a retried load and when the box moves.
-- After a failed copy the whole link is selected, also on iOS Safari, and its start is visible.
+- The focused link field starts at the beginning of the link, after "Create link", after a retried load and when the box moves (except after a failed copy, see the next point).
+- After a failed copy the whole link is selected, also on iOS Safari, and its start is visible; a box that then moves keeps it selected.
 - A clipboard write started for one link never shows its result on another link's box.
 - The join-link panel keeps one box and one message status element in all its states. No visible change.
 - web-client R36-S27 names `/join`. No behaviour change.
@@ -68,6 +74,7 @@ web-client R31-S11 ("the message is a status inside the box that appears") stays
 
 ## Out of scope
 
+- A follow-up (V3): the `design-code.md` sentence under "Components/Data table" about `Panel`, and the height step and alert width of the join panel's load-error state.
 - PR 2 of this issue, after #878: the `hashchange` check on `/join`, the `EMAIL_TAKEN` mark and the web-auth R7-S5 wording.
 - PR 2 also, after #880: the cleanup of web-client R31-S11 (its "box that appears" wording).
 - The 75 character cap of the notes (D2). **Engineer must look.** The exact follow-up text:

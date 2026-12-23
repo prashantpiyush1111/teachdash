@@ -32,6 +32,8 @@ Alternatives: a region outside the box changes the look and breaks R31-S11; a hi
 - On mount (`focusOnMount`) and on focus restore into the field: `setSelectionRange(0, 0)`, `focus()`, `scrollLeft = 0`.
 - After a failed copy: `focus()`, `select()`, `setSelectionRange(0, link.length)`, `scrollLeft = 0`.
 
+A focus restore into the field after a failed copy selects the whole link instead, as the copy-by-hand message says (R3-S13); every other restore puts the caret at the start.
+
 "Replace link" keeps the element and leaves focus on the button, so it needs nothing.
 
 ### 3. Copy feedback carries its link (D4)
@@ -84,7 +86,7 @@ No new or changed key or text.
 
 ### A11y (focus order, keyboard, aria-*)
 
-Focus order, keyboard and focus targets are unchanged. The focused field has its caret at position 0. The join panel has one `role="status"` element for its messages in every state, plus the copy region in the link state; errors are `role="alert"`.
+Focus order, keyboard and focus targets are unchanged. The focused field has its caret at position 0, except after a failed copy, also when the box then moves: the whole link is selected. The join panel has one `role="status"` element for its messages in every state, plus the copy region in the link state; errors are `role="alert"`.
 
 ### Components and tokens
 
@@ -106,7 +108,7 @@ Common: no new tokens. Density as today (desktop tool; box `--content-width`, pa
 **Join panel, failed create or replace**
 - Danger alert in the same box; buttons enabled; an old link stays.
 **Issued-link box (`/admin`, `/teacher/students`), copy failed**
-- Whole link selected, its start visible; neutral status below the buttons. Stale feedback never appears on another link's box.
+- Whole link selected, its start visible, also after the box moves to its row; neutral status below the buttons. Stale feedback never appears on another link's box.
 **Phone (360)**
 - Same order; buttons wrap (`ButtonRow`); field scrolls inside itself; no horizontal scroll.
 **/join**: no visual change.
@@ -151,6 +153,7 @@ Desktop 1280x800 under `desktop-chromium`, into `frontend/screenshots/ui-issued-
 - `students-join-link-loading-en` (crop of the panel): the box that now holds the region; reserve height unchanged.
 - `students-join-link-load-error-en` (crop of the panel): alert, "Try again" and the empty region in one box.
 - `students-join-link-replace-failed-en` (crop of the panel): the alert beside the region, below the old link.
+- `students-join-link-create-failed-en` (crop of the panel): the no-link text, the enabled "Create link" and the danger alert below; this body is a separate branch from the replace case.
 - `students-join-link-copied-en` (crop of the panel): "Copied." in the `bare` box beside the panel region.
 - `admin-issued-link-copy-failed-en` (crop): whole link selected, start visible, on the other owner of the box; the link must be longer than its field.
 - `before/students-join-link-field-en` (crop, taken before the first code change): the field scrolled to its end, the one look that changes.
