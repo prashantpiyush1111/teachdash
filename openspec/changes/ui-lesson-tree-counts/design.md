@@ -44,6 +44,7 @@ Lesson builder `/teacher/courses/{c}/lessons/{l}`: the tree in place (80rem and 
 - A `<p>` after the lesson row, starting where the name starts: `padding-inline-start: calc(var(--row-action-size) + var(--space-adjacent))`, end and bottom `--space-adjacent`, margin 0. The chevron stays on the name's first line.
 - A one-line row grows by one small line plus `--space-adjacent`; rows stay `--space-adjacent` apart, so the count groups with the name above it.
 - On the current lesson the line is inside the white tab, above the parts and the guide line.
+- An expanded lesson with a count line has `--space-inline` between the line and its parts list, so the count does not read as a part link (proposal.md, Clarifications 14).
 - Long names and counts wrap inside the name column (about 160px); nothing is truncated, no horizontal scroll.
 - Drawer: the same; touch rows use the 2.75rem link height.
 - The scroll to the current lesson does not change: it brings the link into view, so the line of a lesson at the bottom edge may be just below it.

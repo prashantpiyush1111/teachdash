@@ -17,6 +17,7 @@ Unattended run: no question was put to the engineer.
 11. `.agents/design/design-code.md`, Tree, says "a muted state or count on the right". index.md#Precedence requires the same PR to update a changed line: that one line is edited as the last task of the implementation. If the edit is denied by a permission prompt, leave it, do not try another way, report it, and the orchestrator files a follow-up issue. (Decided by the main agent on the engineer's delegation.)
 12. When the lessons list disagrees with the loaded rows of the open lesson, the line follows the page's rows. (Decided by the main agent on the engineer's delegation.)
 13. The scroll into view of the current lesson stays as it is: only the lesson name is promised visible, and the count of the last lesson may be just below the edge. (Decided by the main agent on the engineer's delegation.)
+14. An expanded lesson with a count line has a gap of `--space-inline` between the line and its parts list, so the count does not read as one of the part links. No other style change and no new token. (Decided by the orchestrator on the engineer's delegation.)
 
 Research angles: one, the UI of the lesson tree and the data behind it (`frontend-researcher`). Conclusion: no query cache exists and only the open lesson can change on the lesson page, so its counts are derived from the page's own parts and item states, the other rows come from the loaded lessons list, and the count is a plain muted line under the lesson link; no extra request.
 

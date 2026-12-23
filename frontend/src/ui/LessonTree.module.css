@@ -132,6 +132,11 @@
   display: none;
 }
 
+/* A gap under the count line, so it does not read as one of the part links. */
+.counts + .parts {
+  margin-block-start: var(--space-inline);
+}
+
 .partList {
   margin: 0;
   padding: 0;

@@ -697,6 +697,7 @@ function LessonView({
 
   // The open lesson's tree row counts the rows the page shows, so no change site patches a
   // count. The item count needs the items of every part: until then the last one shown stays.
+  // Parts kept from an earlier load under a load error are not rows the page shows.
   const loadedItemCount = parts?.reduce<number | undefined>((sum, part) => {
     const entry = items.of(part.id)
     return sum !== undefined && entry?.status === 'ready'
@@ -704,12 +705,20 @@ function LessonView({
       : undefined
   }, 0)
   const [shownItemCount, setShownItemCount] = useState<number>()
-  if (loadedItemCount !== undefined && loadedItemCount !== shownItemCount) {
+  if (
+    lessons &&
+    !partsFailed &&
+    loadedItemCount !== undefined &&
+    loadedItemCount !== shownItemCount
+  ) {
     setShownItemCount(loadedItemCount)
   }
   // A row whose listed counts are missing has no line, whatever the page has loaded.
   const treeLessons = lessons?.map((entry) =>
-    entry.id === lessonId && entry.partCount !== undefined && parts
+    entry.id === lessonId &&
+    entry.partCount !== undefined &&
+    parts &&
+    !partsFailed
       ? {
           ...entry,
           partCount: parts.length,

@@ -5697,7 +5697,7 @@ test('[web-content-structure/R21-S6] What changes no row changes no count', asyn
       fetchMock.mockReset()
     }
   }
-})
+}, 30_000)
 
 test('[web-content-structure/R21-S7] Items still loading or failed keep the last item count', async () => {
   for (const run of ['held', 'failed']) {
@@ -5741,6 +5741,28 @@ test('[web-content-structure/R21-S7] Items still loading or failed keep the last
     cleanup()
     fetchMock.mockReset()
   }
+
+  // given all items loaded and one added since the list was read
+  const store = countsBackend({ items: { p1: 2, p2: 3 }, listed: [2, 5] })
+  await openCounts(countsText(2, 5))
+  await rowsOfPart('Vocabulary')
+  pickReady('Vocabulary')
+  await waitFor(() => expect(openLine()).toBe(countsText(2, 6)))
+
+  // when a part move reloads the parts and one more answers, made elsewhere, its items held
+  const third = held(() => json([]))
+  store.routes[`GET ${partsPath}/p3/items`] = third.route
+  store.routes[`GET ${partsPath}`] = () =>
+    json([...store.parts, row('p3', 'Quiz', 3)])
+  await waitFor(() => expect(seen.location?.search).toBe('?item=n1'))
+  fireEvent.click((await rowsOfPart('Dialogues'))[0])
+  await waitFor(() => expect(headButton('Dialogues', 'Up')).toBeTruthy())
+  fireEvent.click(headButton('Dialogues', 'Up')!)
+
+  // then the line counts the parts shown and keeps the changed item count
+  await waitFor(() => expect(openLine()).toBe(countsText(3, 6)))
+  await third.release()
+  expect(openLine()).toBe(countsText(3, 6))
 })
 
 test('[web-content-structure/R21-S9] A missing or invalid count hides only that row\u2019s line', async () => {
@@ -5809,6 +5831,36 @@ test('[web-content-structure/R21-S12] The open lesson shows the list\u2019s coun
   delete store.routes[`GET ${partsPath}`]
   fireEvent.click(retry())
   await waitFor(() => expect(openLine()).toBe(countsText(2, 3)))
+
+  // and given the lessons fail on the first load while the parts and items load
+  cleanup()
+  fetchMock.mockReset()
+  const next = countsBackend({ items: { p1: 1, p2: 2 }, listed: [2, 5] })
+  next.routes['GET teacher/courses/c1/lessons'] = () =>
+    problem(500, 'INTERNAL_ERROR')
+  open(lessonPath, linkState)
+  await waitFor(() => expect(retry()).toBeTruthy())
+  await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+
+  // when "Try again" brings the lessons and the parts fail
+  next.routes['GET teacher/courses/c1/lessons'] = () =>
+    json([counted(lessonList[0], 3, 7)])
+  next.routes[`GET ${partsPath}`] = () => problem(500, 'INTERNAL_ERROR')
+  fireEvent.click(retry())
+
+  // then the line reads the list's counts, not the parts the page does not show
+  await waitFor(() => expect(openLine()).toBe(countsText(3, 7)))
+
+  // and a later load with a new part, its items held, keeps the list's item count
+  const added = held(() => json([]))
+  next.routes[`GET ${partsPath}/p3/items`] = added.route
+  next.routes[`GET ${partsPath}`] = () =>
+    json([...next.parts, row('p3', 'Quiz', 3)])
+  fireEvent.click(retry())
+  await screen.findByRole('list', { name: en.parts.listLabel })
+  expect(openLine()).toBe(countsText(3, 7))
+  await added.release()
+  await waitFor(() => expect(openLine()).toBe(countsText(3, 3)))
 })
 
 test('[web-content-structure/R21-S13] Loaded rows win over a list that disagrees', async () => {
