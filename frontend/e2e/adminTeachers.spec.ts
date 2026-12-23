@@ -1,4 +1,10 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import {
+  expect,
+  test,
+  type Locator,
+  type Page,
+  type PlaywrightWorkerArgs,
+} from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ru from '../src/i18n/ru.json' with { type: 'json' }
 import {
@@ -688,4 +694,82 @@ test('[web-admin-teachers/R5-S6] A link request after the session became a teach
   ).toBeFocused()
   await expectUserName(page, teacher.name)
   await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
+// A teacher without a password, alone on the list, whose reset link request is answered
+// with an unreadable body once `release` is called.
+async function unreadableResetAnswer(
+  page: Page,
+  playwright: PlaywrightWorkerArgs['playwright'],
+  baseURL: string | undefined,
+) {
+  const api = await playwright.request.newContext({ baseURL })
+  const teacher = await createTeacher(api, 'Unshown Link Teacher')
+  await api.dispose()
+  let release!: () => void
+  const held = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**/api/admin/users/*/reset-link', async (route) => {
+    await held
+    await route.fulfill({ status: 201, body: 'not json' })
+  })
+  await loginAsAdminInUi(page)
+  await page.goto(`/admin?q=${encodeURIComponent(teacher.email)}`)
+  const invite = page.getByRole('button', {
+    name: en.adminTeachers.actions.inviteLink,
+  })
+  const alert = page.getByRole('alert')
+  const message = en.adminTeachers.linkNotShown
+    .replace('{{name}}', teacher.name)
+    .replace('{{action}}', en.adminTeachers.actions.inviteLink)
+  return { invite, alert, message, release }
+}
+
+test('[web-admin-teachers/R5-S8] A link that cannot be shown gives the pressed button its focus back', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  // given
+  const { invite, alert, message, release } = await unreadableResetAnswer(
+    page,
+    playwright,
+    baseURL,
+  )
+
+  // when
+  await invite.click()
+  await expect(page.locator('button[aria-busy="true"]')).toBeDisabled()
+  release()
+
+  // then
+  await expect(alert).toHaveText(message)
+  await expect(invite).toBeEnabled()
+  await expect(invite).toBeFocused()
+})
+
+test('[web-admin-teachers/R5-S8] A link that cannot be shown leaves focus the admin moved', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  // given a held request, and focus moved to the search field meanwhile
+  const { invite, alert, message, release } = await unreadableResetAnswer(
+    page,
+    playwright,
+    baseURL,
+  )
+  await invite.click()
+  await expect(page.locator('button[aria-busy="true"]')).toBeDisabled()
+  const search = page.getByLabel(en.adminTeachers.search.label)
+  await search.focus()
+
+  // when
+  release()
+
+  // then
+  await expect(alert).toHaveText(message)
+  await expect(invite).toBeEnabled()
+  await expect(search).toBeFocused()
 })

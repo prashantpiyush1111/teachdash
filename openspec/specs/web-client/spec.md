@@ -984,7 +984,7 @@ pointer.
 
 A button whose request is in flight SHALL be natively disabled, with `aria-busy="true"`,
 its own busy label, no spinner and an unchanged width. This covers form submits, the
-deactivate "Confirm" and the pressed row button, no other (not "Try again"); Log out has
+deactivate dialog's "Deactivate" and the pressed row button, no other (not "Try again"); Log out has
 its own state (R36-S30). A busy label ends with "…"; in Russian it is a noun. Login, set-password and "Add teacher" fields SHALL be
 disabled while their request runs; after a failure focus follows R29-S9.
 
@@ -1006,11 +1006,11 @@ disabled while their request runs; after a failure focus follows R29-S9.
 - **THEN** the submit button is found by the text of its own key, `login.submitting`, `setPassword.submitting`, `profile.saving`, `profile.changingPassword` and `adminTeachers.create.submitting` in turn, and is `disabled` with `aria-busy="true"`
 - **AND** when the request fails, the button is found by its idle label again and has no `aria-busy="true"`; when it succeeds the button is gone (the route changed or the dialog closed) or, for Save and Change password, idle again
 
-#### Scenario: web-client/R29-S4 The pressed row button and Confirm show their busy labels
+#### Scenario: web-client/R29-S4 The pressed row button and the dialog's Deactivate show their busy labels
 - **GIVEN** an admin page with an active teacher without a password, one with a password and a deactivated one, and the deactivate dialog open, each request held
-- **WHEN** "New invite link", "Password reset link" or "Reactivate" is pressed on its row, and in the dialog "Confirm" is pressed
+- **WHEN** "New invite link", "Password reset link" or "Reactivate" is pressed on its row, and in the dialog "Deactivate" is pressed
 - **THEN** the pressed row button shows its own busy label (`adminTeachers.busy.inviteLink`, `adminTeachers.busy.resetLink` or `adminTeachers.busy.reactivate`) with `aria-busy="true"`, and the other buttons of that row keep their idle labels, are disabled and are not marked busy
-- **AND** "Confirm" shows `adminTeachers.deactivate.confirming` with `aria-busy="true"`, and "Cancel" keeps its label and is disabled
+- **AND** the dialog's "Deactivate" shows `adminTeachers.deactivate.confirming` with `aria-busy="true"`, and "Keep active" keeps its label and is disabled
 
 #### Scenario: web-client/R29-S5 Busy labels exist in both languages and follow the copy rule
 - **GIVEN** `en.json` and `ru.json`, read by a bundle test, and the keys `login.submitting`, `setPassword.submitting`, `profile.saving`, `profile.changingPassword`, `adminTeachers.create.submitting`, `adminTeachers.deactivate.confirming`, `adminTeachers.busy.inviteLink`, `adminTeachers.busy.resetLink` and `adminTeachers.busy.reactivate`

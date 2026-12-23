@@ -1,6 +1,7 @@
 import { createContext, type ComponentType } from 'react'
 import type { IconName } from '../ui/icons'
 import { dropdownEntry } from './dropdown/entry'
+import { embedEntry } from './embed/entry'
 import { freeTextEntry } from './free-text/entry'
 import { gapFillEntry } from './gapFill/entry'
 import { labelPicturesEntry } from './labelPictures/entry'
@@ -118,7 +119,7 @@ export type ItemTypeEntry<P = unknown, C = unknown, A = unknown> = EntryCommon<
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type AnyItemTypeEntry = ItemTypeEntry<any, any, any>
 
-// The application's registry, in the picker's order: Theory (#119), then Gap fill (#120), then List choice (#464), then Matching (#465), then Test (#466), then Number answer (#467), then Written answer (#468), then True or false (#469), then Ordering (#470), then Sorting into columns (#471), then Gap fill with a word box (#472), then Video (#475), then Link (#474), then Picture labels (#473).
+// The application's registry, in the picker's order: Theory (#119), then Gap fill (#120), then List choice (#464), then Matching (#465), then Test (#466), then Number answer (#467), then Written answer (#468), then True or false (#469), then Ordering (#470), then Sorting into columns (#471), then Gap fill with a word box (#472), then Video (#475), then Link (#474), then Embed (#547), then Picture labels (#473).
 export const ITEM_TYPES: readonly AnyItemTypeEntry[] = [
   theoryEntry,
   gapFillEntry,
@@ -133,6 +134,7 @@ export const ITEM_TYPES: readonly AnyItemTypeEntry[] = [
   wordBoxEntry,
   videoEntry,
   linkEntry,
+  embedEntry,
   labelPicturesEntry,
 ]
 

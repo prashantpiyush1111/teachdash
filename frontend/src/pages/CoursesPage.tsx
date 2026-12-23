@@ -237,7 +237,7 @@ export function CoursesPage() {
           loadError ? null : (
             <Text>{t('ui.loading')}</Text>
           )
-        ) : courses.length === 0 ? (
+        ) : courses.length === 0 && !loadError ? (
           <Text>{t('courses.empty')}</Text>
         ) : null}
       </PageContent>

@@ -99,6 +99,16 @@ The admin page SHALL show one localized Teachers heading, the count of the last 
 - **AND** a list whose item has no `role` is shown with its row
 - **AND** no run shows a row with a missing value
 
+#### Scenario: web-admin-teachers/R1-S14 A failed refresh of an empty list says so
+- **GIVEN** the last successful list response had `total` 0, the admin creates a teacher, the create succeeds with a link, and the lookup of R2 finds nothing
+- **WHEN** the list reload that follows fails
+- **THEN** the link is shown above the list, the list area shows the alert "The list of teachers could not be refreshed." (Russian «Не удалось обновить список учителей.») with "Try again", and the generic error text is not shown
+- **AND** neither "No teachers yet" nor a table is shown, and the heading's count stays 0, the last successful `total`
+- **AND** in a second run where the lookup finds the teacher, the pinned row with its link row is shown with the same alert and the count still 0
+- **AND** in a third run where the shown view is a search with no result, neither "No teachers match" nor "Clear search" is shown
+- **AND** while a "Try again" press is pending the same alert stays and no empty text appears, and a successful answer removes the alert
+- **AND** in control runs a failed first load, and a failed refresh after an answer with a `total` above 0 (R1-S8), show the generic error text
+
 ### Requirement: R2 Create a teacher
 
 An "Add teacher" button at the top of the page SHALL open a modal dialog with name, email, time zone and required native language. A 2xx answer SHALL close it, show a received link (R3) and, if a lookup finds the new teacher, pin them first in the current view with a "Just added" badge until the next search or page change. No pin is no error, a 401 aside. A 2xx with no usable link SHALL raise an error alert naming the email. A failed create SHALL keep the dialog open with its values.
@@ -236,7 +246,7 @@ An "Add teacher" button at the top of the page SHALL open a modal dialog with na
 - **GIVEN** "Zoe Young" is pinned first and her row is not in the response for the current view, her Deactivate is available and has focus
 - **WHEN** the admin deactivates her, the list reload succeeds and the repeated lookup fails with a server error
 - **THEN** her pinned row and the Just added badge are gone, no error alert is shown, the list is the response of the view only, and focus is on "Add teacher", not on `<body>`
-- **AND** her issued link, if shown, is above the list (R3-S9)
+- **AND** her issued link is no longer shown (R3-S15)
 - **AND** in a second run the repeated lookup answers 200 without the created id, with the same result
 - **AND** focus goes to "Add teacher" when it was on the pinned row or would otherwise be lost
 
@@ -264,8 +274,8 @@ An "Add teacher" button at the top of the page SHALL open a modal dialog with na
 
 A link SHALL be shown once in a separate full-span table row immediately after its teacher, as plain text and not as a
 link, with "Copy", "Close" and the note of R3-S1. Only one link SHALL be shown: a new one closes the old one. Only
-"Close" or a new link SHALL remove it. If the teacher's row is not in the shown view, the link SHALL be shown above the
-list. Close SHALL restore focus to the available issuing action or Add teacher.
+"Close", a new link (or its teacher's unshowable one, R5-S8) or its teacher's
+deactivation SHALL remove it. Without the teacher's row in the view, the link SHALL be above the list. Close SHALL restore focus to the available issuing action or Add teacher.
 
 #### Scenario: web-admin-teachers/R3-S1 Link is shown as text with a note
 - **GIVEN** the backend returned a set-password link for "Anna Smith"
@@ -319,7 +329,7 @@ list. Close SHALL restore focus to the available issuing action or Add teacher.
 #### Scenario: web-admin-teachers/R3-S9 The link stays when the pin ends
 - **GIVEN** a link was issued by creating "Zoe Young", whose row is pinned first with the link after it
 - **WHEN** the admin changes the search or the page and the response does not hold "Zoe Young"
-- **THEN** the Just added badge is gone and the same link box, with its Copy feedback, is shown above the list until "Close" or a new link
+- **THEN** the Just added badge is gone and the same link box, with its Copy feedback, is shown above the list until "Close", a new link or her deactivation (R3-S15)
 - **AND** if the response does hold "Zoe Young", the link box is in the full-span row after her row
 - **AND** a link is likewise shown above the list when there is no pin because the lookup failed, found nothing or was not sent (R2)
 
@@ -360,9 +370,17 @@ list. Close SHALL restore focus to the available issuing action or Add teacher.
 - **AND** when a link for another teacher replaces the moved box before the write fails, the new box shows no message, none of its text is selected and the page is told of no result
 - **AND** when "Copy" is pressed again in the moved box, and the first write then fails and the newer one succeeds, only "Copied" is shown and no text is selected
 
+#### Scenario: web-admin-teachers/R3-S15 Deactivating the teacher removes the link
+- **GIVEN** the link of "Anna Smith" is shown after her row with "Copied"; in a second run it is the link of a just-created, pinned teacher; in a third run the deactivate request is held and the admin goes Back to a view without her, so the link is above the list
+- **WHEN** the admin presses her "Deactivate", confirms, and the request succeeds
+- **THEN** the link box is gone, with no follow row left, and it does not come back after the list reloads
+- **AND** focus goes where it goes without a link box (web-client R32-S4, R2-S22)
+- **AND** in control runs a failed deactivation keeps her link box, and a successful deactivation of another teacher keeps it
+- **AND** a link shown without a usable id (R2-S23) belongs to no teacher and stays through a deactivation
+
 ### Requirement: R4 Deactivate and reactivate
 
-Deactivating SHALL first open a modal dialog naming the teacher and warning that the teacher can no longer sign in, that the teacher's students are removed and their course assignments, lesson access, answers and answer files are deleted, that the teacher's share links are deleted, and that reactivating restores none of the deleted data. Only confirming SHALL send the request, once. Reactivating SHALL need no confirmation. After either action, successful or not, the list SHALL load again.
+Deactivating SHALL first open a modal dialog naming the teacher and warning of what is lost (R4-S1) and that reactivating restores none of it. Only confirming SHALL send the request, once. Reactivating SHALL need no confirmation. After either action, successful or not, the list SHALL load again. An old action error SHALL be cleared by a row action, a successful create, Close, Try again or a view change; a next-step message only by the first two (R4-S10).
 
 #### Scenario: web-admin-teachers/R4-S1 Deactivate asks first
 - **GIVEN** an active teacher "Anna Smith" in the list
@@ -413,11 +431,18 @@ Deactivating SHALL first open a modal dialog naming the teacher and warning that
 - **THEN** the dialog's text reads «Вера больше не сможет войти в систему. Все ученики будут откреплены от учителя, поэтому их прикрепления к курсам, доступ к урокам и ответы вместе с файлами ответов будут удалены. Ссылки для общего доступа к курсам и урокам тоже будут удалены. Если позже активировать учётную запись снова, ничего из удалённого не вернётся.»
 - **AND** the safe dismissal is labeled «Оставить активной», the confirmation is labeled «Деактивировать», and no request has been sent
 
+#### Scenario: web-admin-teachers/R4-S10 An old action error is cleared
+- **GIVEN** a row action failed, its translated error alert is shown and the list has loaded again; the alert stays after that load, also when the load answers past the end and the page replaces the URL (R6-S22)
+- **WHEN** the admin, in separate runs, creates a teacher and receives a link, presses "Close" on a shown link box, presses "Try again" after a failed reload, searches, presses the pager's Next, goes Back, goes Forward, or starts another row action
+- **THEN** the old error alert is gone
+- **AND** in further runs where the alert is the "No set-password link was received for …" text (R2-S24) or the "could not be shown" text (R5-S8), searching, the pager, Back, Forward, "Try again" and "Close" leave it shown
+- **AND** that alert goes when a row action starts or a create succeeds; a create that succeeds without a link shows its own text in its place
+
 ### Requirement: R5 New link for an active teacher
 
 Each active teacher's row SHALL offer a new link: "New invite link" when the teacher has
 no password yet, "Password reset link" otherwise. Pressing it SHALL request a reset link
-and show it (R3). A deactivated teacher's row SHALL NOT offer a link. While any request
+and show it (R3). A deactivated teacher's row SHALL NOT offer a link. A 2xx link answer whose link cannot be shown SHALL be reported without the link (R5-S8). While any request
 for a row is in progress, none of that row's buttons SHALL send another.
 
 #### Scenario: web-admin-teachers/R5-S1 New invite link for a teacher without a password
@@ -457,9 +482,21 @@ for a row is in progress, none of that row's buttons SHALL send another.
 - **THEN** exactly one alert with the translated `FORBIDDEN` message is shown, no link is shown, the row's buttons work again and focus is on the pressed button
 - **AND** the rows stay and the list is not reloaded
 
+#### Scenario: web-admin-teachers/R5-S8 A link that cannot be shown is reported
+- **GIVEN** the active teacher "Anna Smith" with a password, an earlier link of hers shown, and the reset link request answered 200, in separate runs, with a body that is not JSON, that cannot be read to its end, that has no `link`, whose `link` is not a string, or whose `link` is empty
+- **WHEN** the admin presses "Password reset link"
+- **THEN** one alert reads "Anna Smith: a link was created, but it could not be shown. Earlier links no longer work. To create a new one, use “Password reset link”.", with no generic error, and her earlier link box is removed
+- **AND** in Russian it reads «Anna Smith: ссылка создана, но показать её не удалось. Прежние ссылки больше не работают. Чтобы создать новую, нажмите «Ссылка для сброса пароля».»
+- **AND** the list loads again, the alert stays after that load, the row's buttons work again and focus is on the pressed link button, unless the admin moved focus to another control while the request ran
+- **AND** the same holds for "New invite link" of a teacher without a password; for "Reactivate" answered 200 with such a body for `setPasswordLink`, the alert, the removal of an older link box and the list reload are the same; both alerts name "New invite link"
+- **AND** in a run where the shown link box is another teacher's, it stays
+- **AND** in control runs a network failure and a non-2xx answer show the ordinary translated error instead, and her earlier link box stays
+- **AND** in control runs a 202 `{mailedTo}` answer to a link button and a 200 `{mailedTo}` answer to "Reactivate" show the generic error as before, and a shown link box stays (until #489)
+- **AND** when the body that is not JSON holds a recognisable token, the token appears in no text or field value on the page, in no console output and in neither `localStorage` nor `sessionStorage`, and the failure the request raises carries it neither in its message nor in a `cause`
+
 ### Requirement: R6 Search and pager
 
-The page SHALL show a labelled search field with `q` in the URL (a search replaces the entry and drops `page`) and, above and below the table when there are over 20 teachers, a pager with `page` in the URL (a press pushes). Old rows stay with `aria-busy` while loading; a failed change removes them and shows "Try again". The field follows the URL; a pager press cancels a pending search. Focus stays on a named control; each change, Back and Forward included, is announced once (web-client R36).
+The page SHALL show a labelled search field with `q` in the URL (a search replaces the entry and drops `page`) and, above and below the table when over 20 teachers, a pager with `page` in the URL (pushed). Old rows stay, `aria-busy` while a new search or page loads; a failed change removes them and shows "Try again". The field follows the URL; a pager press cancels a pending search. Focus stays on a named control; each change, Back and Forward included, is announced once (web-client R36).
 
 #### Scenario: web-admin-teachers/R6-S1 The search field is labelled and has an icon
 - **GIVEN** the admin opens `/admin`
@@ -644,6 +681,22 @@ The page SHALL show a labelled search field with `q` in the URL (a search replac
 - **THEN** "Loading…" replaces the list and both pagers go, and focus is moved to the search field at that moment, not on `<body>`
 - **AND** after the replace to page 1 and its response, focus does not move again
 - **AND** when the same Next was a mouse or touch press that left focus on `<body>`, focus is not moved to the search field
+
+#### Scenario: web-admin-teachers/R6-S31 A page the total says exists answers with no rows
+- **GIVEN** the list request for `/admin?page=2` is answered with empty `items` and `total` 45
+- **WHEN** the page loads
+- **THEN** the list area shows the translated generic error alert with "Try again", with no "Loading…", no empty text, no table and no count
+- **AND** the URL stays `?page=2` and no further list request is sent until the admin presses; "Try again" answered with the page's rows shows them
+- **AND** when rows of that view are shown and the reload after a row action answers this way, the rows and the count stay with the alert
+- **AND** when a press of Next gets such an answer, the previous page's rows and count are removed, as in R6-S23
+- **AND** page 1 (`/admin`) answered with empty `items` and `total` 3 shows the same error state, never "No teachers yet"
+- **AND** in control runs for `/admin?page=3`, a `total` of 40 is a page past the end and goes to `?page=2` (R6-S22), and a `total` of 41 is this error
+
+#### Scenario: web-admin-teachers/R6-S32 A reload of the shown view is not marked busy
+- **GIVEN** rows of the view are shown and the next list response is held
+- **WHEN** the held request is, in separate runs, the reload after a row action, the reload after a create, or a "Try again" press after a failed refresh
+- **THEN** the rows and the count stay and neither the list area nor anything around it has `aria-busy="true"`
+- **AND** in a control run a new search whose response is held does set `aria-busy="true"` on the list area (R6-S10)
 
 ### Requirement: R7 Teacher page with the teacher's students
 

@@ -84,6 +84,10 @@ public class TestClient {
 		return spec().get(path);
 	}
 
+	public Response head(String path) {
+		return spec().head(path);
+	}
+
 	/** GET with query parameters given as name, value pairs; the client encodes the values. */
 	public Response getWithQuery(String path, String... namesAndValues) {
 		RequestSpecification spec = spec();
