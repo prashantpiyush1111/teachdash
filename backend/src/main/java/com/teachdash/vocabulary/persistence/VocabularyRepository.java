@@ -10,6 +10,8 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
+import com.teachdash.vocabulary.domain.ListedVocabularyEntry;
+import com.teachdash.vocabulary.domain.ListedVocabularyEntry.Practice;
 import com.teachdash.vocabulary.domain.TeacherCourse;
 import com.teachdash.vocabulary.domain.VocabularyEntry;
 
@@ -37,15 +39,25 @@ public class VocabularyRepository {
 		}
 	}
 
-	private static final String SELECT_VIEW = """
-			select e.id, e.text, e.translation, e.context, e.source_language, e.translation_language,
+	private static final String VIEW_COLUMNS = """
+			e.id, e.text, e.translation, e.context, e.source_language, e.translation_language,
 			    c.id as course_id, c.title as course_title, l.id as lesson_id, l.title as lesson_title,
 			    case when l.id is not null then e.item_id end as item_id, e.added_by, e.created_at, e.updated_at
+			""";
+
+	private static final String VIEW_TABLES = """
 			from vocabulary_entries e
 			left join course_assignments ca on ca.course_id = e.course_id and ca.student_id = e.student_id
 			left join courses c on c.id = ca.course_id
 			left join lessons l on l.id = e.lesson_id and l.course_id = ca.course_id
 			""";
+
+	private static final String SELECT_VIEW = "select " + VIEW_COLUMNS + VIEW_TABLES;
+
+	/** The view with the learning state; one state per entry at most, so the join adds no rows. */
+	private static final String SELECT_LISTED = "select " + VIEW_COLUMNS
+			+ ", p.streak, p.learned, p.last_practised_at " + VIEW_TABLES
+			+ "left join vocabulary_practice p on p.entry_id = e.id\n";
 
 	private static final String FILTER = """
 			where e.student_id = :studentId
@@ -73,6 +85,14 @@ public class VocabularyRepository {
 			rs.getString("added_by"),
 			rs.getTimestamp("created_at").toInstant(),
 			rs.getTimestamp("updated_at").toInstant());
+
+	private static final RowMapper<ListedVocabularyEntry> LISTED = (rs, rowNum) -> {
+		Timestamp practisedAt = rs.getTimestamp("last_practised_at");
+		Practice practice = practisedAt == null
+				? null
+				: new Practice(rs.getInt("streak"), rs.getBoolean("learned"), practisedAt.toInstant());
+		return new ListedVocabularyEntry(VIEW.mapRow(rs, rowNum), practice);
+	};
 
 	private final JdbcClient jdbc;
 
@@ -280,7 +300,7 @@ public class VocabularyRepository {
 				.update();
 	}
 
-	public List<VocabularyEntry> findPage(
+	public List<ListedVocabularyEntry> findPage(
 			UUID studentId,
 			UUID teacherId,
 			String pattern,
@@ -288,7 +308,7 @@ public class VocabularyRepository {
 			UUID lessonId,
 			int size,
 			long offset) {
-		return jdbc.sql(SELECT_VIEW + FILTER + """
+		return jdbc.sql(SELECT_LISTED + FILTER + """
 				order by (l.id is null),
 				    case when l.id is not null then max(e.created_at) over (partition by l.id) end desc nulls last,
 				    l.id, e.created_at desc, e.id
@@ -301,7 +321,7 @@ public class VocabularyRepository {
 				.param("lessonId", lessonId)
 				.param("size", size)
 				.param("offset", offset)
-				.query(VIEW)
+				.query(LISTED)
 				.list();
 	}
 

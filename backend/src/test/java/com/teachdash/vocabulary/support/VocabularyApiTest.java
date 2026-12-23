@@ -13,6 +13,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import io.restassured.response.Response;
 
@@ -33,6 +35,11 @@ public abstract class VocabularyApiTest extends StudentContentApiTest {
 	protected static final Set<String> ENTRY_PROPERTIES = Set.of("id", "text", "translation", "context",
 			"sourceLanguage", "translationLanguage", "course", "lesson", "itemId", "addedBy", "createdAt",
 			"updatedAt");
+
+	/** The properties of an item of the student's and the teacher's list. */
+	protected static final Set<String> LIST_ITEM_PROPERTIES = Stream
+			.concat(ENTRY_PROPERTIES.stream(), Stream.of("practice"))
+			.collect(Collectors.toUnmodifiableSet());
 
 	protected static String entryPath(Object id) {
 		return PATH + "/" + id;

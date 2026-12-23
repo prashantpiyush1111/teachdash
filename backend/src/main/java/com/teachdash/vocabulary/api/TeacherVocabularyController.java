@@ -31,6 +31,8 @@ import com.teachdash.vocabulary.api.dto.TeacherVocabularyCoursesResponse;
 import com.teachdash.vocabulary.api.dto.UpdateVocabularyRequest;
 import com.teachdash.vocabulary.api.dto.VocabularyEntryResponse;
 import com.teachdash.vocabulary.api.dto.VocabularyImportResponse;
+import com.teachdash.vocabulary.api.dto.VocabularyListItemResponse;
+import com.teachdash.vocabulary.domain.ListedVocabularyEntry;
 import com.teachdash.vocabulary.domain.VocabularyEntry;
 import com.teachdash.vocabulary.domain.VocabularyImportService;
 import com.teachdash.vocabulary.domain.VocabularyService;
@@ -74,7 +76,7 @@ class TeacherVocabularyController {
 	}
 
 	@GetMapping(BASE)
-	ResponseEntity<PagedResponse<VocabularyEntryResponse>> list(
+	ResponseEntity<PagedResponse<VocabularyListItemResponse>> list(
 			@PathVariable UUID studentId,
 			@RequestParam(defaultValue = "0") String page,
 			@RequestParam(defaultValue = "20") String size,
@@ -101,12 +103,12 @@ class TeacherVocabularyController {
 		if (!errors.isEmpty()) {
 			throw ApiException.fields(errors);
 		}
-		PagedResponse<VocabularyEntry> result = vocabulary.listForTeacher(teacherId, studentId, q, course, lesson,
+		PagedResponse<ListedVocabularyEntry> result = vocabulary.listForTeacher(teacherId, studentId, q, course, lesson,
 				pageNumber, pageSize);
 		return ResponseEntity.ok()
 				.cacheControl(CacheControl.noStore())
 				.body(new PagedResponse<>(
-						result.items().stream().map(VocabularyEntryResponse::from).toList(),
+						result.items().stream().map(VocabularyListItemResponse::from).toList(),
 						result.total()));
 	}
 
