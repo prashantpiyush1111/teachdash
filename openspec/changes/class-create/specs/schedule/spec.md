@@ -54,7 +54,7 @@
 - **THEN** the deactivation succeeds, each create is 201 or 401 `UNAUTHENTICATED` and none is a 500, and no class of teacher A is stored
 
 ### Requirement: R2 A teacher lists own classes in a time range
-`GET /api/teacher/classes?from=&to=` SHALL answer 200 `no-store`, unpaginated: the caller's classes with `from <= startsAt < to`, by `startsAt` then `id`. `from`, `to`: required, as `startsAt` but years 0001-9999, `from < to`, max 62x24 h apart. Else 400 `VALIDATION_FAILED`: single blank `REQUIRED`; repeated or malformed `INVALID_FORMAT`; bad range `INVALID_FORMAT` at `to`. Session 401 and role 403 come first. Removing the student or deactivating the teacher deletes classes.
+`GET /api/teacher/classes?from=&to=` SHALL answer 200 `no-store`, unpaginated: own classes with `from <= startsAt < to`, by `startsAt`, `id`. `from`, `to`: required, as `startsAt` but years 0001-9999, `from < to`, max 62x24 h apart; else 400 `VALIDATION_FAILED`: single blank `REQUIRED`; repeated or malformed `INVALID_FORMAT`; bad range so at `to`. Undecodable query: 400 `MALFORMED_REQUEST`, no `errors`, sent text not answered or logged. Other parameters of any name are ignored. 401, 403 first.
 
 #### Scenario: schedule/R2-S1 The range is inclusive at from, exclusive at to, and ordered by start then id
 - **GIVEN** a logged-in teacher A with the students "Anna Smith" and "Анна Иванова", classes (inserted out of order) starting just before `from`, at `from`, two overlapping at one later instant, at `to` minus 1 ms and at `to`, and "Anna Smith" then renamed to "Anna Brown"
@@ -91,6 +91,11 @@
 - **WHEN** teacher A removes "Anna", the admin deactivates teacher B and then reactivates teacher B, and teacher A adds "Anna" again
 - **THEN** no class of "Anna" or "Вера" is stored, teacher A's list holds only Boris's two classes, and teacher B logs in again and lists `[]`
 
+#### Scenario: schedule/R2-S8 An undecodable query is malformed, and other parameter names are ignored
+- **GIVEN** a logged-in teacher A with a student and a class in March 2026
+- **WHEN** teacher A lists March 2026 in turn with `from` "secret1%zz", with `to` the encoded lone surrogate "secret2%ED%A0%80", with a valid range and an unknown parameter `note` "secret3%zz", and with a valid range and parameters whose names are "a%00", "b%0A" and "c%EF%BF%BF", all sent as written here
+- **THEN** the first three are 400 `MALFORMED_REQUEST` with no `errors` property, and neither their bodies nor the logs contain "secret1", "secret2" or "secret3"; the last is 200 with that class
+
 ### Requirement: R3 A student lists the classes they take part in
 `GET /api/student/classes?from=&to=` SHALL answer 200 `no-store` with the classes of the caller's current teacher in which the caller takes part, with the parameters, errors and order of R2, each exactly `{id, teacherName, startsAt, durationMinutes, meetingUrl, whiteboardUrl, status, rescheduled}`. `status` is `SCHEDULED` (none stored), `HELD` or `CANCELLED`. A student with no teacher gets `[]`. Session 401 and role 403 come first.
 
@@ -118,3 +123,8 @@
 - **GIVEN** a logged-in teacher, a logged-in admin, a logged-in teacher who is then deactivated, and a client with no session
 - **WHEN** each sends `GET /api/student/classes` with no parameters
 - **THEN** the teacher and the admin get 403 `FORBIDDEN`, the deactivated teacher and the client get 401 `UNAUTHENTICATED`
+
+#### Scenario: schedule/R3-S6 The student's undecodable query and other parameter names
+- **GIVEN** a logged-in student with a class in March 2026
+- **WHEN** the student lists March 2026 with `from` "secret1%zz", with `to` "secret2%ED%A0%80", with a valid range and `note` "secret3%zz", and with a valid range and parameters named "a%00", "b%0A" and "c%EF%BF%BF"
+- **THEN** the first three are 400 `MALFORMED_REQUEST` with no `errors` property, with no sent "secret" text in a body or log; the last is 200 with that class

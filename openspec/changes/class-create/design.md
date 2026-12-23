@@ -2,7 +2,7 @@
 
 ## Context
 
-See the proposal. The change is one new package, one table and three endpoints. It relies on: `TeacherStudentRepository.findStudent`, `UserRepository.findActiveByIdForUpdate`, `AssignmentEnding` (the only delete from `teacher_students`), `CanonicalUuidValidator.parse`, `@HttpUrl`, `AnswerText.isBlank`, `InstantJsonConfig` (output `.SSSZ`), `NulRejectingJsonConfig` and the strict string and integer Jackson configs.
+See the proposal. The change is one new package, one table and three endpoints, plus one mapping in the shared `common/ApiExceptionHandler` (decision 7). It relies on: `TeacherStudentRepository.findStudent`, `UserRepository.findActiveByIdForUpdate`, `AssignmentEnding` (the only delete from `teacher_students`), `CanonicalUuidValidator.parse`, `@HttpUrl`, `AnswerText.isBlank`, `InstantJsonConfig` (output `.SSSZ`), `NulRejectingJsonConfig` and the strict string and integer Jackson configs.
 
 ## Goals / Non-Goals
 
@@ -12,7 +12,7 @@ Goals: `schedule` R1 to R3. Non-goals: the proposal's "Out of scope".
 
 ### 1. Package and names
 
-`com.teachdash.schedule/{api,api/dto,domain,persistence}`. Types: `TeacherClassController`, `StudentClassController`, `ScheduleService`, `ScheduledClassRepository`, `ScheduledClass` and `StudentScheduledClass` (domain), `CreateClassRequest`, `TeacherClassResponse`, `StudentClassResponse` (dto). No type is named `Class` (it would clash with `java.lang.Class`) and none says "lesson".
+`com.teachdash.schedule/{api,api/dto,domain,persistence}`. Types: `TeacherClassController`, `StudentClassController`, `ScheduleService`, `ScheduledClassRepository`, `ScheduledClass`, `StudentScheduledClass`, `NewClass`, `ClassStatus`, `StudentClassStatus`, `StrictInstant`, `TimeRange` (domain), `CreateClassRequest`, `TeacherClassResponse`, `StudentClassResponse`, `ClassStart`, `ClassStartValidator` (dto). No type is named `Class` (it would clash with `java.lang.Class`) and none says "lesson".
 
 ### 2. Migration `V41__classes.sql`
 
@@ -60,9 +60,13 @@ One small parser in `schedule.domain`, used by the body constraint and both quer
 
 ### 7. Lists
 
-The query parameters are taken as `MultiValueMap<String, String>`, so a repeated parameter is seen. Each of `from` and `to`: more than one value, blank ones too, is `INVALID_FORMAT`; otherwise absent or blank is `REQUIRED` and a failed parse is `INVALID_FORMAT`; when both parse, `to <= from` or `Duration.between(from, to).compareTo(Duration.ofDays(62)) > 0` is `INVALID_FORMAT` at `to`.
+The controllers read `HttpServletRequest.getParameterValues("from")` and `getParameterValues("to")`, so a repeated parameter is seen and no other name is looked at (D12). Not `MultiValueMap<String, String>`: it reads the parameter map, where the firewall checks every name, so a control or unassigned character in any name gives a 500. Not `@RequestParam List<String>`: it splits a single value on commas.
 
-Teacher query: `classes` joined to `users` for the student name, `where teacher_id = :caller and starts_at >= :from and starts_at < :to order by starts_at, id`. Student query: from `teacher_students` where `student_id = :caller`, joined to `classes` on both ids and to `users` for the teacher name, so it is scoped by `teacher_id` (constitution §8) and a teacherless student gets `[]`. Names are read live. The student status is mapped in the service: null `SCHEDULED`, `HELD`, both cancellations `CANCELLED`. The student record has no comment, original start or student id.
+A query string that cannot be decoded makes Tomcat throw `InvalidParameterException` while the parameters are read. `common/ApiExceptionHandler` maps it to 400 `MALFORMED_REQUEST` with no `errors`, and logs it without its message, which quotes the sent name and value (D11). The handler is shared, so this holds for every endpoint that reads query parameters.
+
+Each of `from` and `to`: more than one value, blank ones too, is `INVALID_FORMAT`; otherwise absent or blank is `REQUIRED` and a failed parse is `INVALID_FORMAT`; when both parse, `to <= from` or `Duration.between(from, to).compareTo(Duration.ofDays(62)) > 0` is `INVALID_FORMAT` at `to`.
+
+Teacher query: `classes` joined to `users` for the student name, `where teacher_id = :caller and starts_at >= :from and starts_at < :to order by starts_at, id`. Student query: from `teacher_students` where `student_id = :caller`, joined to `classes` on both ids and to `users` for the teacher name, so it is scoped by `teacher_id` (constitution §8) and a teacherless student gets `[]`. Names are read live. The student status is mapped in the repository's row mapper, so the student record never holds the stored status: null `SCHEDULED`, `HELD`, both cancellations `CANCELLED`. The student record has no comment, original start or student id.
 
 All three answers send `Cache-Control: no-store`, as `StudentHomeworkController`.
 
@@ -72,7 +76,7 @@ An item is about 6 KB at most in ASCII (two URLs and a comment of 2000 character
 
 ## Observability
 
-No new logging. URLs and comments are never put into logs, traces or metrics.
+The only new log line is for an undecodable query, without the exception's message (decision 7). URLs, comments and sent query text are never put into logs, traces or metrics.
 
 ## Dependencies
 

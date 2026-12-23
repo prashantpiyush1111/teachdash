@@ -4,7 +4,7 @@
 
 Issue #448 (`class-create`). The issue text is the agreed scope. Unattended run: the engineer delegated all gates and questions to the main agent. Every item below is "decided by the main agent on the engineer's delegation".
 
-Adds to or narrows the issue: D1, D2 (year limits), D3, D4, D5, D8 and D10 (ids).
+Adds to or narrows the issue: D1, D2 (year limits), D3, D4, D5, D8, D10 (ids), D11 and D12.
 
 1. Scope: the issue text; backend only; new capability `schedule`, R1 to R3. Reason: the issue reserves them. [decided by the main agent on the engineer's delegation]
 2. Migration: `classes` in the next free Flyway number (V41 now), with `status`, `rescheduled` and `original_starts_at`; `seriesId` is answered as null with no column. Reason: #449 fills the columns, #450 adds the series. [decided by the main agent on the engineer's delegation]
@@ -22,6 +22,9 @@ Adds to or narrows the issue: D1, D2 (year limits), D3, D4, D5, D8 and D10 (ids)
 - D8: all three answers are `no-store`. Reason: the issue names only the student read; homework does the same on teacher answers; additive. [decided by the main agent on the engineer's delegation]
 - D9: a moved student sees only the current teacher's classes. Reason: the old ones went with the cascade. [decided by the main agent on the engineer's delegation]
 - D10: a `studentId` of "" or of an own student's id in upper case is the same 404 as other malformed ids. Reason: easiest to undo, accepting it later breaks nobody. [decided by the main agent on the engineer's delegation]
+- D11: a query string that cannot be decoded (`from=%zz`, a percent-encoded lone surrogate such as `%ED%A0%80`) is 400 `MALFORMED_REQUEST` with no `errors`, on both lists, and neither the answer nor a log holds the sent text. It is fixed in the shared error handler, so every other endpoint that reads query parameters answers 400 where it answered 500; no other capability's spec changes because none describes that case. Reason: the container refuses the whole query, so no parameter can be named; same as broken JSON (`api-errors` R1-S8). [decided by the main agent on the engineer's delegation]
+- D12: query parameters other than `from` and `to` are ignored whatever their name holds, a control character (`%00`, `%0A`) or an unassigned character (`%EF%BF%BF`) included. Reason: reading all parameters as a `MultiValueMap` checks every name and gives a 500; the lists need only two names. [decided by the main agent on the engineer's delegation]
+- D13: design.md is corrected to the code (review findings F2 to F4). Reason: the design and the code must say the same. [decided by the main agent on the engineer's delegation]
 - An invalid body wins over a bad student (400 before 404). Reason: the platform binds and validates the body before the service runs. [decided by the main agent on the engineer's delegation]
 - A create holds the teacher's row lock. Reason: it serialises with removal and deactivation, the pattern of course assignment. [decided by the main agent on the engineer's delegation]
 - The texts of the student removal and teacher deactivation dialogs are a follow-up frontend issue. Reason: this change is backend only. [decided by the main agent on the engineer's delegation]
@@ -58,4 +61,4 @@ None.
 
 ## Impact
 
-New package `com.teachdash.schedule` and migration V41. No change to existing endpoints, no new dependency.
+New package `com.teachdash.schedule` and migration V41. One change to existing endpoints (D11): on every endpoint that reads query parameters, a query string that cannot be decoded answers 400 `MALFORMED_REQUEST` instead of 500. No new dependency.
