@@ -7,7 +7,7 @@ The catalogue of tiers a teacher can be on, with the limits of each, kept in the
 ## ADDED Requirements
 
 ### Requirement: R1 The platform stores the tiers and keeps them valid
-The database SHALL hold three tiers: `free` (rank 1, default, 5 students, 1073741824 media bytes, 200000 daily LLM tokens), `standard` (rank 2, 30, 5368709120, 500000) and `pro` (rank 3, 200, 21474836480, 2000000). It MUST refuse a change that leaves a repeated code or rank, a rank or limit not above 0, a missing limit, or a default flag that is not true exactly for rank 1.
+The database SHALL hold three tiers: `free` (rank 1, default, 5 students, 1073741824 media bytes, 200000 daily LLM tokens), `standard` (rank 2, 30, 5368709120, 500000) and `pro` (rank 3, 200, 21474836480, 2000000). It MUST refuse a change that leaves a repeated code or rank, a rank or limit not above 0, a missing code, rank, limit or default flag, or a default flag that is not true exactly for rank 1.
 
 #### Scenario: plans/R1-S1 The free tier keeps today's limits
 - **GIVEN** the application's main configuration without environment variables, not the test profile's
@@ -17,18 +17,18 @@ The database SHALL hold three tiers: `free` (rank 1, default, 5 students, 107374
 
 #### Scenario: plans/R1-S2 A tier that breaks the default rule is refused
 - **GIVEN** the three seeded tiers
-- **WHEN** a fourth tier with an unused rank is inserted marked default, or `standard` is updated to default, or `free` is updated to not default
-- **THEN** the database refuses each change and the stored tiers are unchanged
+- **WHEN** a fourth tier with an unused rank is inserted marked default, or `standard` is updated to default, or `free` is updated to not default, or `free` is updated to a missing default flag
+- **THEN** the database refuses each one, for the rule it breaks
 
-#### Scenario: plans/R1-S3 A repeated code or rank and a rank not above 0 are refused
+#### Scenario: plans/R1-S3 A repeated or missing code or rank and a rank not above 0 are refused
 - **GIVEN** the three seeded tiers
-- **WHEN** a tier is added with the rank of `standard`, or with the code `free`, or with rank 0, or with rank -1, everything else in it valid
-- **THEN** the database refuses each one and the stored tiers are unchanged
+- **WHEN** a tier is added with the rank of `standard`, or with the code `free`, or with rank 0, or with rank -1, or without a rank, or without a code, everything else in it valid
+- **THEN** the database refuses each one, for the rule it breaks
 
 #### Scenario: plans/R1-S4 A limit that is not positive or is missing is refused
 - **GIVEN** the three seeded tiers
 - **WHEN** a fourth tier is added with one of its three limits 0, -1 or missing, for each limit in turn, the rest valid
-- **THEN** the database refuses each one and the stored tiers are unchanged
+- **THEN** the database refuses each one, for the rule it breaks
 - **AND** a fourth tier with all three limits 1 is accepted
 
 ### Requirement: R2 The admin and teachers read the tier catalogue
@@ -54,6 +54,7 @@ The database SHALL hold three tiers: `free` (rank 1, default, 5 students, 107374
 
 #### Scenario: plans/R2-S4 The catalogue cannot be changed over HTTP
 - **GIVEN** an admin, a teacher and a student, each sending a valid CSRF header
-- **WHEN** each of them calls `POST`, `PUT`, `PATCH` and `DELETE` on `/api/plans`
-- **THEN** the admin and the teacher get 405 `METHOD_NOT_ALLOWED` and the student gets 403 `FORBIDDEN`
+- **WHEN** each of them calls `POST`, `PUT`, `PATCH` and `DELETE` on `/api/plans` and on `/api/plans/free`
+- **THEN** the admin and the teacher get 405 `METHOD_NOT_ALLOWED` on `/api/plans` and 404 `NOT_FOUND` on `/api/plans/free`
+- **AND** the student gets 403 `FORBIDDEN` on both paths
 - **AND** the stored tiers are unchanged

@@ -20,6 +20,7 @@ Starts after the tests are approved in the PR (hard stop).
 ## 3. Before the code gate
 
 - [ ] 3.1 `git fetch` and check that `V43` is still newer than every migration on `origin/main`, else renumber and rerun the backend tests; do not merge `main` unless files conflict; verify with `scripts/check-migration-order.sh`
+- [ ] 3.2 Before `pr-ready`, `git fetch` and verify that `V42__classes.sql` is on `origin/main`; if it is not, do not mark the PR ready and return to the main agent, which merges #913 first or decides on a renumbering (Flyway refuses an older version applied after a newer one, so the next deploy would not start)
 
 ## Workflow follow-up
 

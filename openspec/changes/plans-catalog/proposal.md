@@ -7,7 +7,7 @@ Issue #458. The issue text is the scope. The engineer delegated all gates and qu
 | # | Question | Answer | Source |
 |---|---|---|---|
 | 1 | Scope? | Backend only, new capability `plans`, R1-R2. No `PlanService.limitsOf`, no assignment, no CRUD. | issue |
-| 2 | Migration number? | `V43__plans.sql`. `V42` is held by `class-create` (PR #913), which merges first. The gap is allowed: `scripts/check-migration-order.sh` checks names, duplicates and "newer than main" only. If this merged first, #913's `V42` would be refused by that check, so #913 goes first. | MA |
+| 2 | Migration number? | `V43__plans.sql`. `V42` is held by `class-create` (PR #913), which merges first. The gap is allowed: `scripts/check-migration-order.sh` checks names, duplicates and "newer than main" only, so #913 goes first. Before `pr-ready`, `V42__classes.sql` must be on `origin/main`; if it is not, the orchestrator does not mark the PR ready and returns to the main agent, which merges #913 first or decides on a renumbering. Reason: Flyway refuses an older version applied after a newer one, so the next deploy would not start. | MA |
 | 3 | Ranks? | 1 `free`, 2 `standard`, 3 `pro`; the issue gives no rank numbers. | MA |
 | 4 | Role rule? | In `SecurityConfig`, next to the other role rules: `/api/plans` and `/api/plans/**`, all methods, `hasAnyRole` ADMIN, TEACHER, before `anyRequest().authenticated()`. So a student gets 403 also for a sub path or another method. No `@PreAuthorize`: method security is not used. | MA |
 | 5 | Cache? | The platform's default `Cache-Control` with `no-store` (Spring Security default headers), no own header. The test asserts it contains `no-store`. | MA |
