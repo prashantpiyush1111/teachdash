@@ -1546,11 +1546,12 @@ test('[web-content-structure/R24-S5] The session ends during the delete', async 
 async function switchLanguage(
   answers: Array<() => Response | Promise<Response>>,
   routes: Record<string, Route> = {},
+  first = [english, reading],
 ) {
   let reads = 0
-  deleteBackend([english, reading], {
+  deleteBackend(first, {
     'GET teacher/courses': () =>
-      reads++ === 0 ? jsonPage([english, reading]) : answers[reads - 2](),
+      reads++ === 0 ? jsonPage(first) : answers[reads - 2](),
     ...routes,
   })
   open()
@@ -1636,6 +1637,47 @@ test('[web-content-structure/R24-S6] Focus after a delete follows a list read du
     await i18n.changeLanguage('en')
   }
 })
+
+const writing = course({ id: 'c3', title: 'Writing' })
+
+test.each([
+  {
+    row: 'the next row',
+    before: [grammar, english, reading],
+    during: [grammar, reading],
+    focused: 'Reading club',
+  },
+  {
+    row: 'the nearest preceding row',
+    before: [reading, grammar, english, writing],
+    during: [reading, grammar],
+    focused: 'Grammar',
+  },
+])(
+  '[web-content-structure/R24-S6] A list read during the delete that lacks the deleted course: focus goes to $row',
+  async ({ before, during, focused }) => {
+    const read = held()
+    const deleted = held()
+    try {
+      await switchLanguage(
+        [() => read.response],
+        { [remove('c1')]: () => deleted.response },
+        before,
+      )
+      await ruDelete(false)
+      await act(async () => read.release(jsonPage(during)))
+      await act(async () => deleted.release(noContent()))
+
+      await waitForFocus(() =>
+        screen.getByRole('button', {
+          name: `${ru.courses.rename.action}: ${focused}`,
+        }),
+      )
+    } finally {
+      await i18n.changeLanguage('en')
+    }
+  },
+)
 
 // The re-read after the language switch failed and its "Try again" is pending; `act` then
 // changes the list, and the button has to be free and working.

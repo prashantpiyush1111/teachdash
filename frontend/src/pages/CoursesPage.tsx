@@ -28,6 +28,20 @@ import {
 type Status =
   { kind: 'created' | 'renamed' | 'deleted'; title: string } | { kind: 'gone' }
 
+// The course after `id`, else the one before it, that is still in `current`. A list read
+// may already have dropped `id`; then `previous` gives the order.
+function courseNextTo(id: string, current: Course[], previous: Course[]) {
+  const has = (list: Course[], wanted: string) =>
+    list.some((course) => course.id === wanted)
+  const order = has(current, id) ? current : previous
+  const index = order.findIndex((course) => course.id === id)
+  const stays = (course: Course) => has(current, course.id)
+  return (
+    order.slice(index + 1).find(stays) ??
+    order.slice(0, index).reverse().find(stays)
+  )
+}
+
 export function CoursesPage() {
   const { t } = useTranslation()
   const title = t('rail.courses')
@@ -63,6 +77,8 @@ export function CoursesPage() {
     course: Course
     opener: HTMLButtonElement
   }>()
+  // The list as it is now, for a callback that still holds the one from a press.
+  const latestCourses = useRef<Course[]>(undefined)
   const addButton = useRef<HTMLButtonElement>(null)
   const [renameButtons] = useState(() => new Map<string, HTMLButtonElement>())
   // Focus to give once the delete dialog, whose opener is gone with its row, has closed.
@@ -114,6 +130,10 @@ export function CoursesPage() {
   }, [load])
 
   useEffect(() => {
+    latestCourses.current = courses
+  }, [courses])
+
+  useEffect(() => {
     if (!deleting && pendingFocus.current) {
       pendingFocus.current()?.focus()
       pendingFocus.current = undefined
@@ -162,14 +182,14 @@ export function CoursesPage() {
       return
     }
     supersedeLoad()
-    // `courses` is from the press: take the neighbour from the list as it is now.
-    setCourses((current) => {
-      const index = current?.findIndex((item) => item.id === removed.id) ?? -1
-      const neighbour = current?.[index + 1] ?? current?.[index - 1]
-      pendingFocus.current = () =>
-        (neighbour && renameButtons.get(neighbour.id)) || addButton.current
-      return current?.filter((item) => item.id !== removed.id)
-    })
+    const neighbour = courseNextTo(
+      removed.id,
+      latestCourses.current ?? courses,
+      courses,
+    )
+    pendingFocus.current = () =>
+      (neighbour && renameButtons.get(neighbour.id)) || addButton.current
+    setCourses((current) => current?.filter((item) => item.id !== removed.id))
     setStatus(outcome)
     setDeleting(undefined)
   }
