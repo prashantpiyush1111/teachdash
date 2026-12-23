@@ -530,6 +530,29 @@ public abstract class ApiTest {
 		return id;
 	}
 
+	/** Sets the teacher-only flag of the item directly, so that setup does not depend on the endpoint. */
+	protected void hideItem(UUID itemId) {
+		jdbc.sql("update items set teacher_only = true where id = :id").param("id", itemId).update();
+	}
+
+	/** The stored teacher-only flag of the item. */
+	protected boolean isHidden(UUID itemId) {
+		return jdbc.sql("select teacher_only from items where id = :id")
+				.param("id", itemId)
+				.query(Boolean.class)
+				.single();
+	}
+
+	/** Every item row with everything a teacher write can change, for comparing before and after. */
+	protected List<String> itemSnapshot() {
+		return jdbc.sql("""
+				select concat_ws('|', id, part_id, teacher_only, version, position, title, payload::text, updated_at)
+				from items order by id
+				""")
+				.query(String.class)
+				.list();
+	}
+
 	protected long countItems(UUID partId) {
 		return jdbc.sql("select count(*) from items where part_id = :part")
 				.param("part", partId)

@@ -4,8 +4,8 @@
 
 One test per new scenario; update existing tests only as design D8 says. Real types for answerable items. No test that only proves the migration ran. Where a hidden item is a precondition, test setup sets the flag directly in the database, not through the stubbed endpoints (constitution §2).
 
-- [ ] 1.1 Add `V44__item_teacher_only.sql` (design D1) and `STUB` handlers (501) for `PUT` and `DELETE .../teacher-only`; verify the backend test sources compile
-- [ ] 1.2 Items: `items/R8-S1`..`R8-S14`, `items/R9-S1`, `R9-S2`; add `teacherOnly` to the property sets for `items/R1-S1`, `R3-S1`, `R4-S1`, `R6-S1`, `R10-S1` and the admin content test
+- [x] 1.1 Add `V44__item_teacher_only.sql` (design D1) and `STUB` handlers (501) for `PUT` and `DELETE .../teacher-only`; verify the backend test sources compile
+- [x] 1.2 Items: `items/R8-S1`..`R8-S14`, `items/R9-S1`, `R9-S2`; add `teacherOnly` to the property sets for `items/R1-S1`, `R3-S1`, `R4-S1`, `R6-S1`, `R10-S1` and the admin content test
 - [ ] 1.3 Lesson, translation, copy: `student-content/R3-S6`, `R3-S7`, `translation/R1-S13`, `content-copy/R1-S7`, `content-sharing/R7-S10`
 - [ ] 1.4 Answers: `answers/R2-S17`, `R2-S18`, `R8-S17`, `R9-S11`, `R14-S7`, `R15-S13`, `R15-S14`, `R17-S11`, `R18-S9`; update the teacher entry property sets (design D8)
 - [ ] 1.5 Homework and errors: `homework/R3-S10`, `R4-S6`, `R7-S10`, `api-errors/R2-S8`
