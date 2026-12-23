@@ -337,10 +337,14 @@ class ReorderAnswerTest extends ChoiceAnswersApiTest {
 		TestClient teacher = loggedInAs("a@example.com");
 		TestClient anna = loggedInAs("anna@example.com");
 
-		// when teacher A lists the items of the part, Anna reads the lesson, then teacher A edits the item with version 1, a new title and the stored payload
+		// when teacher A lists the items of the part, Anna reads the lesson, Anna submits the first entry in the stored order with null for the other 7, then teacher A edits the item with version 1, a new title and the stored payload
 		Response listed = teacher.get(itemUrl(open.course(), open.lesson(), open.part(), open.item())
 				.replaceFirst("/[^/]+$", ""));
 		Response lesson = read(anna, open.course(), open.lesson());
+		String firstEntry = "[" + AnswerJson.quote("a".repeat(500)) + ", "
+				+ String.join(", ", java.util.Collections.nCopies(24, AnswerJson.quote("b".repeat(500)))) + "]";
+		Response submitted = submitRaw(anna, open.course(), open.lesson(), open.item(),
+				body("[" + firstEntry + ", " + String.join(", ", java.util.Collections.nCopies(7, "null")) + "]"));
 		Response edited = teacher.patch(itemUrl(open.course(), open.lesson(), open.part(), open.item()),
 				editBody(1, "Renamed", stored));
 
@@ -353,6 +357,8 @@ class ReorderAnswerTest extends ChoiceAnswersApiTest {
 		for (JsonNode entry : content.get("entries")) {
 			assertEquals(25, entry.get("units").size());
 		}
+		// and the submit is 200 with the result wrong
+		assertSubmitted(submitted, open.item(), "wrong");
 		// and the edit is 400 with payload.entries TOO_LONG
 		assertErrors(edited, errors("payload.entries", "TOO_LONG"));
 		// and the item keeps its title, payload and version 1
