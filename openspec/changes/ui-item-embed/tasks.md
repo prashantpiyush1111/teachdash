@@ -20,8 +20,8 @@ Frontend-only change: no "Failing tests" section and no test review task. Each g
 
 ## 3. End to end
 
-- [ ] 3.1 `frontend/e2e/embedStub.ts`, which routes `https://wordwall.net/**` and `https://learningapps.org/**` with `page.context().route` to a local page, and `frontend/e2e/itemEmbed.spec.ts` against the real backend on the three projects: web-item-embed/R1-S8, R1-S9, R1-S10, R3-S4, R3-S8, R4-S2 and R4-S3, the stub set before any navigation; the Back check of R3-S4 runs at 360 CSS px. If a project does not route the frame request, report it; no test may reach a provider.
-- [ ] 3.2 Run lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh --strict`; run `itemEmbed` on `desktop-chromium`, then on `phone-chrome` and `phone-safari` once.
+- [x] 3.1 `frontend/e2e/embedStub.ts`, which routes `https://wordwall.net/**` and `https://learningapps.org/**` with `page.context().route` to a local page, and `frontend/e2e/itemEmbed.spec.ts` against the real backend on the three projects: web-item-embed/R1-S8, R1-S9, R1-S10, R3-S4, R3-S8, R4-S2 and R4-S3, the stub set before any navigation; the Back check of R3-S4 runs at 360 CSS px. If a project does not route the frame request, report it; no test may reach a provider.
+- [x] 3.2 Run lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh --strict`; run `itemEmbed` on `desktop-chromium`, then on `phone-chrome` and `phone-safari` once.
 
 ## 4. Shots and proofs
 
