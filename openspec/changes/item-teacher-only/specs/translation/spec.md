@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: R1 Only words of an item the caller may read are translated
-The student and teacher translate endpoints SHALL accept `{selection, context}` only when, cleaned and compared by words, the context holds the selection contiguously and one translatable string of the item holds the context in order. A selection has at most 10 words and 100 UTF-16 units, a context 120 and 600. Students reach open lessons, not teacher-only items; teachers their own items; else 404 `NOT_FOUND`. Checks run: CSRF, session, role, ids, body, access, language rule, context against the item.
+The student and teacher translate endpoints SHALL accept `{selection, context}` only when, cleaned and compared by words, the context holds the selection contiguously and one translatable string of the item holds the context in order. A selection has at most 10 words and 100 UTF-16 units, a context 120 and 600. Students reach open lessons, not teacher-only items; teachers their own; else 404 `NOT_FOUND`. Checks: CSRF, session, role, ids, body, access, language rule, context against the item.
 
 #### Scenario: translation/R1-S1 A student and a teacher get a translation of an item's words
 - **GIVEN** student Anna (native `ru`) with an open lesson of teacher A's `en`/`en` course holding a titled theory item "I like green apples.", teacher A (native `ru`), and teacher B (native `en`) with a `ru`/`ru` course whose lesson is open to nobody and holds an untitled theory item "Я люблю зелёные яблоки."
