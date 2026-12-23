@@ -4,7 +4,7 @@ import { Navigate } from 'react-router'
 import { ErrorWithRetry } from '../ui/ErrorWithRetry'
 import { Page } from '../ui/Page'
 import { Text } from '../ui/Text'
-import { useAuth, type Role } from './AuthProvider'
+import { useAuth, type AuthState, type Role } from './AuthProvider'
 
 export const cabinetPath: Record<Role, string> = {
   ADMIN: '/admin',
@@ -15,7 +15,7 @@ export const cabinetPath: Record<Role, string> = {
 type Layout = 'reading' | 'form'
 
 // The login page passes 'form', so the text sits where the form will be.
-function Loading({ layout = 'reading' }: { layout?: Layout }) {
+function Loading({ layout }: { layout: Layout }) {
   const { t } = useTranslation()
   return (
     <Page layout={layout}>
@@ -24,7 +24,7 @@ function Loading({ layout = 'reading' }: { layout?: Layout }) {
   )
 }
 
-function StartupError({ layout = 'reading' }: { layout?: Layout }) {
+function StartupError({ layout }: { layout: Layout }) {
   const { t } = useTranslation()
   const { retry } = useAuth()
   return (
@@ -34,6 +34,26 @@ function StartupError({ layout = 'reading' }: { layout?: Layout }) {
   )
 }
 
+type KnownState = Exclude<AuthState, { status: 'loading' | 'error' }>
+
+// Shows the startup states; calls `children` only when it is known who is logged in.
+function AuthGate({
+  layout,
+  children,
+}: {
+  layout: Layout
+  children: (state: KnownState) => ReactNode
+}) {
+  const { state } = useAuth()
+  if (state.status === 'loading') {
+    return <Loading layout={layout} />
+  }
+  if (state.status === 'error') {
+    return <StartupError layout={layout} />
+  }
+  return <>{children(state)}</>
+}
+
 export function RequireRole({
   role,
   children,
@@ -41,35 +61,34 @@ export function RequireRole({
   role: Role
   children: ReactNode
 }) {
-  const { state } = useAuth()
-  if (state.status === 'loading') {
-    return <Loading />
-  }
-  if (state.status === 'error') {
-    return <StartupError />
-  }
-  if (state.status === 'anonymous') {
-    return <Navigate to="/login" replace />
-  }
-  if (state.user.role !== role) {
-    return <Navigate to={cabinetPath[state.user.role]} replace />
-  }
-  return <>{children}</>
+  return (
+    <AuthGate layout="reading">
+      {(state) => {
+        if (state.status === 'anonymous') {
+          return <Navigate to="/login" replace />
+        }
+        if (state.user.role !== role) {
+          return <Navigate to={cabinetPath[state.user.role]} replace />
+        }
+        return <>{children}</>
+      }}
+    </AuthGate>
+  )
 }
 
 // Any logged-in user may open the page, whatever the role.
 export function RequireUser({ children }: { children: ReactNode }) {
-  const { state } = useAuth()
-  if (state.status === 'loading') {
-    return <Loading />
-  }
-  if (state.status === 'error') {
-    return <StartupError />
-  }
-  if (state.status === 'anonymous') {
-    return <Navigate to="/login" replace />
-  }
-  return <>{children}</>
+  return (
+    <AuthGate layout="reading">
+      {(state) =>
+        state.status === 'anonymous' ? (
+          <Navigate to="/login" replace />
+        ) : (
+          <>{children}</>
+        )
+      }
+    </AuthGate>
+  )
 }
 
 // Redirects a logged-in user away from the page, but only when the page was
@@ -83,28 +102,32 @@ export function AnonymousOnly({ children }: { children: ReactNode }) {
     setSawAnonymous(true)
   }
 
-  if (state.status === 'loading') {
-    return <Loading layout="form" />
-  }
-  if (state.status === 'error') {
-    return <StartupError layout="form" />
-  }
-  if (state.status === 'user' && !sawAnonymous) {
-    return <Navigate to={cabinetPath[state.user.role]} replace />
-  }
-  return <>{children}</>
+  return (
+    <AuthGate layout="form">
+      {(state) =>
+        state.status === 'user' && !sawAnonymous ? (
+          <Navigate to={cabinetPath[state.user.role]} replace />
+        ) : (
+          <>{children}</>
+        )
+      }
+    </AuthGate>
+  )
 }
 
 export function HomeRedirect() {
-  const { state } = useAuth()
-  if (state.status === 'loading') {
-    return <Loading />
-  }
-  if (state.status === 'error') {
-    return <StartupError />
-  }
-  if (state.status === 'anonymous') {
-    return <Navigate to="/login" replace />
-  }
-  return <Navigate to={cabinetPath[state.user.role]} replace />
+  return (
+    <AuthGate layout="reading">
+      {(state) => (
+        <Navigate
+          to={
+            state.status === 'anonymous'
+              ? '/login'
+              : cabinetPath[state.user.role]
+          }
+          replace
+        />
+      )}
+    </AuthGate>
+  )
 }

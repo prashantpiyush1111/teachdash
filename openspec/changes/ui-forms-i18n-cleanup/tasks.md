@@ -81,7 +81,7 @@ which nobody reads).
 
 ## 5. `AuthGate` (item 5)
 
-- [ ] 5.1 Add `AuthGate` to `src/auth/guards.tsx` and use it in the four guards; `App.tsx` is not
+- [x] 5.1 Add `AuthGate` to `src/auth/guards.tsx` and use it in the four guards; `App.tsx` is not
   changed. Verify: the existing web-auth R2 tests and `e2e/auth.spec.ts` pass with no change.
 
 ## 6. Login 429 (item 3)
@@ -91,7 +91,7 @@ which nobody reads).
 
 ## 7. Integration
 
-- [ ] 7.1 `npm run lint`, `npm run build`, `npx vitest run` and `scripts/check-scenario-coverage.sh`
+- [x] 7.1 `npm run lint`, `npm run build`, `npx vitest run` and `scripts/check-scenario-coverage.sh`
   pass. Scenarios of the quote-only blocks keep their existing tests.
 - [ ] 7.2 After the last slice the `test-runner` role runs the full Playwright suite on all 3
   projects (desktop-chromium, phone-chrome, phone-safari). Verify: it passes.
