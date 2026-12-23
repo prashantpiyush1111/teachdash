@@ -34,6 +34,7 @@ test.each([
       'reorder',
       'sort',
       'gap-fill-word-box',
+      'link',
     ])
     expect(ITEM_TYPES[6]).toBe(freeTextEntry)
     expect(entryFor('free-text')).toBe(freeTextEntry)

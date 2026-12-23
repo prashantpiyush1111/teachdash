@@ -333,7 +333,7 @@ test("[web-content-items/R7-S1] The picker lists the registered types in order, 
   })
   expect(writes()).toEqual([`POST ${itemsPath}`])
 
-  // and in a second run the application's registry gives the eleven entries "Theory", "Gap fill", "List choice", "Gap fill with a word box", "Multiple choice", "True or false", "Number answer", "Written answer", "Matching", "Ordering" and "Sorting into columns"
+  // and in a second run the application's registry gives the twelve entries "Theory", "Link", "Gap fill", "List choice", "Gap fill with a word box", "Multiple choice", "True or false", "Number answer", "Written answer", "Matching", "Ordering" and "Sorting into columns"
   cleanup()
   backend([])
   open('')
@@ -350,7 +350,7 @@ test("[web-content-items/R7-S1] The picker lists the registered types in order, 
   ).toBe(true)
   expect(
     within(picker)
-      .getByRole('list', { name: en.items.groups.gaps })
+      .getByRole('list', { name: en.items.groups.material })
       .contains(registered[1]),
   ).toBe(true)
   expect(
@@ -365,7 +365,7 @@ test("[web-content-items/R7-S1] The picker lists the registered types in order, 
   ).toBe(true)
   expect(
     within(picker)
-      .getByRole('list', { name: en.items.groups.questions })
+      .getByRole('list', { name: en.items.groups.gaps })
       .contains(registered[4]),
   ).toBe(true)
   expect(
@@ -385,7 +385,7 @@ test("[web-content-items/R7-S1] The picker lists the registered types in order, 
   ).toBe(true)
   expect(
     within(picker)
-      .getByRole('list', { name: en.items.groups.orderMatch })
+      .getByRole('list', { name: en.items.groups.questions })
       .contains(registered[8]),
   ).toBe(true)
   expect(
@@ -398,8 +398,14 @@ test("[web-content-items/R7-S1] The picker lists the registered types in order, 
       .getByRole('list', { name: en.items.groups.orderMatch })
       .contains(registered[10]),
   ).toBe(true)
+  expect(
+    within(picker)
+      .getByRole('list', { name: en.items.groups.orderMatch })
+      .contains(registered[11]),
+  ).toBe(true)
   expect(registered.map((entry) => entry.textContent)).toEqual([
     `${en.items.types.theory.full}${en.items.types.theory.description}`,
+    `${en.items.types.link.full}${en.items.types.link.description}`,
     `${en.items.types.gapFill.full}${en.items.types.gapFill.description}`,
     `${en.items.types.dropdown.full}${en.items.types.dropdown.description}`,
     `${en.items.types.gapFillWordBox.full}${en.items.types.gapFillWordBox.description}`,

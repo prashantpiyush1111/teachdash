@@ -1,10 +1,13 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import i18next from 'i18next'
-import { afterEach, beforeEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import '../../i18n'
+import { ItemPicker } from '../../ui/ItemPicker'
+import { entryFor, ITEM_TYPES } from '../registry'
 import { linkEntry } from './entry'
 
-// `project`, `outlineText` and the View of a link item (web-item-link R3).
+// The registry entry (web-item-link R1-S1), `project`, `outlineText` and the View of a link
+// item (web-item-link R3).
 
 beforeEach(async () => {
   await i18next.changeLanguage('en')
@@ -26,6 +29,61 @@ const stored = {
   title: 'Dictionary',
   note: 'Use it daily.\nEvery day.',
 }
+
+test.each([
+  {
+    ui: 'en',
+    names: ['Link', 'Link', 'A link to a page on another site.'],
+    group: 'Material',
+    add: 'Add item',
+    theory: 'Theory',
+  },
+  {
+    ui: 'ru',
+    names: ['Ссылка', 'Ссылка', 'Ссылка на страницу другого сайта.'],
+    group: 'Материал',
+    add: 'Добавить элемент',
+    theory: 'Теория',
+  },
+])(
+  '[web-item-link/R1-S1] The registry entry of the type, UI language $ui',
+  async ({ ui, names, group, add, theory }) => {
+    await i18next.changeLanguage(ui)
+
+    const entry = entryFor('link')
+    expect(entry).toBe(linkEntry)
+    expect(ITEM_TYPES).toHaveLength(12)
+    expect(ITEM_TYPES[11]).toBe(linkEntry)
+    expect(linkEntry.names).toEqual({
+      short: 'items.types.link.short',
+      full: 'items.types.link.full',
+      description: 'items.types.link.description',
+    })
+    expect([
+      i18next.t(linkEntry.names.short),
+      i18next.t(linkEntry.names.full),
+      i18next.t(linkEntry.names.description),
+    ]).toEqual(names)
+    expect(linkEntry.icon).toBe('tLink')
+    for (const lang of ['en', 'ru']) {
+      expect(linkEntry.initialPayload(lang)).toBeNull()
+      expect(linkEntry.draftPayload?.(lang)).toEqual({ url: '', title: '' })
+    }
+    expect(entry?.answerBody).toBeUndefined()
+    expect(entry?.AnswerResult).toBeUndefined()
+
+    Element.prototype.scrollIntoView = vi.fn()
+    render(<ItemPicker open onOpenChange={() => {}} onPick={() => {}} />)
+    expect(screen.getByRole('button', { name: add })).toBeTruthy()
+    const buttons = within(
+      screen.getByRole('list', { name: group }),
+    ).getAllByRole('button')
+    expect(buttons.map((button) => button.textContent)).toEqual([
+      expect.stringContaining(theory),
+      `${names[1]}${names[2]}`,
+    ])
+  },
+)
 
 test.each([
   { ui: 'en', hint: '(opens in a new tab)' },

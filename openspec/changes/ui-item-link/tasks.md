@@ -17,9 +17,9 @@ Frontend only: no "Failing tests" section and no test review. Each group lands i
 
 ## 3. Registration and the existing tests
 
-- [ ] 3.1 Append `linkEntry` to `ITEM_TYPES` in `items/registry.ts`. Test web-item-link/R1-S1 over the application's registry.
-- [ ] 3.2 Edit the existing unit and e2e tests of design.md "Existing tests this change edits" (scenarios: web-content-items R2, R7-S1, R12-S6, R12-S9, R13-S4; web-item-word-box R4-S1), under its rule: only lists, counts, positions after "Theory" and viewport heights change. Name any further edit.
-- [ ] 3.3 Run lint, format check, unit tests, build, the coverage script, and the targeted Playwright specs `items`, `russianFit`, `itemWordBox`, `itemSort`, `itemReorder` and `typeCatalogueFit`.
+- [x] 3.1 Append `linkEntry` to `ITEM_TYPES` in `items/registry.ts`. Test web-item-link/R1-S1 over the application's registry.
+- [x] 3.2 Edit the existing unit and e2e tests of design.md "Existing tests this change edits" (scenarios: web-content-items R2, R7-S1, R12-S6, R12-S9, R13-S4; web-item-word-box R4-S1), under its rule: only lists, counts, positions after "Theory" and viewport heights change. Name any further edit.
+- [x] 3.3 Run lint, format check, unit tests, build, the coverage script, and the targeted Playwright specs `items`, `russianFit`, `itemWordBox`, `itemSort`, `itemReorder` and `typeCatalogueFit`.
 
 ## 4. Real-backend Playwright
 
