@@ -1865,8 +1865,32 @@ test('[web-student-content/R4-S12] A 404 on send reads the lesson again', async 
 })
 
 test('[web-student-content/R4-S13] A locked answer, a too large body and other failures are banners', async () => {
+  // the 409 run is the locked state of R8-S8, with no banner (R8-S9)
+  {
+    backend(lesson, { [PUT_I3]: () => problem(409, 'HOMEWORK_LOCKED') })
+    const view = open()
+    await ready()
+    fireEvent.change(screen.getAllByRole('textbox')[1], {
+      target: { value: 'typed' },
+    })
+    const send = sendOfSecond()
+    send.focus()
+
+    fireEvent.click(send)
+
+    const line = await screen.findByText(en.studentLesson.locked)
+    expect(line.closest('[role="status"]')).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(sendButtons()).toHaveLength(1)
+    const input = screen.getAllByRole('textbox')[1] as HTMLInputElement
+    expect(input.value).toBe('typed')
+    expect(input.disabled).toBe(true)
+    expect(document.activeElement).toBe(line.closest('[tabindex="-1"]'))
+    expect(document.activeElement).not.toBe(document.body)
+    view.unmount()
+    fetchMock.mockReset()
+  }
   const runs: [() => Response | Promise<Response>, string][] = [
-    [() => problem(409, 'HOMEWORK_LOCKED'), en.studentLesson.locked],
     [() => problem(413, 'FILE_TOO_LARGE'), en.studentLesson.tooLarge],
     [failing, en.studentLesson.sendFailed],
     [
@@ -2207,6 +2231,12 @@ test('[web-student-content/R5-S8] An unknown result shows no item result line an
 })
 
 test('[web-student-content/R4-S13] The error copy exists in both languages', () => {
+  // the locked key holds the line of R8-S8, not a banner
+  expect(en.studentLesson.locked).toBe('This item is in homework you sent')
+  // Vitest reads one-letter Russian words with a plain space (vite.config.ts)
+  expect(ru.studentLesson.locked).toBe(
+    'Этот элемент входит в отправленное домашнее задание',
+  )
   for (const key of [
     'answersFailed',
     'sendFailed',
@@ -2220,6 +2250,127 @@ test('[web-student-content/R4-S13] The error copy exists in both languages', () 
     expect(ru.studentLesson[key]).not.toBe('')
   }
 })
+
+// --- The locked state (web-student-content R8-S8, R8-S9) ---
+
+// Four gap-fill items of one homework: the first is locked, the second and third are
+// answered and not locked (`locked` false, no `locked`), the fourth has no entry.
+const fourItems = () =>
+  Response.json({
+    ...lessonBody,
+    parts: [
+      {
+        id: 'p1',
+        title: 'Practice',
+        items: ['a', 'b', 'c', 'd'].map((id) => ({
+          id,
+          type: 'gap-fill',
+          title: `Item ${id}`,
+          content: gapContent(1),
+        })),
+      },
+    ],
+  })
+
+test.each([
+  { language: 'en', copy: en },
+  { language: 'ru', copy: ru },
+])(
+  '[web-student-content/R8-S8] A locked item is read-only with one line ($language)',
+  async ({ language, copy }) => {
+    // given the answers read
+    await setUiLanguage(language as 'en' | 'ru')
+    const { locked: _drop, ...noLocked } = entryOf('c')
+    void _drop
+    backend(fourItems, {
+      [ANSWERS]: () =>
+        Response.json([
+          entryOf('a', { locked: true, answer: ['was'] }),
+          entryOf('b', { locked: false }),
+          noLocked,
+        ]),
+    })
+
+    // when
+    const { container } = open()
+    await screen.findByText('Item d')
+    await act(async () => {})
+
+    // then the locked item is disabled with its answer, no button, the line and its result
+    const [a, b, c, d] = [...container.querySelectorAll('form')]
+    const input = within(a).getByRole('textbox') as HTMLInputElement
+    expect(input.value).toBe('was')
+    expect(input.disabled).toBe(true)
+    expect(within(a).queryByRole('button')).toBeNull()
+    const line = within(a).getByText(copy.studentLesson.locked)
+    expect(line.closest('[role="status"]')).toBeTruthy()
+    expect(line.closest('[tabindex="-1"]')).toBeTruthy()
+    expect(line.closest('[role="alert"]')).toBeNull()
+    expect(
+      within(a).getAllByText(copy.studentLesson.result.wrong).length,
+    ).toBeGreaterThan(0)
+    // and the others are the normal frame, with Send
+    for (const form of [b, c, d]) {
+      expect(within(form).queryByText(copy.studentLesson.locked)).toBeNull()
+      expect(
+        (within(form).getByRole('textbox') as HTMLInputElement).disabled,
+      ).toBe(false)
+      expect(
+        within(form).getByRole('button', { name: copy.studentLesson.send }),
+      ).toBeTruthy()
+    }
+    // and the locked item has no tab stop
+    expect(a.querySelectorAll('[tabindex]:not([tabindex="-1"])')).toHaveLength(
+      0,
+    )
+  },
+)
+
+test('[web-student-content/R8-S8] A failed answers read shows no line', async () => {
+  backend(fourItems, { [ANSWERS]: failing })
+  open()
+  await screen.findByText('Item d')
+  expect(screen.queryByText(en.studentLesson.locked)).toBeNull()
+})
+
+test.each([
+  { name: 'an item with no stored answer', stored: false },
+  { name: 'an answered item that was not locked', stored: true },
+])(
+  '[web-student-content/R8-S9] A 409 on a send switches $name to the locked state',
+  async ({ stored }) => {
+    // given the item "a" with an answer typed and a PUT answering 409
+    backend(fourItems, {
+      [ANSWERS]: () => Response.json(stored ? [entryOf('a')] : []),
+      [`${LESSON}/items/a/answer`]: () => problem(409, 'HOMEWORK_LOCKED'),
+    })
+    const { container } = open()
+    await screen.findByText('Item d')
+    await act(async () => {})
+    const form = container.querySelectorAll('form')[0]
+    const input = within(form).getByRole('textbox') as HTMLInputElement
+    fireEvent.change(input, { target: { value: 'typed' } })
+    const reads = calls(ANSWERS).length
+    const lessonReads = calls(LESSON).length
+
+    // when
+    fireEvent.click(within(form).getByRole('button', { name: 'Send' }))
+
+    // then the locked state at once, the typed text kept, no banner, no read
+    const line = await within(form).findByText(en.studentLesson.locked)
+    expect(input.value).toBe('typed')
+    expect(input.disabled).toBe(true)
+    expect(within(form).queryByRole('button')).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(calls(ANSWERS)).toHaveLength(reads)
+    expect(calls(LESSON)).toHaveLength(lessonReads)
+    expect(
+      within(form).queryAllByText(en.studentLesson.result.wrong).length > 0,
+    ).toBe(stored)
+    // and focus is on the line wrapper, not on the body
+    expect(document.activeElement).toBe(line.closest('[tabindex="-1"]'))
+  },
+)
 
 // --- The entry's check before a send (web-student-content R4-S18) ---
 

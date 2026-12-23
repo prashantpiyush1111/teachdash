@@ -15,12 +15,11 @@ import { LiveStatus } from './LiveStatus'
 import { ResultLine } from './ResultLine'
 import { StatusMessage } from './StatusMessage'
 
-type Banner = 'sendFailed' | 'tooLarge' | 'locked' | 'answerInvalid'
+type Banner = 'sendFailed' | 'tooLarge' | 'answerInvalid'
 
 const bannerKey = {
   sendFailed: 'studentLesson.sendFailed',
   tooLarge: 'studentLesson.tooLarge',
-  locked: 'studentLesson.locked',
   answerInvalid: 'studentLesson.answerInvalid',
 } as const
 
@@ -63,6 +62,10 @@ export function AnswerFrame({
   const { t } = useTranslation()
   const form = useRef<HTMLFormElement>(null)
   const sendButton = useRef<HTMLButtonElement>(null)
+  // The wrapper of the locked line: it takes focus when a 409 switches the item to the
+  // locked state (web-student-content R8-S9).
+  const lockLine = useRef<HTMLDivElement>(null)
+  const lockedByConflict = useRef(false)
   const inFlight = useRef(false)
   const mounted = useRef(true)
   // The control that had focus when the send started, if it is inside the form.
@@ -71,6 +74,8 @@ export function AnswerFrame({
   const [shown, setShown] = useState(stored)
   const [seenStored, setSeenStored] = useState(stored)
   const [busy, setBusy] = useState(false)
+  // A 409 `HOMEWORK_LOCKED` on a send: the item is in sent homework (R8-S9).
+  const [conflict, setConflict] = useState(false)
   const [status, setStatus] = useState('')
   const [restore, setRestore] = useState(0)
   const [banner, setBanner] = useState<Banner | null>(null)
@@ -103,6 +108,12 @@ export function AnswerFrame({
   // (design.md decision 5).
   useLayoutEffect(() => {
     if (restore === 0) return
+    // A 409 took "Send" away: focus goes to the line that replaced it.
+    if (lockedByConflict.current) {
+      lockedByConflict.current = false
+      lockLine.current?.focus()
+      return
+    }
     // WebKit can drop the scroll of a `focus()` made while the layout is dirty, leaving the
     // target out of view; this read settles the layout first.
     void form.current?.offsetHeight
@@ -170,7 +181,8 @@ export function AnswerFrame({
       if ((await recheck()) === 'gone') return
       setBanner('sendFailed')
     } else if (status === 409) {
-      setBanner('locked')
+      lockedByConflict.current = true
+      setConflict(true)
     } else if (status === 413) {
       setBanner('tooLarge')
     } else {
@@ -269,6 +281,7 @@ export function AnswerFrame({
     }
   }
 
+  const locked = conflict || shown?.locked === true
   const AnswerResult = entry.AnswerResult
   return (
     <form ref={form} className={styles.form} onSubmit={(e) => void submit(e)}>
@@ -277,33 +290,41 @@ export function AnswerFrame({
         lang={lang}
         answer={value}
         onAnswer={setValue}
-        disabled={busy || held}
+        disabled={busy || held || locked}
         errors={unitErrors}
       />
-      <div className={styles.actions}>
-        {banner === 'answerInvalid' ? (
-          <ErrorWithRetry
-            message={t(bannerKey.answerInvalid)}
-            retryLabel={t('studentLesson.reload')}
-            retryVariant="secondary"
-            busy={reloading}
-            onRetry={() => void reload()}
-          />
-        ) : banner ? (
-          <StatusMessage tone="danger">{t(bannerKey[banner])}</StatusMessage>
-        ) : null}
-        <div className={styles.send}>
-          <Button
-            type="submit"
-            ref={sendButton}
-            busy={busy}
-            disabled={held || reloading}
-            busyLabel={t('studentLesson.sending')}
-          >
-            {t('studentLesson.send')}
-          </Button>
+      {locked ? (
+        <div ref={lockLine} tabIndex={-1} className={styles.lockLine}>
+          <StatusMessage tone="neutral">
+            {t('studentLesson.locked')}
+          </StatusMessage>
         </div>
-      </div>
+      ) : (
+        <div className={styles.actions}>
+          {banner === 'answerInvalid' ? (
+            <ErrorWithRetry
+              message={t(bannerKey.answerInvalid)}
+              retryLabel={t('studentLesson.reload')}
+              retryVariant="secondary"
+              busy={reloading}
+              onRetry={() => void reload()}
+            />
+          ) : banner ? (
+            <StatusMessage tone="danger">{t(bannerKey[banner])}</StatusMessage>
+          ) : null}
+          <div className={styles.send}>
+            <Button
+              type="submit"
+              ref={sendButton}
+              busy={busy}
+              disabled={held || reloading}
+              busyLabel={t('studentLesson.sending')}
+            >
+              {t('studentLesson.send')}
+            </Button>
+          </div>
+        </div>
+      )}
       <LiveStatus message={status} />
       {partial ? (
         <div className={styles.result} aria-busy={busy ? true : undefined}>

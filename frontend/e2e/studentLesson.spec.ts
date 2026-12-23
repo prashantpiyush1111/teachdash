@@ -1282,11 +1282,6 @@ test('[web-student-content/R4-S13] A locked answer, a too large body and any oth
   await typeAnswer(page)
   const runs: [string, () => Parameters<Page['route']>[1], string][] = [
     [
-      en.studentLesson.locked,
-      () => (route) => route.fulfill(problem(409, 'HOMEWORK_LOCKED')),
-      'locked',
-    ],
-    [
       en.studentLesson.tooLarge,
       () => (route) => route.fulfill(problem(413, 'FILE_TOO_LARGE')),
       'large',
@@ -1320,6 +1315,20 @@ test('[web-student-content/R4-S13] A locked answer, a too large body and any oth
     held.release()
     await held.stop()
   }
+  // the 409 run is the locked state of R8-S8, with no banner and focus on its line (R8-S9)
+  await page.unroute(ANSWER_PUT)
+  await page.route(ANSWER_PUT, (route) =>
+    route.fulfill(problem(409, 'HOMEWORK_LOCKED')),
+  )
+  await send(page)
+  const line = page.getByText(en.studentLesson.locked)
+  await expect(line).toBeVisible()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await expect(gap(page, 3)).toHaveValue('mat')
+  await expect(gap(page, 3)).toBeDisabled()
+  await expect(
+    line.locator('xpath=ancestor::*[@tabindex="-1"][1]'),
+  ).toBeFocused()
 })
 
 test('[web-student-content/R4-S14] The stored answers fail to load, so the frames are held until Try again works', async ({

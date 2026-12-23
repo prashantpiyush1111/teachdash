@@ -190,9 +190,9 @@ for (const width of [1280, 360]) {
     await expect(page.locator('form ol[aria-label]')).not.toHaveCount(0)
     await page.route('**/items/*/answer', (route) =>
       route.fulfill({
-        status: 409,
+        status: 500,
         contentType: 'application/problem+json',
-        body: JSON.stringify({ status: 409, code: 'HOMEWORK_LOCKED' }),
+        body: JSON.stringify({ status: 500, code: 'INTERNAL_ERROR' }),
       }),
     )
     for (const index of [0, 1, 2]) {
@@ -203,7 +203,7 @@ for (const width of [1280, 360]) {
       await sendButtons(page).nth(index).click()
       await expect(
         page.locator('form').nth(index).getByRole('alert'),
-      ).toHaveText(en.studentLesson.locked)
+      ).toHaveText(en.studentLesson.sendFailed)
       await expect(sendButtons(page).nth(index)).toBeEnabled()
       await settle(page)
       const at = await edges(page, index)
