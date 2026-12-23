@@ -5073,6 +5073,50 @@ test('[web-content-structure/R12-S12] Focus after a successful "Try again" of th
   }
 })
 
+test('[web-content-structure/R12-S10] No empty text under the load alert', async () => {
+  // given only "Vocabulary", its delete answering 204 and the list request after it failing
+  let lists = 0
+  backend({
+    'teacher/courses/c1/lessons/l1/parts': () => {
+      lists++
+      if (lists === 1) return json([row('p1', 'Vocabulary', 1)])
+      return lists === 2 ? problem(500, 'INTERNAL_ERROR') : json([])
+    },
+    'teacher/courses/c1/lessons/l1/parts/p1': () =>
+      new Response(null, { status: 204 }),
+    'teacher/courses/c1/lessons/l1/parts/p1/delete-impact': () =>
+      json({ affectedStudents: 0 }),
+  })
+  open(lessonPath, linkState)
+  await screen.findByRole('list', { name: en.parts.listLabel })
+  await waitFor(() => expect(headButton('Vocabulary', 'Delete')).toBeTruthy())
+
+  // when the teacher deletes "Vocabulary"
+  fireEvent.click(headButton('Vocabulary', 'Delete')!)
+  fireEvent.click(
+    within(screen.getByRole('dialog')).getByRole('button', {
+      name: en.parts.delete.confirm,
+    }),
+  )
+
+  // then the alert is shown without the empty text, in either language; "Add part" has
+  // focus and the tree keeps its row
+  await within(main()).findByText(en.parts.loadFailed)
+  expect(screen.queryByText(en.parts.empty)).toBeNull()
+  expect(screen.queryByText(ru.parts.empty)).toBeNull()
+  await waitFor(() =>
+    expect(document.activeElement).toBe(
+      within(main()).getByRole('button', { name: en.parts.add }),
+    ),
+  )
+  expect(within(tree()).getByText(en.tree.noParts)).toBeTruthy()
+
+  // and once "Try again" has loaded an empty list, the text is shown and the alert gone
+  fireEvent.click(within(main()).getByRole('button', { name: en.ui.tryAgain }))
+  expect(await within(main()).findByText(en.parts.empty)).toBeTruthy()
+  expect(within(main()).queryByText(en.parts.loadFailed)).toBeNull()
+})
+
 test('[web-content-items/R15-S1] D27 A draft pick while the open item has unsaved changes asks first', async () => {
   // given the item i1 of "Vocabulary" open, the picker of "Dialogues" opened, then i1 typed in
   const arrange = async () => {

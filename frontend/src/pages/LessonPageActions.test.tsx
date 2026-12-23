@@ -1864,3 +1864,144 @@ test('[web-client/R36-S32] A replace of the lesson page entry keeps the failed L
     fetchMock.mockReset()
   }
 })
+
+// The page's `beforeunload` answer: true while it asks the browser for its prompt.
+function unloadAsks() {
+  const event = new Event('beforeunload', { cancelable: true })
+  window.dispatchEvent(event)
+  return event.defaultPrevented
+}
+
+test('[web-content-structure/R9-S43] The not-found state closes an open item dialog', async () => {
+  for (const run of ['delete', 'discard', 'late 204', 'late 404']) {
+    // given "Greetings" with an item selected, the list alert left by the delete of the
+    // empty part "Quiz", "Try again" pressed and the parts request held
+    const retried = held(() => problem(404))
+    const deleted = held(() =>
+      run === 'late 404' ? problem(404) : new Response(null, { status: 204 }),
+    )
+    fetchMock.mockClear()
+    let lists = 0
+    backend({
+      [`GET ${PARTS}`]: () => {
+        lists++
+        if (lists === 1) return json([...partList, row('p3', 'Quiz', 3)])
+        return lists === 2 ? problem(500, 'INTERNAL_ERROR') : retried.route({})
+      },
+      [`DELETE ${PARTS}/p3`]: () => new Response(null, { status: 204 }),
+      [`GET ${PARTS}/p3/delete-impact`]: () => json({ affectedStudents: 0 }),
+      [`GET ${PARTS}/p1/items/v1/delete-impact`]: () =>
+        json({ affectedStudents: 0 }),
+      [`DELETE ${PARTS}/p1/items/v1`]: deleted.route,
+    })
+    open(`${lessonPath}?item=v1`)
+    await settled()
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete: Quiz' }))
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: en.parts.delete.confirm,
+      }),
+    )
+    await screen.findByText(en.parts.loadFailed)
+    fireEvent.click(screen.getByRole('button', { name: en.ui.tryAgain }))
+    expect(lists).toBe(3)
+
+    // and the item delete dialog open (in the second run the "Discard changes?" one)
+    if (run === 'discard') {
+      fireEvent.change(
+        screen.getByRole('textbox', { name: en.items.theory.textLabel }),
+        { target: { value: 'typed' } },
+      )
+      expect(unloadAsks()).toBe(true)
+      fireEvent.click(
+        within(
+          screen.getByRole('list', { name: 'Items in “Vocabulary”' }),
+        ).getAllByRole('button')[1],
+      )
+      await screen.findByRole('dialog', { name: en.items.discard.title })
+    } else {
+      fireEvent.click(
+        screen.getByRole('button', {
+          name: `${en.items.delete.action}: Theory`,
+        }),
+      )
+      if (run !== 'delete') {
+        fireEvent.click(
+          within(screen.getByRole('dialog')).getByRole('button', {
+            name: en.items.delete.confirm,
+          }),
+        )
+        expect(calls('DELETE', `${PARTS}/p1/items/v1`)).toHaveLength(1)
+      }
+      expect(screen.getByRole('dialog')).toBeTruthy()
+    }
+
+    // when the held parts request answers 404
+    await retried.release()
+
+    // then the dialog closes, the not-found state shows and its h1 has focus
+    await screen.findByText(en.parts.lessonNotFound)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await waitFor(() => expect(document.activeElement).toBe(heading()))
+
+    if (run === 'delete') {
+      expect(calls('DELETE', `${PARTS}/p1/items/v1`)).toHaveLength(0)
+    }
+    if (run === 'discard') {
+      // and a reload raises no prompt and a rail link leaves with no dialog
+      expect(calls('DELETE', `${PARTS}/p1/items/v1`)).toHaveLength(0)
+      expect(unloadAsks()).toBe(false)
+      fireEvent.click(
+        within(
+          screen.getByRole('navigation', { name: en.rail.label }),
+        ).getByRole('link', { name: en.rail.courses }),
+      )
+      expect(screen.queryByRole('dialog')).toBeNull()
+      await waitFor(() => expect(seen.pathname).toBe('/teacher'))
+    }
+    if (run.startsWith('late')) {
+      // and the answer of the delete changes nothing
+      const requests = fetchMock.mock.calls.length
+      await deleted.release()
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0))
+      })
+      expect(screen.queryByText(en.items.deleted)).toBeNull()
+      expect(seen.search).toBe('?item=v1')
+      expect(fetchMock.mock.calls.length).toBe(requests)
+      expect(document.activeElement).toBe(heading())
+    }
+    cleanup()
+  }
+})
+
+test('[web-content-structure/R20-S30] A load that finds the lesson gone closes an open lesson dialog', async () => {
+  // given the parts failed and the lessons loaded, "Try again" pressed and held
+  const retried = held(() => problem(404))
+  let broken = true
+  backend({
+    [`GET ${PARTS}`]: () =>
+      broken ? problem(500, 'INTERNAL_ERROR') : retried.route({}),
+  })
+  open()
+  await screen.findByRole('heading', { level: 1 })
+  await within(screen.getByRole('main')).findByText(en.parts.loadFailed)
+  const retry = within(screen.getByRole('main')).getByRole('button', {
+    name: en.ui.tryAgain,
+  })
+  broken = false
+  fireEvent.click(retry)
+
+  // and the create dialog opened from the tree with a title typed
+  fireEvent.click(addLessonIn(tree()))
+  type('Past simple')
+
+  // when the held parts request answers 404
+  await retried.release()
+
+  // then the dialog closes, the not-found state shows and its h1 has focus
+  await screen.findByText(en.parts.lessonNotFound)
+  await closed()
+  await waitFor(() => expect(document.activeElement).toBe(heading()))
+  expect(calls('POST', LESSONS)).toHaveLength(0)
+})

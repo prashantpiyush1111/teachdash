@@ -258,6 +258,24 @@ function LessonView({
     part: Part
     opener: HTMLButtonElement
   }>()
+  // The item whose delete dialog is open, with what the dialog shows (frozen at the press).
+  const [deletingItem, setDeletingItem] = useState<{
+    itemId: string
+    partId: string
+    index: number
+    heading: string
+    total: number
+    partTitle: string
+    opener: HTMLElement | null
+  }>()
+  // The "Discard changes?" dialog of the open item (design.md decision 6): the control that
+  // opened it and what "Discard changes" then does. It closes when the selection changes. One
+  // dialog serves "Discard", "Load saved version" and every guarded way out (`ask`).
+  const [discarding, setDiscarding] = useState<{
+    itemId: string
+    opener: HTMLElement | null
+    proceed: () => void
+  }>()
   // The create-lesson dialog opened from the tree's "Add lesson" (in place or in the drawer).
   const [creatingLesson, setCreatingLesson] = useState<{
     opener: HTMLButtonElement
@@ -271,6 +289,10 @@ function LessonView({
   // The lesson dialog that is open (`creatingLesson` or `renamingLesson`). The not-found state
   // clears it when it closes the dialog, so an answer that comes after that changes nothing.
   const lessonDialog = useRef<object>(undefined)
+  // Whether a dialog is open and whether the not-found state shows, as last rendered: answers
+  // that arrive later read them.
+  const dialogOpen = useRef(false)
+  const notFoundShown = useRef(false)
   // The hidden status region inside the open drawer: the page behind it is inert (R20-S9).
   const [drawerAnnouncement, setDrawerAnnouncement] = useState('')
   // Bumped when focus must be set after the render that follows an answer.
@@ -313,6 +335,18 @@ function LessonView({
   // Focus to give once the render that follows has finished.
   const pendingFocus = usePendingFocus()
 
+  // The not-found state takes away everything a dialog acts on.
+  function closeDialogs() {
+    setCreating(undefined)
+    setRenaming(undefined)
+    setDeleting(undefined)
+    lessonDialog.current = undefined
+    setCreatingLesson(undefined)
+    setRenamingLesson(undefined)
+    setDeletingItem(undefined)
+    setDiscarding(undefined)
+  }
+
   // The course, the lessons and the parts load together. A 404 from any is the not-found
   // state, any other failure of the lessons or the parts is the load error, and a failure of
   // the course alone only means the course name falls back to "Course". Only the newest load
@@ -346,6 +380,12 @@ function LessonView({
       (result) => result.status === 'rejected' && isNotFound(result.reason),
     )
     setGone(missing)
+    // A load that started before a dialog was opened may find the lesson gone under it.
+    if (missing && dialogOpen.current) {
+      closeDialogs()
+      pendingFocus.set(() => heading.current?.focus())
+      setSettled((count) => count + 1)
+    }
     if (lessonsResult.status === 'fulfilled') {
       // A lesson created after this load started is kept; a load that started after a create
       // answered is the backend's word on it.
@@ -402,12 +442,7 @@ function LessonView({
     loadSeq.current++
     partsSeq.current++
     pendingFocus.set(() => heading.current?.focus())
-    setCreating(undefined)
-    setRenaming(undefined)
-    setDeleting(undefined)
-    lessonDialog.current = undefined
-    setCreatingLesson(undefined)
-    setRenamingLesson(undefined)
+    closeDialogs()
     setGone(true)
     setSettled((count) => count + 1)
   }
@@ -514,7 +549,7 @@ function LessonView({
   // lesson, may be gone. The list is requested again as the part flows do: a part it no
   // longer holds leaves with the message and focus of R11-S11 and drops the selection of its
   // item, a lesson gone shows the not-found state (R1-S38, R1-S39, R2-S27, R3-S28). A first
-  // load moves no focus. When the selected item of that part has unsaved changes (or already
+  // load (`moveFocus` false) moves only focus that is inside the leaving part. When the selected item of that part has unsaved changes (or already
   // shows the gone state), the selection stays and the editor shows the gone state with focus
   // on "Close item", which then focuses the head the part leaves the focus to (M27). Resolves
   // true when the part has left the page.
@@ -1341,16 +1376,6 @@ function LessonView({
     setSettled((count) => count + 1)
   }
 
-  // The item whose delete dialog is open, with what the dialog shows (frozen at the press).
-  const [deletingItem, setDeletingItem] = useState<{
-    itemId: string
-    partId: string
-    index: number
-    heading: string
-    total: number
-    partTitle: string
-    opener: HTMLElement | null
-  }>()
   // The editor head's "Delete": the dialog's opener, and its focus fallback when the head was
   // rebuilt by a layout switch while the dialog was open.
   const deleteHead = useRef<HTMLButtonElement | null>(null)
@@ -1438,6 +1463,11 @@ function LessonView({
       itemGone = true
     }
     if (!mounted.current) return
+    // The not-found state has closed the dialog: the late answer changes nothing.
+    if (notFoundShown.current) {
+      started.release()
+      return
+    }
     await finishItemDelete(target, started.neighbour, itemGone, started.release)
   }
 
@@ -1560,14 +1590,6 @@ function LessonView({
     row?.focus()
   })
 
-  // The "Discard changes?" dialog of the open item (design.md decision 6): the control that
-  // opened it and what "Discard changes" then does. It closes when the selection changes. One
-  // dialog serves "Discard", "Load saved version" and every guarded way out (`ask`).
-  const [discarding, setDiscarding] = useState<{
-    itemId: string
-    opener: HTMLElement | null
-    proceed: () => void
-  }>()
   if (discarding && discarding.itemId !== selectedItemId) {
     setDiscarding(undefined)
   }
@@ -1624,7 +1646,22 @@ function LessonView({
     else proceed()
   }
 
-  useLeaveGuardRegistration(leaveGuarded, ask)
+  // The not-found state shows no typed text any more, so leaving it asks nothing (R9-S43).
+  useLeaveGuardRegistration(leaveGuarded && !notFound, ask)
+
+  const anyDialog = Boolean(
+    creating ||
+    renaming ||
+    deleting ||
+    creatingLesson ||
+    renamingLesson ||
+    deletingItem ||
+    discarding,
+  )
+  useLayoutEffect(() => {
+    dialogOpen.current = anyDialog
+    notFoundShown.current = notFound
+  })
 
   // Whether the item open now (the latest `?item`) has unsaved changes: a create answering 201
   // then leaves it open (R2-S26).
@@ -2696,7 +2733,10 @@ function LessonView({
               />
             ) : null}
             {parts.length === 0 ? (
-              <Text>{t('parts.empty')}</Text>
+              // Under the load alert the list is not known to be empty (R12-S10).
+              listError ? null : (
+                <Text>{t('parts.empty')}</Text>
+              )
             ) : (
               <PartList
                 label={t('parts.listLabel')}
