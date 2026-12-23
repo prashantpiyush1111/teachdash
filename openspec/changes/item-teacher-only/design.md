@@ -92,7 +92,7 @@ No change: the frontend picks the fields it uses from item and answer responses 
 - [A new student-facing item query forgets the filter] -> `items` R9 states the rule for every endpoint; `items/R9-S1` checks five reads together.
 - [A read or event under way still carries the item] -> accepted (Clarification 9). A submit or restart committed just before the hide may still be announced to the student as `answer-updated` with its id only (`items` R9, `live-lesson` R15).
 - [PR larger than the size target] -> accepted (Clarification 10).
-- [A `returned` homework that the student never sends again, or of a deactivated student, keeps its items from being hidden short of unassigning, and the 409 names no student or homework] -> not fixed here; a follow-up issue is filed.
+- [A `returned` homework that the student never sends again, or of a deactivated student, keeps its items from being hidden short of unassigning, and the 409 names no student or homework] -> not fixed here; follow-up issue #950.
 
 ## Migration Plan
 
