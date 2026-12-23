@@ -557,7 +557,11 @@ test('[web-content-structure/R9-S18] An empty part always shows its actions', as
   await expect
     .poll(() => shownHeads(page, ['Vocabulary', 'Dialogues', 'Quiz']))
     .toEqual(['Dialogues', 'Quiz'])
-  await expect(page.getByText('0 items')).toBeVisible()
+  // the tree's count line may hold the same words: only the head of the empty part counts
+  const head = page
+    .getByRole('heading', { level: 2, name: 'Dialogues' })
+    .locator('..')
+  await expect(head.getByText('0 items')).toBeVisible()
 })
 
 test('[web-content-structure/R9-S21] On a 360 px phone every head shows its actions, with a 200-letter title', async ({

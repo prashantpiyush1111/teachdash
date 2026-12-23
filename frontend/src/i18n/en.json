@@ -1249,7 +1249,9 @@
     "close": "Close the lessons",
     "noParts": "No parts yet.",
     "loading": "Loading…",
-    "loadFailed": "The parts could not be loaded."
+    "loadFailed": "The parts could not be loaded.",
+    "partCount_one": "{{count, number}}\u00a0part",
+    "partCount_other": "{{count, number}}\u00a0parts"
   },
   "courseStudents": {
     "title": "Students",

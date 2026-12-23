@@ -8,6 +8,12 @@ export type Lesson = {
   updatedAt: string
 }
 
+// Only the list answers the counts.
+export type ListedLesson = Lesson & {
+  partCount?: number
+  itemCount?: number
+}
+
 function toLesson(raw: unknown): Lesson {
   const item = raw as Record<string, unknown> | null
   if (
@@ -26,6 +32,19 @@ function toLesson(raw: unknown): Lesson {
   }
 }
 
+function isCount(value: unknown): value is number {
+  return Number.isInteger(value) && (value as number) >= 0
+}
+
+// A bad count must not fail the list: the lesson is kept without both counts.
+function toListedLesson(raw: unknown): ListedLesson {
+  const lesson = toLesson(raw)
+  const { partCount, itemCount } = raw as Record<string, unknown>
+  return isCount(partCount) && isCount(itemCount)
+    ? { ...lesson, partCount, itemCount }
+    : lesson
+}
+
 function lessonsPath(courseId: string) {
   return `teacher/courses/${encodeURIComponent(courseId)}/lessons`
 }
@@ -38,13 +57,13 @@ function lessonPath(courseId: string, lessonId: string) {
 export async function listLessons(
   courseId: string,
   signal?: AbortSignal,
-): Promise<Lesson[]> {
+): Promise<ListedLesson[]> {
   const response = await apiRequest(lessonsPath(courseId), { signal })
   const body = (await response.json()) as unknown
   if (!Array.isArray(body)) {
     throw new Error('Response is not a list')
   }
-  return body.map(toLesson)
+  return body.map(toListedLesson)
 }
 
 export async function createLesson(
