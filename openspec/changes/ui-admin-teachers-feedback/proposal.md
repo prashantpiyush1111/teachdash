@@ -54,7 +54,7 @@ None.
 
 - Mail mode's `{mailedTo}` answers to the link actions (#489).
 - Rewriting `onCreated` to use the link helper (decision 8).
-- Focus after "Reactivate" replaces its button: a follow-up issue (no number yet).
+- Focus after "Reactivate" replaces its button: follow-up issue #926.
 - The count of the last successful answer (R1) and the page's own pin.
 - The students page's link actions and the teacher page `/admin/teachers/<id>`.
 - Backend, API, access rules, auth, tokens, design files and dependencies.
