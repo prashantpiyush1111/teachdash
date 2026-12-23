@@ -103,8 +103,11 @@ export function IssuedLink({
     focusMemoryRef.current = null
     if (previous?.link === link && document.activeElement === document.body) {
       const control = controls()[previous.index]
-      if (control instanceof HTMLInputElement) focusAtStart(control)
-      else control?.focus()
+      if (control instanceof HTMLInputElement) {
+        // The copy-by-hand message says the link is selected, so it stays selected.
+        if (result === 'manual') selectFromStart(control)
+        else focusAtStart(control)
+      } else control?.focus()
     }
 
     return () => {
@@ -114,7 +117,7 @@ export function IssuedLink({
       )
       focusMemoryRef.current = focused === -1 ? null : { link, index: focused }
     }
-  }, [focusMemoryRef, link])
+  }, [focusMemoryRef, link, result])
 
   // A layout effect: a write that settles after the new link is on screen is already dropped.
   useLayoutEffect(

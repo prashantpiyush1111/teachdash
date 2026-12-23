@@ -15,6 +15,7 @@ import { setUiLanguage } from './i18n'
 import en from './i18n/en.json'
 import ru from './i18n/ru.json'
 import { setWide } from './test-viewport'
+import titleBarStyles from './ui/TitleBar.module.css'
 import { waitForFocus } from './test-focus'
 
 // jsdom has no layout: the menu's placement would find its opener off screen and close
@@ -1100,6 +1101,9 @@ test('[web-client/R36-S27] Public and unresolved pages omit signed-in navigation
   expect(
     await screen.findByRole('navigation', { name: en.rail.label }),
   ).toBeTruthy()
+  // its title bar has no Back button, so the join page is checked by the bar's class
+  const titleBar = `.${titleBarStyles.bar}`
+  expect(document.querySelector(titleBar)).toBeTruthy()
   signedIn.unmount()
 
   // the join page, for every visitor at both widths, has only its band
@@ -1121,11 +1125,12 @@ test('[web-client/R36-S27] Public and unresolved pages omit signed-in navigation
       }[role ?? 'anonymous']!
       expect(await screen.findByText(view), run).toBeTruthy()
 
-      // no rail or tab bar, no title bar (the band is the only one), no Profile menu
+      // no rail or tab bar, no title bar, no Profile menu
       expect(
         screen.queryByRole('navigation', { name: en.rail.label }),
         run,
       ).toBeNull()
+      expect(document.querySelector(titleBar), run).toBeNull()
       expect(screen.queryByRole('button', { name: /^Back:/ }), run).toBeNull()
       expect(
         screen.queryByRole('button', { name: en.header.profile }),

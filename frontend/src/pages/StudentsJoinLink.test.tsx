@@ -918,6 +918,8 @@ test('[web-teacher-students/R4-S15] One status element holds the panel messages'
   const regions = emptyStatuses(within(box))
   expect(regions).toHaveLength(1)
   const [region] = regions
+  // the box keeps the height of the state that follows
+  expect(box.dataset.reserve).toBe(en.students.joinLink.none)
 
   const holds = async (text: string) => {
     await waitFor(() => expect(region.textContent).toBe(text))
@@ -927,12 +929,19 @@ test('[web-teacher-students/R4-S15] One status element holds the panel messages'
 
   // when the link loads as none, then "Create link"
   load.release()
-  fireEvent.click(
-    await screen.findByRole('button', { name: en.students.joinLink.create }),
-  )
+  const create = await screen.findByRole('button', {
+    name: en.students.joinLink.create,
+  })
+
+  // then nothing is reserved any more
+  expect(box.dataset.reserve).toBeUndefined()
+
+  // when
+  fireEvent.click(create)
 
   // then
   await holds(en.students.joinLink.created)
+  expect(box.dataset.reserve).toBeUndefined()
   const field = screen.getByDisplayValue(L1.link)
   await waitForFocus(() => field)
 
@@ -955,6 +964,24 @@ test('[web-teacher-students/R4-S15] One status element holds the panel messages'
   await waitForFocus(() =>
     screen.getByRole('button', { name: en.students.joinLink.create }),
   )
+})
+
+test('[web-teacher-students/R4-S15] A failed load reserves no height', async () => {
+  // given: the panel is opened and the load is held
+  const load = held(() => problem(500, 'INTERNAL_ERROR'))
+  backend({ [GET_LINK]: load.handler })
+  open()
+  await openPanel()
+  const box = panelBox()
+  expect(box.dataset.reserve).toBe(en.students.joinLink.none)
+
+  // when
+  load.release()
+  await screen.findByRole('alert')
+
+  // then
+  expect(panelBox()).toBe(box)
+  expect(box.dataset.reserve).toBeUndefined()
 })
 
 test.each([
