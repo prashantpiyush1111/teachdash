@@ -195,6 +195,22 @@ class ImportVocabularyTest extends VocabularyApiTest {
 	}
 
 	@Test
+	@DisplayName("[vocabulary/R10-S4] A line ending in a bare dash before a Windows line break is INVALID_FORMAT")
+	void aBareDashBeforeAWindowsLineBreakIsAnInvalidFormat() {
+		// given a student with an assigned course with target language en
+		Fixture f = fixture();
+		String text = "lime -\r\nplum - слива";
+
+		// when the student imports the lines
+		Response response = Imports.post(f.client(), f.course(), text);
+
+		// then line 1 is rejected as a whole line and the other line is added
+		assertImported(response);
+		assertRejected(response, rejected(1, "line", "INVALID_FORMAT"));
+		assertEquals(List.of(List.of("plum", "слива")), addedPairs(response));
+	}
+
+	@Test
 	@DisplayName("[vocabulary/R10-S5] A word takes 200 characters and a translation 500, counted after the trim")
 	void aWordTakes200CharactersAndATranslation500AfterTheTrim() {
 		// given a student with an assigned course with target language en
