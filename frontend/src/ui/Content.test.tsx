@@ -987,6 +987,13 @@ test('[web-content-items/R5-S14] Lines that start with `- `, `+ `, `>` or `#` in
   const escaped = show('$$\na \\$$\nb$$')
   expect(shape(escaped)).toEqual(['G'])
   expect(sources(escaped)).toEqual(['a \\$$\nb'])
+
+  // trailing spaces or tabs after a closing `$$`, bare or on the one line, close it
+  for (const text of ['$$\nx\n$$ \t\nafter', '$$x$$ \t\nafter']) {
+    const trailing = show(text)
+    expect(shape(trailing), text).toEqual(['G', 'P'])
+    expect(sources(trailing)).toEqual(['x'])
+  }
 })
 
 /** The tag names of an element's children, the formula group written as `G`. */
@@ -1477,6 +1484,24 @@ test('[web-content-items/R5-S36] An outdented `$$` line after a list item', () =
   expect(group.parentElement).toBe(
     oneLine.querySelector(':scope > ul')!.children[0],
   )
+  cleanup()
+
+  // controls: at the item's content column, or within three columns of the list's
+  // container, the line stays a display group of the outer item
+  for (const [text, list] of [
+    ['10. a\n\n    $$x$$', 'ol'],
+    ['- a\n    - b\n    $$x$$', 'ul'],
+  ]) {
+    const root = show(text)
+    const groups = formulaGroups(root)
+    expect(groups, text).toHaveLength(1)
+    expect(groups[0].parentElement).toBe(
+      root.querySelector(`:scope > ${list}`)!.children[0],
+    )
+    expect(sources(root)).toEqual(['x'])
+    expect(root.querySelector('[data-formula="inline"]')).toBeNull()
+    cleanup()
+  }
 })
 
 test('[web-content-items/R5-S31] An unclosed `$$` in a list item takes no following item', () => {
