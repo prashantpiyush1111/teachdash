@@ -39,6 +39,7 @@ Unattended run (orchestrator mode). The issue's Scope, Contract and Decisions (#
     - Logged in Clarifications and in the PR block "Decisions to check", "Engineer must look".
 27. **PR #925 merged (2026-12-23).** The steps of point 26 are carried out after slice group 1 (tasks 1.1 to 1.4), not after group 4, so that the existing tests are edited once, on the merged lists. Decided by the main agent on the engineer's delegation.
 28. **`web-client` R24.** It gets a MODIFIED delta for the token count (95 becomes 96, `--thumbnail-width`), found by the implementer of group 1. Decided by the main agent on the engineer's delegation.
+29. **Full e2e run and `web-content-items/R2-S22` (2026-12-24).** The full run on 583f26a5 passed except R2-S22 on `desktop-chromium`. Options: fix the shared picker here, or leave it to #937, which already lists the test. Chosen: #937. The cause is a bug on `main` (the picker is not placed again when the window crosses 80rem while it is open); repeated 30 times it failed 29 times on `main` and 27 times on this branch. The cause and a tried fix are in a comment on #937. Decided by the orchestrator in the unattended run.
 
 ## Research
 
