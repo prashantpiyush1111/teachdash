@@ -27,7 +27,7 @@ No existing test file is expected to change (design.md "Existing tests this chan
 
 - [x] 4.1 If `origin/main` moved, merge it with a plain merge commit; a mechanical conflict keeps both sides, a clash of behaviour is not guessed. Verify lint and build pass.
 - [ ] 4.2 Full test run: unit tests (`VITEST_MAX_WORKERS=4`, under the unit lock), then the `test-runner` runs the full 3-project Playwright suite under the e2e lock, in the background; all green.
-- [ ] 4.3 Final shots: a temporary zshots spec over `mountRail` takes `more-bar-rest.png`, `more-menu-open.png`, `more-menu-current.png` and `more-menu-bar-current.png` (D5, D11, design.md "Shot list"); verify the four files exist and the spec is deleted and not committed.
+- [x] 4.3 Final shots: a temporary zshots spec over `mountRail` takes `more-bar-rest.png`, `more-menu-open.png`, `more-menu-current.png` and `more-menu-bar-current.png` (D5, D11, design.md "Shot list"); verify the four files exist and the spec is deleted and not committed.
 - [ ] 4.4 Write the live-check items of design.md for the PR, including the Profile menu head, saying that "More" itself cannot be live-checked until later issues add links.
 
 ## Workflow follow-up
