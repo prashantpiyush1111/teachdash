@@ -250,8 +250,9 @@
 /* Table: as wide as its content, at least as wide as its region, so a fitting table fills
    the region and a wide one scrolls with every cell on one line; a cell is capped at 30
    characters of its font so a long cell wraps between words (D1). A word longer than the cap
-   (a URL) stays whole and widens its cell: the cap is on a block in the cell, whose
-   min-content floor wins over the cap, which a cap on the cell itself does not allow. */
+   (a URL) stays whole and widens its cell: the cap is on an inline block in the cell, whose
+   min-content floor wins over the cap, which a cap on the cell itself does not allow; being
+   shrink-to-fit it sits where the alignment of the cell puts it (R4-S14). */
 .content table {
   inline-size: max-content;
   min-inline-size: 100%;
@@ -271,8 +272,10 @@
 }
 
 .cell {
+  display: inline-block;
   min-inline-size: min-content;
   max-inline-size: 30ch;
+  vertical-align: top;
 }
 
 .content th {
