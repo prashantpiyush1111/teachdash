@@ -18,6 +18,7 @@ This is an unattended run. D1 to D15 were decided by the main agent on the engin
 - **D14, both directions.** The new R2-S22 test also goes back from 1100 to 1280 with the same no-scroll assertion and gap 4.
 - **D15, R3-S8 wording.** The second run is the same, except that the request fails as soon as the control shows the file as uploading.
 - **D16, wait for the move.** Decided by the orchestrator on the main agent's delegation. A gap poll right after the resize can read the old, right gap before React removes the tree, so the new R2-S22 test first passed on the old code (measured: 4 at once, 228 after 500 ms). Both R2-S22 tests therefore wait until "Add item" has moved before they poll the gap. The cause in D9 is confirmed; no assertion is removed.
+- **D17, D10 applies.** Linux run 51452695809 measured one-line heights with code against plain: desktop-chromium 27.46875 / 27.1875, phone-safari 27.828125 / 27.1875, phone-chrome equal. The rule of D10 is therefore added to `Content.module.css`; the test keeps its exact comparison.
 
 Research angles and conclusions (logs and code only, nothing was run):
 
