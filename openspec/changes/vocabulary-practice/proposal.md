@@ -32,6 +32,7 @@ Decisions the issue does not settle, all decided by the main agent on the engine
 - **D15 Two entries with one translation** ("big" and "large" / "большой"): a `TYPE` prompt accepts only the text of the asked entry. The issue rules out synonyms; `expected` shows the wanted word.
 - **D16 Logging.** No log line is added. Request, task and response records that hold words redact `toString`.
 - **D17 Test data beyond a scenario.** The tests of R6-S2 (an answer that needs the rule of the pair's other language, in both modes), R6-S7 (another student with a fourth translation) and R6-S8 (several rounds) hold more data than the GIVEN of the approved scenario, to catch an implementation that breaks R6. The approved spec text stays: R6 already says "for the entry's pair" and "in the pair", and no behaviour is added.
+- **D18 Test changes after the code (tests gate again).** The assertions behind the 501 stubs ran for the first time with the code. (a) The helper of R6-S5 passed the raw body as `byte[]`, which RestAssured serialises to a JSON string, so every raw body was `MALFORMED_REQUEST`; it now passes the text as it is. No assertion changes. (b) Three gaps found by the slice reviews are closed with more data or assertions: R6-S7 has entries that share only one language of the pair (F6), R7-S4 has a tie that only `translationLanguage` decides (F7) and checks the tasks of the chosen pair (F8). No THEN is changed or loosened, and the code did not change for them.
 
 ## Why
 
