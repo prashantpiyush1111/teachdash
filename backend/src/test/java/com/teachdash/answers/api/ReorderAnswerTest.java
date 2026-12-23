@@ -18,6 +18,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.teachdash.answers.support.AnswerJson;
 import com.teachdash.answers.support.ChoiceAnswersApiTest;
 import com.teachdash.items.domain.reorder.ReorderItemType;
 import com.teachdash.items.support.ReorderPayloads;
@@ -295,5 +296,69 @@ class ReorderAnswerTest extends ChoiceAnswersApiTest {
 		Response teacherBReads = teacherReads(teacherB, access.a().course(), access.a().student(), access.a().lesson());
 		teacherBReads.then().statusCode(404);
 		assertEquals(bodyOf(closedLesson), bodyOf(teacherBReads));
+	}
+
+	@Test
+	@DisplayName("[item-reorder/R2-S15] A complete answer to an item at the cap fits the body limit")
+	void aCompleteAnswerAtTheCapFitsTheBodyLimit() {
+		// given Anna in the course "Литература 9 класс" (ru, no target) with a lesson open holding the reorder item "Long" at the cap
+		UUID teacher = createTeacher("a@example.com", TEACHER_PASSWORD);
+		List<Object> entries = ReorderPayloads.capEntries(250);
+		Open open = openItemFor(teacher, "Литература 9 класс", "ru", null, "Anna Smith", "anna@example.com",
+				"reorder", "Long", ReorderPayloads.json(ReorderPayloads.payload("sentences", entries)));
+		TestClient anna = loggedInAs("anna@example.com");
+		String pair = "[" + AnswerJson.quote("Я".repeat(250)) + ", " + AnswerJson.quote("Ю".repeat(250)) + "]";
+		String answer = "[" + String.join(", ", java.util.Collections.nCopies(20, pair)) + "]";
+		String requestBody = body(answer);
+		assertTrue(requestBody.getBytes(java.nio.charset.StandardCharsets.UTF_8).length < 65_536);
+		assertTrue(requestBody.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 60_000);
+
+		// when Anna submits the complete correct answer and reads the answers of the lesson
+		Response submitted = submitRaw(anna, open.course(), open.lesson(), open.item(), requestBody);
+		Response read = studentReads(anna, open.course(), open.lesson());
+
+		// then the submit is 200 with the result correct
+		assertSubmitted(submitted, open.item(), "correct");
+		// and the read has one entry with the result correct, 20 marks "correct" and the accepted answers equal to the stored units
+		JsonNode readEntries = okEntries(read, 1);
+		String plain = "[" + String.join(", ", java.util.Collections.nCopies(20,
+				"[\"" + "Я".repeat(250) + "\", \"" + "Ю".repeat(250) + "\"]")) + "]";
+		String marks = "[" + String.join(", ", java.util.Collections.nCopies(20, "\"correct\"")) + "]";
+		assertStudentChoiceEntry(readEntries.get(0), open.item(), "correct", answer, false, plain, marks);
+	}
+
+	@Test
+	@DisplayName("[item-reorder/R2-S16] A stored item over the cap stays readable and answerable, and an edit that resends its payload is refused")
+	void aStoredItemOverTheCapStaysReadableAndAnEditIsRefused() {
+		// given teacher A, Anna with a lesson open, and a reorder item written directly to the database with 8 entries of 25 units of 500 letters
+		var stored = ReorderPayloads.payload("sentences", ReorderPayloads.longEntries(8, 25));
+		String storedJson = ReorderPayloads.json(stored);
+		Open open = openItem("reorder", "Huge", storedJson);
+		TestClient teacher = loggedInAs("a@example.com");
+		TestClient anna = loggedInAs("anna@example.com");
+
+		// when teacher A lists the items of the part, Anna reads the lesson, then teacher A edits the item with version 1, a new title and the stored payload
+		Response listed = teacher.get(itemUrl(open.course(), open.lesson(), open.part(), open.item())
+				.replaceFirst("/[^/]+$", ""));
+		Response lesson = read(anna, open.course(), open.lesson());
+		Response edited = teacher.patch(itemUrl(open.course(), open.lesson(), open.part(), open.item()),
+				editBody(1, "Renamed", stored));
+
+		// then both reads are 200 and show the item, the teacher's list with the stored payload and Anna's lesson with 8 entries of 25 units
+		listed.then().statusCode(200);
+		assertEquals(json(storedJson), tree(listed).get(0).get("payload"));
+		lesson.then().statusCode(200);
+		JsonNode content = tree(lesson).get("parts").get(0).get("items").get(0).get("content");
+		assertEquals(8, content.get("entries").size());
+		for (JsonNode entry : content.get("entries")) {
+			assertEquals(25, entry.get("units").size());
+		}
+		// and the edit is 400 with payload.entries TOO_LONG
+		assertErrors(edited, errors("payload.entries", "TOO_LONG"));
+		// and the item keeps its title, payload and version 1
+		var row = readItem(open.item());
+		assertEquals("Huge", row.title());
+		assertEquals(1, row.version());
+		assertEquals(json(storedJson), json(row.payload()));
 	}
 }
