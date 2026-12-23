@@ -1,6 +1,6 @@
 ## 1. Failing tests of the two product bugs
 
-- [ ] 1.1 In `frontend/e2e/items.spec.ts` add a second test titled `[web-content-items/R2-S22] ...` with a phrase of its own for `--grep`, on a page with nothing to scroll (design.md decision 4). The present test stays
+- [ ] 1.1 In `frontend/e2e/items.spec.ts` add a second test titled `[web-content-items/R2-S22] ...` with a phrase of its own for `--grep`, on a page with nothing to scroll, resizing 1280 to 1100 and back (design.md decision 4). In the present test, resize to 1100x1440 and assert "Add item" is in view after it; every present assertion stays (D12)
 - [ ] 1.2 In `frontend/e2e/mediaUpload.spec.ts` add a second test titled `[web-media/R3-S8] ...`, where the request fails as soon as the row `photo.png` appears (design.md decision 5), with the THEN assertions of the present test. The present test stays
 - [ ] 1.3 On a stack built from the old product code, run both new tests and see them fail for the expected reason (a gap of 228; "Choose file" not focused). Record the output. If either passes, STOP: the cause is wrong and is searched again (D3)
 
@@ -26,11 +26,11 @@
 
 ## 6. Linux proof, before the code gate
 
-- [ ] 6.1 Run `gh workflow run ci.yml --ref ci-main-green`; the full run is green with all 6 e2e shards. Name every failure with its cause; nothing is called flaky without evidence
+- [ ] 6.1 Run `gh workflow run ci.yml --ref ci-main-green` twice on the final code head; both full runs are green with all 6 e2e shards (D13). Name every failure with its cause; nothing is called flaky without evidence
 - [ ] 6.2 Record the measured R6-S2 heights. They decide D10: only if unequal, add `.content :not(pre) > code { line-height: 0; }` to `frontend/src/ui/Content.module.css`, run again and record the new values
 - [ ] 6.3 Check that "Install browser system deps" logs the mirror list and shows no azure lines on any shard; record its time per shard
-- [ ] 6.4 Repeat the dispatched run until R2-S22, R3-S8 and R1-S1 were green in at least 2 full runs
-- [ ] 6.5 Put the run ids, the outputs of 1.3 and 2.2, the heights, the step times and the reason of D6 in the PR block "Proofs" with `scripts/flow/pr-block proofs <file>`; report the pattern of D11 in the PR block "Decisions to check"
+- [ ] 6.4 List every dispatched run with its failures. Explain a red one; after any code or test change the count of 6.1 starts again, so no earlier green run counts
+- [ ] 6.5 Put every dispatched run id with its failures, the outputs of 1.3 and 2.2, the heights, the step times and the reason of D6 in the PR block "Proofs" with `scripts/flow/pr-block proofs <file>`; report the pattern of D11 and the change of the present R2-S22 test (D12) in the PR block "Decisions to check"
 
 ## 7. Workflow follow-up
 
