@@ -27,7 +27,7 @@ No new dependency. No Flyway migration.
 Rule: only the expected lists and counts gain "Link", the positions of picker entries after "Theory" move up by one, and picker viewport heights grow by 70 CSS px. No assertion is dropped and no THEN weakened.
 
 - Unit: `ui/ItemPicker.test.tsx` (R2-S2, R2-S20, the Russian names test, R7-S17, R12-S9), `items/registry.test.tsx` (R7-S9), `items/testOnlySetup.test.ts` (R13-S4), `pages/ItemEditor.test.tsx` (R7-S1), `ruPages.test.tsx` (web-content-items/R2-S19), `items/{free-text,true-false,reorder,sort,wordBox}/registered.test.tsx`.
-- E2E: `items.spec.ts` (R2-S2, R2-S9, R2-S13, R2-S20; heights 1210 to 1280 and 1110 to 1180), `russianFit.spec.ts` (R2-S19; 1010 to 1080), `itemWordBox.spec.ts` (R4-S1: 12 entries, "Sorting into columns" at index 11, height 910 to 1000), `itemSort.spec.ts` and `itemReorder.spec.ts` (the group "Material" has 2 entries).
+- E2E: `items.spec.ts` (R2-S2, R2-S3, R2-S9, R2-S13, R2-S20; heights 1210 to 1280, 1110 to 1180 and, in R2-S3, 910 to 980), `russianFit.spec.ts` (R2-S19; 1010 to 1080), `itemWordBox.spec.ts` (R4-S1: 12 entries, "Sorting into columns" at index 11, height 910 to 1000), `itemSort.spec.ts` and `itemReorder.spec.ts` (the group "Material" has 2 entries).
 - The list may be incomplete: the registration slice runs the specs and names any other edit under the same rule. `e2e/fixtures/typeCatalogue` and `typeCatalogueFit.spec.ts` build from the catalogue and are expected unchanged.
 
 ## UI design
@@ -172,7 +172,7 @@ Crops
 4. Preview box, full item (the fourth part of the editor, may be below the fold).
 5. Address field: missing scheme; space message (also shows link-title and note TOO_LONG if in the same crop).
 6. Preview with an invalid address (plain title, no link).
-7. Picker "Material" group, before and after (the group gains an entry).
+7. Picker "Material" group, before and after (the group gains an entry). Also two crops: the address field with the general "Check the address…" message, and the preview link with keyboard focus.
 
 ## Risks / Trade-offs
 
