@@ -1,0 +1,132 @@
+export const MAX_SIDE = 2048
+export const JPEG_QUALITY = 0.85
+
+export type ImageType = 'image/jpeg' | 'image/png' | 'image/webp' | 'image/gif'
+
+// The one refusal of `prepareImage`: a file that is not a JPEG, PNG, WebP or GIF
+// by its bytes, or one the browser cannot decode or encode. The control maps it
+// to the unsupported-type message.
+export class UnsupportedImageError extends Error {
+  constructor(cause?: unknown) {
+    super('The file is not a supported image.', { cause })
+    this.name = 'UnsupportedImageError'
+  }
+}
+
+const ENCODED_TYPES: readonly string[] = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+]
+
+function startsWith(bytes: Uint8Array, signature: readonly number[], at = 0) {
+  return signature.every((byte, index) => bytes[at + index] === byte)
+}
+
+// The image type from the first bytes, never from the declared type.
+export function sniffImageType(bytes: Uint8Array): ImageType | undefined {
+  if (startsWith(bytes, [0xff, 0xd8, 0xff])) return 'image/jpeg'
+  if (startsWith(bytes, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) {
+    return 'image/png'
+  }
+  if (
+    startsWith(bytes, [0x52, 0x49, 0x46, 0x46]) &&
+    startsWith(bytes, [0x57, 0x45, 0x42, 0x50], 8)
+  ) {
+    return 'image/webp'
+  }
+  if (
+    startsWith(bytes, [0x47, 0x49, 0x46, 0x38]) &&
+    (bytes[4] === 0x37 || bytes[4] === 0x39) &&
+    bytes[5] === 0x61
+  ) {
+    return 'image/gif'
+  }
+  return undefined
+}
+
+// The size to draw: the longest side at most `MAX_SIDE`, the ratio kept, whole
+// pixels of at least 1, never enlarged.
+export function targetSize(width: number, height: number) {
+  const scale = Math.min(1, MAX_SIDE / Math.max(width, height))
+  return {
+    width: Math.max(1, Math.round(width * scale)),
+    height: Math.max(1, Math.round(height * scale)),
+  }
+}
+
+// The type and quality asked of the encoder; the Blob's own type tells what it
+// produced.
+export function encodingFor(type: ImageType) {
+  return {
+    type: type === 'image/gif' ? 'image/png' : type,
+    quality: type === 'image/jpeg' ? JPEG_QUALITY : undefined,
+  }
+}
+
+export type Bitmap = { width: number; height: number; close?: () => void }
+
+export type ImageEngine = {
+  decode(file: Blob): Promise<Bitmap>
+  encode(
+    bitmap: Bitmap,
+    size: { width: number; height: number },
+    type: string,
+    quality: number | undefined,
+  ): Promise<Blob | null>
+}
+
+const browserEngine: ImageEngine = {
+  decode: (file) => createImageBitmap(file),
+  encode: (bitmap, { width, height }, type, quality) => {
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    const context = canvas.getContext('2d')
+    if (!context) return Promise.resolve(null)
+    context.drawImage(bitmap as ImageBitmap, 0, 0, width, height)
+    return new Promise((resolve) => canvas.toBlob(resolve, type, quality))
+  },
+}
+
+export async function prepareImageWith(
+  file: Blob,
+  engine: ImageEngine,
+): Promise<Blob> {
+  let type: ImageType | undefined
+  try {
+    type = sniffImageType(new Uint8Array(await file.slice(0, 16).arrayBuffer()))
+  } catch (error) {
+    throw new UnsupportedImageError(error)
+  }
+  if (!type) throw new UnsupportedImageError()
+  if (type === 'image/gif') return file
+  let bitmap: Bitmap | undefined
+  try {
+    bitmap = await engine.decode(file)
+    const wanted = encodingFor(type)
+    const blob = await engine.encode(
+      bitmap,
+      targetSize(bitmap.width, bitmap.height),
+      wanted.type,
+      wanted.quality,
+    )
+    if (!blob || !ENCODED_TYPES.includes(blob.type)) {
+      throw new UnsupportedImageError()
+    }
+    return blob
+  } catch (error) {
+    throw error instanceof UnsupportedImageError
+      ? error
+      : new UnsupportedImageError(error)
+  } finally {
+    bitmap?.close?.()
+  }
+}
+
+// A JPEG, PNG or WebP of at most 2048 px on its longest side, re-encoded with no
+// EXIF, or a GIF unchanged; anything else rejects with `UnsupportedImageError`.
+// No `blob:` URL and no `<img>` are used, so the page's CSP is not touched.
+export function prepareImage(file: Blob): Promise<Blob> {
+  return prepareImageWith(file, browserEngine)
+}

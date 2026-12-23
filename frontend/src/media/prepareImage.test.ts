@@ -1,0 +1,106 @@
+import { expect, test, vi } from 'vitest'
+import {
+  prepareImageWith,
+  sniffImageType,
+  targetSize,
+  UnsupportedImageError,
+  type ImageEngine,
+} from './prepareImage'
+
+const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]
+const JPEG = [0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1]
+const WEBP = [0x52, 0x49, 0x46, 0x46, 1, 2, 3, 4, 0x57, 0x45, 0x42, 0x50]
+const GIF = [0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 1, 0, 1, 0, 0, 0]
+const HEIC = [0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x68, 0x65, 0x69, 0x63]
+
+function file(bytes: number[], name: string, type = '') {
+  return new File([new Uint8Array(bytes)], name, { type })
+}
+
+function engine(blobType = 'image/png') {
+  const encode = vi.fn<ImageEngine['encode']>(() =>
+    Promise.resolve(new Blob(['x'], { type: blobType })),
+  )
+  const decode = vi.fn<ImageEngine['decode']>(() =>
+    Promise.resolve({ width: 3000, height: 1500 }),
+  )
+  const stub: ImageEngine = { decode, encode }
+  return { stub, decode, encode }
+}
+
+test('[web-media/R4-S6] the type comes from the bytes, not the name or the declared type', async () => {
+  expect(sniffImageType(new Uint8Array(PNG))).toBe('image/png')
+  expect(sniffImageType(new Uint8Array(JPEG))).toBe('image/jpeg')
+  expect(sniffImageType(new Uint8Array(WEBP))).toBe('image/webp')
+  expect(sniffImageType(new Uint8Array(GIF))).toBe('image/gif')
+
+  const png = engine('image/png')
+  await prepareImageWith(file(PNG, 'a.jpg', ''), png.stub)
+  expect(png.encode.mock.calls[0]?.[2]).toBe('image/png')
+  const jpeg = engine('image/jpeg')
+  await prepareImageWith(file(JPEG, 'a.png', 'image/png'), jpeg.stub)
+  expect(jpeg.encode.mock.calls[0]?.[2]).toBe('image/jpeg')
+
+  const none = engine()
+  for (const refused of [
+    file(HEIC, 'a.heic', 'image/heic'),
+    new File(['hello world, not an image'], 'a.png', { type: 'image/png' }),
+    new File([], 'empty.png', { type: 'image/png' }),
+  ]) {
+    await expect(prepareImageWith(refused, none.stub)).rejects.toBeInstanceOf(
+      UnsupportedImageError,
+    )
+  }
+  expect(none.decode).not.toHaveBeenCalled()
+})
+
+test('[web-media/R4-S7] a failed decode or a null encoding is refused with the unsupported-type error', async () => {
+  const failing = engine()
+  failing.decode.mockRejectedValue(new Error('cannot decode'))
+  await expect(
+    prepareImageWith(file(JPEG, 'a.jpg'), failing.stub),
+  ).rejects.toBeInstanceOf(UnsupportedImageError)
+
+  const nulled = engine()
+  nulled.encode.mockResolvedValue(null as unknown as Blob)
+  await expect(
+    prepareImageWith(file(JPEG, 'a.jpg'), nulled.stub),
+  ).rejects.toBeInstanceOf(UnsupportedImageError)
+})
+
+test('[web-media/R4-S9] the size maths, the quality and the output type', async () => {
+  expect(targetSize(3000, 1500)).toEqual({ width: 2048, height: 1024 })
+  expect(targetSize(1500, 3000)).toEqual({ width: 1024, height: 2048 })
+  expect(targetSize(2048, 2048)).toEqual({ width: 2048, height: 2048 })
+  expect(targetSize(2049, 100)).toEqual({ width: 2048, height: 100 })
+  expect(targetSize(800, 600)).toEqual({ width: 800, height: 600 })
+  expect(targetSize(1, 5000)).toEqual({ width: 1, height: 2048 })
+
+  const jpeg = engine('image/jpeg')
+  const out = await prepareImageWith(file(JPEG, 'a.jpg'), jpeg.stub)
+  expect(jpeg.encode).toHaveBeenCalledWith(
+    expect.anything(),
+    { width: 2048, height: 1024 },
+    'image/jpeg',
+    0.85,
+  )
+  expect(out.type).toBe('image/jpeg')
+
+  const png = engine('image/png')
+  await prepareImageWith(file(PNG, 'a.png'), png.stub)
+  expect(png.encode.mock.calls[0]?.[3]).toBeUndefined()
+
+  const webp = engine('image/webp')
+  expect((await prepareImageWith(file(WEBP, 'a.webp'), webp.stub)).type).toBe(
+    'image/webp',
+  )
+  const fellBack = engine('image/png')
+  const fallback = await prepareImageWith(file(WEBP, 'a.webp'), fellBack.stub)
+  expect(fellBack.encode.mock.calls[0]?.[2]).toBe('image/webp')
+  expect(fallback.type).toBe('image/png')
+
+  const gif = file(GIF, 'a.gif', 'image/gif')
+  const untouched = engine()
+  expect(await prepareImageWith(gif, untouched.stub)).toBe(gif)
+  expect(untouched.decode).not.toHaveBeenCalled()
+})
