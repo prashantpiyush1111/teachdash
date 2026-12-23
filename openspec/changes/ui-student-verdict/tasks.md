@@ -25,7 +25,7 @@ A frontend-only change: no "Failing tests" section and no test review task. Desi
 ## 4. Checks, shots and live check
 
 - [x] 4.1 Merge `origin/main` with a plain merge commit if it moved. Not needed: `origin/main` did not move (still 0092ec10) after the last slice. Verify: the merge is clean or conflicts were mechanical.
-- [ ] 4.2 The full Vitest run and the `test-runner` full 3-project Playwright run (locks above). Verify: no failure caused by this change.
+- [x] 4.2 The full Vitest run and the `test-runner` full 3-project Playwright run (locks above). Verify: no failure caused by this change. Result at b99e3a49: Vitest 4729 of 4730 passed, the one failure (`JoinPage.test.tsx` R7-S12, a 5 s timeout under load, a file this change does not touch) passed on a rerun; Playwright 3518 passed, 678 skipped, 1 failed (`items.spec.ts` R2-S22 on desktop-chromium, a timeout in the teacher item editor, which this change does not touch), which passed on a rerun.
 - [ ] 4.3 Take the shots of design.md "Shot list" in `frontend/screenshots/ui-student-verdict/` by `.agents/zshots.md`. Verify: the images exist and match design.md.
 - [ ] 4.4 Put design.md "Live-check items" into the PR's live-check block and "Engineer must look" under "Decisions to check". Verify: every item is there.
 

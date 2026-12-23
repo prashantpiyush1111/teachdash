@@ -25,6 +25,7 @@ Decisions by the main agent on the engineer's delegation (unattended run; each i
 - **D11 Verdict line on a changed item** (fix round 1, same delegation). On a changed item (`itemChanged` true) with `checkedAt` set and the result correct or wrong, the verdict line shows, as the comment does; the rows stay dropped (R5-S5). Undo: hide the line on a changed item.
 - **D12 Comment on an unknown result** (fix round 1, same delegation). A comment on an answer with an unknown `result` shows the comment box and no verdict line. Undo: hide the box.
 - **D13 Proof of looks** (fix round 1). The colour, weight, offset, fill, radius and padding of R6-S1 and R6-S2 are proven in Playwright, as R5-S1 and R5-S9 are; Vitest keeps text and presence. Undo: cut them from the THEN of R6-S1 and R6-S2.
+- **D14 Shot 1 split** (code phase, same delegation). Shot 1 cannot show three free-text items with their text boxes in 800 px, so it shows the first item (wrong, verdict line, two-line comment) and crop 1b shows the "Correct" answer with the verdict line and no comment; the waiting state is shot 4. Undo: drop crop 1b.
 
 ### Research
 

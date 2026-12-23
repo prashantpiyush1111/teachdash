@@ -105,6 +105,7 @@ Desktop 1280x800, `en`, student account, real or mocked lesson with free-text an
 2. Full screen: the lesson page with a gap-fill item (rows, result "Not correct", no verdict line) with a comment-only box under the rows. Reason: the order rows then comment, and the auto-checked case.
 3. Crop (element): the result block of a teacher-checked answer with a long multi-line comment (about 12 lines, one long word). Reason: wrapping and box padding.
 4. Crop (element): the waiting state with a comment (no verdict line). Reason: comment on a waiting answer.
+1b. Crop (element): the result block of a free-text "Correct" answer with the verdict line and no comment. Reason: shot 1 cannot hold three free-text items with their text boxes in 800 px (D14), so this state gets its own crop.
 5. Crop "before" (element): the result block of a teacher-checked free-text answer as `main` shows it today (word only). Reason: the look of this block changes.
 
 No Russian or 360 shots (phone Playwright assertions and the live check cover them). More shots only with a written reason.
