@@ -274,6 +274,7 @@ function ItemForm({
   errors,
   conflict,
   gone,
+  resets,
   phone,
   actions,
   titleRef,
@@ -288,12 +289,21 @@ function ItemForm({
   errors?: SaveErrors
   conflict?: ConflictState
   gone: boolean
+  // `EditorView.resets`: the Editor is mounted anew for each.
+  resets: number
   phone: boolean
   actions: EditorActions
   titleRef?: Ref<HTMLInputElement>
 }) {
   const { t } = useTranslation()
   const [busy, setBusy] = useState(false)
+  // A reset drops the old Editor with its uploads, which report no end, so "busy" is set back
+  // during the render, before the new Editor's effects run.
+  const [seenResets, setSeenResets] = useState(resets)
+  if (resets !== seenResets) {
+    setSeenResets(resets)
+    setBusy(false)
+  }
   // The draft and the actions as last rendered, so the Editor's callbacks keep one identity
   // and the error effect reads the page's current report function.
   const latest = useRef(draft)
@@ -474,6 +484,7 @@ function ItemForm({
       />
       <div ref={editorRegion} className={styles.editorRegion}>
         <Editor
+          key={resets}
           payload={draft.payload}
           onChange={onChange}
           errors={errors?.payload ?? NO_ERRORS}
@@ -713,6 +724,7 @@ export function EditorPane({
               errors={view.errors}
               conflict={view.conflict}
               gone={view.gone ?? false}
+              resets={view.resets ?? 0}
               phone={phone}
               actions={actions}
               titleRef={titleRef}

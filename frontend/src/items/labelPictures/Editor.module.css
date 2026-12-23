@@ -1,0 +1,66 @@
+/* The mode group of the picture labels Editor and the content of a picture row; the rows group
+   is `RowList`'s. */
+.modes {
+  min-inline-size: 0;
+  margin: 0 0 var(--space-block);
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  padding: 0 0 var(--space-adjacent);
+  font-weight: var(--weight-strong);
+}
+
+.radios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-inline) var(--space-block);
+}
+
+/* A row decides its layout by its own width, not the viewport's: the form column of the
+   two-column editor is narrow on a wide screen. */
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-group);
+  container-type: inline-size;
+}
+
+.picture {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-group);
+}
+
+.thumbnail {
+  min-inline-size: 0;
+}
+
+.fields {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-group);
+  min-inline-size: 0;
+}
+
+/* The control, then "Keep the current picture" (or "Replace picture" alone). */
+.upload {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-button-gap);
+}
+
+@container (min-width: 24rem) {
+  .picture {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+
+  .thumbnail {
+    flex: none;
+    inline-size: var(--thumbnail-width);
+  }
+}

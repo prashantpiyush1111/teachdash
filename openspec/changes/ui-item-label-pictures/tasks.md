@@ -4,10 +4,10 @@ Frontend only: no "Failing tests" section and no test review. Each group lands i
 
 ## 1. Type, draft, picture rows and outline row (R1)
 
-- [ ] 1.1 Add `web-item-label-pictures` to `FRONTEND_CAPABILITIES` in `scripts/check-scenario-coverage.sh`.
-- [ ] 1.2 Token `--thumbnail-width` (design.md decision 14): `tokens.css`, `tokens.test.ts`, the row in `design-code.md`; `scripts/check-design-index` passes. If a permission prompt denies the `design-code.md` edit, report it and do not work around it.
-- [ ] 1.3 The copy keys of R1 in `en.json` and `ru.json`; `PictureFrame`; the rows of `Editor.tsx` (ids, resync, upload, replace, keep, busy, add, move, remove dialog; design.md decisions 2 to 5 and 8), the `Editor` key and the busy reset in `ui/EditorPane.tsx` (existing Discard and "Load saved version" tests pass unchanged) and the plain mode radios (their behaviour is group 2). Component tests: web-item-label-pictures/R1-S2 to R1-S4, R1-S6 to R1-S11, R1-S13, R1-S15.
-- [ ] 1.4 `entry.tsx` with `outlineText` and a minimal `project` and View (completed in group 3); append the entry to `ITEM_TYPES`. Tests: R1-S1, R1-S12.
+- [x] 1.1 Add `web-item-label-pictures` to `FRONTEND_CAPABILITIES` in `scripts/check-scenario-coverage.sh`.
+- [x] 1.2 Token `--thumbnail-width` (design.md decision 14): `tokens.css`, `tokens.test.ts`, the row in `design-code.md`; `scripts/check-design-index` passes. If a permission prompt denies the `design-code.md` edit, report it and do not work around it.
+- [x] 1.3 The copy keys of R1 in `en.json` and `ru.json`; `PictureFrame`; the rows of `Editor.tsx` (ids, resync, upload, replace, keep, busy, add, move, remove dialog; design.md decisions 2 to 5 and 8), the `Editor` key and the busy reset in `ui/EditorPane.tsx` (existing Discard and "Load saved version" tests pass unchanged) and the plain mode radios (their behaviour is group 2). Component tests: web-item-label-pictures/R1-S2 to R1-S4, R1-S6 to R1-S11, R1-S13, R1-S15.
+- [x] 1.4 `entry.tsx` with `outlineText` and a minimal `project` and View (completed in group 3); append the entry to `ITEM_TYPES`. Tests: R1-S1, R1-S12.
 - [ ] 1.5 Edit the existing unit and e2e tests of design.md "Existing tests this change edits" (web-content-items R2, R7-S1, R12-S6, R12-S9, R13-S4; web-item-sort/R4-S1; web-item-word-box/R4-S1) under its rule; name any further edit.
 - [ ] 1.6 `frontend/e2e/itemLabelPictures.spec.ts` against the real backend: R1-S5, R1-S14.
 - [ ] 1.7 Run lint, format check, unit tests, build, `scripts/check-scenario-coverage.sh` and targeted Playwright: `itemLabelPictures`, `items`, `russianFit`, `itemWordBox`, `itemSort`, `typeCatalogueFit`.

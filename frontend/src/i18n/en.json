@@ -1253,6 +1253,41 @@
         "other": "Gap {{number, number}}: {{message}}"
       }
     },
+    "labelPictures": {
+      "mode": {
+        "legend": "Mode",
+        "type": "Type the label",
+        "pick": "Pick from a list",
+        "drag": "Put labels on pictures"
+      },
+      "label": "Pictures",
+      "hint": "Add 2 to 12 pictures. Each label must differ.",
+      "rowName": "Picture {{number}}",
+      "file": "Picture file",
+      "replace": "Replace picture",
+      "keep": "Keep the current picture",
+      "uploaded": "Picture {{number}} uploaded.",
+      "pictureLabel": "Label",
+      "alt": "Alt text (optional)",
+      "altHint": "Read by screen readers. Do not name the label.",
+      "add": "Add picture",
+      "remove": "Remove picture",
+      "removeFor": "Remove picture {{number}}",
+      "counter": "Pictures: {{count}} of {{max}}",
+      "removeDialog": {
+        "title": "Remove picture {{number}}?",
+        "body": "Picture {{number}}, its label and alt text are removed from the editor. The item changes when you save.",
+        "cancel": "Keep picture",
+        "confirm": "Remove picture"
+      },
+      "outline_one": "{{count}} picture",
+      "outline_other": "{{count}} pictures",
+      "view": {
+        "pictureName": "Picture {{number}}",
+        "empty": "The pictures appear here as students will see them.",
+        "loadFailed": "The picture could not be loaded."
+      }
+    },
     "gapFill": {
       "label": "Text with gaps",
       "hint": "Write each gap in square brackets and separate its accepted answers with a slash, for example: I have a [kitty/cat]. To use [ ] / or \\ as plain text, put a backslash before it.",

@@ -1,0 +1,13 @@
+.pictures {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-block);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.empty {
+  margin: 0;
+  color: var(--color-text-muted);
+}
