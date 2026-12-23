@@ -21,14 +21,17 @@ Issue #454. The issue text is the scope. The engineer delegated all gates and qu
 | 13 | Limits in configuration? | `teachdash.groups.max-per-teacher=50` and `teachdash.groups.max-members=30` in `application.properties`. | decided by the main agent on the engineer's delegation |
 | 14 | Deactivation? | A synchronous `@EventListener` on `TeacherDeactivated` deletes the teacher's groups; memberships go by cascade. The result does not depend on the order of this listener and the enrolment listener. Reactivating restores nothing. | decided by the main agent on the engineer's delegation |
 | 15 | Query strings? | The change reads no query parameters, so the `%zz` query-string problem found in #448 does not apply. | decided by the main agent on the engineer's delegation |
-| 16 | A blank encoded path id (`%20`)? | The framework answers 400 as on every endpoint today; the shared handler is not changed here. Every other malformed id is 404. To be re-checked by the critic. | decided by the main agent on the engineer's delegation |
+| 16 | A blank encoded path id (`%20`)? | Replaced by row 18. | decided by the main agent on the engineer's delegation |
 | 17 | Research? | No research agent: the pattern exists in the code and the orchestrator read it (below). | decided by the main agent on the engineer's delegation |
+| 18 | A blank encoded path id (`%20`), after the spec critique (replaces row 16)? | It is a malformed id and answers 404 `NOT_FOUND`. The main spec `api-errors` R3 already requires this on every endpoint and the code does not do it, so the shared `ApiExceptionHandler` gets one small override of `handleMissingPathVariable` (404 when the value is missing after conversion, otherwise the framework's answer as today). Easy to undo: one method. | decided by the main agent on the engineer's delegation |
+| 19 | More scenarios than the issue's "about 20"? | Yes, because edge cases found later than the spec cost a new tests gate. The workflow does not limit scenarios. The three-requirement limit holds. | decided by the main agent on the engineer's delegation |
+| 20 | Why is `api-errors` R2 modified? | `TITLE_TAKEN` has field `name` for a group (fixed by the issue), where the main spec knows only `title`. | decided by the main agent on the engineer's delegation |
 
 ## Research angles
 
 The main agent agreed, on the engineer's delegation, that no research agent was needed (row 17). Conclusions from the orchestrator's code read:
 
-- `CourseAssignmentService` and its repository show the pattern: teacher row lock, ownership check, `insert ... on conflict do nothing`, composite foreign key `(teacher_id, student_id)` to `teacher_students` on delete cascade, index on `(teacher_id, student_id)`. A malformed `UUID` path id is 404 in `ApiExceptionHandler.handleTypeMismatch`.
+- `CourseAssignmentService` and its repository show the pattern: teacher row lock, ownership check, `insert ... on conflict do nothing`, composite foreign key `(teacher_id, student_id)` to `teacher_students` on delete cascade, index on `(teacher_id, student_id)`. A malformed `UUID` path id is 404 in `ApiExceptionHandler.handleTypeMismatch`; a blank one (`%20`) converts to null, is not handled there and answers 400 today.
 - `CourseService` checks the limit and inserts under the teacher lock and translates the duplicate by the constraint name; the course request records normalise in the compact constructor.
 - `ShareLinkDeactivationListener` is the model for the groups listener. `TeacherAdminService.deactivateTeacher` updates (locks) the teacher row before it publishes the event.
 - `teacher_students` rows are deleted only through `AssignmentEnding`, with the teacher row locked; production code has no `delete from users`.
@@ -45,6 +48,7 @@ A teacher with many students has to handle them one by one. Named groups let the
 - `POST`, `GET` (list and one), `PATCH` and `DELETE` under `/api/teacher/groups` (R1, R2).
 - `PUT` and `DELETE /api/teacher/groups/{id}/students/{studentId}`; memberships end with the student's removal, groups with the teacher's deactivation (R3).
 - New error codes `GROUP_LIMIT_REACHED` and `GROUP_FULL`. `TITLE_TAKEN` is reused with the field `name`.
+- A blank encoded path id (`%20`) answers 404 `NOT_FOUND` on every endpoint, where it answers 400 today.
 
 ## Capabilities
 
@@ -52,7 +56,7 @@ A teacher with many students has to handle them one by one. Named groups let the
 - `groups`: a teacher's named groups of students: create, list, read, rename, delete, members.
 
 ### Modified Capabilities
-- `api-errors`: R2 says `TITLE_TAKEN` always names the field `title`; for a group the field is `name` (issue #454). Its text is also shortened below 500 characters; no other behaviour changes and every scenario is kept.
+- `api-errors`: R2 says `TITLE_TAKEN` always names the field `title`; for a group the field is `name` (issue #454). Its text is also shortened below 500 characters; no other behaviour changes and every scenario is kept. R3 keeps its text and gains a scenario for a blank encoded id, which the code does not satisfy today (row 18).
 
 ## Out of scope
 
@@ -63,5 +67,6 @@ A teacher with many students has to handle them one by one. Named groups let the
 ## Impact
 
 - Backend: new package `com.teachdash.groups`; two new properties. It reads `teacher_students` through the existing `TeacherStudentRepository.exists` and listens to `TeacherDeactivated`.
+- Shared: `common/ApiExceptionHandler` overrides `handleMissingPathVariable` (row 18).
 - Removing a student and deactivating a teacher now also delete memberships and groups (stated in `groups` R3, no `student-enrolment` change).
 - No new dependency.

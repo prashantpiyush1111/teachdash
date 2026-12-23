@@ -13,7 +13,7 @@ See proposal.md. Current state:
 
 **Goals:** the `groups` behaviour, with cleanup that no code path can forget.
 
-**Non-Goals:** courses of a group (#455), UI, pagination, changes to the shared exception handler (a blank encoded path id `%20` keeps the framework's 400, as on every endpoint).
+**Non-Goals:** courses of a group (#455), UI, pagination, other changes to the shared exception handler than the one for a blank path id (D4).
 
 ## Decisions
 
@@ -58,7 +58,7 @@ New package `com.teachdash.groups`, no `SecurityConfig` change (`/api/teacher/**
 - `domain/GroupService`, the records it returns, and `GroupDeactivationListener`.
 - `persistence/GroupRepository` on `JdbcClient`.
 
-Path ids are `UUID` and the first controller parameters, so a malformed id is 404 before the body is read. Properties in `application.properties`: `teachdash.groups.max-per-teacher=50`, `teachdash.groups.max-members=30`. `createdAt` comes from the `Clock`, truncated to milliseconds.
+Path ids are `UUID` and the first controller parameters, so a malformed id, a blank encoded one included (D4), is 404 before the body is read. Properties in `application.properties`: `teachdash.groups.max-per-teacher=50`, `teachdash.groups.max-members=30`. `createdAt` comes from the `Clock`, truncated to milliseconds.
 
 The student check reuses `TeacherStudentRepository.exists(teacherId, studentId)`.
 
@@ -82,6 +82,8 @@ Reads take no lock. Under read committed a group deleted between the two stateme
 
 A `DuplicateKeyException` whose constraint is `student_groups_teacher_name_uq` becomes `ApiException.field(CONFLICT, "TITLE_TAKEN", "name")`, as `CourseService.translateDuplicate` does; any other duplicate is rethrown. All other codes come from existing handling: `ApiExceptionHandler` (`VALIDATION_FAILED`, `MALFORMED_REQUEST`, `UNSUPPORTED_MEDIA_TYPE`, 404 for a path id), `StrictStringJsonConfig` and `NulRejectingJsonConfig`. `api-errors` R2 is modified because it named the field `title` for every `TITLE_TAKEN`.
 
+One change to shared code: a blank encoded path id (`%20`) converts to a null `UUID`, so Spring raises `MissingPathVariableException` (400), not a type mismatch. `ApiExceptionHandler` overrides `handleMissingPathVariable`: when `ex.isMissingAfterConversion()` it answers 404 `NOT_FOUND` without `errors`; otherwise the framework's answer is kept. This makes every `UUID` path id keep `api-errors` R3, not only those of groups; security still answers 401 or 403 first.
+
 ### D5. Order and counts, without N+1
 
 - List: one statement, `student_groups left join student_group_members` with `count(m.student_id)`, `group by g.id`, `where g.teacher_id`, `order by g.name collate "und-x-icu", g.id`.
@@ -99,7 +101,7 @@ A package-private component with a synchronous `@EventListener` on `TeacherDeact
 
 ### D8. Tests and helpers
 
-Tests extend `support.ApiTest` in `groups/api/`: `CreateGroupTest`, `ReadGroupsTest`, `RenameGroupTest`, `DeleteGroupTest`, `GroupMembersTest`, `GroupMembersCleanupTest`. GIVEN creates groups and memberships by direct inserts (new helpers), never through the endpoints under test. `cleanDatabase` truncates every public table, so the new ones need nothing. Race scenarios use `Parallel`.
+Tests extend `support.ApiTest` in `groups/api/`: `CreateGroupTest`, `ReadGroupsTest`, `RenameGroupTest`, `DeleteGroupTest`, `GroupMembersTest`, `GroupMembersCleanupTest`; `api-errors/R3-S3` goes into the existing `common/MalformedIdTest`. A `%20` request is sent with the path as written, not encoded a second time. GIVEN creates groups and memberships by direct inserts (new helpers), never through the endpoints under test. `cleanDatabase` truncates every public table, so the new ones need nothing. Race scenarios use `Parallel`.
 
 ## Dependencies
 
@@ -110,6 +112,7 @@ None added.
 - [Cascades are invisible in code] → R2-S6, R3-S9 and R3-S10 prove them; review the `V41` foreign keys.
 - [The frontend maps `TITLE_TAKEN` to the course message] → no UI here; the groups UI issue needs its own text.
 - [`V41` clash with #913] → renumber; Flyway fails on a duplicate.
+- [The handler override changes every endpoint with a path id] → it acts only on a value missing after conversion, was 400 before, and is one method to remove.
 - Logs hold ids only, never group or student names (constitution section 5).
 
 ## Migration Plan

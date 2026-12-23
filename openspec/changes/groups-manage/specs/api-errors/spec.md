@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: R2 Single-field rejections name the field
-`EMAIL_TAKEN`, `WRONG_PASSWORD` and `TITLE_TAKEN` responses SHALL keep status and code and carry one `errors` entry with that code: field `email`, `currentPassword`, and `title` (`name` for a group). The homework create's `LESSON_NOT_OPEN`, `ITEM_NOT_ANSWERABLE` and `ITEM_IN_HOMEWORK` SHALL carry one such entry, field `itemIds[i]` (`i`: the first failing item's index). Other codes except `VALIDATION_FAILED` MUST NOT carry `errors`.
+`EMAIL_TAKEN`, `WRONG_PASSWORD` and `TITLE_TAKEN` responses SHALL keep status and code and carry one `errors` entry with that code: field `email`, `currentPassword`, and `title` (`name` for a group). The homework create's `LESSON_NOT_OPEN`, `ITEM_NOT_ANSWERABLE` and `ITEM_IN_HOMEWORK` SHALL carry one such entry, field `itemIds[i]` (`i`: the first failing item's index). All other responses except `VALIDATION_FAILED`, these three codes elsewhere included, MUST NOT carry `errors`.
 
 #### Scenario: api-errors/R2-S1 Taken email at teacher creation
 - **GIVEN** a logged-in admin and a teacher with email "t@example.com"
@@ -39,3 +39,24 @@
 - **GIVEN** a logged-in teacher A with a student assigned to a course, a lesson open for them holding a gap-fill item, and a lesson closed for them holding a gap-fill item
 - **WHEN** teacher A creates a homework with `itemIds` [the open item, the closed item], and then sends `PUT` of the closed item to a homework of the student
 - **THEN** the create is 409 `LESSON_NOT_OPEN` with `errors` exactly `[{field: "itemIds[1]", code: "LESSON_NOT_OPEN"}]`, and the `PUT` is 409 `LESSON_NOT_OPEN` with no `errors` property
+
+### Requirement: R3 A malformed path id is not found
+On every endpoint the caller is allowed to use, a path id that cannot be read as an id
+SHALL return 404 with code `NOT_FOUND` and no `errors`, the same as an id that does not
+exist, and MUST change nothing. A caller without access to the endpoint still gets 401
+or 403 first.
+
+#### Scenario: api-errors/R3-S1 Malformed id on admin endpoints
+- **GIVEN** a logged-in admin and a logged-in teacher
+- **WHEN** the admin deactivates, reactivates and issues a reset link for the id "not-a-uuid", and the teacher deactivates the id "not-a-uuid"
+- **THEN** each of the admin's responses is 404 with code `NOT_FOUND` and no `errors` property, and the teacher's response is 403
+
+#### Scenario: api-errors/R3-S2 Malformed id on enrolment endpoints stays not found
+- **GIVEN** a logged-in teacher and a logged-in admin
+- **WHEN** the teacher requests the details of the id "not-a-uuid", and the admin lists the students of the id "not-a-uuid"
+- **THEN** each response is 404 with code `NOT_FOUND` and no `errors` property
+
+#### Scenario: api-errors/R3-S3 A blank encoded id is not found
+- **GIVEN** a logged-in teacher and a logged-in admin
+- **WHEN** the teacher requests the student details of the blank encoded id `%20`, the admin deactivates the teacher id `%20`, and the teacher deactivates the teacher id `%20`
+- **THEN** the teacher's details request and the admin's deactivation are each 404 with code `NOT_FOUND` and no `errors` property, and the teacher's deactivation is 403 with code `FORBIDDEN`

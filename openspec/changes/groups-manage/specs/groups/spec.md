@@ -65,7 +65,7 @@ Lets a teacher keep their own students in named groups: create, list, read, rena
 - **THEN** the response is 200 with an empty array
 
 #### Scenario: groups/R1-S12 A group is read with its members in order
-- **GIVEN** a logged-in teacher A with the group "Разговорный клуб" and the members "Boris", "anna", "Ёлка", "Анна", "яна" and two students both named "Zed", added in that order, each with an email, and an own student who is not a member
+- **GIVEN** a logged-in teacher A with the group "Разговорный клуб" and the members "Boris", "anna", "Ёлка", "Анна", "яна" and two students both named "Zed" (the one added first has the greater id), added in that order, each with an email, and an own student who is not a member
 - **WHEN** teacher A reads the group
 - **THEN** the response is 200 with exactly the properties `id`, `name`, `createdAt`, `memberCount` and `members`, `memberCount` 7, the member names "anna", "Boris", "Zed", "Zed", "Анна", "Ёлка", "яна" in that order with the two "Zed" items ordered by id, each item with exactly `id` and `name`, and no email anywhere in the body
 
@@ -76,13 +76,13 @@ Lets a teacher keep their own students in named groups: create, list, read, rena
 
 #### Scenario: groups/R1-S14 Another teacher's, unknown and malformed ids are not found
 - **GIVEN** a logged-in teacher A with a group, and a teacher B with the group "Секрет" whose member is "Глеб"
-- **WHEN** teacher A reads teacher B's group, a group with an unknown id and the group "not-a-uuid"
-- **THEN** all three responses are 404 with code `NOT_FOUND` and no `errors` property, and none contains "Секрет" or "Глеб"
+- **WHEN** teacher A reads teacher B's group, a group with an unknown id, the group "not-a-uuid" and a group with the blank encoded id `%20`
+- **THEN** all four responses are 404 with code `NOT_FOUND` and no `errors` property, and none contains "Секрет" or "Глеб"
 
 #### Scenario: groups/R1-S15 Only active teachers create, list and read groups
-- **GIVEN** a group of teacher A, a logged-in admin, a logged-in student, a logged-in teacher A who is then deactivated, a client with a CSRF cookie and no session, a client with neither session nor CSRF token, and a logged-in teacher B
-- **WHEN** the admin, the student, teacher A and the client with the CSRF cookie each create the group "New", list the groups, and read teacher A's group and the group "not-a-uuid"; and teacher B and the client with neither each create the group "New" without a CSRF token
-- **THEN** all of the admin's and the student's responses are 403 with code `FORBIDDEN`, all of the deactivated teacher's and the client's are 401 with code `UNAUTHENTICATED` (for "not-a-uuid" too, never 404), the two creates without a CSRF token are 403 with code `CSRF_INVALID`, and no group named "New" is stored
+- **GIVEN** a group of teacher A, a logged-in admin, a logged-in student, a logged-in teacher A whose account is then marked inactive directly in the database (so the group stays), a client with a CSRF cookie and no session, a client with neither session nor CSRF token, and a logged-in teacher B
+- **WHEN** the admin, the student, teacher A and the client with the CSRF cookie each create the group "New", list the groups, and read teacher A's group and the group "not-a-uuid"; and teacher B and the client with neither each create the group "New" without a CSRF token, and teacher B then creates the group "Control" with the token
+- **THEN** all of the admin's and the student's responses are 403 with code `FORBIDDEN`, all of the deactivated teacher's and the client's are 401 with code `UNAUTHENTICATED` (for "not-a-uuid" too, never 404), the two creates without a CSRF token are 403 with code `CSRF_INVALID`, the create of "Control" is 201, no group named "New" is stored, and exactly teacher A's group and teacher B's "Control" are stored
 
 ### Requirement: R2 A teacher renames and deletes an own group
 `PATCH /api/teacher/groups/{id}` `{name}` SHALL rename the caller's group under R1's name rules and return 200 `{id, name, createdAt, memberCount}`; the own name, also in another case, is allowed. `DELETE` there returns 204 and deletes only the group and its memberships. Another teacher's, unknown or malformed id, and a second delete, give 404 `NOT_FOUND`. Checks run as in R1, without the group limit.
@@ -124,13 +124,13 @@ Lets a teacher keep their own students in named groups: create, list, read, rena
 
 #### Scenario: groups/R2-S8 Another teacher's, unknown and malformed ids are not found
 - **GIVEN** a logged-in teacher A, and a teacher B with the group "Секрет" with a member
-- **WHEN** teacher A renames to "New" and deletes teacher B's group, a group with an unknown id and the group "not-a-uuid"; renames "not-a-uuid" with the name "" and with the body `{"name":`; and renames teacher B's group with the name ""
-- **THEN** the first eight responses are 404 with code `NOT_FOUND` and no `errors` property, the last is 400 with code `VALIDATION_FAILED` and `errors` exactly `[{field: "name", code: "REQUIRED"}]`, no body contains "Секрет", and teacher B's group and membership are unchanged
+- **WHEN** teacher A renames to "New" and deletes teacher B's group, a group with an unknown id, the group "not-a-uuid" and a group with the blank encoded id `%20`; renames "not-a-uuid" with the name "" and with the body `{"name":`; and renames teacher B's group with the name ""
+- **THEN** the first ten responses are 404 with code `NOT_FOUND` and no `errors` property, the last is 400 with code `VALIDATION_FAILED` and `errors` exactly `[{field: "name", code: "REQUIRED"}]`, no body contains "Секрет", and teacher B's group and membership are unchanged
 
 #### Scenario: groups/R2-S9 Only active teachers rename and delete
 - **GIVEN** a group "Beginners" of teacher A, a logged-in admin, a logged-in student, a logged-in teacher A whose account is then marked inactive directly in the database (so the group stays), a client with a CSRF cookie and no session, a client with neither session nor CSRF token, and a logged-in teacher B
-- **WHEN** the admin, the student, teacher A and the client with the CSRF cookie each rename and delete the group and the group "not-a-uuid", and teacher B and the client with neither each rename and delete the group without a CSRF token
-- **THEN** all of the admin's and the student's responses are 403 with code `FORBIDDEN`, all of the deactivated teacher's and the client's are 401 with code `UNAUTHENTICATED` (never 404), teacher B's and the last client's are 403 with code `CSRF_INVALID`, and the group is still stored with the name "Beginners"
+- **WHEN** the admin, the student, teacher A and the client with the CSRF cookie each rename and delete the group and the group "not-a-uuid", and teacher B and the client with neither each rename and delete the group without a CSRF token, and teacher B then renames and deletes the group with the token
+- **THEN** all of the admin's and the student's responses are 403 with code `FORBIDDEN`, all of the deactivated teacher's and the client's are 401 with code `UNAUTHENTICATED` (never 404), teacher B's and the last client's requests without a token are 403 with code `CSRF_INVALID`, teacher B's rename and delete with the token are 404 with code `NOT_FOUND`, and the group is still stored with the name "Beginners"
 
 ### Requirement: R3 A teacher manages the members of an own group
 `PUT` and `DELETE /api/teacher/groups/{id}/students/{studentId}` SHALL add and remove an own student, returning 204, at most 30 members a group. Adding a member again is 204 and keeps the first time. A group or student not the caller's, unknown or malformed, or removing a non-member, is 404. Checks: as R1, then group, student, membership, limit (409 `GROUP_FULL`). Removing the student deletes the memberships; deactivating the teacher deletes the groups.
@@ -162,18 +162,18 @@ Lets a teacher keep their own students in named groups: create, list, read, rena
 
 #### Scenario: groups/R3-S6 Only own students join own groups
 - **GIVEN** a logged-in teacher A with the group "Morning" and the student "Anna", a teacher B with the group "Секрет" and the student "Глеб", a student "Вера" with no teacher, and an admin
-- **WHEN** teacher A adds to "Morning" the ids of "Глеб", "Вера", the admin, teacher B, teacher A, an unknown id and "not-a-uuid", and adds "Anna" to "Секрет", to a group with an unknown id and to the group "not-a-uuid"
-- **THEN** all ten responses are 404 with code `NOT_FOUND` and no `errors` property, none contains "Секрет", "Глеб" or "Вера", and no membership is stored
+- **WHEN** teacher A adds to "Morning" the ids of "Глеб", "Вера", the admin, teacher B, teacher A, an unknown id, "not-a-uuid" and the blank encoded id `%20`, and adds "Anna" to "Секрет", to a group with an unknown id, to the group "not-a-uuid" and to a group with the blank encoded id `%20`
+- **THEN** all twelve responses are 404 with code `NOT_FOUND` and no `errors` property, none contains "Секрет", "Глеб" or "Вера", and no membership is stored
 
 #### Scenario: groups/R3-S7 Removing from a foreign group or a foreign student is not found
 - **GIVEN** a logged-in teacher A with the group "Morning" with the member "Anna", and a teacher B with the group "Секрет" with the member "Глеб"
-- **WHEN** teacher A removes "Глеб" from "Секрет", "Глеб" from "Morning", "Anna" from "Секрет", "Anna" from a group with an unknown id and from the group "not-a-uuid", and an unknown id and "not-a-uuid" from "Morning"
-- **THEN** all seven responses are 404 with code `NOT_FOUND` and no `errors` property, none contains "Секрет" or "Глеб", and both memberships are still stored
+- **WHEN** teacher A removes "Глеб" from "Секрет", "Глеб" from "Morning", "Anna" from "Секрет", "Anna" from a group with an unknown id, from the group "not-a-uuid" and from a group with the blank encoded id `%20`, and an unknown id, "not-a-uuid" and the blank encoded id `%20` from "Morning"
+- **THEN** all nine responses are 404 with code `NOT_FOUND` and no `errors` property, none contains "Секрет" or "Глеб", and both memberships are still stored
 
 #### Scenario: groups/R3-S8 Only active teachers change members
 - **GIVEN** a group of teacher A with the member "Anna", a second student "Борис" of teacher A, a logged-in admin, a logged-in student, a logged-in teacher A whose account is then marked inactive directly in the database (so the group and the membership stay), a client with a CSRF cookie and no session, a client with neither session nor CSRF token, and a logged-in teacher B
-- **WHEN** the admin, the student, teacher A and the client with the CSRF cookie each add "Борис", remove "Anna", and add and remove the student "not-a-uuid" in the group "not-a-uuid", and teacher B and the client with neither each add "Борис" and remove "Anna" without a CSRF token
-- **THEN** all of the admin's and the student's responses are 403 with code `FORBIDDEN`, all of the deactivated teacher's and the client's are 401 with code `UNAUTHENTICATED` (never 404), teacher B's and the last client's are 403 with code `CSRF_INVALID`, and exactly the membership of "Anna" is stored
+- **WHEN** the admin, the student, teacher A and the client with the CSRF cookie each add "Борис", remove "Anna", and add and remove the student "not-a-uuid" in the group "not-a-uuid", and teacher B and the client with neither each add "Борис" and remove "Anna" without a CSRF token, and teacher B then adds "Борис" and removes "Anna" with the token
+- **THEN** all of the admin's and the student's responses are 403 with code `FORBIDDEN`, all of the deactivated teacher's and the client's are 401 with code `UNAUTHENTICATED` (never 404), teacher B's and the last client's requests without a token are 403 with code `CSRF_INVALID`, teacher B's add and removal with the token are 404 with code `NOT_FOUND`, and exactly the membership of "Anna" is stored
 
 #### Scenario: groups/R3-S9 Removing a student ends the student's memberships
 - **GIVEN** a logged-in teacher A with the groups "Morning" and "Утро", both with the members "Анна" and "Boris", and a teacher B with a group with a member
