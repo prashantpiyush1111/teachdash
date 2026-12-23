@@ -1898,7 +1898,20 @@ test.each([false, true])(
   '[web-client/R36-S32] A query change and Back or Forward keep the failure banner (held=%s)',
   async (held) => {
     // given: the banner on the teacher list, or the request still held
-    const teachers = () => Response.json({ items: [], total: 60 })
+    const teachers = () =>
+      Response.json({
+        items: [
+          {
+            id: '10',
+            name: 'Anna',
+            email: 'a@example.com',
+            timeZone: 'UTC',
+            active: true,
+            hasPassword: true,
+          },
+        ],
+        total: 60,
+      })
     const logout = heldLogout('ADMIN', { 'admin/teachers': teachers })
     open('/admin', true)
     const title = await heading(en.rail.teachers)

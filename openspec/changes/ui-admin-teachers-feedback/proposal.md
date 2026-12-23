@@ -15,6 +15,7 @@ The run was unattended. The decisions below are recorded as given.
 9. **Comment (students, courses).** Taken here: one condition each in `StudentsPage.tsx` and `CoursesPage.tsx` (no empty text while the load error is shown). New web-teacher-students R1-S10 and web-content-structure R1-S8. No new text; the students count stays (see 3). Open PR #921 changes other lines of `CoursesPage.tsx` and ADDS R22-R25, so no requirement is shared; the new courses test does not stand at the end of `CoursesPage.test.tsx`. (Decided by the main agent on the engineer's delegation.)
 10. **Own reload past the end.** The past-the-end URL replace that belongs to a failed action's own reload keeps the error (R4-S10). (Decided by the main agent on the engineer's delegation.)
 11. **Language switch.** A UI language switch does not clear the action error. (Decided by the main agent on the engineer's delegation.)
+12. **Frame test fixture.** The list stub of the `[web-client/R36-S32]` test (`frame.test.tsx`), `{items: [], total: 60}`, is malformed under R6-S31. It gets one well-formed teacher, `total` 60 kept; the assertions are unchanged. (Decided by the change orchestrator on the engineer's delegation.)
 
 Also given with the decisions: left as is are the empty list that still reads "No teachers yet" while the reload after a create is pending, and the focus after "Reactivate" replaces its button (not in the issue). Open PRs share no modified requirement (design.md "Open PRs").
 

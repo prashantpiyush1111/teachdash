@@ -9,7 +9,7 @@ A frontend-only change: no "Failing tests" section and no test review task. Desi
 - [x] 1.3 `aria-busy` for a new view only (decision 2). Verify: Vitest passes for web-admin-teachers/R6-S32, its control run included; R6-S10 and R6-S15 pass unchanged.
 - [x] 1.4 The empty list under a load error and `adminTeachers.refreshFailed` in `en` and `ru` (decision 3). Verify: Vitest passes for web-admin-teachers/R1-S14; R1-S8 passes unchanged.
 - [x] 1.5 The same condition in `StudentsPage.tsx` and `CoursesPage.tsx`. Verify: Vitest passes for web-teacher-students/R1-S10 (`StudentsPage.test.tsx`) and web-content-structure/R1-S8 (`CoursesPage.test.tsx`, not at the end of the file).
-- [ ] 1.6 Verify: lint, format check, unit tests (including `copyRules.test.ts` and `parity.test.ts`) and build pass.
+- [x] 1.6 Verify: lint, format check, unit tests (including `copyRules.test.ts` and `parity.test.ts`) and build pass.
 
 ## 2. Row actions and their messages
 

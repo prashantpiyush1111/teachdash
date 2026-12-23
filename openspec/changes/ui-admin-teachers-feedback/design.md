@@ -99,6 +99,7 @@ The secrecy test must be able to fail: its body is one that `JSON.parse`'s own m
 |---|---|---|
 | `AdminTeachersPage.test.tsx`, `[web-admin-teachers/R2-S22]` | the last assertion (her link is above the list) becomes "her link is nowhere on the page" | R3-S15 removes the link on deactivation; the assertion stays as strict |
 | `AdminTeachersPage.test.tsx`, `[web-client/R29-S4] Confirm shows its busy label, Cancel ...` | title only: "Confirm" to "Deactivate", "Cancel" to "Keep active"; no assertion changes | the words of R29-S4 |
+| `frame.test.tsx`, `[web-client/R36-S32] A query change and Back or Forward keep the failure banner` | the stubbed teacher list gets one well-formed teacher in `items`, `total` 60 kept; no assertion changes | `{items: [], total: 60}` is a load error under R6-S31, so no pager was shown (proposal Clarification 12) |
 
 No other existing test changes. If one fails, the implementer stops and reports it.
 
