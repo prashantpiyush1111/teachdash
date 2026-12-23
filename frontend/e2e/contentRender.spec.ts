@@ -1837,22 +1837,33 @@ for (const lang of ['en', 'ru'] as const) {
     await page.setViewportSize(PHONE)
     await mountContent(page, { sample: 'overflow', lang, content: lang })
 
-    // in the order of the text: the display formula, the table, the code block
-    const names = REGION_NAMES[lang]
+    // in the order of the text: the wide inline formula (R6-S8), the display formula, the
+    // table, the code block
+    const [formulaName, tableName, codeName] = REGION_NAMES[lang]
     // macOS WebKit needs Option+Tab to visit all controls and links.
     const tab =
       browserName === 'webkit' && process.platform === 'darwin'
         ? 'Alt+Tab'
         : 'Tab'
-    for (const name of names) {
-      const region = page.getByRole('group', { name, exact: true })
+    const formulas = page.getByRole('group', {
+      name: formulaName,
+      exact: true,
+    })
+    await expect(formulas).toHaveCount(2)
+    await expect(formulas.nth(0)).toHaveAttribute('data-formula', 'inline')
+    const regions = [
+      formulas.nth(0),
+      formulas.nth(1),
+      page.getByRole('group', { name: tableName, exact: true }),
+      page.getByRole('group', { name: codeName, exact: true }),
+    ]
+    for (const region of regions) {
       await expect(region).toHaveCount(1)
       await expect(region).toHaveAttribute('tabindex', '0')
       await expect(region).toHaveCSS('overflow-x', 'auto')
     }
-    for (const name of names) {
+    for (const region of regions) {
       await page.keyboard.press(tab)
-      const region = page.getByRole('group', { name, exact: true })
       await expect(region).toBeFocused()
       await expect(region).toHaveCSS('outline-style', 'solid')
       await expect(region).toHaveCSS('outline-width', '2px')
@@ -1865,17 +1876,24 @@ for (const lang of ['en', 'ru'] as const) {
         })
         .toBeGreaterThan(0)
     }
-    // Tab does not visit an inline formula, and nothing else in the content has a stop
+    // nothing else in the content has a stop
     await page.keyboard.press(tab)
     expect(
       await page.evaluate(() =>
         document.activeElement?.closest('[data-testid=column]'),
       ),
     ).toBeNull()
-    await expect(root(page).locator('[data-formula=inline]')).toHaveAttribute(
-      'tabindex',
-      '-1',
+    // an inline formula that fits its line is no tab stop (the wide one is R6-S8)
+    await page.evaluate(() =>
+      (window as unknown as { __setText: (text: string) => void }).__setText(
+        'A short $x^2$ formula.',
+      ),
     )
+    const inline = root(page).locator('[data-formula=inline]')
+    await expect(inline).toHaveAttribute('data-more', 'none')
+    await expect(inline).toHaveAttribute('tabindex', '-1')
+    await expect(inline).not.toHaveAttribute('role', /.*/)
+    await expect(inline).not.toHaveAttribute('aria-label', /.*/)
   })
 }
 
@@ -2534,3 +2552,84 @@ $$\sum_{i=1}^{n} \mathcal{F}(i)$$`,
   ).toBe(true)
   await expectNoViolations(page, mounted)
 })
+
+// R6-S12: the text is edited while the content is shown (as the builder preview does).
+const LONG_TABLE =
+  '| One | Two | Three | Four | Five |\n|--|--|--|--|--|\n| Infinitive | Прошедшее | Причастие | Деепричастие | Infinitive |'
+const SHORT_TABLE = '| a |\n|--|\n| b |'
+const LONG_CODE = '```\n' + 'word '.repeat(80) + '\n```'
+const SHORT_CODE = '```\nshort\n```'
+const BEFORE_EDIT = [
+  `Wide $${WIDE_FRACTION}$ then short $x^2$.`,
+  `$$${WIDE_FRACTION}$$`,
+  LONG_TABLE,
+  SHORT_CODE,
+].join('\n\n')
+const AFTER_EDIT = [
+  `Wide $x^2$ then short $${WIDE_FRACTION}$.`,
+  '$$x^2$$',
+  SHORT_TABLE,
+  LONG_CODE,
+].join('\n\n')
+
+for (const lang of ['en', 'ru'] as const) {
+  test(`[web-content-items/R6-S12] A text edit leaves no stale cue or attribute (${lang})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(PHONE)
+    await mountContent(page, { text: BEFORE_EDIT, lang, content: lang })
+    const [formulaName, tableName, codeName] = REGION_NAMES[lang]
+    const inlines = root(page).locator('[data-formula=inline]')
+    const display = root(page)
+      .locator('[data-formula=display]')
+      .locator('xpath=..')
+    const table = page.getByRole('group', { name: tableName, exact: true })
+    const code = page.getByRole('group', { name: codeName, exact: true })
+    await expect(inlines).toHaveCount(2)
+
+    // before the edit: the wide ones overflow, the short ones fit
+    await expect(inlines.nth(0)).toHaveAttribute('data-more', 'end')
+    await expect(inlines.nth(1)).toHaveAttribute('data-more', 'none')
+    await expect(display).toHaveAttribute('data-more', 'end')
+    await expect(table).toHaveAttribute('data-more', 'end')
+    await expect(code).toHaveAttribute('data-more', 'none')
+    await expect(inlines.nth(0)).toHaveAttribute('tabindex', '0')
+    await expect(inlines.nth(1)).toHaveAttribute('tabindex', '-1')
+
+    await page.evaluate(
+      (text) =>
+        (window as unknown as { __setText: (text: string) => void }).__setText(
+          text,
+        ),
+      AFTER_EDIT,
+    )
+
+    // after it: each region shows the cue of its new content only
+    await expect(table).toHaveAttribute('data-more', 'none')
+    await expect(code).toHaveAttribute('data-more', 'end')
+    await expect(display).toHaveAttribute('data-more', 'none')
+    await expect(inlines.nth(0)).toHaveAttribute('data-more', 'none')
+    await expect(inlines.nth(1)).toHaveAttribute('data-more', 'end')
+    // the inline formula that is now short has tabindex -1 and no role and name, the one
+    // that is now wide has tabindex 0, the role and the name
+    await expect(inlines.nth(0)).toHaveAttribute('tabindex', '-1')
+    await expect(inlines.nth(0)).not.toHaveAttribute('role', /.*/)
+    await expect(inlines.nth(0)).not.toHaveAttribute('aria-label', /.*/)
+    await expect(inlines.nth(1)).toHaveAttribute('tabindex', '0')
+    await expect(inlines.nth(1)).toHaveAttribute('role', 'group')
+    await expect(inlines.nth(1)).toHaveAttribute('aria-label', formulaName)
+    // (the display formula's own group is the second one of that name)
+    await expect(
+      page.getByRole('group', { name: formulaName, exact: true }),
+    ).toHaveCount(2)
+    await expect(
+      root(page).locator('[data-formula=inline][role=group]'),
+    ).toHaveCount(1)
+    // no cue of the old text is left: only the code block and the wide inline formula show one
+    expect(
+      await root(page).evaluate(
+        (element) => element.querySelectorAll('[data-more=end]').length,
+      ),
+    ).toBe(2)
+  })
+}
