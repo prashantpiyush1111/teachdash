@@ -162,16 +162,25 @@ function mapHeadings(state: StateCore) {
   }
 }
 
+/** Whether an even number of backslashes stands before `at`, so they escape nothing there:
+ * a `$$` at `at` is then a delimiter. */
+function isDelimiter(src: string, at: number): boolean {
+  let backslashes = 0
+  while (src[at - 1 - backslashes] === '\\') backslashes++
+  return backslashes % 2 === 0
+}
+
 /** A display formula block (R5): its opening line, indented under four columns, starts with
- * `$$`. When the rest of that line holds another `$$`, the first one closes the formula and
- * only spaces may follow it. Otherwise the text after the opening `$$` is the first line of
- * the source, and the search looks at each later line once: a line that ends with `$$`
- * closes the block (the text before that `$$` is the last line of the source); a blank line,
- * a line that starts with `$$` (the next possible opening line) or the end of the container
- * ends the search with no block, so the parse stays linear (R5-S32). The lines in between
- * are formula text whatever they start with. An empty source or one over
- * MAX_FORMULA_LENGTH is no block either: the lines fall to the paragraph rule, which draws
- * a `$$` pair inline. */
+ * `$$`. A `$$` after an odd number of backslashes closes nothing. When the rest of that line
+ * holds a closing `$$`, the first one closes the formula and only spaces may follow it.
+ * Otherwise the text after the opening `$$` is the first line of the source, and the search
+ * looks at each later line once: a line that starts with `$$` (the next possible opening
+ * line) closes the block when it is bare and otherwise ends the search with no block; any
+ * other line closes it when it ends with `$$` (the text before is the last line of the
+ * source). A blank line or the end of the container ends the search too, so the parse stays
+ * linear (R5-S32). The lines in between are formula text whatever they start with. An empty
+ * source or one over MAX_FORMULA_LENGTH is no block either: the lines fall to the paragraph
+ * rule, which draws a `$$` pair inline. */
 function mathBlockRule(
   state: StateBlock,
   startLine: number,
@@ -179,6 +188,13 @@ function mathBlockRule(
   silent: boolean,
 ): boolean {
   if (state.sCount[startLine] - state.blkIndent >= 4) return false
+  // Outdented from a list item and four or more columns beyond the list's container: ending
+  // the item here would leave an indented code block, so the line stays the item's text.
+  if (
+    state.sCount[startLine] < state.blkIndent &&
+    state.sCount[startLine] - Math.max(state.listIndent, 0) >= 4
+  )
+    return false
   const { src } = state
   const lineStart = (line: number) => state.bMarks[line] + state.tShift[line]
   // the end of a line without its trailing spaces
@@ -195,22 +211,43 @@ function mathBlockRule(
   if (!src.startsWith('$$', open)) return false
 
   let closeLine = startLine
-  const close = src.slice(open + 2, state.eMarks[startLine]).indexOf('$$')
+  // the first closing `$$` of the opening line, escaped characters skipped
+  let close = -1
+  for (let i = open + 2; i < state.eMarks[startLine] - 1; i++) {
+    if (src[i] === '\\') i++
+    else if (src[i] === '$' && src[i + 1] === '$') {
+      close = i
+      break
+    }
+  }
   if (close >= 0) {
-    if (open + 2 + close + 2 !== lineEnd(startLine)) return false
+    if (close + 2 !== lineEnd(startLine)) return false
   } else {
     // Tried as a paragraph terminator, the opening line may itself be outdented from the
     // container (it would end a list item); the block then lives where that line does, so
-    // its later lines are measured against the opening line's indent, not the item's.
-    const indent = Math.min(state.blkIndent, state.sCount[startLine])
+    // its later lines are measured against the opening line's indent, not the item's. No
+    // list item's content starts before column 2, so a line at column 0 or 1 ended them all.
+    const column = state.sCount[startLine]
+    const indent =
+      column < state.blkIndent && column < 2
+        ? 0
+        : Math.min(state.blkIndent, column)
     for (closeLine = startLine + 1; ; closeLine++) {
       if (closeLine >= endLine || state.isEmpty(closeLine)) return false
       // a line outdented from the container (a lazy line) ends it
       if (state.sCount[closeLine] < indent) return false
       const start = lineStart(closeLine)
       const end = lineEnd(closeLine)
-      if (end - start >= 2 && src.startsWith('$$', end - 2)) break
-      if (src.startsWith('$$', start)) return false
+      if (src.startsWith('$$', start)) {
+        if (end - start === 2) break
+        return false
+      }
+      if (
+        end - start >= 2 &&
+        src.startsWith('$$', end - 2) &&
+        isDelimiter(src, end - 2)
+      )
+        break
     }
   }
   const lines = state.getLines(startLine, closeLine + 1, state.blkIndent, false)
@@ -258,7 +295,9 @@ function mathRule(state: StateInline, silent: boolean): boolean {
   const resumed = known && open >= known.from && open < known.to ? known : null
   let end = -1
   let i = resumed ? resumed.to : open
-  for (; i < max && i - open <= MAX_FORMULA_LENGTH; i++) {
+  // A `$$` source may be padded with white space, so only the single `$` search is bounded;
+  // a `$$` search that fails means no later `$$` exists, so it stays linear.
+  for (; i < max && (double || i - open <= MAX_FORMULA_LENGTH); i++) {
     const c = src[i]
     if (c === '\\') {
       if (!double && src[i + 1] === '\n') break
@@ -292,10 +331,13 @@ function mathRule(state: StateInline, silent: boolean): boolean {
     return false
   }
   const content = src.slice(open, end)
-  if (content.trim() === '') return false
+  const source = content.trim()
+  if (source === '' || source.length > MAX_FORMULA_LENGTH) return false
   if (!silent) {
     const token = state.push('math_inline', '', 0)
-    token.content = content
+    // KaTeX gets the string that was counted: it draws white space `trim()` removes, such
+    // as a no-break space. A last odd backslash keeps one space (the control space `\ `).
+    token.content = isDelimiter(source, source.length) ? source : `${source} `
   }
   state.pos = end + (double ? 2 : 1)
   return true
