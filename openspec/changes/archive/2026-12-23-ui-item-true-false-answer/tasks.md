@@ -36,5 +36,5 @@ This is a frontend-only change: no "Failing tests" section and no test review ta
 ## 6. Workflow follow-up and archive
 
 - [x] 6.1 Run the full 3-project `test-runner` run after the last slice, and report in the PR the Risks of design.md (the ARIA note R-c, the D5 departure, the D1 deviation from the issue).
-- [ ] 6.2 Archive the change in the same PR after code approval; sync the deltas (ADDED `web-item-true-false` R5, R6; MODIFIED R1, R4) and, in the main spec, rename the scenarios kept by title (D15): R4-S6 to "Picks are local without `onAnswer`, kept by statement index while the statement keeps its text, and controlled with it" and R4-S10 to "A student sees the answer form of the live statements with one Send button"; verify scenario coverage.
+- [x] 6.2 Archive the change in the same PR after code approval; sync the deltas (ADDED `web-item-true-false` R5, R6; MODIFIED R1, R4) and, in the main spec, rename the scenarios kept by title (D15): R4-S6 to "Picks are local without `onAnswer`, kept by statement index while the statement keeps its text, and controlled with it" and R4-S10 to "A student sees the answer form of the live statements with one Send button"; verify scenario coverage.
 - [ ] 6.3 Mark the PR ready for the final code owner review.
