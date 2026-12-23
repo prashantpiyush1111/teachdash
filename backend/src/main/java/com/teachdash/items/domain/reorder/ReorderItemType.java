@@ -257,7 +257,11 @@ public class ReorderItemType implements ItemType<ReorderPayload> {
 				.toList();
 	}
 
-	/** The entries of a stored payload; a payload that the validation would have refused is corrupt. */
+	/**
+	 * The entries of a stored payload. A payload that breaks the structural limits checked here (the entry and
+	 * unit counts, a null entry or unit) is corrupt. The total limits (200 units in all, MAX_TOTAL_LENGTH) are
+	 * save-time rules only: a stored item over them stays readable and answerable (R2-S16), so do not check them here.
+	 */
 	private List<ReorderEntry> storedEntries(ReorderPayload payload) {
 		if (payload == null || payload.entries() == null
 				|| payload.entries().isEmpty()
