@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page, type Route } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ru from '../src/i18n/ru.json' with { type: 'json' }
 import { chooseLanguage, createTeacherAndLoginInUi, pageOf } from './accounts'
@@ -286,4 +286,72 @@ test('[web-teacher-students/R4-S17] After a failed copy the link is selected and
     view: [0, longLink.length, 0],
     overflows: true,
   })
+})
+
+test('[web-teacher-students/R4-S18] The panel keeps one height from loading to no link', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  await createTeacherAndLoginInUi(page, playwright, baseURL, 'Tina')
+  await mockStudents(page)
+  // every load waits here until the test answers it
+  const held: Route[] = []
+  await page.route('**/api/teacher/join-link', (route) => {
+    held.push(route)
+  })
+  const heldLoad = async () => {
+    await expect.poll(() => held.length).toBe(1)
+    return held.pop()!
+  }
+
+  for (const code of ['en', 'ru'] as const) {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    if (code === 'ru') await chooseLanguage(page, 'ru')
+    const copy = code === 'ru' ? ru : en
+    for (const width of [1280, 360]) {
+      await page.setViewportSize({ width, height: 800 })
+      await page.goto('/teacher/students')
+      const toggle = page.getByRole('button', {
+        name: copy.students.joinLink.open,
+      })
+      const table = page.getByRole('table')
+      await expect(table).toBeVisible()
+      await toggle.click()
+      const id = await toggle.getAttribute('aria-controls')
+      const panel = page.locator(`[id="${id}"] > section`)
+      const measure = async () => ({
+        height: (await stableBox(panel)).height,
+        tableY: (await stableBox(table)).y,
+      })
+
+      const load = await heldLoad()
+      await expect(panel.getByText(copy.ui.loading)).toBeVisible()
+      const loading = await measure()
+
+      await load.fulfill({
+        status: 500,
+        json: { status: 500, code: 'INTERNAL' },
+      })
+      await expect(panel.getByRole('alert')).toBeVisible()
+      const loadError = await measure()
+
+      const retry = panel.getByRole('button', { name: copy.ui.tryAgain })
+      await retry.click()
+      const reload = await heldLoad()
+      await expect(retry).toHaveAttribute('aria-disabled', 'true')
+      const retryPending = await measure()
+
+      await reload.fulfill({ json: { link: null, expiresAt: null } })
+      await expect(panel.getByText(copy.students.joinLink.none)).toBeVisible()
+      const noLink = await measure()
+
+      const states = { loading, loadError, retryPending, noLink }
+      const measured = `${code} ${width}: ${JSON.stringify(states)}`
+      for (const state of [loadError, retryPending, noLink]) {
+        expect.soft(state.height, measured).toBeCloseTo(loading.height, 0)
+        expect.soft(state.tableY, measured).toBeCloseTo(loading.tableY, 0)
+      }
+    }
+  }
 })

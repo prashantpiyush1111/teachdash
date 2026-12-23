@@ -867,7 +867,7 @@ test.each([
         }),
       )
 
-      // then the message is a status in the box that appears, and the field has focus
+      // then the message is a status in the box that is already there, and the field has focus
       const field = await screen.findByDisplayValue(L1.link)
       const message = screen.getByText(en.students.joinLink.created)
       expect(message.closest('[role="status"]')).toBeTruthy()
@@ -885,7 +885,7 @@ test.each([
         }),
       )
 
-      // then the message is a status in the box that appears, and "Create link" has focus
+      // then the message is a status in the box that is already there, and "Create link" has focus
       const message = await screen.findByText(en.students.joinLink.off)
       expect(message.closest('[role="status"]')).toBeTruthy()
       const create = screen.getByRole('button', {
@@ -1019,7 +1019,7 @@ test('[web-teacher-students/R4-S15] One status element holds the panel messages'
   )
 })
 
-test('[web-teacher-students/R4-S15] A failed load reserves no height', async () => {
+test('[web-teacher-students/R4-S18] A failed load keeps the reserved height', async () => {
   // given: the panel is opened and the load is held
   const load = held(() => problem(500, 'INTERNAL_ERROR'))
   backend({ [GET_LINK]: load.handler })
@@ -1034,7 +1034,7 @@ test('[web-teacher-students/R4-S15] A failed load reserves no height', async () 
 
   // then
   expect(panelBox()).toBe(box)
-  expect(box.dataset.reserve).toBeUndefined()
+  expect(box.dataset.reserve).toBe(en.students.joinLink.none)
 })
 
 test.each([
