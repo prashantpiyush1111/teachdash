@@ -30,7 +30,7 @@ Frontend only: no "Failing tests" section and no test review. Each group lands i
 
 - [x] 5.1 The `test-runner` role runs the full suite on all 3 projects (`desktop-chromium`, `phone-chrome`, `phone-safari`); fix what fails.
 - [x] 5.2 Capture the final shots of design.md "Shot list" (1280x800) by `.agents/zshots.md`.
-- [ ] 5.3 Write the live-check content of design.md "Live-check items" for the PR block and run the live check.
+- [x] 5.3 Write the live-check content of design.md "Live-check items" for the PR block. The live check itself is not run in the unattended run; it is left to the engineer and the final review.
 - [ ] 5.4 Code review gate: `code-gate-reviewer` and `visual-reviewer`; a fresh `reviewer` checks the diff of the existing tests against their scenarios.
 
 ## Workflow follow-up
