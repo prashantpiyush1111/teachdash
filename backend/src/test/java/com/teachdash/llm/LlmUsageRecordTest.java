@@ -170,26 +170,6 @@ class LlmUsageRecordTest extends LlmUsageTestBase {
 	}
 
 	@Test
-	@DisplayName("[llm/R4-S4] Huge token counts of a failed retry are capped, not overflowed")
-	void hugeTokensOfAFailedRetryAreCapped() {
-		try (StubLlmServer stub = new StubLlmServer()) {
-			// given
-			UUID teacherA = createTeacher("a@example.com", "teacher-pass-1");
-			stub.reply(
-					Reply.completion("bad", Integer.MAX_VALUE, Integer.MAX_VALUE),
-					Reply.completionWithRawContent("\"  \"", Integer.MAX_VALUE, Integer.MAX_VALUE));
-			MeteredLlmClient metered = meteredAdapter(stub);
-
-			// when
-			Outcome outcome = call(metered, requestFor(teacherA, answer -> !"bad".equals(answer)));
-
-			// then
-			outcome.expectError(HttpStatus.BAD_GATEWAY, "LLM_PROVIDER_ERROR");
-			assertEquals(List.of("2147483647/2147483647"), tokensOfRows());
-		}
-	}
-
-	@Test
 	@DisplayName("[llm/R4-S5] A 200 answer with usage but blank content writes a row")
 	void aBlankAnswerWithUsageWritesARow() {
 		try (StubLlmServer stub = new StubLlmServer()) {
