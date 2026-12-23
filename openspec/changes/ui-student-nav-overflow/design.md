@@ -24,7 +24,7 @@
 ## Risks / Trade-offs
 
 - [The IIFE fixture cannot bundle `src/i18n` (top-level await), and `fixtureI18n.ts` today has no `setUiLanguage` and no `initReactI18next`] → the alias of decision 6.
-- ["More" cannot be live-checked before later issues add links] → the fixture, the three crops and a PR note.
+- ["More" cannot be live-checked before later issues add links] → the fixture, the four crops and a PR note.
 - [A later change that lengthens a list makes counts in other specs false (`web-student-content`, `web-student-teachers`, R36-S2)] → that change modifies them; this one keeps today's counts true.
 - [A real label of #494 may wrap to two lines] → allowed (D8); #494 picks the label.
 - [At 200% text a long label breaks mid-word] → as today with three columns.
@@ -157,10 +157,11 @@ Layout, copy, accessibility
 
 ### Shot list
 
-Three fixture crops (D5, D11), from the temporary zshots spec over `mountRail`, not committed: five links, `ru`, 320 px wide; files under `frontend/screenshots/ui-student-nav-overflow/`.
+Four fixture crops (D5, D11), from the temporary zshots spec over `mountRail`, not committed: five links, `ru`, 320 px wide; files under `frontend/screenshots/ui-student-nav-overflow/`.
 
 - `more-bar-rest.png`: a bar link current, "More" at rest, menu closed. Proves four columns, the Russian labels and "More" beside a current link.
 - `more-menu-open.png`: the menu open with the current link focused by keyboard. Proves the head, the items, the bounds and the focus ring inset past the accent bar.
 - `more-menu-current.png`: "More" current with its menu open, the current link (not the first) not focused. Proves both current markers apart from the focus ring.
+- `more-menu-bar-current.png`: the menu open with a bar link current, "More" not current, and focus on the first menu link. Proves "More" open but not current and the menu with no current link.
 
 No full screen, of the fixture or of the app (1280x800): the rail and every real phone bar look the same before and after, so there is nothing to compare.
