@@ -14,7 +14,7 @@ import { settle } from './layout'
 import { pngFile } from './pictureFiles'
 import { expectNoSideScroll, lessonUrl, seedStudent } from './studentSetup'
 
-// The "Picture labels" item type (web-item-label-pictures R1 to R3) against the real backend: the
+// The "Picture labels" item type (web-item-label-pictures R1 to R4) against the real backend: the
 // first Save with real uploads, the editor at 360 px, a pick item with extra labels saved and
 // reopened, and the view in the preview, the lesson preview and on the student page.
 
@@ -101,6 +101,8 @@ for (const [lang, labels] of [
     baseURL,
   }) => {
     const { itemsPath, url } = await setup(page, playwright, baseURL, lang)
+    // high enough for the fifteen-entry picker: phone-safari cannot scroll inside it
+    await page.setViewportSize({ width: 1280, height: 1440 })
     await page.goto(url)
     await expect(page.getByText(copy(lang).items.empty)).toBeVisible()
     await page
@@ -304,7 +306,7 @@ async function storedItem(
   playwright: Parameters<typeof createTeacherAndLoginInUi>[1],
   baseURL: string | undefined,
   lang: Lang,
-  mode: 'type' | 'pick',
+  mode: 'type' | 'pick' | 'drag',
   labels: string[],
 ) {
   const { itemsPath, url } = await setup(page, playwright, baseURL, lang)
@@ -388,6 +390,8 @@ test('[web-item-label-pictures/R3-S8] The preview appears after the first Save',
   baseURL,
 }) => {
   const { url } = await setup(page, playwright, baseURL)
+  // high enough for the fifteen-entry picker: phone-safari cannot scroll inside it
+  await page.setViewportSize({ width: 1280, height: 1440 })
   await page.goto(url)
   await page.getByRole('button', { name: en.items.add }).first().click()
   await page
@@ -578,4 +582,175 @@ for (const [lang, word] of [
       }
     })
   }
+}
+
+test('[web-item-label-pictures/R4-S7] Keyboard, focus and announcements', async ({
+  page,
+  playwright,
+  baseURL,
+  browserName,
+}) => {
+  const { url, id } = await storedItem(
+    page,
+    playwright,
+    baseURL,
+    'en',
+    'drag',
+    ['cat', 'dog', 'ferry'],
+  )
+  await page.goto(`${url}/preview`)
+  const text = en.items.labelPictures.view
+  const bank = page
+    .getByRole('list', { name: text.bankName })
+    .getByRole('button')
+  const drops = page
+    .locator('main li')
+    .filter({ has: page.locator('img') })
+    .getByRole('button')
+  const again = page.getByRole('button', { name: text.startAgain })
+  // the View's own region; the page has others
+  const status = page.locator('main [class*=_foot_] [role=status]')
+  const tab = () => page.keyboard.press(tabKey(browserName))
+  const said = (message: string, label: string, number = 0) =>
+    expect(status).toHaveText(
+      message.replace('{{label}}', label).replace('{{number}}', String(number)),
+    )
+  await expect(bank).toHaveCount(3)
+  // one region, there before its first text
+  await expect(status).toHaveCount(1)
+  await expect(status).toHaveText('')
+  const [first, second, third] = await bank.allTextContents()
+
+  await bank.nth(0).focus()
+  await page.keyboard.press('Enter')
+  await expect(bank.nth(0)).toHaveAttribute('aria-pressed', 'true')
+  await said(text.live.selected, first)
+  // the list, then the buttons under the pictures in their order
+  for (const next of [bank.nth(1), bank.nth(2), drops.nth(0), drops.nth(1)]) {
+    await tab()
+    await expect(next).toBeFocused()
+  }
+  await page.keyboard.press('Space')
+  await expect(drops.nth(1)).toHaveText(first)
+  await said(text.live.placed, first, 2)
+  await expect(bank.filter({ hasText: second })).toBeFocused()
+  for (const next of [bank.nth(1), drops.nth(1), again]) {
+    await tab()
+    await expect(next).toBeFocused()
+  }
+
+  await drops.nth(1).focus()
+  await page.keyboard.press('Enter')
+  await said(text.live.taken, first, 2)
+  await expect(bank.filter({ hasText: first })).toBeFocused()
+
+  await page.keyboard.press('Space')
+  await said(text.live.selected, first)
+  await drops.nth(0).focus()
+  await page.keyboard.press('Enter')
+  await again.focus()
+  await page.keyboard.press('Space')
+  await expect(status).toHaveText(text.live.reset)
+  await expect(bank).toHaveText([first, second, third])
+  await expect(bank.nth(0)).toBeFocused()
+
+  // the same by pointer, watching what each focus move asks of the page
+  await page.evaluate(() => {
+    const calls: boolean[] = []
+    Object.assign(window, { focusCalls: calls })
+    const focus = HTMLElement.prototype.focus
+    HTMLElement.prototype.focus = function (options) {
+      calls.push(options?.preventScroll === true)
+      focus.call(this, options)
+    }
+  })
+  const moves = () =>
+    page.evaluate(() =>
+      (window as unknown as { focusCalls: boolean[] }).focusCalls.splice(0),
+    )
+  await bank.nth(0).click()
+  await said(text.live.selected, first)
+  await drops.nth(2).click()
+  await said(text.live.placed, first, 3)
+  await expect(bank.filter({ hasText: second })).toBeFocused()
+  expect(await moves()).toEqual([true])
+  await drops.nth(2).click()
+  await said(text.live.taken, first, 3)
+  await expect(bank.filter({ hasText: first })).toBeFocused()
+  expect(await moves()).toEqual([true])
+  await bank.nth(0).click()
+  await drops.nth(0).click()
+  await moves()
+  await again.click()
+  await expect(status).toHaveText(text.live.reset)
+  await expect(bank.nth(0)).toBeFocused()
+  expect(await moves()).toEqual([true])
+
+  // two equal labels, which only unsaved changes can hold: the same words are said again
+  await page.goto(`${url}?item=${id}`)
+  await labelOf(rows(page).nth(1)).fill('cat')
+  const cats = pane(page)
+    .getByRole('list', { name: text.bankName })
+    .getByRole('button', { name: 'cat', exact: true })
+  const region = pane(page).locator('[class*=_foot_] [role=status]')
+  await cats.nth(0).click()
+  await expect(region).toHaveText(
+    text.live.selected.replace('{{label}}', 'cat'),
+  )
+  const once = await region.textContent()
+  await cats.nth(1).click()
+  await expect.poll(() => region.textContent()).toBe(`${once}\u00a0`)
+})
+
+for (const [lang, letter] of [
+  ['en', 'w'],
+  ['ru', 'ж'],
+] as const) {
+  test(`[web-item-label-pictures/R4-S8] The drag view fits 360 px, against the real backend, UI language ${lang}`, async ({
+    page,
+    playwright,
+    baseURL,
+    hasTouch,
+  }) => {
+    const words = `${letter.repeat(4)} `.repeat(20).trim()
+    const unbroken = letter.repeat(100)
+    const { url } = await storedItem(page, playwright, baseURL, lang, 'drag', [
+      words,
+      unbroken,
+      `${letter}${letter}`,
+    ])
+    await page.setViewportSize({ width: 360, height: 800 })
+    await page.goto(`${url}/preview`)
+    const text = copy(lang).items.labelPictures.view
+    const bank = page
+      .getByRole('list', { name: text.bankName })
+      .getByRole('button')
+    await expect(bank).toHaveCount(3)
+    await expectNoSideScroll(page, `${lang} drag at 360, all in the list`)
+    const press = (button: Locator) =>
+      hasTouch ? button.tap() : button.click()
+    const drops = page
+      .locator('main li')
+      .filter({ has: page.locator('img') })
+      .getByRole('button')
+    for (const [at, label] of [unbroken, words].entries()) {
+      await press(bank.filter({ hasText: label }))
+      await press(drops.nth(at))
+      await expect(drops.nth(at)).toHaveText(label)
+    }
+    await expect(bank).toHaveCount(1)
+    await expectNoSideScroll(page, `${lang} drag at 360, placed`)
+    // the text wraps inside its button: no button reaches past the screen, nothing is cut
+    for (const button of await page.locator('main button').all()) {
+      const box = (await button.boundingBox())!
+      expect(box.x).toBeGreaterThanOrEqual(0)
+      expect(box.x + box.width).toBeLessThanOrEqual(360)
+      expect(
+        await button.evaluate((element) => [
+          element.scrollWidth - element.clientWidth,
+          element.scrollHeight - element.clientHeight,
+        ]),
+      ).toEqual([0, 0])
+    }
+  })
 }

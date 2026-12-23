@@ -1717,6 +1717,28 @@ test('[web-item-label-pictures/R3-S7] The local state resets when the content ch
   await waitFor(() => expect(optionsOf(picked(1))).toContain('relabelled'))
   expect(shownLabel(1)).toBe(viewCopy().choose)
 
+  // the drag mode keeps a placement over an alt edit and drops it over a label edit
+  cleanup()
+  await openStored(stored([A, B], { mode: 'drag' }))
+  await waitFor(() => expect(pictures()).toHaveLength(2))
+  const under = (number: number) =>
+    box()
+      .querySelectorAll('img')
+      [number - 1].closest('li')!
+      .querySelector('button')!
+  fireEvent.click(view().getByRole('button', { name: 'B' }))
+  fireEvent.click(under(1))
+  type(altInput(1), 'new alt')
+  await waitFor(() =>
+    expect(view().getByRole('img', { name: 'new alt' })).toBeTruthy(),
+  )
+  expect(under(1).textContent).toBe('B')
+  type(labelInput(1), 'relabelled')
+  await waitFor(() =>
+    expect(view().getByRole('button', { name: 'relabelled' })).toBeTruthy(),
+  )
+  expect(under(1).textContent).toBe(viewCopy().target)
+
   // a changed mode, there and back
   cleanup()
   await openStored(stored([A, B]))
@@ -1750,4 +1772,4 @@ test('[web-item-label-pictures/R3-S7] The local state resets when the content ch
     expect(view().getByRole('img', { name: 'alt A' })).toBeTruthy(),
   )
   expect(shownLabel(1)).toBe(viewCopy().choose)
-})
+}, 20_000) // seven renders of the whole lesson page

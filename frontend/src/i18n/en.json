@@ -1314,7 +1314,22 @@
         "answer": "Label for picture {{number}}",
         "choose": "Choose",
         "empty": "The pictures appear here as students will see them.",
-        "loadFailed": "The picture could not be loaded."
+        "loadFailed": "The picture could not be loaded.",
+        "hint": "Select a label, then a picture. Select a placed label to take it back.",
+        "bankName": "Labels",
+        "bankEmpty": "All labels are placed.",
+        "target": "Put here",
+        "targetFor": "Put here: picture {{number}}",
+        "placedFor": "{{label}}, picture {{number}}",
+        "live": {
+          "selected": "“{{label}}” selected. Select a picture.",
+          "unselected": "“{{label}}” is no longer selected.",
+          "placed": "“{{label}}” put on picture {{number}}.",
+          "taken": "“{{label}}” taken back from picture {{number}}.",
+          "allPlaced": "Every picture has a label.",
+          "reset": "Started again. No labels placed."
+        },
+        "startAgain": "Start again"
       },
       "extra": {
         "label": "Extra labels",

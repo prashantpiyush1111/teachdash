@@ -29,9 +29,9 @@ Frontend only: no "Failing tests" section and no test review. Each group lands i
 
 ## 4. Drag mode view (R4)
 
-- [ ] 4.1 Drag mode in `View.tsx` (list, picture buttons, "Start again", status, focus; UI `lang` as in 3.1). Tests: web-item-label-pictures/R4-S1 to R4-S7.
-- [ ] 4.2 Real backend: R4-S8.
-- [ ] 4.3 Run lint, format check, unit tests, build, `scripts/check-scenario-coverage.sh --strict` and `itemLabelPictures` on `desktop-chromium`, then on `phone-chrome` and `phone-safari` once.
+- [x] 4.1 Drag mode in `View.tsx` (list, picture buttons, "Start again", status, focus; UI `lang` as in 3.1). Tests: web-item-label-pictures/R4-S1 to R4-S7 (R4-S7 as a Playwright test: Tab order and key activation need a real browser).
+- [x] 4.2 Real backend: R4-S8.
+- [x] 4.3 Run lint, format check, unit tests, build, `scripts/check-scenario-coverage.sh --strict` and `itemLabelPictures` on `desktop-chromium`, then on `phone-chrome` and `phone-safari` once.
 
 ## 5. Full run, shots, live check, review
 
