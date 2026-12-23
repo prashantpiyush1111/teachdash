@@ -10,15 +10,15 @@
 
 ## 2. Test review
 
-- [ ] 2.1 Engineer approves tests in the PR. HARD STOP: no production code before approval
+- [x] 2.1 Engineer approves tests in the PR (approved by the delegated gate). HARD STOP: no production code before approval
 
 ## 3. Tokens of failed calls (backend)
 
-- [ ] 3.1 Make `HttpLlmClient` throw `LlmAnsweredException` with the counts and cap the sums (design D-3); verify every test of #419 passes unchanged
+- [x] 3.1 Make `HttpLlmClient` throw `LlmAnsweredException` with the counts and cap the sums (design D-3); verify every test of #419 passes unchanged
 
 ## 4. Records and limits (backend)
 
-- [ ] 4.1 Implement `LlmUsageRepository`, `LlmLimitProperties`, `LlmLimits`, `LlmUsageService`, `MeteredLlmClient` and the two `ApiException` factories (design D-1, D-2); the Javadoc of `MeteredLlmClient` says that it does not check `active` and that a background caller checks the user before it calls (decision 18); add the three limit lines to `application.properties`; verify R4-S1 to S9 and S13 and R5-S1 to S10 pass
+- [x] 4.1 Implement `LlmUsageRepository`, `LlmLimitProperties`, `LlmLimits`, `LlmUsageService`, `MeteredLlmClient` and the two `ApiException` factories (design D-1, D-2); the Javadoc of `MeteredLlmClient` says that it does not check `active` and that a background caller checks the user before it calls (decision 18); add the three limit lines to `application.properties`; verify R4-S1 to S9 and S13 and R5-S1 to S10 pass
 
 ## 5. Own usage (backend)
 

@@ -2,21 +2,25 @@ package com.teachdash.llm.domain;
 
 import java.util.OptionalLong;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
 import com.teachdash.accounts.domain.User;
-import com.teachdash.common.ApiException;
 
-/** The daily token limit of a user, empty for none. STUB: not implemented. */
+/** The daily token limit of a user, empty for none. */
 @Component
 public class LlmLimits {
 
+	private final LlmLimitProperties properties;
+
 	public LlmLimits(LlmLimitProperties properties) {
+		this.properties = properties;
 	}
 
 	public OptionalLong dailyTokens(User user) {
-		// STUB
-		throw new ApiException(HttpStatus.NOT_IMPLEMENTED, "NOT_IMPLEMENTED");
+		return switch (user.getRole()) {
+			case ADMIN -> OptionalLong.empty();
+			case TEACHER -> OptionalLong.of(properties.dailyTokens().teacher());
+			case STUDENT -> OptionalLong.of(properties.dailyTokens().student());
+		};
 	}
 }
