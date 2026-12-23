@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import i18next from 'i18next'
-import { StrictMode } from 'react'
+import { StrictMode, useLayoutEffect, useRef, useState } from 'react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import '../../i18n'
 import en from '../../i18n/en.json'
@@ -195,4 +195,39 @@ test('[web-item-free-text/R3-S7] A blank prompt with onAnswer shows the muted li
   expect(screen.getByText(en.items.editor.preview.empty)).toBeTruthy()
   fireEvent.change(area(), { target: { value: 'a' } })
   expect(onAnswer).toHaveBeenCalledWith('a')
+})
+
+test('[web-item-free-text/R5-S1] A keystroke made before the report effect has run is not reported over', () => {
+  // The student types in the commit that draws the field, before the View's report effect has
+  // run: that effect still sees no answer and must not report "" over the text.
+  const report = vi.fn()
+  function Frame() {
+    const box = useRef<HTMLDivElement>(null)
+    const [answer, setAnswer] = useState<unknown>(undefined)
+    useLayoutEffect(() => {
+      const field = box.current!.querySelector('textarea')!
+      Object.getOwnPropertyDescriptor(
+        HTMLTextAreaElement.prototype,
+        'value',
+      )!.set!.call(field, 'Hello')
+      field.dispatchEvent(new Event('input', { bubbles: true }))
+    }, [])
+    return (
+      <div ref={box}>
+        <View
+          content={R1}
+          lang="en"
+          answer={answer}
+          onAnswer={(value) => {
+            report(value)
+            setAnswer(value)
+          }}
+        />
+      </div>
+    )
+  }
+  render(<Frame />)
+
+  expect(area().value).toBe('Hello')
+  expect(report.mock.calls).toEqual([['Hello']])
 })
