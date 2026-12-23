@@ -192,6 +192,17 @@
       "aria": "Password reset link: {{name}}",
       "busy": "Creating link…"
     },
+    "remove": {
+      "action": "Remove",
+      "actionFor": "Remove: {{name}}",
+      "title": "Remove {{name}}?",
+      "body": "The student is removed from your list. Their course assignments, lesson access and answers, with their answer files, are deleted. If the student joins you again, none of the deleted data comes back. The student's account is not deleted.",
+      "keep": "Keep student",
+      "confirm": "Remove student",
+      "confirming": "Removing…",
+      "done": "{{name}} is removed from your students.",
+      "alreadyRemoved": "This student is no longer in your list. The list has been updated."
+    },
     "joinLink": {
       "open": "Join link",
       "label": "Join link",

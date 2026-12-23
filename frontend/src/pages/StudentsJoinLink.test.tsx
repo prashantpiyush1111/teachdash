@@ -494,9 +494,7 @@ test('[web-teacher-students/R4-S9] Turning off disables the link', async () => {
     name: en.students.joinLink.create,
   })
   expect(screen.queryByRole('dialog')).toBeNull()
-  expect((await screen.findByRole('status')).textContent).toBe(
-    en.students.joinLink.off,
-  )
+  await waitFor(() => expect(statusTexts()).toEqual([en.students.joinLink.off]))
   await waitFor(() => expect(document.activeElement).toBe(create))
   expect(calls(DELETE_LINK)).toHaveLength(1)
 })
