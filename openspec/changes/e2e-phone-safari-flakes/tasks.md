@@ -1,0 +1,38 @@
+# Tasks
+
+A tooling change with `skip_specs: true`: no "Failing tests" section, no Red step, no tests gate. Only files under `frontend/e2e` change; if a fix needs `frontend/src`, stop and report. No assertion is removed or loosened, no timeout, retry, skip or fixed sleep is added.
+
+"Forced order" below: in a temporary, uncommitted copy or patch of the real changed test, with the research's project and hold, the test fails without the fix with the original error at the original assertion and passes with it. Holds and counts: `.agents/reports/e2e-phone-safari-flakes/clarify.md` and the research reports beside it.
+
+## 1. Draft autofocus
+
+- [ ] 1.1 Add the Title-focused helper to `e2e/itemSetup.ts`; call it from the ten `pick*` helpers, from `pickDraft` and from inline picks that go on to type (design 1). Proof: forced order on `itemTest` R2-S9, `itemTrueFalse` R3-S15 and `itemWordBox` R2-S18; the `item*.spec.ts` files are green on all three projects.
+
+## 2. `online` listener
+
+- [ ] 2.1 Add the listener-tracking helper and use it in `russianFit.spec.ts` R15-S6 and at the three dispatches of `publicFrame.spec.ts`. Proof: forced order on `russianFit` R15-S6 (phone-safari, 1.5 s hold).
+- [ ] 2.2 Prove the removal tracking at `publicFrame.spec.ts:410`. Proof: with the listener of the remounted login page held back, the helper waits for the new listener (the removed one does not count), and the same run with add-only tracking does not wait. If this cannot be shown, stop and report.
+
+## 3. Single tests
+
+- [ ] 3.1 `parts` R9-S41: wait for "Rename: Vocabulary" to be focused after the dialog closed. Proof: forced order.
+- [ ] 3.2 `profile` R5-S6: wait for the h1 to be focused before the `blur()`. Proof: forced order.
+- [ ] 3.3 `studentResults` R5-S10, first load: hold the 401 until the address is checked. Proof: forced order (phone-chrome, 1 s wait).
+- [ ] 3.4 `partsPhone` R12-S9: move the pointer to (0, 0) after the dialog is visible; assert the Close tooltip hidden before Escape. Proof: forced order (desktop-chromium, 600 ms wait before Escape), and `--repeat-each=200 --workers=12` on desktop-chromium with no failure.
+- [ ] 3.5 `studentCourses` R1-S2: `context.route` for the new tab and an h1 check in it. Proof: forced order (phone-chrome, wait for network idle).
+
+## 4. Checks
+
+- [ ] 4.1 Proof: `npm --prefix frontend run lint`, `npm --prefix frontend run format:check` and `scripts/check-scenario-coverage.sh` pass; `git diff --stat main...HEAD -- frontend/src` is empty; no temporary proof patch is left.
+- [ ] 4.2 Full suite on desktop-chromium, phone-chrome and phone-safari by the `test-runner`. Proof: its summary; any failure is explained.
+- [ ] 4.3 A fresh test-diff `reviewer` checks the changed approved tests: no assertion removed or loosened. Proof: its report with no open finding to fix in the PR.
+- [ ] 4.4 On the final head before the code gate run `gh workflow run ci.yml --ref e2e-phone-safari-flakes`. Proof: the run URL with green e2e jobs, noted as "no regression only, not proof that a rare flake is gone".
+- [ ] 4.5 Publish `scripts/flow/pr-block proofs <file>`: the proofs above, the strength per test and the limits. Proof: the PR description shows the block.
+- [ ] 4.6 Publish `scripts/flow/pr-block decisions <file>`: the change of approved tests and the run decisions. Proof: the PR description shows the block.
+- [ ] 4.7 One comment on #817 with `scripts/flow/issue-comment`: the unproven tests of proposal Clarifications 8 and what was learned. Proof: the comment URL.
+
+## Workflow follow-up
+
+- Code review gate.
+- Archive the change in the same PR.
+- Mark the PR ready for the final code owner review. The main agent reopens #817 after the merge.
