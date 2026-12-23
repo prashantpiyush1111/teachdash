@@ -17,6 +17,7 @@ All decided by the main agent on the engineer's delegation (unattended run); no 
 11. **Probe** (temporary, deleted): with item 10 both Views fail on today's code (`''` instead of the text); with the issue's two fixes both pass, as do all tests of `items/free-text` and `items/gapFill`.
 12. **Fix form:** the issue's two fixes; gap fill gets the same `lastChange` guard as numeric. A `useLayoutEffect` report, not tried, is not taken.
 13. The frame never sets the answer back to `undefined` in a mounted View; a reload remounts it.
+14. **Spec critique (F1 to F3, all accepted):** task 2.1 names per type the one action that commits a change and requires that it called `onAnswer`; the R4-S2 clause is limited to an unchanged `answer` and the gaps that remain; task 1.4 adds the case of a parent that passes a different `answer`.
 
 Research angles: one, agreed for the run by the main agent (item 8). Conclusion: dropdown, test, true-false, matching, reorder, word box, sort and numeric are covered by the code; only free text and gap fill need a fix; a host `useLayoutEffect` under plain `render` forces the order; no visual change.
 
