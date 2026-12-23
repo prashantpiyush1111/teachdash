@@ -38,7 +38,7 @@ Alternatives: a region outside the box changes the look and breaks R31-S11; a hi
 
 - `CopyStatus = 'idle' | { link: string; result: 'copied' | 'manual' }`. The box shows a result only when `copy.link === link`. The owners only store the value and reset it to `'idle'`, so their code does not change.
 - A press counts as repeated only when a result for the current link is shown or a repeated press is waiting.
-- The cleanup that drops pending presses (`[link, disabled]`) becomes a `useLayoutEffect`, so a write that settles after the commit cannot select or focus. One that settles before the commit can still focus the old field; both owners mount a new box per link (`key` with the link), so the box of the new link gets no selection and no focus.
+- The cleanup that drops pending presses (`[link, disabled]`) becomes a `useLayoutEffect`, so a write that settles after the commit cannot select or focus. One that settles before the commit can still focus the old field; both pages mount a new box per link (`key` with the link), so the box of the new link gets no selection and no focus. The third owner, `JoinLinkPanel`, keeps one box; there Copy is disabled during a replace, which drops the pending press before the new link arrives.
 - The 100 ms delay of #565 is unchanged.
 - One expected value of the existing test of R31-S8 in `ui/IssuedLink.test.tsx` (the dropped repeated Copy) changes with the type: `'copied'` becomes `{ link: LINK, result: 'copied' }`. Its title, steps and other assertions do not change.
 
@@ -113,8 +113,8 @@ Common: no new tokens. Density as today (desktop tool; box `--content-width`, pa
 
 ### Live-check items
 
-- `/teacher/students`, teacher, en, iPhone Safari: fail Copy (open the stack over plain http on the LAN, where `navigator.clipboard` is absent); the whole link is selected and its start shows. Not a shot: device behaviour.
-- `/admin`, admin, en, iPhone Safari: the same on a password link, over the same plain http LAN address. Not a shot: device behaviour.
+- `/teacher/students`, teacher, en, iPhone Safari: fail Copy (run the stack and `npm --prefix frontend run dev -- --host`, then open `http://<mac-ip>:5173`, where `navigator.clipboard` is absent); the whole link is selected and its start shows. Not a shot: device behaviour.
+- `/admin`, admin, en, iPhone Safari: the same on a password link, at the same `http://<mac-ip>:5173` address. Not a shot: device behaviour.
 - `/teacher/students`, teacher, en and ru, macOS VoiceOver: "created", "replaced", "off" and "Copied." are each read once, with the focus move. Not a shot: speech.
 - `/teacher/students`, teacher, ru, 360: create a link; field starts at the beginning, box look unchanged. Not a shot: phone and locale.
 - `/teacher/students`, teacher, en, 1280: fail "Replace link" (offline), go back online, then "Turn off": "off" is read. Not a shot: speech and network state.

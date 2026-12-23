@@ -33,8 +33,8 @@ Process rules for every Playwright or stack run: wait for a free Playwright queu
 
 ### Live-check block
 
-- `/teacher/students`, teacher, en, iPhone Safari: fail Copy (open the stack over plain http on the LAN, where `navigator.clipboard` is absent); the whole link is selected and its start shows. Not a shot: device behaviour.
-- `/admin`, admin, en, iPhone Safari: the same on a password link, over the same plain http LAN address. Not a shot: device behaviour.
+- `/teacher/students`, teacher, en, iPhone Safari: fail Copy (run the stack and `npm --prefix frontend run dev -- --host`, then open `http://<mac-ip>:5173`, where `navigator.clipboard` is absent); the whole link is selected and its start shows. Not a shot: device behaviour.
+- `/admin`, admin, en, iPhone Safari: the same on a password link, at the same `http://<mac-ip>:5173` address. Not a shot: device behaviour.
 - `/teacher/students`, teacher, en and ru, macOS VoiceOver: "created", "replaced", "off" and "Copied." are each read once, with the focus move. Not a shot: speech.
 - `/teacher/students`, teacher, ru, 360: create a link; field starts at the beginning, box look unchanged. Not a shot: phone and locale.
 - `/teacher/students`, teacher, en, 1280: fail "Replace link" (offline), go back online, then "Turn off": "off" is read. Not a shot: speech and network state.
