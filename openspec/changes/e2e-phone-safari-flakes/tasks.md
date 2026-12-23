@@ -22,11 +22,11 @@ A tooling change with `skip_specs: true`: no "Failing tests" section, no Red ste
 
 ## 3. Single tests
 
-- [ ] 3.1 Wait for the opener to be focused after the dialog closed (design 3): "Rename: Vocabulary" in `parts` R9-S41; the pressed button at `parts.spec.ts:757` and `:852`; "Assign student" at `courseAssign.spec.ts:151`. Proof: forced order on `parts` R9-S41 and on `courseAssign` R1-S18 (if the latter does not fail, record that and keep the wait); the two `parts` siblings have no failing proof (the race passes their check wrongly), only the test staying green.
-- [ ] 3.2 `profile` R5-S6: wait for the h1 to be focused before the `blur()`. Proof: forced order.
-- [ ] 3.3 `studentResults` R5-S10, first load: hold the 401 until the address is checked. Proof: forced order (phone-chrome, 1 s wait).
-- [ ] 3.4 `partsPhone` R12-S9: move the pointer to (0, 0) after the dialog is visible; assert the Close tooltip hidden before Escape (states the premise only, no guard: the pointer move is the fix). Proof: forced order (desktop-chromium, 600 ms wait before Escape), and `--repeat-each=200 --workers=12` on desktop-chromium with no failure.
-- [ ] 3.5 `studentCourses` R1-S2: `context.route` for the new tab and an h1 check in it. Proof: forced order (phone-chrome, wait for network idle).
+- [x] 3.1 Wait for the opener to be focused after the dialog closed (design 3): "Rename: Vocabulary" in `parts` R9-S41; the pressed button at `parts.spec.ts:757` and `:852`; at `courseAssign.spec.ts:151` "Try again", not "Assign student" (the failed re-read removes "Assign student" and moves the focus to "Try again"). Proof: forced order on `parts` R9-S41 and on `courseAssign` R1-S18 (if the latter does not fail, record that and keep the wait); the two `parts` siblings have no failing proof (the race passes their check wrongly), only the test staying green.
+- [x] 3.2 `profile` R5-S6: wait for the h1 to be focused before the `blur()`. Proof: forced order.
+- [x] 3.3 `studentResults` R5-S10, first load: hold the 401 until the address is checked. Proof: forced order (phone-chrome, 1 s wait).
+- [x] 3.4 `partsPhone` R12-S9: move the pointer to (0, 0) after the dialog is visible; assert the Close tooltip hidden before Escape (states the premise only, no guard: the pointer move is the fix). Proof: forced order (desktop-chromium, 600 ms wait before Escape), and `--repeat-each=200 --workers=12` on desktop-chromium with no failure.
+- [x] 3.5 `studentCourses` R1-S2: `context.route` for the new tab and an h1 check in it. Proof: forced order (phone-chrome, wait for network idle).
 
 ## 4. Checks
 

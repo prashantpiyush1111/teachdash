@@ -426,6 +426,8 @@ test('[web-profile/R5-S6] A click that does not focus the button still ends on i
   baseURL,
 }) => {
   await profileTeacher(page, playwright, baseURL)
+  // the page focuses its h1 after it is visible: wait, or that lands after the blur
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
   await page.evaluate(() => {
     ;(document.activeElement as HTMLElement | null)?.blur()
     for (const button of document.querySelectorAll('button[type="submit"]')) {

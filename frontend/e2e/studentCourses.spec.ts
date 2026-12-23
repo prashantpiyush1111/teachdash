@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ru from '../src/i18n/ru.json' with { type: 'json' }
 import { createTeacherAndLoginInUi, tabKey } from './accounts'
@@ -7,11 +7,11 @@ import { settle, stableBox } from './layout'
 // The signed-in teacher's session is shown as a student; the courses request is answered
 // with `courses`.
 async function actAsStudent(
-  page: Page,
+  target: Page | BrowserContext,
   courses: unknown[],
   lessons: unknown[] = [],
 ) {
-  await page.route('**/api/me', (route) =>
+  await target.route('**/api/me', (route) =>
     route.request().method() === 'GET'
       ? route.fulfill({
           json: {
@@ -24,10 +24,10 @@ async function actAsStudent(
         })
       : route.fallback(),
   )
-  await page.route('**/api/student/courses', (route) =>
+  await target.route('**/api/student/courses', (route) =>
     route.fulfill({ json: courses }),
   )
-  await page.route('**/api/student/courses/*/lessons', (route) =>
+  await target.route('**/api/student/courses/*/lessons', (route) =>
     route.fulfill({ json: lessons }),
   )
 }
@@ -139,10 +139,15 @@ test('[web-student-content/R1-S2] A course link opens its page without a reload 
   await expect(link).toBeVisible()
 
   // Cmd or Ctrl click is left to the browser: a new tab opens and this page stays
+  // page.route does not reach the new tab: unmocked, it asks as the teacher and leaves
+  await actAsStudent(page.context(), ordinary)
   const opened = page.context().waitForEvent('page')
   await link.click({ modifiers: ['ControlOrMeta'] })
   const tab = await opened
   await expect(tab).toHaveURL(/\/student\/courses\/12$/)
+  await expect(tab.getByRole('heading', { level: 1 })).toHaveText(
+    'Russian for beginners',
+  )
   await tab.close()
   await expect(page).toHaveURL(/\/student$/)
 })

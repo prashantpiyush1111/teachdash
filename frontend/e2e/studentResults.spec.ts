@@ -1323,14 +1323,21 @@ test.describe('R5 the page.route and mixed scenarios', () => {
       )
       await asTeacher(page, seed)
       await page.setViewportSize({ width: 1280, height: 800 })
-      await answersRoute(page, seed, (route, call) =>
-        route.fulfill(
+      // On the first load the 401 waits until openResults has checked the address: answered
+      // earlier, it sends the app to /login first.
+      let answer: () => void = () => undefined
+      const addressChecked = new Promise<void>((resolve) => {
+        answer = resolve
+      })
+      await answersRoute(page, seed, async (route, call) => {
+        if (!second) await addressChecked
+        await route.fulfill(
           second && call === 0
             ? problemBody(500, 'INTERNAL_ERROR')
             : problemBody(401, 'UNAUTHORIZED'),
-        ),
-      )
-      await openResults(page, seed)
+        )
+      })
+      await openResults(page, seed).finally(answer)
       if (second) {
         await page.getByRole('button', { name: en.ui.tryAgain }).click()
       }
