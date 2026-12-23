@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { createCourse, listCourses } from './courses'
+import { createCourse, deleteCourse, listCourses } from './courses'
 
 const fetchMock = vi.fn()
 
@@ -59,4 +59,14 @@ test('a numeric id becomes a string and a missing target is null', async () => {
     total: 1,
   })
   expect(await listCourses()).toEqual([valid])
+})
+
+test('a course is deleted by a DELETE on its path', async () => {
+  fetchMock.mockResolvedValue(new Response(null, { status: 204 }))
+
+  await deleteCourse('c 1')
+
+  const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+  expect(url).toBe('/api/teacher/courses/c%201')
+  expect(init.method).toBe('DELETE')
 })

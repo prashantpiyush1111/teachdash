@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ru from '../src/i18n/ru.json' with { type: 'json' }
-import { chooseLanguage, createTeacherAndLoginInUi } from './accounts'
+import { chooseLanguage, createTeacherAndLoginInUi, pageOf } from './accounts'
 import { holdAnswers } from './hold'
 import { settle, stableBox } from './layout'
 
@@ -63,6 +63,28 @@ const dialogs = [
 
 type Dialog = (typeof dialogs)[number]
 
+const courseDialog: Dialog = {
+  kind: 'course',
+  path: '/teacher',
+  opener: (copy: Copy) => `${copy.courses.delete.action}: English B1`,
+  three: (copy: Copy) => copy.courses.delete,
+}
+
+async function mockCourseList(page: Page) {
+  await page.route('**/api/teacher/courses?*', (route) =>
+    route.fulfill({
+      json: pageOf([
+        {
+          id: 'c1',
+          title: 'English B1',
+          instructionLanguage: 'en',
+          targetLanguage: null,
+        },
+      ]),
+    }),
+  )
+}
+
 // The line's text once the count's answer is in.
 function lineText(copy: Copy, dialog: Dialog, count: number | 'failed') {
   if (count === 'failed') return copy.deleteImpact.failed
@@ -101,6 +123,7 @@ async function expectStillButtons(
   status: number,
   json: unknown,
   count: number | 'failed',
+  kinds: Dialog[] = dialogs,
 ) {
   await mockLessonPages(page)
   const answer = await holdAnswers(page, '**/delete-impact')
@@ -111,7 +134,7 @@ async function expectStillButtons(
     await chooseLanguage(page, code)
     for (const width of [1280, 360]) {
       await page.setViewportSize({ width, height: 800 })
-      for (const dialogOf of dialogs) {
+      for (const dialogOf of kinds) {
         const where = `${dialogOf.kind} ${code} ${width}`
         await page.goto(dialogOf.path)
         await page
@@ -154,4 +177,19 @@ test('[web-content-structure/R13-S6] The buttons of the delete dialogs stay wher
   page,
 }) => {
   await expectStillButtons(page, 500, { code: 'INTERNAL_ERROR' }, 'failed')
+})
+
+test('[web-content-structure/R23-S9] The buttons of the course delete dialog stay where they were when the count arrives', async ({
+  page,
+}) => {
+  test.slow()
+  await mockCourseList(page)
+  const answered = [
+    [200, { affectedStudents: 3 }, 3],
+    [200, { affectedStudents: 0 }, 0],
+    [500, { code: 'INTERNAL_ERROR' }, 'failed'],
+  ] as const
+  for (const [status, json, count] of answered) {
+    await expectStillButtons(page, status, json, count, [courseDialog])
+  }
 })

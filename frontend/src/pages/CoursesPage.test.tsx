@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -10,7 +11,10 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import '../i18n'
 import { App } from '../App'
+import i18n from '../i18n'
 import en from '../i18n/en.json'
+import ru from '../i18n/ru.json'
+import buttonStyles from '../ui/Button.module.css'
 import { expectLanguageRetry, languageRequests } from '../test-language-retry'
 import { setWide } from '../test-viewport'
 import { waitForFocus } from '../test-focus'
@@ -1051,3 +1055,772 @@ test.each([false, true])(
     })
   },
 )
+
+const grammar = course({ id: 'c0', title: 'Grammar' })
+const english = course({ id: 'c1', title: 'English B1' })
+const reading = course({ id: 'c2', title: 'Reading club' })
+const GONE = 'This course no longer exists. The list has been updated.'
+const BODY =
+  "The course and everything in it are deleted, including students' answers. Every student assigned to it loses access. This cannot be undone."
+
+const impact = (id: string) => `GET teacher/courses/${id}/delete-impact`
+const remove = (id: string) => `DELETE teacher/courses/${id}`
+const noContent = () => new Response(null, { status: 204 })
+const count = (affectedStudents: number) => () => json({ affectedStudents })
+
+function deleteCalls() {
+  return fetchMock.mock.calls.filter(
+    (call: unknown[]) =>
+      (call[1] as RequestInit | undefined)?.method === 'DELETE',
+  )
+}
+
+function countCalls(id: string) {
+  return calls('GET', `teacher/courses/${id}/delete-impact`)
+}
+
+// A backend with these courses, a count of 0 for each and a delete that succeeds.
+function deleteBackend(
+  list: ReturnType<typeof course>[],
+  routes: Record<string, Route> = {},
+) {
+  const defaults: Record<string, Route> = {
+    'GET teacher/courses': () => jsonPage(list),
+  }
+  for (const { id } of list) {
+    defaults[impact(id as string)] = count(0)
+    defaults[remove(id as string)] = noContent
+  }
+  backend({ ...defaults, ...routes })
+}
+
+function rowButton(action: 'Rename' | 'Delete', title: string) {
+  return screen.getByRole<HTMLButtonElement>('button', {
+    name: `${action}: ${title}`,
+  })
+}
+
+async function openDelete(title: string) {
+  await rowTitlesLoaded()
+  const opener = rowButton('Delete', title)
+  fireEvent.click(opener)
+  return { dialog: await screen.findByRole('dialog'), opener }
+}
+
+function inDialog(dialog: HTMLElement, name: string) {
+  return within(dialog).getByRole<HTMLButtonElement>('button', { name })
+}
+
+function confirmDelete(dialog: HTMLElement) {
+  fireEvent.click(inDialog(dialog, en.courses.delete.confirm))
+}
+
+async function deleteCourse(title: string) {
+  const { dialog } = await openDelete(title)
+  confirmDelete(dialog)
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+}
+
+function alertTexts() {
+  return screen.queryAllByRole('alert').map((alert) => alert.textContent)
+}
+
+function countLine(dialog: HTMLElement) {
+  return within(dialog).getByRole('status')
+}
+
+test('[web-content-structure/R22-S1] Every row has Delete after Rename', async () => {
+  deleteBackend([english, reading])
+  open()
+  await rowTitlesLoaded()
+
+  for (const [index, title] of ['English B1', 'Reading club'].entries()) {
+    const buttons = within(rows()[index]).getAllByRole('button')
+    expect(buttons.map((button) => button.textContent)).toEqual([
+      'Rename',
+      'Delete',
+    ])
+    expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual([
+      `Rename: ${title}`,
+      `Delete: ${title}`,
+    ])
+    for (const button of buttons) {
+      expect(button.querySelector('svg')).toBeTruthy()
+    }
+    expect(buttons[1].className).toBe(buttons[0].className)
+    expect(buttons[1].classList.contains(buttonStyles.quiet)).toBe(true)
+    expect(buttons[1].classList.contains(buttonStyles.danger)).toBe(false)
+    expect(buttons[1].classList.contains(buttonStyles.dangerText)).toBe(false)
+  }
+})
+
+test('[web-content-structure/R22-S2] The dialog states what is lost and puts the safe choice first', async () => {
+  deleteBackend([english], { [impact('c1')]: count(3) })
+  open()
+  const { dialog } = await openDelete('English B1')
+
+  expect(screen.getByRole('dialog', { name: 'Delete “English B1”?' })).toBe(
+    dialog,
+  )
+  expect(within(dialog).getByText(BODY)).toBeTruthy()
+  await waitFor(() =>
+    expect(countLine(dialog).textContent).toContain('open lesson'),
+  )
+  const footer = within(dialog)
+    .getAllByRole('button')
+    .filter((button) => button.getAttribute('aria-label') !== en.ui.closeDialog)
+  expect(footer.map((button) => button.textContent)).toEqual([
+    'Keep course',
+    'Delete course',
+  ])
+  expect(footer[0].classList.contains(buttonStyles.secondary)).toBe(true)
+  expect([...dialog.querySelectorAll('[class*="danger"]')]).toEqual([footer[1]])
+  expect(document.activeElement).toBe(footer[0])
+  expect(deleteCalls()).toHaveLength(0)
+})
+
+test('[web-content-structure/R22-S3] Keeping the course closes the dialog without a request', async () => {
+  deleteBackend([english, reading])
+  open()
+  await rowTitlesLoaded()
+
+  for (const close of ['keep', 'escape', 'close']) {
+    const { dialog, opener } = await openDelete('Reading club')
+    if (close === 'escape') {
+      fireEvent(dialog, new Event('cancel', { cancelable: true }))
+    } else {
+      fireEvent.click(
+        inDialog(
+          dialog,
+          close === 'keep' ? en.courses.delete.cancel : en.ui.closeDialog,
+        ),
+      )
+    }
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitForFocus(opener)
+    expect(rowTitles()).toEqual(['English B1', 'Reading club'])
+  }
+  expect(deleteCalls()).toHaveLength(0)
+})
+
+test('[web-content-structure/R22-S4] Confirming sends one request and locks the dialog', async () => {
+  const pending = held()
+  deleteBackend([english], { [remove('c1')]: () => pending.response })
+  open()
+  const { dialog } = await openDelete('English B1')
+  const confirm = inDialog(dialog, en.courses.delete.confirm)
+
+  fireEvent.click(confirm)
+  fireEvent.click(confirm)
+
+  await waitFor(() => expect(confirm.disabled).toBe(true))
+  expect(deleteCalls()).toHaveLength(1)
+  expect(calls('DELETE', 'teacher/courses/c1')).toHaveLength(1)
+  expect(inDialog(dialog, 'Deleting…')).toBe(confirm)
+  expect(confirm.getAttribute('aria-busy')).toBe('true')
+  expect(inDialog(dialog, en.courses.delete.cancel).disabled).toBe(true)
+  expect(inDialog(dialog, en.ui.closeDialog).disabled).toBe(true)
+  fireEvent(dialog, new Event('cancel', { cancelable: true }))
+  expect(screen.queryByRole('dialog')).toBeTruthy()
+  pending.release(noContent())
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+})
+
+test('[web-content-structure/R23-S1] The count is read on every open', async () => {
+  deleteBackend([english], { [impact('c1')]: () => held().response })
+  open()
+
+  for (const opening of [1, 2]) {
+    const { dialog } = await openDelete('English B1')
+    const reads = countCalls('c1')
+    expect(reads).toHaveLength(opening)
+    const signal = (reads[opening - 1][1] as RequestInit).signal!
+    expect(countLine(dialog).textContent).toBe('Counting students…')
+    expect(
+      within(dialog)
+        .getByText(BODY)
+        .compareDocumentPosition(countLine(dialog)) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(inDialog(dialog, en.courses.delete.confirm).disabled).toBe(false)
+    expect(document.activeElement).toBe(
+      inDialog(dialog, en.courses.delete.cancel),
+    )
+    expect(signal.aborted).toBe(false)
+    fireEvent.click(inDialog(dialog, en.courses.delete.cancel))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(signal.aborted).toBe(true)
+  }
+})
+
+test.each([
+  [1, '1\u00a0student with an open lesson loses access to this course.'],
+  [3, '3\u00a0students with an open lesson lose access to this course.'],
+])(
+  '[web-content-structure/R23-S2] One and several students (%i)',
+  async (affected, sentence) => {
+    deleteBackend([english], { [impact('c1')]: count(affected) })
+    open()
+    const { dialog } = await openDelete('English B1')
+
+    await waitFor(() => expect(countLine(dialog).textContent).toBe(sentence))
+    expect(document.activeElement).toBe(
+      inDialog(dialog, en.courses.delete.cancel),
+    )
+    expect(inDialog(dialog, en.courses.delete.confirm).disabled).toBe(false)
+  },
+)
+
+test('[web-content-structure/R23-S3] No student with an open lesson', async () => {
+  deleteBackend([english])
+  open()
+  const { dialog } = await openDelete('English B1')
+
+  await waitFor(() => expect(countLine(dialog).textContent).toBe(''))
+  expect(countLine(dialog).childNodes).toHaveLength(0)
+  expect(within(dialog).getByText(BODY).textContent).toContain(
+    'Every student assigned to it loses access.',
+  )
+  expect(inDialog(dialog, en.courses.delete.confirm).disabled).toBe(false)
+})
+
+test.each([
+  ['500', () => problem(500, 'INTERNAL_ERROR')],
+  ['a network failure', () => Promise.reject(new TypeError('offline'))],
+  ['200 without a count', () => json({})],
+])(
+  '[web-content-structure/R23-S4] A failed count does not block the delete (%s)',
+  async (_name, answer) => {
+    deleteBackend([english], { [impact('c1')]: answer })
+    open()
+    const { dialog } = await openDelete('English B1')
+
+    await waitFor(() =>
+      expect(countLine(dialog).textContent).toBe(en.deleteImpact.failed),
+    )
+    expect(within(dialog).queryByRole('alert')).toBeNull()
+    expect(countCalls('c1')).toHaveLength(1)
+    confirmDelete(dialog)
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(deleteCalls()).toHaveLength(1)
+  },
+)
+
+test('[web-content-structure/R23-S5] A count answered 404 means the course is already gone', async () => {
+  deleteBackend([english, reading], {
+    [impact('c1')]: () => problem(404, 'NOT_FOUND'),
+  })
+  open()
+  await rowTitlesLoaded()
+  fireEvent.click(rowButton('Delete', 'English B1'))
+
+  expect((await screen.findByRole('alert')).textContent).toBe(GONE)
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(deleteCalls()).toHaveLength(0)
+  expect(rowTitles()).toEqual(['Reading club'])
+  expect(alertTexts()).toEqual([GONE])
+  expect(calls('GET', 'teacher/courses')).toHaveLength(1)
+  await waitForFocus(() => rowButton('Rename', 'Reading club'))
+})
+
+test('[web-content-structure/R23-S6] The session ends during the count read', async () => {
+  const pending = held()
+  deleteBackend([english], { [impact('c1')]: () => pending.response })
+  open()
+  const { dialog } = await openDelete('English B1')
+  const failedShown: boolean[] = []
+  const observer = new MutationObserver(() =>
+    failedShown.push(
+      document.body.textContent?.includes(en.deleteImpact.failed) ?? false,
+    ),
+  )
+  observer.observe(document.body, {
+    childList: true,
+    subtree: true,
+    characterData: true,
+  })
+  expect(countLine(dialog).textContent).toBe(en.deleteImpact.loading)
+
+  await act(async () => pending.release(problem(401, 'UNAUTHENTICATED')))
+
+  expect(await screen.findByText(en.login.sessionEnded)).toBeTruthy()
+  expect(screen.getByRole('heading', { name: en.login.title })).toBeTruthy()
+  observer.disconnect()
+  expect(failedShown).not.toContain(true)
+  expect(deleteCalls()).toHaveLength(0)
+})
+
+test.each([
+  ['a count of 3, then 204', 200, 204],
+  ['a count of 3, then 500', 200, 500],
+  ['a count 404, then 500', 404, 500],
+  ['a count 404, then 404', 404, 404],
+])(
+  '[web-content-structure/R23-S7] A count that answers while the delete runs: %s',
+  async (_name, countStatus, deleteStatus) => {
+    const counted = held()
+    const deleted = held()
+    deleteBackend([english, reading], {
+      [impact('c1')]: () => counted.response,
+      [remove('c1')]: () => deleted.response,
+    })
+    open()
+    const { dialog } = await openDelete('English B1')
+    const shown: string[] = []
+    const observer = new MutationObserver(() =>
+      shown.push(document.body.textContent ?? ''),
+    )
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    })
+    confirmDelete(dialog)
+    await act(async () =>
+      counted.release(
+        countStatus === 200
+          ? json({ affectedStudents: 3 })
+          : problem(404, 'NOT_FOUND'),
+      ),
+    )
+
+    expect(countLine(dialog).textContent).toBe('Counting students…')
+    expect(screen.getByRole('dialog')).toBe(dialog)
+    expect(alertTexts()).toEqual([])
+
+    await act(async () =>
+      deleted.release(
+        deleteStatus === 204
+          ? noContent()
+          : problem(
+              deleteStatus,
+              deleteStatus === 404 ? 'NOT_FOUND' : 'INTERNAL_ERROR',
+            ),
+      ),
+    )
+
+    if (deleteStatus === 204) {
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      expect(statusTexts()).toEqual(['Course “English B1” deleted.'])
+      expect(shown.join()).not.toContain('open lesson lose')
+    } else if (countStatus === 200) {
+      await waitFor(() =>
+        expect(countLine(dialog).textContent).toBe(
+          '3\u00a0students with an open lesson lose access to this course.',
+        ),
+      )
+      expect(screen.getByRole('dialog')).toBeTruthy()
+    } else {
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      expect(alertTexts()).toEqual([GONE])
+      expect(rowTitles()).toEqual(['Reading club'])
+    }
+    observer.disconnect()
+  },
+)
+
+test.each([200, 404])(
+  '[web-content-structure/R23-S8] A count that answers after the dialog closed is dropped (%i)',
+  async (status) => {
+    const first = held()
+    deleteBackend([english, reading], {
+      [impact('c1')]: () => first.response,
+      [impact('c2')]: () => held().response,
+    })
+    open()
+    const { dialog } = await openDelete('English B1')
+    fireEvent.click(inDialog(dialog, en.courses.delete.cancel))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    const { dialog: second } = await openDelete('Reading club')
+
+    await act(async () =>
+      first.release(
+        status === 200
+          ? json({ affectedStudents: 3 })
+          : problem(404, 'NOT_FOUND'),
+      ),
+    )
+
+    expect(countLine(second).textContent).toBe('Counting students…')
+    expect(rowTitles()).toEqual(['English B1', 'Reading club'])
+    expect(alertTexts()).toEqual([])
+    expect(statusTexts()).toEqual(['Counting students…'])
+  },
+)
+
+test('[web-content-structure/R24-S1] A deleted course leaves the list and focus moves to the next row', async () => {
+  deleteBackend([grammar, english, reading])
+  open()
+  await deleteCourse('English B1')
+
+  expect(rowTitles()).toEqual(['Grammar', 'Reading club'])
+  expect(calls('GET', 'teacher/courses')).toHaveLength(1)
+  expect(statusTexts()).toEqual(['Course “English B1” deleted.'])
+  await waitForFocus(() => rowButton('Rename', 'Reading club'))
+})
+
+test('[web-content-structure/R24-S2] Deleting the last row or the only course', async () => {
+  deleteBackend([english, reading])
+  open()
+  await deleteCourse('Reading club')
+  await waitForFocus(() => rowButton('Rename', 'English B1'))
+
+  await deleteCourse('English B1')
+  expect(screen.queryByRole('table')).toBeNull()
+  expect(screen.getByText(en.courses.empty)).toBeTruthy()
+  expect(statusTexts()).toEqual(['Course “English B1” deleted.'])
+  await waitForFocus(await addButton())
+})
+
+test('[web-content-structure/R24-S3] A course that is already gone', async () => {
+  deleteBackend([grammar, english, reading], {
+    [remove('c1')]: () => problem(404, 'NOT_FOUND'),
+  })
+  open()
+  await deleteCourse('English B1')
+
+  expect(rowTitles()).toEqual(['Grammar', 'Reading club'])
+  expect(calls('GET', 'teacher/courses')).toHaveLength(1)
+  expect(alertTexts()).toEqual([GONE])
+  expect(statusTexts()).toEqual([])
+  await waitForFocus(() => rowButton('Rename', 'Reading club'))
+})
+
+test.each([
+  ['500', () => problem(500, 'INTERNAL_ERROR'), en.errors.INTERNAL_ERROR],
+  ['403 FORBIDDEN', () => problem(403, 'FORBIDDEN'), en.errors.FORBIDDEN],
+  [
+    '403 CSRF_INVALID',
+    () => problem(403, 'CSRF_INVALID'),
+    en.errors.CSRF_INVALID,
+  ],
+  [
+    'a network failure',
+    () => Promise.reject(new TypeError('offline')),
+    en.errors.generic,
+  ],
+])(
+  '[web-content-structure/R24-S4] Other failures stay in the dialog and can be retried (%s)',
+  async (_name, failure, banner) => {
+    let failing = true
+    deleteBackend([english, reading], {
+      [remove('c1')]: () => (failing ? failure() : noContent()),
+    })
+    open()
+    const { dialog } = await openDelete('English B1')
+    confirmDelete(dialog)
+
+    expect((await within(dialog).findByRole('alert')).textContent).toBe(banner)
+    await waitForFocus(inDialog(dialog, en.courses.delete.cancel))
+    expect(inDialog(dialog, en.courses.delete.cancel).disabled).toBe(false)
+    expect(inDialog(dialog, en.courses.delete.confirm).disabled).toBe(false)
+    expect(rowTitles()).toEqual(['English B1', 'Reading club'])
+    expect(alertTexts()).toEqual([banner])
+    expect(statusTexts()).toEqual([])
+
+    failing = false
+    const sent = deleteCalls().length
+    confirmDelete(dialog)
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(deleteCalls()).toHaveLength(sent + 1)
+    expect(countCalls('c1')).toHaveLength(1)
+    expect(statusTexts()).toEqual(['Course “English B1” deleted.'])
+    expect(rowTitles()).toEqual(['Reading club'])
+  },
+)
+
+test('[web-content-structure/R24-S5] The session ends during the delete', async () => {
+  deleteBackend([english], {
+    [remove('c1')]: () => problem(401, 'UNAUTHENTICATED'),
+  })
+  open()
+  const { dialog } = await openDelete('English B1')
+  confirmDelete(dialog)
+
+  expect(await screen.findByText(en.login.sessionEnded)).toBeTruthy()
+  expect(screen.getByRole('heading', { name: en.login.title })).toBeTruthy()
+})
+
+// The list is read again by a switch of the interface language, which leaves the page in
+// Russian; `answers` gives the list reads after the first one.
+async function switchLanguage(
+  answers: Array<() => Response | Promise<Response>>,
+  routes: Record<string, Route> = {},
+  first = [english, reading],
+) {
+  let reads = 0
+  deleteBackend(first, {
+    'GET teacher/courses': () =>
+      reads++ === 0 ? jsonPage(first) : answers[reads - 2](),
+    ...routes,
+  })
+  open()
+  await rowTitlesLoaded()
+  await act(() => i18n.changeLanguage('ru'))
+}
+
+function ruRows() {
+  const table = screen.getByRole('table', { name: ru.courses.tableLabel })
+  return within(table)
+    .getAllByRole('row')
+    .slice(1)
+    .map((row) => within(row).getAllByRole('cell')[0].textContent)
+}
+
+async function ruDelete(confirmed = true) {
+  fireEvent.click(screen.getByRole('button', { name: 'Удалить: English B1' }))
+  const dialog = await screen.findByRole('dialog')
+  fireEvent.click(inDialog(dialog, ru.courses.delete.confirm))
+  if (confirmed) {
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  }
+}
+
+const oldList = () => jsonPage([english, reading])
+
+test.each([204, 404])(
+  '[web-content-structure/R24-S6] A list read in flight does not bring the row back (delete %i)',
+  async (status) => {
+    const read = held()
+    try {
+      await switchLanguage([() => read.response], {
+        [remove('c1')]: () =>
+          status === 204 ? noContent() : problem(404, 'NOT_FOUND'),
+      })
+      await ruDelete()
+      await act(async () => read.release(oldList()))
+
+      expect(ruRows()).toEqual(['Reading club'])
+    } finally {
+      await i18n.changeLanguage('en')
+    }
+  },
+)
+
+test('[web-content-structure/R24-S6] A list read that answers while the delete runs does not bring the row back', async () => {
+  const read = held()
+  const deleted = held()
+  try {
+    await switchLanguage([() => read.response], {
+      [remove('c1')]: () => deleted.response,
+    })
+    await ruDelete(false)
+    await act(async () => read.release(oldList()))
+    await act(async () => deleted.release(noContent()))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(ruRows()).toEqual(['Reading club'])
+  } finally {
+    await i18n.changeLanguage('en')
+  }
+})
+
+test('[web-content-structure/R24-S6] Focus after a delete follows a list read during it', async () => {
+  const read = held()
+  const deleted = held()
+  const added = course({ id: 'c9', title: 'Writing' })
+  try {
+    await switchLanguage([() => read.response], {
+      [remove('c1')]: () => deleted.response,
+    })
+    await ruDelete(false)
+    // the neighbour is gone elsewhere and another course has its place
+    await act(async () => read.release(jsonPage([english, added])))
+    await act(async () => deleted.release(noContent()))
+
+    await waitForFocus(() =>
+      screen.getByRole('button', {
+        name: `${ru.courses.rename.action}: Writing`,
+      }),
+    )
+  } finally {
+    await i18n.changeLanguage('en')
+  }
+})
+
+const writing = course({ id: 'c3', title: 'Writing' })
+
+test.each([
+  {
+    row: 'the next row',
+    before: [grammar, english, reading],
+    during: [grammar, reading],
+    focused: 'Reading club',
+  },
+  {
+    row: 'the nearest preceding row',
+    before: [reading, grammar, english, writing],
+    during: [reading, grammar],
+    focused: 'Grammar',
+  },
+])(
+  '[web-content-structure/R24-S6] A list read during the delete that lacks the deleted course: focus goes to $row',
+  async ({ before, during, focused }) => {
+    const read = held()
+    const deleted = held()
+    try {
+      await switchLanguage(
+        [() => read.response],
+        { [remove('c1')]: () => deleted.response },
+        before,
+      )
+      await ruDelete(false)
+      await act(async () => read.release(jsonPage(during)))
+      await act(async () => deleted.release(noContent()))
+
+      await waitForFocus(() =>
+        screen.getByRole('button', {
+          name: `${ru.courses.rename.action}: ${focused}`,
+        }),
+      )
+    } finally {
+      await i18n.changeLanguage('en')
+    }
+  },
+)
+
+// The re-read after the language switch failed and its "Try again" is pending; `act` then
+// changes the list, and the button has to be free and working.
+async function supersededRetry(
+  change: () => Promise<void>,
+  expected: string[],
+  routes: Record<string, Route> = {},
+) {
+  const retry = held()
+  try {
+    await switchLanguage(
+      [
+        () => problem(500, 'INTERNAL_ERROR'),
+        () => retry.response,
+        () => held().response,
+      ],
+      routes,
+    )
+    const again = await screen.findByRole('button', { name: ru.ui.tryAgain })
+    fireEvent.click(again)
+    await waitFor(() =>
+      expect(again.getAttribute('aria-disabled')).toBe('true'),
+    )
+
+    await change()
+
+    expect(ruRows()).toEqual(expected)
+    expect(
+      screen.getAllByRole('alert').map((alert) => alert.textContent),
+    ).toEqual([expect.stringContaining(ru.courses.loadFailed)])
+    expect(screen.getByRole('button', { name: ru.ui.tryAgain })).toBe(again)
+    expect(again.getAttribute('aria-disabled')).toBeNull()
+
+    // The retry that was pending answers with the old list, before any newer request.
+    await act(async () => retry.release(oldList()))
+    expect(ruRows()).toEqual(expected)
+
+    const reads = calls('GET', 'teacher/courses').length
+    fireEvent.click(again)
+    expect(calls('GET', 'teacher/courses')).toHaveLength(reads + 1)
+  } finally {
+    await i18n.changeLanguage('en')
+  }
+}
+
+test('[web-content-structure/R24-S6] A delete supersedes a pending "Try again"', async () => {
+  await supersededRetry(() => ruDelete(), ['Reading club'])
+})
+
+test('[web-content-structure/R24-S6] An added course supersedes a pending "Try again"', async () => {
+  const added = course({ id: 'c9', title: 'Writing' })
+  await supersededRetry(
+    async () => {
+      fireEvent.click(screen.getByRole('button', { name: ru.courses.add }))
+      const dialog = await screen.findByRole('dialog')
+      await within(dialog).findAllByRole('option', { name: ru.languages.ru })
+      type(ru.courses.create.titleLabel, 'Writing')
+      type(ru.courses.create.language, 'en')
+      fireEvent.click(inDialog(dialog, ru.courses.create.submit))
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    },
+    ['Writing', 'English B1', 'Reading club'],
+    { 'POST teacher/courses': () => json(added, 201) },
+  )
+})
+
+test('[web-content-structure/R24-S6] A renamed course supersedes a pending "Try again"', async () => {
+  await supersededRetry(
+    async () => {
+      fireEvent.click(
+        screen.getByRole('button', {
+          name: `${ru.courses.rename.action}: English B1`,
+        }),
+      )
+      const dialog = await screen.findByRole('dialog')
+      fireEvent.click(inDialog(dialog, ru.courses.rename.submit))
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    },
+    ['English B2', 'Reading club'],
+    {
+      'PATCH teacher/courses/c1': () =>
+        json(course({ id: 'c1', title: 'English B2' })),
+    },
+  )
+})
+
+test.each([
+  ['a success', 204],
+  ['a gone alert', 404],
+])(
+  '[web-content-structure/R24-S7] The message is replaced by the next action: %s',
+  async (_name, status) => {
+    for (const action of ['add', 'rename', 'delete']) {
+      deleteBackend([grammar, english, reading], {
+        [remove('c2')]: () =>
+          status === 204 ? noContent() : problem(404, 'NOT_FOUND'),
+      })
+      open()
+      await deleteCourse('Reading club')
+      const message = status === 204 ? 'Course “Reading club” deleted.' : GONE
+      expect(screen.getByText(message)).toBeTruthy()
+
+      if (action === 'add') {
+        fireEvent.click(await addButton())
+      } else {
+        fireEvent.click(
+          rowButton(action === 'rename' ? 'Rename' : 'Delete', 'English B1'),
+        )
+      }
+      const dialog = await screen.findByRole('dialog')
+      expect(screen.queryByText(message)).toBeNull()
+
+      fireEvent(dialog, new Event('cancel', { cancelable: true }))
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      await deleteCourse('Grammar')
+      expect(statusTexts()).toEqual(['Course “Grammar” deleted.'])
+      expect(alertTexts()).toEqual([])
+      cleanup()
+      fetchMock.mockReset()
+    }
+  },
+)
+
+test('[web-content-structure/R25-S7] The results are announced', async () => {
+  deleteBackend([grammar, english, reading], {
+    [remove('c1')]: () => problem(404, 'NOT_FOUND'),
+    [remove('c2')]: () => problem(500, 'INTERNAL_ERROR'),
+  })
+  open()
+
+  await deleteCourse('Grammar')
+  const success = screen.getByText('Course “Grammar” deleted.')
+  expect(success.closest('[role="status"]')).toBeTruthy()
+  expect(success.parentElement!.querySelector('svg')).toBeTruthy()
+
+  await deleteCourse('English B1')
+  const gone = screen.getByRole('alert')
+  expect(gone.textContent).toBe(GONE)
+  expect(gone.querySelector('svg')).toBeTruthy()
+
+  const { dialog } = await openDelete('Reading club')
+  confirmDelete(dialog)
+  const banner = await within(dialog).findByRole('alert')
+  expect(banner.textContent).toBe(en.errors.INTERNAL_ERROR)
+  expect(banner.querySelector('svg')).toBeTruthy()
+})

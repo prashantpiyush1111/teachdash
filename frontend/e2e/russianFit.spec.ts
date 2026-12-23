@@ -258,6 +258,22 @@ test('[web-client/R15-S6] Russian pages fit a phone screen: the Courses page, it
   await courseDialog
     .getByRole('button', { name: ru.courses.create.cancel })
     .click()
+
+  // the delete dialog of the long title, with its count
+  await page.route('**/api/teacher/courses/1/delete-impact', (route) =>
+    route.fulfill({ json: { affectedStudents: 5 } }),
+  )
+  await page
+    .getByRole('button', { name: new RegExp(`^${ru.courses.delete.action}:`) })
+    .first()
+    .click()
+  await expect(courseDialog.getByRole('status')).toContainText('5')
+  await expectFits(page, 'delete course dialog')
+  await courseDialog
+    .getByRole('button', { name: ru.courses.delete.cancel })
+    .click()
+  await expect(courseDialog).toBeHidden()
+  await page.unroute('**/api/teacher/courses/1/delete-impact')
   await page.unroute(coursesRoute)
   await page.unroute('**/api/teacher/courses/1')
 
@@ -1449,3 +1465,60 @@ for (const width of [360, 320]) {
     await expectNoSideScroll(page, `${width}`)
   })
 }
+
+test('[web-content-structure/R25-S5] Russian course actions on a narrow main area', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  await createTeacherAndLoginInUi(page, playwright, baseURL, 'Anna')
+  await page.route(coursesRoute, (route) =>
+    route.fulfill({
+      json: pageOf([
+        {
+          id: '1',
+          title: 'Чтение',
+          instructionLanguage: 'ru',
+          targetLanguage: 'en',
+        },
+      ]),
+    }),
+  )
+  await useRussian(page)
+
+  for (const width of [1024, 1920]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/teacher')
+    const row = page
+      .getByRole('table', { name: ru.courses.tableLabel })
+      .getByRole('row')
+      .nth(1)
+    const cell = await stableBox(row.getByRole('cell').first())
+    const title = await stableBox(row.getByRole('link', { name: 'Чтение' }))
+    const boxes = []
+    for (const label of [ru.courses.rename.action, ru.courses.delete.action]) {
+      const button = row.getByRole('button', {
+        name: new RegExp(`^${label}:`),
+      })
+      await expect(button).toHaveText(label)
+      boxes.push(await stableBox(button))
+      expect(
+        await button.evaluate(
+          (node) => node.scrollWidth <= node.clientWidth + 1,
+        ),
+        `${label} at ${width}`,
+      ).toBe(true)
+    }
+    const [rename, remove] = boxes
+    expect(Math.abs(rename.y - remove.y), `${width}: one line`).toBeLessThan(1)
+    expect(remove.x).toBeGreaterThanOrEqual(rename.x + rename.width)
+    if (width === 1024) {
+      expect(rename.y).toBeGreaterThanOrEqual(title.y + title.height - 1)
+      expect(Math.abs(rename.x - cell.x)).toBeLessThanOrEqual(1)
+    } else {
+      expect(rename.y).toBeLessThan(title.y + title.height)
+      expect(rename.x).toBeGreaterThan(cell.x + cell.width)
+    }
+    await expectFits(page, `Courses at ${width}`)
+  }
+})
