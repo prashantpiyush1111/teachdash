@@ -99,7 +99,7 @@ class ImportVocabularyLimitTest extends VocabularyApiTest {
 			skipped += response.jsonPath().getList("skipped").size();
 			assertEquals(2, addedTexts(response).size() + response.jsonPath().getList("skipped").size());
 		}
-		assertEquals(List.of("Дом", "Ёлка"), added.stream().sorted().toList());
+		assertEquals(List.of("Ёлка", "Дом"), added.stream().sorted().toList());
 		assertEquals(6, skipped);
 		assertEquals(2, countEntries(x));
 		// and exactly one of Y's is 200 with 2 entries, the others are 409 and Y has 3 entries
