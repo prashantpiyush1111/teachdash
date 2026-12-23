@@ -850,6 +850,52 @@ test.each(['succeeds', 'fails'])(
   },
 )
 
+test.each(['succeeds', 'fails'])(
+  '[web-client/R31-S8] A repeated Copy is dropped when the owner starts a request as the status clears, in a box with a focus memory (the write %s)',
+  async (outcome) => {
+    // given: "Copied" shown in a box with a focus memory, and focus on "Copy"
+    vi.useFakeTimers()
+    const writes = heldClipboard()
+    const memory = { current: null as IssuedLinkFocus | null }
+    const told = vi.fn()
+    function Page() {
+      const [copy, setCopy] = useState<CopyStatus>('idle')
+      const [busy, setBusy] = useState(false)
+      return (
+        <IssuedLink
+          name="Anna Smith"
+          link={LINK}
+          copy={copy}
+          disabled={busy}
+          onCopyChange={(next) => {
+            told(next)
+            setCopy(next)
+            if (next === 'idle') setBusy(true)
+          }}
+          focusMemoryRef={memory}
+        />
+      )
+    }
+    render(<Page />)
+    button(en.issuedLink.copy).focus()
+    await pressCopy()
+    await settle(writes[0].succeed)
+
+    // when the next press clears the status and disables the box in one commit
+    await pressCopy()
+    await settle(writes[1][outcome === 'succeeds' ? 'succeed' : 'fail'])
+    await wait(200)
+
+    // then
+    expect(statusTexts()).toEqual([])
+    expect(selectedLength()).toBe(0)
+    expect(told.mock.calls).toEqual([
+      [{ link: LINK, result: 'copied' }],
+      ['idle'],
+    ])
+  },
+)
+
 test('[web-client/R31-S8] After an answered repeat, a status the owner cleared is filled again without a wait', async () => {
   // given: a repeated press answered, then the owner clears the status for the same link
   vi.useFakeTimers()

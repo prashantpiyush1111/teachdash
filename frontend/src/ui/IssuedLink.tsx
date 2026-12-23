@@ -130,18 +130,13 @@ export function IssuedLink({
     if (previous?.link === link && document.activeElement === document.body) {
       const control = controls()[previous.index]
       if (control instanceof HTMLInputElement) {
-        // The copy-by-hand message says the link is selected, so it stays selected.
+        // After a failed copy the link stays selected, so it can be copied by hand.
         if (result === 'manual') selectFromStart(control)
         else focusAtStart(control)
       } else control?.focus()
     }
-    // A moved box follows the "Copy" that was pending in the old one. When this effect only runs
-    // again for a new result, the press is this box's own and it is not followed twice.
-    if (
-      previous?.link === link &&
-      previous.pending &&
-      previous.pending !== pending.current
-    ) {
+    // A moved box follows the "Copy" that was pending in the old one.
+    if (previous?.link === link && previous.pending) {
       follow(previous.pending, ++presses.current, () => {
         // Focus the person has elsewhere is not taken.
         if (input.current && element.contains(document.activeElement)) {
@@ -160,8 +155,10 @@ export function IssuedLink({
           ? null
           : { link, index: focused, pending: pending.current }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `follow` is new at each render; it is used only when the box mounts
-  }, [focusMemoryRef, link, result])
+    // `result` is not a dependency: a run for a new result would follow again a press that the
+    // same commit dropped.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `follow` and `result` are read for a memory of this link, which only a box that has just mounted finds
+  }, [focusMemoryRef, link])
 
   // A layout effect: a write that settles after the new link is on screen is already dropped.
   useLayoutEffect(
