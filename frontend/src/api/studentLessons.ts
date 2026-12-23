@@ -32,6 +32,9 @@ export type StoredAnswer = {
   itemChanged: boolean
   acceptedAnswers: unknown
   marks: unknown
+  checkedAt: string | null
+  comment: string | null
+  commentedAt: string | null
 }
 
 export type SentAnswer = {
@@ -116,6 +119,10 @@ export async function listAnswers(
     itemChanged: entry.itemChanged === true,
     acceptedAnswers: entry.acceptedAnswers,
     marks: entry.marks,
+    checkedAt: typeof entry.checkedAt === 'string' ? entry.checkedAt : null,
+    comment: typeof entry.comment === 'string' ? entry.comment : null,
+    commentedAt:
+      typeof entry.commentedAt === 'string' ? entry.commentedAt : null,
   }))
 }
 

@@ -4,8 +4,8 @@ A frontend-only change: no "Failing tests" section and no test review task. Desi
 
 ## 1. The API client
 
-- [ ] 1.1 Take the "before" crop (shot 5) by `.agents/zshots.md` before the first production-code change. Verify: the image exists under `frontend/screenshots/ui-student-verdict/before/`.
-- [ ] 1.2 Parse `checkedAt`, `comment` and `commentedAt` in `listAnswers` (decision 1) and update the `StoredAnswer` literals of existing tests (design.md table). Verify: a unit test in `studentLessons.test.ts` maps a string to itself and a missing, null or non-string value to null, and `tsc` and the existing tests pass with no assertion change.
+- [x] 1.1 Take the "before" crop (shot 5) by `.agents/zshots.md` before the first production-code change. Verify: the image exists under `frontend/screenshots/ui-student-verdict/before/`.
+- [x] 1.2 Parse `checkedAt`, `comment` and `commentedAt` in `listAnswers` (decision 1) and update the `StoredAnswer` literals of existing tests (design.md table). Verify: a unit test in `studentLessons.test.ts` maps a string to itself and a missing, null or non-string value to null, and `tsc` and the existing tests pass with no assertion change.
 
 ## 2. The components and the copy
 
