@@ -4,7 +4,7 @@ A frontend-only change: no "Failing tests" section and no test review task. Desi
 
 ## 1. Preview picks by identity
 
-- [ ] 1.1 Tests in `items/test/Preview.test.tsx` over the real `EditorPane`: flip and extend the "Down: Question 1" test of R4-S1 (decision 7), with the radio `name`s of the moved question unchanged; add tests titled `[web-item-test/R4-S7]` (its six runs) and `[web-item-test/R4-S8]` (Save 200, first Save, move then Discard, the sent payload, no `data-*`). Verify: they fail on the old code for the missing behaviour (the parts that hold today may pass).
+- [ ] 1.1 Tests in `items/test/Preview.test.tsx` over the real `EditorPane`: flip and extend the "Down: Question 1" test of R4-S1 (decision 7), with the radio `name`s of the moved question unchanged; retitle the typed-option test of R4-S1 (decision 7, no assertion changes); add tests titled `[web-item-test/R4-S7]` (its seven runs) and `[web-item-test/R4-S8]` (Save 200, first Save, move then Discard, the sent payload, no `data-*`; after the Save answer of the first run wait past `PREVIEW_DEBOUNCE_MS` before asserting, no bare `waitFor`). Verify: they fail on the old code for the missing behaviour (the parts that hold today may pass).
 - [ ] 1.2 Add `items/test/identity.ts`, link in `items/test/Editor.tsx` during render after the resync block, copy the ids in `project` and key `TestView` by them (decisions 1, 2, 4). Verify: `items/test/` unit tests pass, with the tests of R3-S3, R3-S4 and R3-S8 unchanged.
 - [ ] 1.3 Verify: `npm run lint`, the build, and `e2e/itemTest.spec.ts` and `e2e/itemTestAnswer.spec.ts` on `desktop-chromium` pass with no edit.
 

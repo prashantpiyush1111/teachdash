@@ -23,6 +23,7 @@ Decided in the unattended run:
 - **O8** Existing assertions that state the old rule flip: `items/test/Preview.test.tsx` "Down: Question 1" run, and the two numeric dialog bodies. This follows from the issue and the changed scenarios; a fresh `reviewer` checks the test diff at the code phase.
 - **O9** Two edits within one preview delay need no special case: ids do not depend on timing. After a list reload with another order from another tab, ids are by position (as today).
 - **O10** (OQ3, OQ4) No open issue holds the hint width cap or the true-false `offsetHeight` read (searched); #919 holds both. The matching ids and the word box chips are other shapes, not question-list copies named in the issue: left as they are, no issue.
+- **O11** frontend-spec-critic round 1 (F1-F6): all fixed as proposed. The lesson preview page loads its own payload objects, so it has no ids and stays by index (corrects the research).
 
 ## Research
 
@@ -36,7 +37,7 @@ The multiple-choice preview keeps its picks by index, so typing into a blank que
 
 PR 2 of the issue (this change), after PR 1 (#886):
 
-- In the editor preview of a multiple-choice item, a pick follows its question and option through edits and moves. It is dropped when its question or option leaves the preview. A Save keeps the picks.
+- In the editor preview of a multiple-choice item, a pick follows its question and option through edits and moves made in this editor. It is dropped when its question or option leaves the preview. A Save keeps the picks.
 - The numeric editor's remove dialog gets an accurate body that names the question number and says the item changes on save, in `en` and `ru`.
 
 ## Capabilities

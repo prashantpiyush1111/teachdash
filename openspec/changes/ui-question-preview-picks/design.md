@@ -46,7 +46,7 @@ The Editor must render before the preview: in `ui/EditorPane.tsx` `ItemForm` sta
 - A question or option key is `k<id>` when the map has the object, else its index as a string. The prefix keeps the two kinds apart.
 - Local state is `Record<questionKey, optionKey[]>`, pick order kept (a radio shows the last one). The pruning during render drops keys that are not in the content, so a dropped pick does not return (O1).
 - React keys: the fieldset by question key, the option `li` by option key. Radio `name` is `${base}-${questionKey}`: it does not change on a move, so native radio groups never merge and the checked state stays (inferred from the HTML radio group rules; live check). The `name` is the only place an id reaches the DOM.
-- `hintId`, `messageId`, `errors[q]` and `firstRadios` stay index-based (controlled mode or ARIA only). The controlled mode and `TestAnswerResult` are unchanged; content with no ids (the student page, a `View` alone) has the keys and names of today.
+- `hintId`, `messageId`, `errors[q]` and `firstRadios` stay index-based (controlled mode or ARIA only). The controlled mode and `TestAnswerResult` are unchanged; content with no ids (the student page, the lesson preview page, a `View` alone) has the keys and names of today.
 
 ### 5. Paths where the payload objects change
 
@@ -61,7 +61,7 @@ The Editor must render before the preview: in `ui/EditorPane.tsx` `ItemForm` sta
 | StrictMode double render | n/a | idempotent writes |
 | `null` or non-object question or option | not projected | not keyed |
 | Window crosses 64rem (pane and phone view) | both remount, picks lost | same |
-| Lesson preview page | by index | has ids (it projects); picks stay, only the radio `name` suffix differs |
+| Lesson preview page | by index | no ids (it loads its own payload objects, which no Editor links), unchanged |
 
 If the server returns a normalised payload, the Editor resyncs its rows by position, which is linked in the same render.
 
@@ -84,6 +84,7 @@ The exact list; no other existing assertion changes, and none gets weaker.
 | File (under `items/`) | Edit |
 |---|---|
 | `test/Preview.test.tsx` | the test `[web-item-test/R4-S1] After "Down: Question 1" the picks follow their question index`: its title and comment state that the picks follow their question; `expect(checked(sets()[0])).toContain('red')` becomes `toEqual(['red', 'blue'])`; `expect(checked(sets()[1])).toEqual(['run'])` is added; the step "Up: Question 2" with its assertions is added |
+| `test/Preview.test.tsx` | the title of the test `[web-item-test/R4-S1] The preview follows the typed option and the pick stays on the same index` ends "on the same option"; no assertion changes |
 | `numeric/Editor.test.tsx` | the `en` and `ru` `body` strings of the `[web-item-numeric/R1-S9]` table; its `getByText(body)` compares the raw text with `{ normalizer: (s) => s }`, which proves the U+00A0 |
 
 The other tests named after R4-S1 and R3-S8 stay as they are and still pass.
