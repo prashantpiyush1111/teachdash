@@ -849,6 +849,16 @@
         "confirm": "Удалить вопрос"
       },
       "questionCounter": "Вопросов: {{count}} из {{max}}",
+      "unitErrors": {
+        "number": "Введите число.",
+        "tooLong": "Введите число не длиннее 32 символов."
+      },
+      "result": {
+        "perQuestion": "Результат по вопросам",
+        "yourAnswer": "Ваш ответ: {{answer}}",
+        "noAnswer": "Нет ответа",
+        "rightAnswer": "Правильный ответ: {{answer}}"
+      },
       "errors": {
         "text": {
           "REQUIRED": "Введите вопрос.",

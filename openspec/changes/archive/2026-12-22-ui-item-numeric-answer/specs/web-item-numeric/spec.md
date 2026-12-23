@@ -1,0 +1,336 @@
+# Spec Delta
+
+## ADDED Requirements
+
+### Requirement: R5 The student sends a numeric answer
+
+The `View` of `numeric` SHALL be controlled by `answer`, `onAnswer`, `disabled` and `errors` over `(string | null)[]`, the text typed in each question, keyed by the stored question index. The entry's `check` stops a send when a field is not a number the backend accepts; the body is the default `{answer: value}`; a 400 at `answer[i]` marks that question's field with a message.
+
+#### Scenario: web-item-numeric/R5-S1 The controlled View shows the answer by stored index and reports the fitted array
+- **GIVEN** the `View` of a numeric content of three questions (`{"questions": [{"text": "A train covers 120 km in 2 hours. How fast is it?", "unit": "km/h"}, {"text": "Freezing point of the solution?"}, {"text": "How many wheels does a car have?"}]}`) with `onAnswer` given (a component test), UI language `en`, and in a second run `ru`
+- **WHEN** it is shown with `answer` `undefined`, then with `["58", "-0,5", null]`, then with `["58", 7, "x", "y"]`, then, on a fresh mount, with a content of two questions and an answer of two strings, and then rendered again with a content of four questions
+- **THEN** with `undefined` the three inputs are empty and `onAnswer` is called once, on mount, with `[null, null, null]`; with `["58", "-0,5", null]` the inputs show `58` and `-0,5` as given (the comma kept) and the third is empty, and `onAnswer` is not called
+- **AND** with `["58", 7, "x", "y"]` the first input shows `58` and the other two are empty (a non-string is no text), and `onAnswer` is called once with the fitted `["58", null, "x"]` (a non-string becomes `null`, the array has the length of the question count, the extra slot is dropped); a rerender with a misfit `answer` calls nothing; on a fresh mount with a content of two questions and a rerender with a content of four it is called once with the answer fitted to the count (missing slots `null`), never twice for the same value, and only when `answer` does not already fit
+- **AND** an `answer` that is not an array (a string, an object, a number, or `null`) is read as no texts: the inputs are empty and `onAnswer` is called once with the fitted `[null, null, null]`
+- **AND** the text lives only in `answer`: the `View` keeps no text of its own while `onAnswer` is given, and a keystroke made before the report effect is not overwritten by the old answer
+
+#### Scenario: web-item-numeric/R5-S2 Typing reports the whole array as typed
+- **GIVEN** the controlled `View` of R5-S1 with `answer` `[null, null, null]` (a component test), UI language `en`
+- **WHEN** the student sets each text by one change event (a paste or a single `change` with the whole text, not keystroke by keystroke): `58` into question 1, then ` -0,5 ` (with the spaces) into question 2, then clears question 1, then pastes `1,000` into question 3
+- **THEN** `onAnswer` is called after each change with the whole array, the text exactly as typed: `["58", null, null]` (a field the student never touched stays `null`), `["58", " -0,5 ", null]`, `["", " -0,5 ", null]` (a cleared field is the empty string, not `null`), and `["", " -0,5 ", "1,000"]`; nothing is trimmed, a comma is not converted to a dot and nothing is filtered, and the paste is not prevented
+- **AND** the entry adds no key handler to the inputs, the inputs keep `type="text"`, `inputmode="text"` and the autocorrection hints of R3-S7, and no "comma or dot" line is shown
+
+#### Scenario: web-item-numeric/R5-S3 The answer is keyed by the stored index, so a left-out question cannot shift an answer
+- **GIVEN** the content that `project` returns for the stored payload of three questions whose second has a blank text (`at` 0 and 2, `count` 3), a stored `answer` of `["58", null, "4"]`, and in a second run the backend's own shape `{"questions": [{"text": "A"}, {"text": "B"}]}` without `at` and `count` (a component test of the `View`, `AnswerResult` and `check` with the entry)
+- **WHEN** the `View` is shown, the text of the second input shown is changed to `7`, and `check` is called with `["58", null, "4"]`
+- **THEN** two inputs are shown, the first holding `58` and the second `4`; the typed `7` is reported as `["58", null, "7"]`, so the answer of the question shown second is written to the stored index 2 and the slot 1 of the question left out stays `null`; the array always has length `count` (3)
+- **AND** `check` ignores the slot of the question left out (it needs no number there and gives no error for it); with the backend's own shape (no `at`, no `count`) the position in the array is the stored index and the array length is the number of questions, so two inputs are shown and the reported array has length 2
+
+#### Scenario: web-item-numeric/R5-S4 The client check accepts what the backend accepts and gives each failing field its code
+- **GIVEN** the `check` of the entry (a unit test), the content of R5-S1, and texts in the fields: `58`, `-0,5`, `4.25`, ` 7 ` (with spaces), `0`, `-0`, `007`, a 32-unit text: 30 digits, a comma and one digit, then the failing texts: an empty text, `   `, `null`, `abc`, `1e5`, `1.`, `.5`, `1,2,3`, `+5`, `- 1`, `1 2`, `٣` (an Arabic-Indic digit), `５` (a full-width digit), `--1`, and a 33-unit text of 33 digits
+- **WHEN** `check` is called with each, in each field
+- **THEN** the accepted texts give no error: after `trim()` they match `-?[0-9]+([.,][0-9]+)?` with ASCII digits only and they have at most 32 UTF-16 units as typed (the length is counted before the trim, as the backend counts before strip); `1,000` is a number, read as 1.000, in an English course too
+- **AND** an empty, blank or `null` field gives the code `REQUIRED`, a text that does not match gives `INVALID_FORMAT`, and a text over 32 units gives `TOO_LONG` (the length is tested first); every failing field is returned at once, by stored index, so the frame marks them all and focuses the first; `check` never throws and never compares an answer with the right one
+- **AND** an `answer` that is not an array (including `undefined`) gives `REQUIRED` for every kept question
+- **AND** the client `trim()` and the backend strip are not the same set: a text of ASCII digits wrapped in U+FEFF passes the client check (JS `trim()` strips it) and is refused by the backend (Java's strip does not; this is what R5-S8 relies on), and U+001C to U+001F are stripped by Java and not by `trim()`, so the client refuses a text the backend would accept; U+00A0, U+2007 and U+202F are stripped by both
+
+#### Scenario: web-item-numeric/R5-S5 Send sends the typed texts in the stored order, as typed
+- **GIVEN** a lesson page with a numeric item of three questions (the units "km/h", none, none) over the real backend, and a log of the requests (a browser test; its component part is over a stubbed lesson), UI language `en`
+- **WHEN** the student types `58` into question 1, ` -0,5 ` into question 2 and `4` into question 3, then presses "Send"
+- **THEN** one `PUT` is sent whose body is `{"answer": ["58", " -0,5 ", "4"]}`, the texts exactly as typed with the comma and the spaces kept, in the stored question order, and the item shows the result of R6
+- **AND** the entry has no `answerBody`, so the body is the default `{answer: value}`; the body is never `{answer: undefined}`, and an untouched field never reaches a send, since the check stops it (R5-S6)
+
+#### Scenario: web-item-numeric/R5-S6 A field that is not a number stops the send, is marked, and takes focus
+- **GIVEN** the item of R5-S5 on the lesson page with `58` in question 1, nothing in question 2 and `abc` in question 3, and in a second run `ru`, a log of the requests (a browser test; the component part is over a stubbed lesson)
+- **WHEN** the student presses "Send" with the keyboard, and then types a number into question 3 and presses "Send" again
+- **THEN** no request is sent by the first press; the fields of questions 2 and 3 are marked at once: each has `aria-invalid="true"`, the `--border-width-strong` `--color-danger-text` border (the padding reduced by one border width so the text does not move) and an `aria-describedby` naming its message, and under its row stands the message "Enter a number." («Введите число.») through `ui/UnitMessages` with `inset` (the alert icon and danger `--text-small` text, no question number, no `role="alert"`); the field of question 1 is not marked
+- **AND** focus is on the field of question 2, the first marked field in the stored order (the frame's first `[aria-invalid="true"]`), the typed texts stay, no banner is shown, and the second press, with question 2 still empty, is stopped again with only question 2 marked
+
+#### Scenario: web-item-numeric/R5-S7 While busy or held every field is disabled and focus comes back
+- **GIVEN** the item of R5-S5 on the lesson page with a stored answer and result (so a result block is shown) and numbers in every field, and the `PUT` of a new send held (a browser test; the component part is over a stubbed lesson), and in a second run the answers read failing so that the frame is held
+- **WHEN** the student presses "Send" with the focus in a field, while the request is pending, and after it ends
+- **THEN** while the `PUT` is held every input is natively `disabled` with `--opacity-disabled` and `cursor: not-allowed` and no hover change on its border, the unit text keeps its full colour, "Send" is disabled and reads "Sending…" («Отправка…») at its kept width, and the old result block is `aria-busy` and not dimmed
+- **AND** after the request ends focus returns to the field that had it (enabled again), else to "Send"; in the held run the inputs and "Send" are natively disabled with no busy label; the typed texts stay throughout
+
+#### Scenario: web-item-numeric/R5-S8 A 400 at a question's field marks that field and shows its message
+- **GIVEN** a lesson page with the numeric item of R5-S5 over the real backend, in which the student types a number wrapped in a zero-width no-break space (U+FEFF), `\uFEFF4\uFEFF`, in question 3 and numbers in the others (the browser's `trim()` strips U+FEFF and the backend's strip does not, so the client check accepts it and the backend answers `INVALID_FORMAT` at `answer[2]`; U+00A0 cannot be used, since the backend strips it too), UI language `en`, and in a second run `ru`; and a component run over a stubbed lesson whose 400 carries `TOO_LONG` at `answer[0]`, `INVALID_TYPE` at `answer[1]` and a code that has no `fieldErrors` text at `answer[2]`
+- **WHEN** the student presses "Send" and the 400 arrives
+- **THEN** in the real run only the field of question 3 is marked: it has `aria-invalid="true"`, the strong danger border and an `aria-describedby` naming its message, which stands under its row (`ui/UnitMessages` with `inset`, the alert icon and danger `--text-small` text) and reads "Enter a number." («Введите число.»), and focus is on that field (the frame's first `[aria-invalid="true"]`); the test asserts the border, the message and the focus and not a focus ring
+- **AND** in the component run `TOO_LONG` reads "Enter a number of at most 32 characters." («Введите число не длиннее 32 символов.»), `INVALID_TYPE` and `INVALID_FORMAT` read "Enter a number.", a code that has a `fieldErrors.<code>` text of its own shows that text alone, and a code that has none (the one at `answer[2]`) reads "Enter a number." at its field, so the field is always marked and the frame finds it; the typed texts stay, no banner is shown and no other field is marked
+
+#### Scenario: web-item-numeric/R5-S9 A message clears when its field is edited
+- **GIVEN** the `View` with `errors` `{0: ["INVALID_FORMAT"], 2: ["TOO_LONG"]}` over the content of R5-S1 (a component test, `en` and `ru`); the browser run with several marked fields is R5-S12
+- **WHEN** the component run shows the `View`, and then the student types a character into question 1, and then the frame gives a new `errors` object with the same codes
+- **THEN** at first the fields of questions 1 and 3 are marked, each with its message and `aria-describedby` naming the message; after the edit question 1 has no `aria-invalid`, no danger border and no message and no `aria-describedby`, question 3 stays marked, and the next `errors` value marks both again
+- **AND** the record of edited fields is derived during render from the identity of `errors`, never in an effect, so the frame's focus in the commit that applies the errors finds the marked field; the typed text is not changed by the clearing
+
+#### Scenario: web-item-numeric/R5-S10 A 400 at the answer, a missing item, a locked answer and any other failure are the frame's banners
+- **GIVEN** the item of R5-S5 and the failures: a 400 at `answer` (the teacher added a question after the load, so the array has the wrong length), a 404, a 409 locked answer, a 413 and a network error, on the real backend or stubs
+- **WHEN** the student presses "Send" with numbers in every field
+- **THEN** a 400 at `answer` shows the frame's item-changed banner with "Reload" (web-student-content R4-S11), no field is marked and no message is shown; the other failures show the banners of web-student-content R4-S12 and R4-S13
+- **AND** the typed texts stay in every case, and the entry adds no text of its own for these
+
+#### Scenario: web-item-numeric/R5-S11 Enter in a field sends natively and the entry adds no key handler
+- **GIVEN** the lesson page of R5-S5 with numbers in every field, in Chromium and in WebKit (a browser test)
+- **WHEN** the student focuses a field and presses Enter
+- **THEN** the form submits as it does for "Send" (a request is sent with the texts as they stand) and a result line appears, since a text input in a form with a submit button submits it on Enter; with a blank field Enter is stopped by the check as "Send" is
+- **AND** the entry has no `keydown` handler on the inputs, and Escape does nothing of the page's
+
+#### Scenario: web-item-numeric/R5-S12 The fields, messages and Send fit a phone in English and Russian
+- **GIVEN** a numeric item of 25 questions, each with a text of 500 characters with a word of 100 letters with no space, and a unit of 20 letters in some of them, and a student page at 360 CSS px and at 320 CSS px, UI language `en` and `ru`, with several fields left blank or holding `abc` so that the check marks them (a browser test, `phone-chrome` and `phone-safari`; on `phone-safari` it also covers the scroll after the frame's focus)
+- **WHEN** the page is shown and "Send" is pressed
+- **THEN** the questions are one column, each input is `--answer-width` wide with the unit beside it or wrapped under it as R3-S6 says, the messages wrap (the 33-character text "Введите число не длиннее 32 символов." included) and are `--space-inline` below their row (not doubled), "Send" is full width below 64rem, the page has no horizontal scroll, and the focused marked field is not hidden by the tab bar
+- **AND** a touch pointer shows no sticky hover border, and each input is at least `--control-height` high
+
+### Requirement: R6 The result and the stored answer of a numeric item
+
+The `AnswerResult` of `numeric` SHALL draw one stacked row per question with `ui/ResultRows`: the mark icon with a hidden word, the question text, "Your answer: ..." or "No answer", and for a wrong question "Right answer: ...", the number with its unit. After a reload the stored texts fill the fields; a changed item shows the frame's note and no rows. The teacher's results page shows the same rows.
+
+#### Scenario: web-item-numeric/R6-S1 A correct result has a row for every question
+- **GIVEN** a lesson page with a numeric item (question 1 "A train covers 120 km in 2 hours. How fast is it?", unit "km/h", right answer 60 with the tolerance 0.5; question 2 "Freezing point of the solution?", right answer -0.5 with the tolerance 0.1; question 3 "How many wheels does a car have?", right answer 4), an answer sent as `["59,5", "-0,5", "4"]`, UI language `en`, and in a second run `ru` with a Russian item (a component test over a stubbed lesson, and a browser test over the real backend)
+- **WHEN** the result is read back
+- **THEN** the frame shows the item line "Correct" (icon and word) and under it an ordered list named "Result per question" («Результат по вопросам») of three rows, laid out by `ui/ResultRows` with `layout="stacked"` and one `ResultRow` each: a `right` icon with the hidden word "Correct", the question text in weight 600, and the line "Your answer: 59,5 km/h" (the typed text, U+00A0, the unit; question 2 reads "Your answer: -0,5" with no unit)
+- **AND** no row has a "Right answer" line, the number and the unit of a line are one `<span>` carrying the content `lang` (no `lang` attribute when the content language is `''`), the texts go through `PlainText`, and the entry's CSS holds no rule for the rows or messages: they are the CSS of `ui/ResultRows` and `ui/UnitMessages`
+
+#### Scenario: web-item-numeric/R6-S2 A wrong result marks each question and gives the right number with its unit under a wrong one
+- **GIVEN** the item of R6-S1 with an answer of `["58", "-0,5", "5"]`, a real backend, UI language `en`, and in a second run `ru`
+- **WHEN** the result is read back
+- **THEN** the item line is "Not correct"; the question 1 row has a `wrong` icon (danger text, hidden word "Not correct"), "Your answer: 58 km/h" and the muted line "Right answer: 60 ± 0.5 km/h"; the question 2 row is `right`; the question 3 row is `wrong` with "Your answer: 5" and "Right answer: 4" (a zero tolerance gives the number alone, with no unit)
+- **AND** the right-answer text is the backend's `acceptedAnswers` text as given (a dot as the decimal separator, also in `ru`, and "±" with a space on each side), the unit follows it after U+00A0, a `right` row has no "Right answer" line, the frontend never compares the answers itself, the rows are `--space-group` apart (computed style), the lines of a row at most `--space-adjacent` apart, the text wraps anywhere and is never clamped, and every text is shown literally
+
+#### Scenario: web-item-numeric/R6-S3 An unanswered question reads "No answer"
+- **GIVEN** stored answers of `["59,5", null, "4"]`, of `["59,5", "", "4"]`, of `["59,5", 7, "4"]` and of `["<b>1</b>", null, "4"]` (a stored text with markup, which an API client may have sent; it is shown literally as `<b>1</b>`, with no markup drawn, and the second question reads "No answer"), each with its marks (the second question wrong) and `acceptedAnswers`, UI language `en`, in a second run `ru` (component tests over the entry; a browser test of the stored `null` over the real backend, since an API client may send it)
+- **WHEN** the results are read back
+- **THEN** the second question of each reads "No answer" («Нет ответа») with a `wrong` icon and, since it is wrong, its "Right answer: -0.5 ± 0.1" line (the question has no unit); a `null`, an empty text and a non-string element read the same
+- **AND** a row never reads "Your answer: " with an empty text
+
+#### Scenario: web-item-numeric/R6-S4 After a result the fields stay editable, carry no marks, and a new send replaces the rows
+- **GIVEN** the wrong result of R6-S2 on the lesson page
+- **WHEN** the student changes the number in question 1 and then presses "Send" again
+- **THEN** after the change the rows, the marks and the item line are unchanged (they belong to the stored answer, web-student-content R5-S6), the fields carry no result mark, and no message is shown
+- **AND** after the new send is read back the rows and the line follow the new answer, and the old block stays `aria-busy` while the request runs
+
+#### Scenario: web-item-numeric/R6-S5 Rows that do not line up are not drawn, and a left-out question has no row
+- **GIVEN** the `AnswerResult` of the entry (a component test) with a content of three questions, UI language `en`, and in a further run the content that `project` returns for a stored payload whose second question has a blank text (`at` 0 and 2, `count` 3)
+- **WHEN** it is given `marks` of two entries, then `acceptedAnswers` of two lists, then `answer` of two texts, then `answer` that is not an array, then a mark that is neither `correct` nor `wrong`, then an accepted list that is not a list of strings, then valid inputs of three questions; and in the further run valid inputs of three stored slots
+- **THEN** each of the first six renders nothing (the item line alone stays, the frame's), and the last of the first run renders three rows; an `answer[i]` that is not a string is not a reason to hide the rows (that row reads "No answer")
+- **AND** in the further run two rows are drawn, for the stored indexes 0 and 2, each with its own mark, accepted text and answer by `at`, and none for the left-out slot; the check uses `isMarkList` and `isAcceptedList` of `items/resultUnits.ts` against `count`, and the component never throws for a content with no question
+
+#### Scenario: web-item-numeric/R6-S6 A reload shows the stored texts and the result
+- **GIVEN** a lesson page whose stored answer for the numeric item is `["59,5", "-0.5", ""]` with its result (a component test over the page, and a browser test over the real backend after a reload)
+- **WHEN** the page is shown
+- **THEN** the fields hold `59,5`, `-0.5` and nothing, exactly as typed (the comma stays), no message or banner is shown, nothing is announced for the texts, and the result block is as stored: the item line and the rows (the third reading "No answer")
+- **AND** the `View` is editable, and a stored text that is not valid (a number the check refuses) is shown as it is and is refused by the check only at the next send
+
+#### Scenario: web-item-numeric/R6-S7 A changed item shows the note and no rows, and the fields keep their stored index
+- **GIVEN** a stored answer sent before the teacher added a question at the end and, in a second run, removed the last question, with `itemChanged` true and the marks and the accepted answers of the snapshot (a component test over the page, and a browser test over the real backend with two sessions), UI language `en` and `ru`
+- **WHEN** the page is shown
+- **THEN** the frame shows the neutral note "The teacher changed this item after your answer." above the item line and draws no rows, since it renders `AnswerResult` only when the item is not changed (web-student-content), while the `View` fills each field from the stored slot of its stored index, a question added at the end with an empty field and a slot of a removed question dropped
+- **AND** nothing is checked or marked until the next send and the entry has no `itemChanged` prop; the match is by stored index, so an edit in the middle of the list would shift a stored text onto another question, and the note is the only warning (design.md Risks)
+
+#### Scenario: web-item-numeric/R6-S8 The rows fit a phone screen in English and Russian
+- **GIVEN** a wrong result of a numeric item of 25 questions with texts of 500 characters with a word of 100 letters, units of 20 letters and right answers with a long tolerance, a student page at 360 CSS px and at 320 CSS px, UI language `en` and `ru` (a browser test, `phone-chrome` and `phone-safari`)
+- **WHEN** the result is shown
+- **THEN** the rows are one column, the question texts, the answers and the right-answer lines wrap anywhere and are never clamped, the text of a row starts under the result word, and the page has no horizontal scroll
+- **AND** "Send" is full width below 64rem
+
+#### Scenario: web-item-numeric/R6-S9 The teacher's results page shows the same rows
+- **GIVEN** a student's wrong answer to a numeric item and the teacher's results page `/courses/<courseId>/students/<studentId>/lessons/<lessonId>` at 1280 and 360 CSS px, UI language `en` and `ru`, and in a run with the course read failed so the page has no content language and passes `lang` `''` (a component test over `AnswerResultItem` with `lang` `''` and `en`, and a browser test that stubs the course read)
+- **WHEN** the page is shown
+- **THEN** the item shows the same rows as the student's page (marks with hidden words, the question, "Your answer" or "No answer", "Right answer" with the unit for a wrong question), with no `View` above them; the content is `project(payload)` of the stored payload, including its `at` and `count`, so the marks line up with the stored indexes, and no `lang` attribute is set on the texts when the language is `''`
+- **AND** no code of the page changes; a question that no longer lines up draws no rows
+
+## MODIFIED Requirements
+
+### Requirement: R1 The Number answer type and its questions editor
+
+The client SHALL register the item type `numeric` ("Number answer", short name "Value") as the sixth registry entry (after Multiple choice), in the picker group "Questions" (after Multiple choice). Its `Editor` lists 1 to 25 questions, each with a text, a correct answer, a tolerance and an optional unit; the number fields are text inputs that take a comma or a dot and store a dot. It emits `{questions}` on each change, never on mount, and never a JSON number. A new item opens as a draft.
+
+#### Scenario: web-item-numeric/R1-S1 The numeric entry
+- **GIVEN** the application's registry, the UI language `en` and in a second run `ru` (unit tests of the entry)
+- **WHEN** the entry of the code `numeric` is read and its functions are called
+- **THEN** it is the sixth entry of the registry (index 5), after Theory, gap fill, the list choice, Matching and Multiple choice, which stays the fifth entry (web-item-test R1), and the picker lists it after Multiple choice and before Matching because the picker takes its order from the catalogue, its names are the keys `items.types.numeric.short`, `.full` and `.description` of the catalogue ("Value", "Number answer", "A question with a number as the answer."; «Число», «Числовой ответ», «Вопрос, ответ на который число.»), and its icon is `tNumeric`
+- **AND** `initialPayload("en")` and `initialPayload("ru")` return `null`, and `draftPayload("en")` and `draftPayload("ru")` return `{"questions": [{"text": "", "answer": "", "tolerance": "0"}]}`, a new object on each call, with no `unit` key
+- **AND** the entry has an `AnswerResult` and a `check` and no `answerBody` (the answer and the result are R5 and R6), and the short name stays "Value" and not the issue's "Number", which did not fit the type column (web-content-items R12-S3 and R13-S1)
+
+#### Scenario: web-item-numeric/R1-S2 The editor is a labelled group of question blocks with named controls
+- **GIVEN** a selected numeric item with the question 1 "A train covers 120 km in 2 hours. How fast is it?" (answer "60", tolerance "0", unit "km/h") and the question 2 "Freezing point of the solution?" (answer "-0.5", tolerance "0.1", no unit), UI language `en`, and in a second run a Russian course and the UI language `ru` with the question 1 «Поезд проходит 120 км за 2 часа. Какая у него скорость?» (answer "60", tolerance "0", unit «км/ч») and the question 2 «Температура замерзания раствора?» (answer "-0.5", tolerance "0.1", no unit) (a component test)
+- **WHEN** the editor is shown
+- **THEN** below the Title field there is a group named "Questions" («Вопросы») with a muted `--text-small` hint above the questions that reads "Add 1 to 25 questions. Each has a correct number and a tolerance; the unit is optional. Use a dot or a comma for decimals. A question is up to 500 characters, a unit up to 20; a number has up to 15 digits before the decimal point and 10 after it." (Russian «Добавьте от 1 до 25 вопросов. В каждом есть верное число и допуск, единица измерения не обязательна. Десятичный разделитель: точка или запятая. Длина вопроса до 500 символов, единицы измерения до 20; в числе до 15 цифр до разделителя и до 10 после него.»), and the group is described by the hint
+- **AND** the questions are the items of one ordered list in the stored order, each `<li>` holding one inner element with `role="group"` (the `<li>` keeps its list-item role, so the list owns only list items) named by its level-3 heading "Question 1" («Вопрос 1»), "Question 2" (the editor's item title is level 2), with no card and no indent
+- **AND** each question holds a text area named "Question 1, text" («Вопрос 1, текст») with the stored text, two rows, resizable vertically, carrying the content language as `lang`, with no `maxlength`, whose label is visually hidden; and the muted word buttons "Up", "Down" and "Remove question" named "Up: Question 1", "Down: Question 1" and "Remove question 1" (Russian «Вверх: Вопрос 1», «Вниз: Вопрос 1», «Удалить вопрос 1»)
+- **AND** under the text area each question has three single-line text inputs, each with its own visible label above it: "Correct answer" («Верный ответ») holding "60" and "-0.5", "Tolerance" («Допуск») holding "0" and "0.1", and "Unit (optional)" («Единица измерения (необязательно)») holding "km/h" («км/ч») and nothing; the unit input carries the content language as `lang`, the two number inputs carry none, and none of the three has a `maxlength`, a placeholder or `type="number"`; the question's group tells the repeated labels apart
+- **AND** under the tolerance input of every question stands the muted `--text-small` hint "Answers within this distance are correct; 0 for exact." («Ответы в пределах этого расстояния считаются верными; 0 означает точное совпадение.»), which is that input's `aria-describedby`
+- **AND** under the last question stand the quiet button "Add question" («Добавить вопрос») with the `plus` icon and the counter "Questions: 2 of 25" («Вопросов: 2 из 25»); the Title field, the footer and the preview area are those of the Theory editor
+
+#### Scenario: web-item-numeric/R1-S3 The three fields stand in equal columns on shared rows from 30rem of their container and stacked below, and focus rings never touch a neighbour
+- **GIVEN** a numeric item of two questions whose second has a unit of 20 letters and the answer `-123456789012345.1234567890` (27 characters: a minus, 15 digits, a point, 10 digits), in the editor of a single column at 1280 CSS px, in a second run at 360 CSS px, in a third run with the UI language `ru` at 360 CSS px, in a fourth run with `ru` at 1280 CSS px, in a fifth run at 1600 CSS px on `desktop-chromium` only with the tree shown, where the editor is the two-column one, in a sixth run at 1920 CSS px on `desktop-chromium` only with the tree shown, in a seventh run in `en` and an eighth in `ru` at 1720 CSS px, and in a ninth run in `en` and a tenth in `ru` at 1740 CSS px, each on `desktop-chromium` only with the tree shown (a browser test); the container of the three fields is as wide as the question block, which is as wide as the rows list of web-item-matching/R1-S3, whose widths are measured in this change (task 5.1): 336 CSS px at 360, 551 at 1280, 640 at 1440, 419.5 at 1600 with the tree shown, 479.5 at 1720 with the tree shown, 489.5 at 1740 with the tree shown, 579.5 at 1920 with the tree shown and 691.5 at 1920 with the tree hidden, so the threshold 30rem (480 CSS px at the default root size of 16 px) lies between 479.5 and 489.5, the seventh and eighth runs stand half a pixel under it (stacked) and the ninth and tenth runs ten pixels over it (three columns); the test reads the container's own measured width in each run and asserts the layout against 30rem on whichever side it falls
+- **WHEN** the editor is shown, and then the test focuses in turn each input and each of "Up", "Down" and "Remove question" of a question
+- **THEN** the three fields are the children of one grid element inside the `fields` container, whose own inline size (a container query on that container, not a viewport query) decides the layout: in the 1280, 1920 and 1740 runs (measured 551, 579.5 and 489.5 CSS px) they stand in three columns of equal width, `repeat(3, minmax(0, 1fr))`, `--space-group` apart, each column measured as (the container's width - 2 x `--space-group`) / 3 within 1 CSS px (about 176 px at 551 and about 155 px at 489.5, the narrowest); in the 360, 1600 and 1720 runs (measured 336, 419.5 and 479.5 CSS px, under 30rem) they are stacked in the order answer, tolerance, unit, `--space-block` apart, each as wide as the container and left-aligned
+- **AND** in the three-column layout each field spans three shared rows of the grid inside the container (a subgrid), the label row, the input row and the row of the hint and the message, so the top edges of the three inputs are equal within 1 CSS px in the 1280 run in `en`, in the 1280 run in `ru` and in the 1740 run in `ru`, where the label «Единица измерения (необязательно)» is two lines high while «Верный ответ» and «Допуск» take one (the test asserts that the three label boxes differ in height, so the equal tops are not trivial), and the three input boxes are equally high
+- **AND** in both layouts each field is its label with its input `--space-adjacent` under it, the tolerance hint `--space-adjacent` under the tolerance input and a message of R2 `--space-adjacent` under the hint (the existing Field gaps; the label and the hint are text and not controls, and the ring of the input, 4 CSS px, is drawn over that gap as in every field of the app); the page has no horizontal scroll at 360 CSS px, the 27-character answer is not cut (it scrolls inside its input when it does not fit, at three columns too), and in the Russian runs the label «Единица измерения (необязательно)» wraps between words only, never inside a word and never beyond its column
+- **AND** the controls do not touch each other: the head of a question is a wrapping row in which "Up", "Down" and "Remove question" are `--space-button-gap` apart (`--space-inline` between wrapped lines), the head and the text area are `--space-group` apart, the text area and the fields `--space-group`, "Add question" and its counter `--space-group` apart in one row (`--space-inline` between wrapped lines; the row wraps when it does not fit), and the focus ring of each input and button (2px with an offset of 2px) is complete and never touches the neighbouring field, button or text area, since every one of these gaps between controls is larger than 4 CSS px
+- **AND** the head of a question wraps under the heading when it does not fit, and questions are separated by a `--color-divider` top edge with `--space-section` of padding
+
+#### Scenario: web-item-numeric/R1-S4 The counter follows the list, and the limits are native disabled controls
+- **GIVEN** the editor of R1-S2 over an item with one question, UI language `en` and in a second run `ru` (a component test)
+- **WHEN** the editor is shown (state A), then "Add question" is pressed until 25 questions stand (state B), and then "Remove question" is pressed once and confirmed in its dialog (state C)
+- **THEN** in state A the counter reads "Questions: 1 of 25", "Remove question" is natively `disabled`, and "Up" and "Down" are `disabled` (one question)
+- **AND** in state B "Add question" is natively `disabled` with the disabled opacity, the counter reads "Questions: 25 of 25" («Вопросов: 25 из 25») in the same look as before; "Up" of the first question and "Down" of the last are `disabled` at every moment
+- **AND** in state C "Add question" is enabled again and the counter reads "Questions: 24 of 25"; a disabled control shows no tooltip, and the counter is in tabular figures, is no live region and has no `role`, so nothing is announced when it changes
+
+#### Scenario: web-item-numeric/R1-S5 Typing emits the questions as typed with trimmed numbers and a blank unit left out, mounting emits nothing
+- **GIVEN** the editor of R1-S2 over a saved item with no unsaved changes (a component test)
+- **WHEN** it mounts, then the teacher types "5" at the end of the answer of question 1 and deletes it again, then types ` 12.5 ` (a space on each side) into the answer of question 1 and moves focus away, replaces the answer by U+00A0, `12.5` and U+202F (a no-break space before and a narrow no-break space after) and moves focus away, types a line break and a second line into the text of question 1, types `  ` (two spaces) into the unit of question 2, and then types `km/h ` (a trailing space) into the unit of question 2
+- **THEN** the mount calls no `onChange` and the note reads "Saved" with "Discard" disabled; each typed or deleted character calls `onChange` once with `{"questions": [...]}` holding every question as `{"text", "answer", "tolerance"}` plus `"unit"` only when the unit is not blank, `answer` and `tolerance` always strings, so after the first "5" the note reads "Unsaved changes", and after the deletion the payload equals the saved one, the note reads "Saved" and "Discard" is disabled again
+- **AND** while the answer is being typed with a space on each side the field shows what was typed and the payload holds `"12.5"` (outer whitespace trimmed), the same for the answer typed with U+00A0 before and U+202F after (the payload holds `"12.5"`: U+00A0 and U+202F count as outer whitespace), and after the focus moves away the field shows `12.5` each time; the payload never holds a JSON number
+- **AND** the two spaces in the unit give a question with no `unit` key (a blank unit, as `String.isBlank` reads it, is sent as no key, since the backend answers an empty or blank unit with `REQUIRED`), and `km/h ` is emitted as typed with its trailing space, the question text keeping its line break, nothing else trimmed, case-folded or normalised, and no question is dropped or reordered by typing
+
+#### Scenario: web-item-numeric/R1-S6 A comma becomes a dot at once, a paste too, and nothing else is changed or filtered
+- **GIVEN** the editor of R1-S2 over a draft question (a component test, and a browser test of the caret on `desktop-chromium` and `phone-safari`), UI language `en` and in a second run `ru`
+- **WHEN** the teacher types `15` into the answer, puts the caret between "1" and "5" and types `,`, then selects the whole tolerance (holding `0`) and pastes `-0,25` over it, then selects the whole answer (holding `1.5`) and pastes ` 12,5 ` over it and moves focus away, then, for each of `1 000`, `1e3`, `−5` (U+2212) and `٣` in turn, selects the whole answer and pastes the value over it, and types `Hello, world` into the question text and `m,s` into the unit
+- **THEN** after the comma the answer shows `1.5` at once and not on blur, with the caret directly after the dot (the selection starts at index 2), and `onChange` is called once with `"answer": "1.5"`
+- **AND** the pasted `-0,25` shows `-0.25` in the tolerance (the minus is not refused while typing; R2-S3 refuses it at Save), the pasted ` 12,5 ` shows ` 12.5 ` while focus is in the field, the payload holds `"12.5"`, and after the focus moves away the field shows `12.5`
+- **AND** `1 000`, `1e3`, `−5` and `٣` are shown exactly as pasted and carried in the payload exactly as pasted (trimmed at the ends only): nothing is filtered, cut, replaced or normalised while typing, and no key is blocked, so the messages come at Save (R2-S2)
+- **AND** the comma stays in the question text and in the unit (`Hello, world` and `m,s` are emitted as typed): only the answer and the tolerance convert a comma
+
+#### Scenario: web-item-numeric/R1-S7 The number inputs are text inputs with the keyboard hints and no autocorrection
+- **GIVEN** the editor of R1-S2 (a component test), and for the keyboards a live check on real phones (design.md, L2 and L3)
+- **WHEN** the three inputs of a question are read and a paste of `1,5` into each of them is attempted
+- **THEN** the answer input has `type="text"` and `inputmode="text"` (the iOS decimal pad has no minus key, WebKit bug 193825, and the decimal pad of Chrome on Android has no sign flag, so a negative answer such as "-0.5" could not be typed on a phone), the tolerance input has `type="text"` and `inputmode="decimal"` (a tolerance is never negative), and no input has `type="number"`
+- **AND** the answer and tolerance inputs have `autocomplete="off"`, `autocorrect="off"`, `autocapitalize="off"` and `spellcheck="false"`, so no autocorrection or red squiggle changes or reveals a number, and the unit input has `autocapitalize="off"` and `autocorrect="off"` and no `spellcheck` attribute (spell check stays on), so a unit typed as `mL`, `kPa` or `km/h` keeps its case on a phone and is not rewritten
+- **AND** the paste is not prevented in any of the three inputs and lands as R1-S6 says
+
+#### Scenario: web-item-numeric/R1-S8 "Add question" appends a block and puts focus on its text area
+- **GIVEN** the editor of R1-S2 over a saved item with two questions at 1280 CSS px, and in a second run at 360 CSS px with the page scrolled to the end (a component test and a browser test)
+- **WHEN** the teacher presses "Add question"
+- **THEN** a third question is appended last with the heading "Question 3", an empty text area named "Question 3, text", an empty answer, the tolerance "0", no unit and the counter "Questions: 3 of 25", `onChange` is called once with the payload plus `{"text": "", "answer": "", "tolerance": "0"}`, and focus is on the new question's text area, not on `<body>`
+- **AND** in the second run the new block is scrolled into view and the focused field is not hidden by the sticky footer or the tab bar, and no request is sent in either run
+
+#### Scenario: web-item-numeric/R1-S9 "Remove question" asks first and puts focus on a named control
+- **GIVEN** the editor of R1-S2 over a saved item with the questions A, B and C, UI language `en`, and in a second run `ru` (a component test)
+- **WHEN** the teacher presses "Remove question 2" (B) and presses "Keep question", then "Remove question 2" again and presses Escape, then "Remove question 2" again and presses the dialog's close button, then "Remove question 2" again and presses "Remove question" in the dialog, then "Remove question 2" (now C, the last) and confirms it, and then tries to press the "Remove question" button at one question
+- **THEN** each press of "Remove question 2" opens the app's confirmation dialog (the pattern of the item Delete dialog): a modal dialog named "Remove question 2?" («Удалить вопрос 2?»), the text "The question and its answer are removed. This cannot be undone." («Вопрос и его ответ будут удалены. Это действие нельзя отменить.»), its buttons in this order, "Keep question" («Оставить вопрос») first, focused and secondary, then the danger "Remove question" («Удалить вопрос»), and the dialog's own close button; nothing is removed, `onChange` is not called and no request is sent while it is open
+- **AND** "Keep question", Escape and the close button close the dialog with the question and its texts unchanged and put focus back on the "Remove question 2" button that opened it (the first, second and third dialogs), and "Remove question" in the dialog removes the question, calls `onChange` once, and moves focus to the text area of the question that took B's place ("Question 2, text", holding C's text), and for the last question removed to the text area of the question before it; the counter reads "Questions: 1 of 25" at the end, and the "Remove question" button at one question is natively `disabled`, so a further press opens nothing
+- **AND** focus is never on `<body>`, and "Remove question" stays a muted word button (the danger look is the dialog's confirm button only)
+
+#### Scenario: web-item-numeric/R1-S10 "Up" and "Down" move a question and focus follows it
+- **GIVEN** the editor of R1-S2 over a saved item with the questions A, B and C in that order, UI language `en` and in a second run `ru` (a component test)
+- **WHEN** the teacher presses "Down: Question 1", then "Down: Question 2" (the same question, now second), then "Up: Question 3" (the same question, now last), and in a further run on a fresh list presses "Up: Question 3", then "Up: Question 2"
+- **THEN** after the first press the questions read B, A, C with `onChange` called once and focus on the moved question's own "Down" (now named "Down: Question 2"); "Up" of the first question and "Down" of the last are natively `disabled` at every moment
+- **AND** a move that brings the question to the last position puts focus on its "Up" (after the second press, B, C, A: "Up: Question 3"), a move to the first position on its "Down" (in the further run after the second press, C, A, B: "Down: Question 1"), never on the disabled button and never on `<body>`, as web-content-items R3-S8 and R3-S9 say for items; any other move leaves focus on the same button of the moved question
+- **AND** the texts, the numbers and the unit move with their question (R2-S9 proves that the messages move with it too), the headings and names renumber by position, and no request is sent
+
+#### Scenario: web-item-numeric/R1-S11 The blocks are rewritten from the payload only when it no longer matches
+- **GIVEN** the editor of R1-S2 over a saved item in which the teacher has typed `1,5` into the answer of question 1 (shown `1.5`) with the caret in the middle of the text, and a component test over a stubbed save
+- **WHEN** the teacher types another digit at the caret, then a Save succeeds with the answer's payload equal to what was sent, then in a second run presses "Discard" and confirms "Discard changes", and in a third run the draft is reset by "Load saved version" (web-content-items R8-S17)
+- **THEN** while typing and after the Save the texts, the caret and the focus stay as typed in the same input (the questions keep their own identity; the rows are compared with the payload by their emitted form, so a trimmed number or a missing blank `unit` key does not count as a change)
+- **AND** after "Discard changes" or "Load saved version" the questions show the saved payload, and the messages of an earlier Save are gone
+
+#### Scenario: web-item-numeric/R1-S12 A pick of "Number answer" opens the draft and the first Save creates the item, against the real backend
+- **GIVEN** the real backend, a teacher with a course whose target language is `en`, a lesson with a part holding no item, and the picker open, at 1280 CSS px (`desktop-chromium`) and in a second and a third run at 360 CSS px (`phone-chrome` and `phone-safari`)
+- **WHEN** the teacher activates the entry "Number answer", types "Freezing point of the solution?" into the question, `-0,5` into the answer, replaces the tolerance "0" with `0.1` and types three spaces into the unit, and presses "Save" once
+- **THEN** after the pick no request of any kind has been sent, the editor shows one question with an empty text and answer, the tolerance "0" and the counter "Questions: 1 of 25", "Remove question" disabled, and the muted preview line "Appears here after you save the item." stands in place of the box (web-content-items R15-S1, R15-S2)
+- **AND** at 1280 CSS px the part holds one row "Value, Not saved yet" with `?item=new`; at 360 CSS px no draft row is shown, since the outline is not shown (R15-S3), and `?item=new` is in the address
+- **AND** after "Save" exactly one `POST` is sent with the body `{"type": "numeric", "payload": {"questions": [{"text": "Freezing point of the solution?", "answer": "-0.5", "tolerance": "0.1"}]}}` and no `title` key (R16-S1): the comma sent as a dot, the strings as strings and no `unit` key for the blank unit
+- **AND** the answer 201 gives the new id in the address, the note "Saved", the preview box with the View, and focus on the editor heading (R16-S2); at 1280 CSS px the part holds exactly one row "Value, Freezing point of the solution?" with the new id, and at 360 CSS px the editor view stays (R16-S3), and after the title bar's back button the outline shows that one row
+
+#### Scenario: web-item-numeric/R1-S13 Discarding an edited numeric draft sends nothing, against the real backend
+- **GIVEN** the draft of R1-S12 open and edited with text in the question, at 1280 CSS px and in two runs at 360 CSS px
+- **WHEN** the teacher presses "Discard", and then "Discard changes"
+- **THEN** "Discard changes?" is asked first (web-content-items R17-S2), and after "Discard changes" focus is on the part's "Add item" and the part holds no item: at 1280 CSS px the draft row is gone, at 360 CSS px the outline is shown (R17-S7) with no draft row
+- **AND** no `POST` and no other request of the item was sent during the run
+
+### Requirement: R3 The interactive view: a text input with a unit suffix per question
+
+The `View` of `numeric` SHALL show the student's shape `{questions: [{text, unit?}]}` in the stored order: for each question its text as the label of a text input, with the unit as a suffix after the input. With `onAnswer` it is controlled (R5); without it, it keeps the typed text in its own state and sends nothing. It never shows an answer or a tolerance. `project` returns that shape with the stored index `at` of each question and the stored `count`, and leaves out blank questions.
+
+#### Scenario: web-item-numeric/R3-S1 The view shows each question as a label, a text input and the unit after it
+- **GIVEN** a numeric content `{"questions": [{"text": "A train covers 120 km in 2 hours. How fast is it?", "unit": "km/h"}, {"text": "Freezing point of the solution?"}]}` (a component test of the `View`), UI language `en`, content language `en`; in a second run the UI language `ru` with the content `{"questions": [{"text": "Поезд проходит 120 км за 2 часа. Какая у него скорость?", "unit": "км/ч"}]}`; in a third run the texts `<b>x</b>`, `**a**`, `$$a$$` and `[l](u)` as questions and a unit `<i>u</i>`, and a question text of two lines; and in a fourth run the backend's own shape and the shape `project` returns, both given to the `View` in turn
+- **WHEN** the `View` is shown with no `answer`, `onAnswer`, `disabled` or `errors` prop
+- **THEN** two question blocks stand in the stored order, each with the question text (in the content language as `lang`, line breaks kept by `white-space: pre-wrap`, wrapping anywhere) as a `<label>` for its input, and below it one row holding a text input and, in the first question, the unit "km/h" after the input as a suffix text (the content language as `lang`); the second question has no unit text; there is no question number
+- **AND** the input of the first question has the accessible name "A train covers 120 km in 2 hours. How fast is it? km/h" (`aria-labelledby` naming the question text and then the unit, so the unit is not skipped and the visible label text is contained in the name), the input of the second has the name "Freezing point of the solution?", and the inputs are empty
+- **AND** in the third run each text is shown literally: the text nodes hold the characters `<b>x</b>`, `**a**`, `$$a$$`, `[l](u)` and `<i>u</i>`, and the markup has no `b`, `strong`, `i`, `a` or formula element made from them, and in the fourth run both shapes give the same blocks
+- **AND** the View shows no answer and no tolerance and no hint of them (the content has none), the DOM holds no `data-*` attribute that tells a number, there is no hidden live region, and no "comma or dot" line is shown (the View stays as #467 left it, #534 D1)
+
+#### Scenario: web-item-numeric/R3-S2 The label and the input are one target, and the keyboard is the native one
+- **GIVEN** the `View` of R3-S1 in the editor at 1280 CSS px, and in a second run at 360 CSS px, in `en` and in `ru` (a browser test)
+- **WHEN** the teacher presses the question text of the first question with a pointer, then tabs from the Title field through the editor to the View, and types `42` in the focused input, then presses Enter and then Escape in it
+- **THEN** the press on the question text puts focus on its input (the text is a `<label for>` the input), and after the editor's controls ("Add question", "Save", "Discard" when enabled) the Tab goes through the View's inputs in order, one stop each, the unit being no stop
+- **AND** the typed `42` is shown, Enter and Escape do nothing of the page's (no dialog, no request, no submit, since the preview is outside the editor form), and the keys are the native input's own, with no key handler of the page
+
+#### Scenario: web-item-numeric/R3-S3 Typed text is local, kept as typed by question index, and the controlled props are ignored
+- **GIVEN** the `View` of R3-S1 with `42` typed in question 1 and `-1,5` in question 2, then rendered again with the content where the text of question 1 is changed, then with question 2 removed, then with a question 2 added again, then with `answer`, `onAnswer`, `disabled` and `errors` props given (a component test)
+- **WHEN** the content changes as said, and a character is typed in the last run
+- **THEN** after the changed text the typed `42` stays in question 1's input (the typed values are kept by question index), after question 2 is removed the value `-1,5` of an index that no longer exists is dropped and `42` stays, and the question 2 added again is shown with an empty input, since the dropped value does not come back
+- **AND** the typed text is kept exactly as typed (a comma is not converted to a dot, nothing is trimmed or checked), no request is sent, no result, mark or check button is shown, and the note and the draft do not change
+- **AND** in the last run, with `onAnswer` given, the `View` is controlled (R5): a keystroke calls `onAnswer` with the new array, the texts shown are `answer`, `disabled` disables the inputs and `errors` marks the fields; the local state this scenario describes is the mode without `onAnswer`, which the previews and the lesson preview page use
+
+#### Scenario: web-item-numeric/R3-S4 `project` gives the student's shape in the stored order and leaves out what students cannot use
+- **GIVEN** the `numeric` entry (a unit test) and the payload of the questions 1 and 2 of R1-S2 with their answers and tolerances, and the payloads: a question with a blank (whitespace-only) text between two good ones; a question with the unit `   `; a question with `"unit": ""`; a question with the unit `m/s`; a question with a non-string unit; `null`; `{"questions": "x"}`; questions holding a `null`, a question with a non-string text; and the backend's own student shape `{"questions": [{"text": "A", "unit": "m"}]}`
+- **WHEN** `project` is called with each, twice with the first
+- **THEN** the first result is an object with the keys `questions` and `count` only: `questions` an array of `{"text", "at"}` plus `"unit"` in the stored order, where `at` is the index of the question in the stored array and `count` is the length of the stored array, with no `answer`, no `tolerance` and no other key anywhere in its JSON, the same in both calls
+- **AND** a question with a blank or non-string text and a `null` question are left out and the others keep their stored `at` (the blank question between two good ones gives `at` 0 and 2 and `count` 3); a unit that is absent, blank (as `String.isBlank` reads it), empty or not a string gives a question with no `unit` key, and `m/s` is kept as it is
+- **AND** `null` and a non-array `questions` give `{"questions": [], "count": 0}`, a payload with nothing left gives `{"questions": [], "count": <the array length>}`, none of them throws, and the backend's own shape comes back with the same keys: `{"questions": [{"text": "A", "unit": "m", "at": 0}], "count": 1}`
+
+#### Scenario: web-item-numeric/R3-S5 The look of the field and the unit: idle, hover and focused, with the ring and the unit apart
+- **GIVEN** the `View` of R3-S1 in the preview at 1280 CSS px with `42` typed in one input and the others idle (a browser test with computed styles)
+- **WHEN** the question text, the input and its unit are measured, one input is hovered with a pointer and one input is focused with the keyboard
+- **THEN** an idle input has the `--color-surface` fill, a `--border-width` `--color-control-border` border, the radius `--radius`, `--text-reading`, tabular figures, the text colour `--color-text`, a minimum height of `--control-height`, an inline padding (left and right) of `--space-group`, and the width `--answer-width` of the shared component; the unit is in `--text-reading` and `--color-text`, centred on the input's height within 1 CSS px, the box of the input and the unit are `--space-inline` apart, and the box of the question text and the input are `--space-inline` apart (the text is the label above the row)
+- **AND** under a pointer the border of the hovered input is `--color-text-muted` (only under `@media (hover: hover)`), and a typed value is plain text with no checked look and no result mark (nothing is checked in the preview; the result is R6)
+- **AND** the keyboard focus ring of the focused input (2px with an offset of 2px) is complete and its outer edge is 4 CSS px short of the unit's box and 4 CSS px short of the question text's box, so the ring never touches the unit, the text or another question's input, since the questions are `--space-section` apart
+
+#### Scenario: web-item-numeric/R3-S6 The input is a short field, the unit wraps under it when it does not fit, and long text wraps
+- **GIVEN** a numeric content of two questions: one whose text has 500 characters with line breaks and a word of 100 letters with no space and the unit "km/h", and one with a short text and a unit of 20 letters "W", in the preview at 360 CSS px, at 1280 CSS px in the single-column editor, at 1600 CSS px on `desktop-chromium` only in the two-column editor with the tree shown, and on the lesson preview page at 1280 CSS px (a browser test); the widths of the View are those of web-item-test R3-S6, cited and not measured in this change: about 312 CSS px at 360, 527 at 1280, 395.5 in the preview column at 1600 and 640 on the lesson preview page
+- **WHEN** the `View` is shown and the input of the last question is focused
+- **THEN** in every run the input has the width `--answer-width` of the shared component (10ch, never wider than the row), at least `--control-height` high, left-aligned, and the unit "km/h" stands beside it on the same line with `--space-inline` between them
+- **AND** the unit of 20 "W" is beside the input when the input, `--space-inline` and the unit's own width fit in the row measured in that run, and otherwise it wraps under the input's start edge, `--space-inline` below it (the test computes the room from the measured row width); at 360 CSS px, where the row leaves about 200 CSS px beside the input and the unit of 20 "W" is about as wide as the whole row, it is under the input
+- **AND** the question text wraps anywhere and is never clamped, the 100-letter word wraps inside the block, the blocks and the page have no horizontal scroll (at 360 CSS px too, web-client R7), a focused input is not hidden by the sticky footer or the tab bar, and the questions are `--space-section` apart
+
+#### Scenario: web-item-numeric/R3-S7 The View's input is a text input with the keyboard hints of R1-S7 and no autocorrection
+- **GIVEN** the `View` of R3-S1 (a component test), and for the keyboards a live check on real phones (design.md, L2, L3 and L7)
+- **WHEN** an input of the `View` is read and a paste into it is attempted
+- **THEN** it has `type="text"` and `inputmode="text"` and no `type="number"` (the View cannot know the sign of the right answer: the student's shape has no answer, and the decimal pads of iOS and of Chrome on Android have no minus key), `autocomplete="off"`, `autocorrect="off"`, `autocapitalize="off"` and `spellcheck="false"`
+- **AND** the input is the shared `ui/InlineAnswerInput` with its width variant, which the controlled mode (R5) uses with its `disabled`, `invalid` and `describedBy` props, and the paste is not prevented
+
+### Requirement: R4 The preview, the lesson preview, the student page and the outline row
+
+The "How students see it" box and the lesson preview page SHALL show the `View` over its own state: nothing is sent, and typed values are lost on Discard, on "Load saved version" and on another item. A student sees the `View` in the answer form of the frame, with "Send" and the result (R5, R6), the questions in the stored order. `outlineText` SHALL return the first line of the first question's text, which the row shows wrapped and never clamped.
+
+#### Scenario: web-item-numeric/R4-S1 The preview follows the typed questions and keeps the typed values by index
+- **GIVEN** a selected numeric item with the questions of R1-S2, in the editor at 80rem and wider (a component test, the preview delay passed), with `42` typed into the question 1 input of the preview and `-1,5` into the question 2 input
+- **WHEN** the teacher types "s" at the end of the text of question 1, and in further runs changes the unit of question 1, adds a question and fills it, presses "Down: Question 1", and clears the text of question 2
+- **THEN** after the preview delay the preview shows the current questions, texts and units; in the first run the typed `42` stays in question 1's input
+- **AND** in the second and third runs the typed values stay and the new question appears empty; in the fourth run the typed values follow their question index, so the value of index 0 is now in the question that moved there (a typed value follows its index, preview only); in the fifth run the question with a blank text is left out of the preview and the others stay
+- **AND** the preview never shows the answer or the tolerance of any question, in every run
+
+#### Scenario: web-item-numeric/R4-S2 The preview of an empty or incomplete item and the resets
+- **GIVEN** a selected numeric item whose questions have every text cleared by the teacher, in a second run one complete question and one question with a blank text, and in a third run a draft with whatever is typed
+- **WHEN** the preview is shown
+- **THEN** the first run shows the muted line "The text appears here as students will see it." («Здесь появится текст так, как его увидят ученики.») in the box, the second shows the one complete question only, and the preview of a draft shows the muted line of web-content-items R15-S2 and no box, whatever is typed
+- **AND** in further runs with a value typed in the preview, the typed values are cleared by a confirmed "Discard changes", by "Load saved version" (web-content-items R8-S17) and by opening another item, including another numeric item: the preview is keyed by the item id and its resets, as the preview of a gap-fill item is (web-content-items R11-S3)
+
+#### Scenario: web-item-numeric/R4-S3 `outlineText` gives the first line of the first question and never throws
+- **GIVEN** the `numeric` entry (a unit test), and the payloads: the questions "A train covers 120 km in 2 hours. How fast is it?" and "Freezing point of the solution?"; a first question with a blank text and a second with "Pick"; a first question whose text is "line one", a newline and "line two"; a first question whose text is a newline, a newline and "late line"; `{"questions": []}`; `null`; `{"questions": "x"}`; `{"questions": [null, {"text": "go", "answer": "1", "tolerance": "0"}]}`; `{"questions": [{"text": 5}]}`
+- **WHEN** `outlineText` is called with each
+- **THEN** the results are "A train covers 120 km in 2 hours. How fast is it?", "" (the first question is blank, so nothing, with no look at the later ones), "line one", "late line" (the first non-blank line), "", "", "", "go" (a `null` question is skipped) and "" (a non-string text counts as blank)
+- **AND** the result is never clamped or ended with an ellipsis, and the function never throws, since the rows call it for every item, a corrupt one too
+
+#### Scenario: web-item-numeric/R4-S4 The row shows the icon, the short name and the question, wrapped, and the picker the new entry
+- **GIVEN** a part with a theory item "Hello, my name is Anna." and a numeric item whose first question is "A train covers 120 km in 2 hours. How fast is it, in kilometres per hour, if it never stops on the way?", at 80rem and wider and at 360 CSS px, UI language `en`, and in a second run `ru` with the first question «Поезд проходит 120 км за 2 часа. Какая у него скорость в километрах в час, если он нигде не останавливается?»
+- **WHEN** the teacher opens the lesson page, and chooses the numeric row, and in a further step opens the picker
+- **THEN** the row has the muted icon `tNumeric` and the short name "Value" (Russian «Число») in the type column, which fits `--type-label-width` without breaking the word (web-content-items R13-S1), and the whole question text wrapped on as many lines as it needs, never clamped
+- **AND** the accessible name of the row is "Value, " followed by the whole text of the row, the selected row is marked as the other rows are, the editor heading of the item is "Number answer" («Числовой ответ»), and the page has no horizontal scroll at 360 CSS px
+- **AND** the picker shows the group "Questions" («Вопросы») with the entries "Multiple choice", "True or false", "Number answer" (600, with the muted line "A question with a number as the answer.", Russian «Вопрос, ответ на который число.») and then "Written answer", before the group "Order and match" (web-content-items R2-S2)
+
+#### Scenario: web-item-numeric/R4-S5 The lesson preview page shows the questions and sends nothing
+- **GIVEN** a lesson with a numeric item of two questions (one with a unit), a theory item and a log of every request the page makes, the lesson preview page (web-content-items R21, R22) at 1280 CSS px and at 360 CSS px, UI language `en`
+- **WHEN** the page is shown and the teacher types a value into each input and changes it
+- **THEN** the item shows its title when it has one, each question as a label with a text input in the reading column, in the stored order, with the unit after the input where there is one, and the typed values in the inputs
+- **AND** no request is sent for the typed values, nothing is announced by the View itself, there is no form and no button of the item besides the native inputs, and the DOM holds no answer, tolerance or `data-*` attribute that tells a number
+
+#### Scenario: web-item-numeric/R4-S6 Until #534 a student sees the live questions and no Send button
+- **GIVEN** the application's registry and a student's lesson page holding a numeric item (its `content` the student's shape `{"questions": [...]}` as the backend gives it, with `unit` absent in one question), a theory item and an item of an unregistered type, in a component test over a stubbed lesson, in `en` and in `ru`
+- **WHEN** the page is shown and the student types a value
+- **THEN** the numeric item shows its questions in exactly the order received, one form in the document holding the inputs and exactly one "Send" button, since its entry has an `AnswerResult` (web-student-content R3-S3), the typed value is shown in the input, and no request is sent for the typing alone
+- **AND** pressing "Send" sends the texts (R5-S5); the preview boxes and the lesson preview page stay local and without "Send" (R4-S5); the unregistered item keeps its muted line and the theory item is shown as usual
