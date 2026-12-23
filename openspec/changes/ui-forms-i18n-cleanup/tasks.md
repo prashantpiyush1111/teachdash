@@ -97,7 +97,7 @@ which nobody reads).
   projects (desktop-chromium, phone-chrome, phone-safari). Verify: it passes.
 - [x] 7.3 After the last slice take the final shots of the design's shot list (1280x800, `en`).
   Verify: the five shots exist.
-- [ ] 7.4 Record the design's live-check items in the PR live-check block (done or not done). Verify:
+- [x] 7.4 Record the design's live-check items in the PR live-check block (done or not done). Verify:
   the block lists every item.
 
 ## Workflow follow-up
