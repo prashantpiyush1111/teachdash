@@ -15,7 +15,7 @@ Test titles start with "[<scenario ID>]". Frontend-only change: no "Failing test
 - [x] 2.2 Playwright for R21-S11 (in place and drawer); in `e2e/items.spec.ts` scope `getByText('0 items')` to the part head and check other page-wide count matches in the specs that run against the real backend.
 - [x] 2.3 Shots of design.md "Shot list", before and after.
 - [x] 2.4 `npm run lint`, `npm run format:check`, `npm run build`, `npm test`, `scripts/check-scenario-coverage.sh`, and targeted Playwright (`--grep-invert zshots --workers=2`, desktop-chromium and then all 3 projects): `lessonCounts`, `items`, `parts`, `partsPhone`, `lessons`, `lessonMarks`, `focusRing`, `rail`, `lessonPreview`. The full suite on all 3 projects is the test-runner's and was not run here.
-- [ ] 2.5 `.agents/design/design-code.md`, "Tree (lesson tree)": change "a muted state or count on the right" to "a muted state or count on its own line under the name". Verify with `scripts/check-design-index`. If a permission prompt denies the edit, leave it, try no other way and report it (proposal.md, Clarifications 11).
+- [x] 2.5 `.agents/design/design-code.md`, "Tree (lesson tree)": change "a muted state or count on the right" to "a muted state or count on its own line under the name". Verify with `scripts/check-design-index`. If a permission prompt denies the edit, leave it, try no other way and report it (proposal.md, Clarifications 11).
 
 ## Workflow follow-up
 
