@@ -266,14 +266,6 @@
     padding-block: var(--space-group);
   }
 
-  /* A row out of view is rendered only when near (long lists). Keep this inside this media
-     query: from 64rem rows are subgrids, and containment breaks the columns. Nothing in a
-     row may rely on overflowing it (menu, tooltip, picker): containment clips it. */
-  .row {
-    content-visibility: auto;
-    contain-intrinsic-size: auto calc(2 * var(--control-height));
-  }
-
   /* The admin table wraps badges, so every row can use the same bounded tracks. */
   .equalNarrowTracks .row {
     grid-template-columns: repeat(2, minmax(0, 1fr));
