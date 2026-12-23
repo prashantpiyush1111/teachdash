@@ -20,7 +20,7 @@ A frontend-only change: no "Failing tests" section and no test review task. Desi
 - [ ] 3.2 The test-runner runs the full Playwright suite on all 3 projects. Verify: its summary has no failure caused by this change.
 - [x] 3.3 Take the final shots of the shot list (crops 1 and 2). Verify: the images exist and match design.md.
 - [x] 3.4 Write the "Live check" block of the PR description from design.md "Live-check items". Verify: every item is in the block.
-- [ ] 3.5 A fresh `reviewer` checks the diff of the existing tests against design.md decision 7 and the scenarios (O8). Verify: its report has no open finding.
+- [x] 3.5 A fresh `reviewer` checks the diff of the existing tests against design.md decision 7 and the scenarios (O8). Verify: its report has no open finding.
 
 ## Workflow follow-up
 
