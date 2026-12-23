@@ -23,6 +23,7 @@ import {
   type AnyItemTypeEntry,
 } from '../items/registry'
 import { theoryEntry } from '../items/theory/entry'
+import { longDate } from '../test-dates'
 import { setWide } from '../test-viewport'
 import { waitForFocus } from '../test-focus'
 
@@ -2533,6 +2534,10 @@ test("[web-client/R49-S3] The lesson page takes nothing from another student's s
 
 const CHECKED = '2026-12-21T09:30:00Z'
 const COMMENTED = '2026-12-22T09:00:00Z'
+const CHECKED_EN = longDate(CHECKED, 'en')
+const COMMENTED_EN = longDate(COMMENTED, 'en')
+const CHECKED_RU = longDate(CHECKED, 'ru')
+const COMMENTED_RU = longDate(COMMENTED, 'ru')
 const forms = (container: HTMLElement) => [
   ...container.querySelectorAll('form'),
 ]
@@ -2568,7 +2573,7 @@ test('[web-student-content/R6-S2] A comment follows the rows in a box', async ()
     en.items.gapFill.result.perGap,
   )
   expect(children[2].textContent).toBe(
-    'Comment from your teacher on December 22, 2026Check the second gap',
+    `Comment from your teacher on ${COMMENTED_EN}Check the second gap`,
   )
   // and no verdict line
   expect(screen.queryByText(/Checked by your teacher/)).toBeNull()
@@ -2629,7 +2634,7 @@ test('[web-student-content/R6-S4] The comment shows for every result and when th
   // and the changed item: note, result, verdict, no rows, comment
   expect([...d.children].map((child) => child.textContent)).toEqual([
     en.studentLesson.itemChanged,
-    `${en.studentLesson.result.wrong}Checked by your teacher on December 21, 2026`,
+    `${en.studentLesson.result.wrong}Checked by your teacher on ${CHECKED_EN}`,
     'Comment from your teacher' + 'Changed',
   ])
   expect(within(d).queryByRole('list')).toBeNull()
@@ -2743,10 +2748,10 @@ test('[web-student-content/R7-S1] The verdict and the comment read in Russian', 
   // then
   const block = resultBlock(forms(container)[1])
   expect(block.textContent).toContain(
-    `${ru.studentLesson.result.wrong}Проверено учителем: 21 декабря 2026 г.`,
+    `${ru.studentLesson.result.wrong}Проверено учителем: ${CHECKED_RU}`,
   )
   expect(block.textContent).toContain(
-    'Комментарий учителя от 22 декабря 2026 г.Проверьте второе предложение',
+    `Комментарий учителя от ${COMMENTED_RU}Проверьте второе предложение`,
   )
   cleanup()
 
@@ -2785,9 +2790,11 @@ test('[web-student-content/R7-S3] No new tab stop, heading or role, in the order
   const plain = open()
   await ready()
   const without = stops(plain.container)
+  const liveWithout = plain.container.querySelectorAll('[aria-live]').length
   cleanup()
 
-  // and with them
+  // and with them, the re-read after a send holding them again
+  const held = pending()
   backend(lesson, {
     [ANSWERS]: () =>
       Response.json([
@@ -2798,6 +2805,7 @@ test('[web-student-content/R7-S3] No new tab stop, heading or role, in the order
           acceptedAnswers: [['a'], ['c']],
         }),
       ]),
+    [PUT_I3]: () => held.promise as unknown as Response,
   })
   const { container } = open()
   await ready()
@@ -2819,15 +2827,24 @@ test('[web-student-content/R7-S3] No new tab stop, heading or role, in the order
   const list = block.querySelector('ol')!
   expect(list).toBeTruthy()
   const verdict = within(block).getByText(
-    'Checked by your teacher on December 21, 2026',
+    `Checked by your teacher on ${CHECKED_EN}`,
   )
   expect(position(block.querySelector('p')!, verdict)).toBeTruthy()
   expect(position(verdict, list)).toBeTruthy()
   expect(position(list, within(block).getByText('Hi'))).toBeTruthy()
 
-  // and the live region holds only the result word after a send
+  // when a re-send runs and the re-read brings the verdict and the comment again
+  fireEvent.click(sendButtons()[1])
+  await waitFor(() => expect(screen.getByText('Sending…')).toBeTruthy())
+  held.finish(Response.json({ itemId: 'i3', result: 'wrong' }))
+  await waitFor(() => expect(calls(ANSWERS)).toHaveLength(2))
+  await waitFor(() => expect(screen.queryByText('Sending…')).toBeNull())
+  expect(within(resultBlock(form)).getByText('Hi')).toBeTruthy()
+
+  // then the live region holds only the result word, no verdict and no comment
+  const status = within(form).getByRole('status')
   expect(within(form).getAllByRole('status')).toHaveLength(1)
-  expect(container.querySelectorAll('[aria-live]')).toHaveLength(
-    plain.container.querySelectorAll('[aria-live]').length,
-  )
+  await waitFor(() => expect(status.textContent).toBe('Not correct'))
+  expect(status.textContent).toBe(en.studentLesson.result.wrong)
+  expect(container.querySelectorAll('[aria-live]')).toHaveLength(liveWithout)
 })

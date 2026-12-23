@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, expect, test } from 'vitest'
 import '../i18n'
+import { longDate } from '../test-dates'
 import { TeacherComment } from './TeacherComment'
 
 afterEach(cleanup)
@@ -13,7 +14,9 @@ test('[web-student-content/R6-S2] A comment shows a dated label and its text', (
     />,
   )
   expect(
-    screen.getByText('Comment from your teacher on December 22, 2026'),
+    screen.getByText(
+      `Comment from your teacher on ${longDate('2026-12-22T12:00:00Z', 'en')}`,
+    ),
   ).toBeTruthy()
   expect(screen.getByText('Check the second gap')).toBeTruthy()
   expect(container.querySelector('[role],[tabindex],a,button')).toBeNull()

@@ -2,6 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, expect, test } from 'vitest'
 import '../i18n'
 import en from '../i18n/en.json'
+import { longDate } from '../test-dates'
 import { ResultLine } from './ResultLine'
 
 afterEach(cleanup)
@@ -35,7 +36,7 @@ test.each(['correct', 'wrong'])(
       <ResultLine result={result} checkedAt={checked} />,
     )
     const line = screen.getByText(
-      'Checked by your teacher on December 21, 2026',
+      `Checked by your teacher on ${longDate(checked, 'en')}`,
     )
     expect(line.tagName).toBe('P')
     expect(line.textContent).not.toMatch(/Correct|Not correct/)
