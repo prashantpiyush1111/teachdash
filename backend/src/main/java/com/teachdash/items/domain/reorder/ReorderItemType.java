@@ -31,6 +31,8 @@ public class ReorderItemType implements ItemType<ReorderPayload> {
 
 	private static final int MAX_TOTAL_UNITS = 200;
 
+	private static final int MAX_TOTAL_LENGTH = 10_000;
+
 	private static final int MAX_HINT_LENGTH = 100;
 
 	@Override
@@ -96,6 +98,7 @@ public class ReorderItemType implements ItemType<ReorderPayload> {
 		List<FieldErrorDetail> errors = new ArrayList<>();
 		Integer maxUnitLength = checkMode(payload.mode(), errors);
 		int totalUnits = 0;
+		int totalLength = 0;
 		for (int i = 0; i < payload.entries().size(); i++) {
 			ReorderEntry entry = payload.entries().get(i);
 			String path = "entries[" + i + "]";
@@ -104,10 +107,13 @@ public class ReorderItemType implements ItemType<ReorderPayload> {
 				continue;
 			}
 			totalUnits += entry.units().size();
+			for (String unit : entry.units()) {
+				totalLength += unit == null ? 0 : unit.length();
+			}
 			checkUnits(entry.units(), path + ".units", maxUnitLength, errors);
 			checkHint(entry.hint(), path + ".hint", errors);
 		}
-		if (totalUnits > MAX_TOTAL_UNITS) {
+		if (totalUnits > MAX_TOTAL_UNITS || totalLength > MAX_TOTAL_LENGTH) {
 			errors.add(new FieldErrorDetail("entries", FieldErrorCodes.TOO_LONG));
 		}
 		return errors;
