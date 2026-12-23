@@ -8,7 +8,7 @@ An item whose registry entry has an `AnswerResult` SHALL be a form: its `View` i
 - **GIVEN** a lesson holding a gap-fill item (an entry with `AnswerResult`), a theory item and an unregistered item
 - **WHEN** the page is shown
 - **THEN** the gap-fill item is one `<form>` holding its text, its inputs and one primary text-only button "Send" (Russian «Отправить») directly under the text, start-aligned at its natural width at 1280 and full width at 360 CSS px, with a hidden `role="status"` live region that is always rendered
-- **AND** the theory item and the unregistered item have no form, no send button and no live region, and the page has one primary button per answerable item
+- **AND** the theory item and the unregistered item have no form, no send button and no live region, and the page has one primary button per answerable item that is not locked (R8-S8)
 
 #### Scenario: web-student-content/R4-S2 The gap-fill `View` in controlled mode
 - **GIVEN** the gap-fill `View` over the content text "I ", gap, text " and ", gap, text "." (a component test) with `answer` `["go", "x"]`, `onAnswer`, `disabled` false and `errors` `{}`
@@ -86,7 +86,7 @@ An item whose registry entry has an `AnswerResult` SHALL be a form: its `View` i
 #### Scenario: web-student-content/R4-S13 A locked answer, a too large body and any other failure are banners
 - **GIVEN** a `PUT` answering 409 `HOMEWORK_LOCKED`, in a second run 413 `FILE_TOO_LARGE`, in a third run 500, in a fourth run a network failure
 - **WHEN** the student sends
-- **THEN** the first run shows the locked state of R8-S8 and moves focus as R8-S9 says, the second run shows the danger banner "The answer is too large to send. Shorten it and send again." (Russian «Ответ слишком большой для отправки. Сократите его и отправьте снова.») and the third and fourth "The answer could not be sent. Try again.", each `role="alert"` between the `View` and the send row
+- **THEN** the first run shows the locked state of R8-S8 (no banner: the title names the other failures) and moves focus as R8-S9 says, the second run shows the danger banner "The answer is too large to send. Shorten it and send again." (Russian «Ответ слишком большой для отправки. Сократите его и отправьте снова.») and the third and fourth "The answer could not be sent. Try again.", each `role="alert"` between the `View` and the send row
 - **AND** in every run the typed answers stay; in the second to fourth runs focus stays on "Send", the button is idle again and the banner clears when the next send starts
 - **AND** a 400 whose errors map to no unit and carry no `answer` code shows the third banner too (R4-S17)
 
@@ -100,7 +100,7 @@ An item whose registry entry has an `AnswerResult` SHALL be a form: its `View` i
 #### Scenario: web-student-content/R4-S15 Keyboard order and the phone
 - **GIVEN** the lesson of R3-S1 with a result shown for one gap-fill item, at 1280 CSS px and in a second run at 360 CSS px
 - **WHEN** the student tabs through the page
-- **THEN** the order is the back link (wide only), then for each answerable item its inputs in the order of the text and then its "Send", and no result row, message or live region is a tab stop
+- **THEN** the order is the back link (wide only), then for each answerable item its inputs in the order of the text, then its "Send" and, when it shows one, its "Start again" (R8-S1), and no result row, message or live region is a tab stop
 - **AND** at 360 CSS px "Send" is full width and, when focused, is not hidden by the tab bar, and the page has no horizontal scroll
 
 #### Scenario: web-student-content/R4-S16 A 400 with a code at the answer and codes at the units shows the changed item
@@ -163,16 +163,17 @@ An answered item that is not locked SHALL have a muted "Start again" button afte
 - **AND** no `GET` of the lesson or of the answers is sent, and the second item keeps its typed text and its result; sending "Colours" now sends a `PUT` as R4-S4 says
 
 #### Scenario: web-student-content/R8-S5 A failed delete shows its error in the dialog and keeps focus there
-- **GIVEN** the dialog of R8-S2 open, the `DELETE` answering 500, in a second run failing at the network, and in a third run answering 404 while the lesson read answers 200
+- **GIVEN** the dialog of R8-S2 open, the `DELETE` answering 500, and in a second run failing at the network
 - **WHEN** the student confirms
 - **THEN** in each run the dialog stays open and shows a danger message "The answer could not be removed. Try again." (Russian «Не удалось удалить ответ. Попробуйте ещё раз.») with `role="alert"` between its text and its buttons, with no server text, the danger button is idle again with its label "Start again" and focus is on it, and "Cancel" and the head close button are enabled
 - **AND** the item behind the dialog is unchanged, and a second press on the danger button clears the message and sends the request again; its 204 ends as R8-S4 says
 
 #### Scenario: web-student-content/R8-S6 A 404 on the delete is read again to tell a closed lesson from a lost item
-- **GIVEN** the dialog of R8-S2 open, the `DELETE` answering 404, and the re-read of the lesson answering 404
+- **GIVEN** the dialog of R8-S2 open, the `DELETE` answering 404, and the re-read of the lesson answering 404 in the first run, 200 in the second (the item is gone or no longer answerable, and the lesson is there) and a server error or a network failure in the third
 - **WHEN** the student confirms
-- **THEN** the dialog is gone and the page shows the not-available state of R3-S9, with focus on the h1
-- **AND** when the re-read answers 200, a server error or a network failure, the dialog stays open with the message of R8-S5 (a failed re-read is not read as a closed lesson)
+- **THEN** in the first run the dialog is gone and the page shows the not-available state of R3-S9, with focus on the h1
+- **AND** in the second run the dialog closes, the lesson and the answers are read again as "Reload" does (R4-S11), the page shows them with the item as the re-read says (or without it), and focus is on the h1; the student is never left in a dialog whose retry cannot succeed
+- **AND** in the third run the dialog stays open with the message of R8-S5 (a failed re-read is not read as a closed lesson)
 
 #### Scenario: web-student-content/R8-S7 A 409 on the delete locks the item
 - **GIVEN** the dialog of R8-S2 open for an item whose homework has just been sent from another tab, and the `DELETE` answering 409 `HOMEWORK_LOCKED`
@@ -192,16 +193,17 @@ An answered item that is not locked SHALL have a muted "Start again" button afte
 - **WHEN** the student presses "Send"
 - **THEN** the item shows the locked state of R8-S8 at once: the `View` is disabled and holds the typed text, "Send" and "Start again" are gone, the line "This item is in homework you sent" is shown, and the second run's result block stays; no banner is shown and no `GET` is sent
 - **AND** focus moves to the line (a focusable wrapper that is not a tab stop), never to `<body>`, and no second send is possible, as the item has no "Send"
+- **AND** the item frame reports its change to the page at once, so that a stored answer the frame has sent or has locked is counted as the lesson button of R9-S1 needs, with no read
 
 ### Requirement: R9 A student starts the lesson again, in Russian, on phones and by keyboard
 
 The lesson page SHALL have a muted "Start the lesson again" button after its last part while at least one stored answer is not locked. It opens a confirmation dialog; confirming sends `DELETE .../lessons/<lessonId>/answers`, then reads the lesson and the answers again; answers of locked items stay. Both restarts (R8, R9) SHALL read in Russian, fit 360 CSS px and work by keyboard. A failed request shows its error in the dialog.
 
 #### Scenario: web-student-content/R9-S1 The lesson button shows only when there is an answer that can be removed
-- **GIVEN** a lesson with two answered items, in runs: (a) both unlocked, (b) one unlocked and one locked, (c) both locked, (d) no stored answer, (e) the answers read failed, and (f) as (a) after the student removed the first answer by R8-S4 and then the second; at 1280 CSS px and in a second run of (a) at 360 CSS px
+- **GIVEN** a lesson with two answered items, in runs: (a) both unlocked, (b) one unlocked and one locked, (c) both locked, (d) no stored answer, (e) the answers read failed, (f) as (a) after the student removed the first answer by R8-S4 and then the second, (g) as (d) after the student sent one answer (200) and then removed it by R8-S4, and (h) as (b) after a 409 on a send or on a restart locked the unlocked item; at 1280 CSS px and in a second run of (a) at 360 CSS px
 - **WHEN** the page is shown
 - **THEN** in (a) and (b) one muted word button "Start the lesson again" (Russian «Начать урок заново») stands after the last part, `--space-section` below it, start-aligned at its natural width, with no icon and no other button of the page changed
-- **AND** in (c), (d) and (e) the button is not rendered, and in (f) it is there after the first removal and gone after the second, with no reload
+- **AND** in (c), (d) and (e) the button is not rendered, and in (f) it is there after the first removal and gone after the second, in (g) it is absent at first, there once the answer is sent and gone after the removal, and in (h) it is there at first and gone after the 409, each with no reload
 - **AND** an empty lesson (R3-S2) shows no such button
 
 #### Scenario: web-student-content/R9-S2 The dialog says what is kept, and Cancel changes nothing
@@ -219,9 +221,10 @@ The lesson page SHALL have a muted "Start the lesson again" button after its las
 - **AND** a re-read that fails shows the failure state of R3-S10, with focus on its "Try again"
 
 #### Scenario: web-student-content/R9-S4 A failed delete shows its error in the dialog and keeps focus there
-- **GIVEN** the dialog of R9-S2 open, the `DELETE` answering 500, in a second run failing at the network, in a third run answering 404 while the lesson read answers 200, and in a fourth run answering 404 while the lesson read answers 404
+- **GIVEN** the dialog of R9-S2 open, the `DELETE` answering 500, in a second run failing at the network, in a third run answering 404 while the lesson read answers 200, in a fourth run answering 404 while the lesson read answers 404, and in a fifth run answering 404 while the lesson read fails with a server error
 - **WHEN** the student confirms
-- **THEN** in the first three runs the dialog stays open and shows the danger message "The answers could not be removed. Try again." (Russian «Не удалось удалить ответы. Попробуйте ещё раз.») with `role="alert"` between its text and its buttons, with no server text, and focus is on the danger button, which is idle again with its label; nothing behind the dialog has changed, and a second press sends the request again
+- **THEN** in the first, second and fifth runs the dialog stays open and shows the danger message "The answers could not be removed. Try again." (Russian «Не удалось удалить ответы. Попробуйте ещё раз.») with `role="alert"` between its text and its buttons, with no server text, and focus is on the danger button, which is idle again with its label; nothing behind the dialog has changed, and a second press sends the request again
+- **AND** in the third run the dialog closes, the lesson and the answers are read again as "Reload" does (R4-S11), and focus is on the h1
 - **AND** in the fourth run the dialog is gone and the page shows the not-available state of R3-S9, with focus on the h1
 
 #### Scenario: web-student-content/R9-S5 Both restarts read in Russian

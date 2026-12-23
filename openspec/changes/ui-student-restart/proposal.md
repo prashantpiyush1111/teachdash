@@ -13,7 +13,7 @@ Unattended run (issue #483). Sources: `scripts/flow/issue-brief 483`, `.agents/r
 
 ### Decisions of the orchestrator (decided by the main agent's orchestrator on the engineer's delegation, unattended run; each is the recommendation of `frontend-researcher-1` unless marked)
 
-5. D1. The item's "Start again" («Начать заново»): a `muted` word button after the result block, inside the form, shown only when a stored answer is shown and the item is not locked, not held, not busy. Tab order View, Send, Start again (stated in R8; R4-S15 is not modified). Undo: one prop (`secondary`), or a move.
+5. D1. The item's "Start again" («Начать заново»): a `muted` word button after the result block, inside the form, shown only when a stored answer is shown and the item is not locked, not held, not busy. Tab order View, Send, Start again (stated in R8 and R9-S7; R4-S15 adds it too, D16). Undo: one prop (`secondary`), or a move.
 6. D2. "Start the lesson again" («Начать урок заново»): a `muted` button in a footer after the last part (margin-top `--space-section`), shown iff at least one stored answer is unlocked and the answers read did not fail. Undo: a move.
 7. D3. The dialog: `Dialog` and `DialogActions` as `UnassignStudentDialog`: "Cancel" («Отмена», secondary, initial focus), then the danger confirm labelled like the trigger, busy "Removing…" («Удаление…»); Cancel and close disabled and Escape stopped while busy; the error is a danger `StatusMessage` inside the dialog with focus kept on the confirm. Chrome's second-Escape close is already guarded by `Dialog.tsx`.
 8. D4. Copy under `studentLesson.restart.*` (design.md "Copy"): one "done" message for the lesson always ("Your answers are removed."); the variant "Locked items keep theirs" is not taken (simpler). The button has the accessible name "Start again: <item title>" only when the item has a title. The lesson text does not promise to keep typed, unsent values.
@@ -27,11 +27,19 @@ Unattended run (issue #483). Sources: `scripts/flow/issue-brief 483`, `.agents/r
 
 ### Found while writing the spec
 
-16. R4-S19 names a 409 `HOMEWORK_LOCKED` as its way to show a banner; after decision 1 a 409 shows no banner, so the delta changes that one phrase to a 500 (the same banner, the same spacing), the matching change of D10's `answerResultLayout` stub. R4-S15 lists the tab order without "Start again"; R8-S1 and R9-S7 state the full order, and R4-S15 is not modified (its existing test may need the extra Tab step; the code phase logs it as a run decision, with no assertion loosened). Engineer: say if you want R4-S15 modified instead. Undo of the R4-S19 edit: restore the 409 phrase and keep a 409 stub in the e2e test.
+16. R4-S19 names a 409 `HOMEWORK_LOCKED` as its way to show a banner; after decision 1 a 409 shows no banner, so the delta changes that one phrase to a 500 (the same banner, the same spacing), the matching change of D10's `answerResultLayout` stub. R4-S15 lists the tab order without "Start again": modified by D16 (the question to the engineer is closed). Undo of the R4-S19 edit: restore the 409 phrase and keep a 409 stub in the e2e test.
 
 17. D12 (decided by the main agent's orchestrator on the engineer's delegation, unattended run; options: (a) modify all nine item-type scenarios, (b) change only tests, (c) keep the old banner for a 409 on a send, against decision 1): MODIFY only `web-item-dropdown` R5, `web-item-matching` R5 and `web-item-free-text` R5 (copied whole from `main`), whose scenarios quote the old banner or say focus stays on "Send" in every run. The six capabilities that cite R4-S13 by reference (sort, word-box, reorder, numeric, test, true-false) stay unmodified (sort and word-box would overlap open PR #932). Their existing tests that assert the old banner for a 409 change to the locked line, as decision 1 requires, and are logged under "Engineer must look". Undo: revert the three deltas and the test edits.
 18. D13 (same authority): R4-S19's banner trigger moves from a 409 to a 500 with its e2e stub; the scenario checks the same layout. Logged under "Engineer must look". Undo: restore one phrase and one stub.
-19. D14 (same authority): R4-S15's tab order is not modified; R8-S1 and R9-S7 state the full order with "Start again"; the existing R4-S15 e2e test, if it asserts the full order on an answered item, is a logged run decision.
+19. D14 (same authority; replaced by D16): was: R4-S15 not modified. Now R4-S15 and R4-S1 are modified (D16); R8-S1 and R9-S7 still state the full order with "Start again".
+
+### Decisions of the orchestrator after the critic's round 1 (`frontend-spec-critic-1.md`; decided by the main agent's orchestrator on the engineer's delegation, unattended run)
+
+- D15 (F1): each frame reports its stored state (has a shown stored answer, locked) to the page through a callback after a send, a 409 lock and an item restart; the lesson button's visibility reads that state. R9-S1 gets runs (g) an empty lesson after the first send and (h) a 409 locking the last unlocked answered item; run (f) holds the item restart. Undo: drop the callback and the runs.
+- D16 (F2, replaces D14): R4-S1 and R4-S15 are modified inside the R4 delta (no open PR touches R4): R4-S1's "one primary button per answerable item" excepts a locked item (no Send); R4-S15's order adds "Start again" after "Send" when it is shown. Undo: revert two phrases.
+- D17 (F3): a 404 on either delete whose lesson re-read answers 200 closes the dialog and re-reads the page as "Reload" does (R4-S11: lesson and answers, focus on the h1), so a gone or hidden item leaves the page; a lesson re-read 404 gives the not-available state; a failed re-read (500 or network) keeps the dialog with its error. R8-S5 loses its 404 run; R8-S6 and R9-S4 state the three outcomes. Undo: keep the dialog error on 200.
+- D18 (F4): R4-S13's title should no longer call the 409 outcome a banner. `openspec validate --strict` refuses a MODIFIED scenario whose title differs from `main` (it reads it as a dropped scenario), so the title stays and the first THEN says "no banner: the title names the other failures"; a title change would need a RENAMED step outside this change. The six capabilities that cite R4-S13 stay as D12 says.
+- D19 (F5): the busy dialog ("Removing…") is a second crop of shot 3 (the limit of 5 shots stays); the line wrapper focused after a 409 has the same focus look as the page's other programmatic focus targets (the h1), existing tokens only.
 
 ## Research
 
@@ -57,7 +65,7 @@ None.
 
 ### Modified Capabilities
 
-- `web-student-content`: ADDED R8 (start one item again, the locked state) and R9 (start the lesson again; Russian, phones and keyboard for both); MODIFIED R4 (R4-S13 and, for the banner trigger, R4-S19; copied whole from `main`).
+- `web-student-content`: ADDED R8 (start one item again, the locked state) and R9 (start the lesson again; Russian, phones and keyboard for both); MODIFIED R4 (R4-S1, R4-S13, R4-S15 and R4-S19; copied whole from `main`).
 - `web-item-dropdown`: MODIFIED R5 (R5-S7, the 409 run shows the locked state of `web-student-content` R8; copied whole from `main`).
 - `web-item-matching`: MODIFIED R5 (R5-S7, the same).
 - `web-item-free-text`: MODIFIED R5 (R5-S9, the same; focus is on the line in the 409 run).
