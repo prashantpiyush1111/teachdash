@@ -2,7 +2,7 @@
 
 ## Clarifications
 
-Unattended run (orchestrator mode). The issue's Decisions, Scope and Contract (#474) are the engineer's own. Each of D1 to D12 below is **decided by the main agent on the engineer's delegation** (unattended run); no other question was put to the engineer.
+Unattended run (orchestrator mode). The issue's Decisions, Scope and Contract (#474) are the engineer's own. Each of D1 to D15 below is **decided by the main agent on the engineer's delegation** (unattended run); no other question was put to the engineer.
 
 - **D1 The "opens in a new tab" text is visible, inside the `<a>`.** Decided by the main agent on the engineer's delegation. Options: visible inside the link; visually hidden as in Markdown links; visible outside the link. Reason: the issue says "visible" (Markdown links hide it, so only the string `content.opensInNewTab` is shared). Undo: wrap the span in the visually hidden class.
 - **D2 The check runs on the Save press, before any request, with no blur check.** Decided by the main agent on the engineer's delegation. Options: Save only; also on blur. Reason: every sibling editor does so. Undo: add a blur check.
@@ -17,6 +17,8 @@ Unattended run (orchestrator mode). The issue's Decisions, Scope and Contract (#
 - **D11 (O2) The MODIFIED deltas of `web-content-items` and `web-item-word-box` and the listed registry and picker tests of other types are in scope; no assertion is weakened,** only the lists and counts gain "Link". `linkEntry` is appended last in `ITEM_TYPES` (twelfth). Decided by the main agent on the engineer's delegation. Undo: revert them with the entry.
 - **D12 The host element has `dir="ltr"` and `translate="no"`; the host is the raw string rule of the issue,** not `URL().hostname`. Decided by the main agent on the engineer's delegation. Undo: drop the attributes.
 - **D13 Outline text and `project` for incomplete values.** A blank or non-string title with a usable address gives the host alone as outline text (as the View does); neither gives "" (the row then shows its type name alone, the existing fallback of `ItemRows`). `project` returns `url` and `title` as strings ("" for a non-string) and `note` only when it is a non-blank string. Decided by the main agent on the engineer's delegation. Undo: change the two functions.
+- **D14 The first Save's create body has no `title` key when the item title is empty** (R1-S3 is corrected to exactly `{"type", "payload"}`). Decided by the main agent on the engineer's delegation. Options: correct the delta to web-content-items R16; change the shared create request (breaks R16-S1). Reason: the delta contradicted R16; the `PATCH` of R1-S4 keeps title `null`. Undo: revert the THEN of R1-S3.
+- **D15 In the Russian "too long" messages U+00A0 stands between the number and «символов».** Decided by the main agent on the engineer's delegation. Options: U+00A0; a plain space. Reason: web-client R15 and the sibling strings have it, and the shipped `ru.json` does. Undo: replace it with a space in the copy, the scenarios and `ru.json`.
 
 ## Research
 

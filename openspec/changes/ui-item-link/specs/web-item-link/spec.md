@@ -20,7 +20,7 @@ The client SHALL register the type `link` as the twelfth entry (group "Material"
 #### Scenario: web-item-link/R1-S3 The first Save creates the item, against the real backend
 - **GIVEN** the draft of R1-S2 over the real backend
 - **WHEN** the teacher enters the address "https://example.com/a?b=1", the link title "Dictionary" and the note "Use it daily.\nEvery day.", leaves the item title empty and presses "Save"; in a second run, in a Russian course, "https://пример.рф/статьи/ёлка", "Словарь «ё»" and no note
-- **THEN** one `POST` is sent with exactly `{"type": "link", "payload": {"url": "https://example.com/a?b=1", "title": "Dictionary", "note": "Use it daily.\nEvery day."}, "title": null}`, the answer is 201, the footer reads "Saved", `?item=` holds the new id and the row reads "Dictionary (example.com)"
+- **THEN** one `POST` is sent with exactly `{"type": "link", "payload": {"url": "https://example.com/a?b=1", "title": "Dictionary", "note": "Use it daily.\nEvery day."}}` and no `title` key (web-content-items R16), the answer is 201, the footer reads "Saved", `?item=` holds the new id and the row reads "Dictionary (example.com)"
 - **AND** the second run's payload has exactly `url` and `title`, both as typed (no punycode), and the row reads "Словарь «ё» (пример.рф)"
 
 #### Scenario: web-item-link/R1-S4 A stored item loads unchanged and an edit is sent with the version
@@ -84,9 +84,9 @@ On each Save press the client SHALL check the payload by the address, blank and 
 #### Scenario: web-item-link/R2-S6 Blank is checked before length, and length counts UTF-16 units
 - **GIVEN** link drafts whose other fields are valid, UI language `en`, and in a second run `ru`
 - **WHEN** Save is pressed with: the address "   " and 2001 spaces; the address "https://example.com/" followed by 1981 "a", by 991 "😀", and by 1980 "a" and a space; the link title "  ", 201 spaces, 201 "Я", 101 "😀" and, in a last run, 200 "Я"; the note 1001 spaces, 1001 "я", 501 "😀" and, in a last run, 1000 "я"
-- **THEN** the blank addresses give "Enter the web address." and the three long ones "The address is longer than 2,000 characters. Use a shorter one." («Адрес длиннее 2 000 символов. Используйте более короткий.»), also for the one with a space
-- **AND** the two blank titles give "Enter the link title." and the next two "The link title is longer than 200 characters. Shorten it." («Название ссылки длиннее 200 символов. Сократите его.»)
-- **AND** 1001 spaces give no message and no `note` key, the next two notes give "The note is longer than 1,000 characters. Shorten it." («Примечание длиннее 1 000 символов. Сократите его.»), no failed run sends a request, and the two last runs send one
+- **THEN** the blank addresses give "Enter the web address." and the three long ones "The address is longer than 2,000 characters. Use a shorter one." («Адрес длиннее 2 000 символов. Используйте более короткий.»), also for the one with a space
+- **AND** the two blank titles give "Enter the link title." and the next two "The link title is longer than 200 characters. Shorten it." («Название ссылки длиннее 200 символов. Сократите его.»)
+- **AND** 1001 spaces give no message and no `note` key, the next two notes give "The note is longer than 1,000 characters. Shorten it." («Примечание длиннее 1 000 символов. Сократите его.»), no failed run sends a request, and the two last runs send one
 
 #### Scenario: web-item-link/R2-S7 Messages stay until the next Save and focus goes to the first invalid field
 - **GIVEN** a link draft with the address "https://example.com", a blank link title and a note of 1001 "a"

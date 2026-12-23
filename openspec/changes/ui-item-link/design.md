@@ -68,7 +68,7 @@ How students see it
 
 ### Copy (i18n keys and text)
 
-Keys under `items.link.*`. In the Russian strings a one-letter word is followed by U+00A0. `{{max, number}}` is 2000, 200 or 1000.
+Keys under `items.link.*`. In the Russian strings a one-letter word is followed by U+00A0, and U+00A0 stands between a number and «символов» (web-client R15). `{{max, number}}` is 2000, 200 or 1000.
 
 | key | en | ru |
 | --- | --- | --- |
@@ -77,13 +77,13 @@ Keys under `items.link.*`. In the Russian strings a one-letter word is followed 
 | `titleLabel` | Link title | Название ссылки |
 | `noteLabel` | Note (optional) | Примечание (необязательно) |
 | `errors.url.REQUIRED` | Enter the web address. | Введите адрес страницы. |
-| `errors.url.TOO_LONG` | The address is longer than {{max, number}} characters. Use a shorter one. | Адрес длиннее {{max, number}} символов. Используйте более короткий. |
+| `errors.url.TOO_LONG` | The address is longer than {{max, number}} characters. Use a shorter one. | Адрес длиннее {{max, number}} символов. Используйте более короткий. |
 | `errors.url.noScheme` | Start the address with http:// or https://. | Начните адрес с http:// или https://. |
 | `errors.url.space` | The address has a space or a hidden character. Delete it, and check the start and the end. | В адресе есть пробел или скрытый символ. Удалите его, проверьте начало и конец. |
 | `errors.url.INVALID_FORMAT` | Check the address. It needs a site name, no \ anywhere, no @ before the first /, and a port, if any, from 1 to 65535. | Проверьте адрес. Нужно имя сайта, без \ в любом месте и без @ до первой /, а порт, если есть, от 1 до 65535. |
 | `errors.title.REQUIRED` | Enter the link title. | Введите название ссылки. |
-| `errors.title.TOO_LONG` | The link title is longer than {{max, number}} characters. Shorten it. | Название ссылки длиннее {{max, number}} символов. Сократите его. |
-| `errors.note.TOO_LONG` | The note is longer than {{max, number}} characters. Shorten it. | Примечание длиннее {{max, number}} символов. Сократите его. |
+| `errors.title.TOO_LONG` | The link title is longer than {{max, number}} characters. Shorten it. | Название ссылки длиннее {{max, number}} символов. Сократите его. |
+| `errors.note.TOO_LONG` | The note is longer than {{max, number}} characters. Shorten it. | Примечание длиннее {{max, number}} символов. Сократите его. |
 
 Reused: `content.opensInNewTab`, `items.editor.preview.empty`, `fieldErrors.*`, `items.types.link.*`.
 
