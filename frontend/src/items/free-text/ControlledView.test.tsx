@@ -229,5 +229,5 @@ test('[web-item-free-text/R5-S1] A keystroke made before the report effect has r
   render(<Frame />)
 
   expect(area().value).toBe('Hello')
-  expect(report.mock.lastCall).toEqual(['Hello'])
+  expect(report.mock.calls).toEqual([['Hello']])
 })

@@ -219,37 +219,53 @@ test('[web-student-content/R4-S2] A keystroke made before the mount report has r
   render(<Frame />)
 
   expect(input('Gap 1').value).toBe('Hello')
-  expect(report.mock.lastCall).toEqual([['Hello', '']])
+  expect(report.mock.calls).toEqual([[['Hello', '']]])
 })
+
+const oneMore: GapFillContent = {
+  segments: [...content.segments, { type: 'gap' }],
+}
+const oneLess: GapFillContent = { segments: [{ type: 'gap' }] }
 
 test.each([
   {
-    parent: 'keeps the old answer',
+    parent: 'keeps the old answer and a gap is added',
+    typedIn: 'Gap 2',
+    typed: ['go', 'xy'],
+    body: oneMore,
     later: null,
     reported: ['go', 'xy', ''],
   },
   {
-    parent: 'passes a different answer',
+    parent: 'passes a different answer and a gap is added',
+    typedIn: 'Gap 2',
+    typed: ['go', 'xy'],
+    body: oneMore,
     later: ['run', 'y'],
     reported: ['run', 'y', ''],
   },
+  {
+    parent: 'keeps the old answer and a gap is removed',
+    typedIn: 'Gap 1',
+    typed: ['xy', 'x'],
+    body: oneLess,
+    later: null,
+    reported: ['xy'],
+  },
 ])(
   '[web-student-content/R4-S2] After a keystroke a change of the gap count is reported when the parent $parent',
-  ({ later, reported }) => {
+  ({ typedIn, typed, body, later, reported }) => {
     const onAnswer = vi.fn()
     const stored = ['go', 'x']
-    const more: GapFillContent = {
-      segments: [...content.segments, { type: 'gap' }],
-    }
-    const view = (body: GapFillContent, answer: string[]) => (
-      <View content={body} lang="en" answer={answer} onAnswer={onAnswer} />
+    const view = (shown: GapFillContent, answer: string[]) => (
+      <View content={shown} lang="en" answer={answer} onAnswer={onAnswer} />
     )
     const { rerender } = render(view(content, stored))
-    fireEvent.change(input('Gap 2'), { target: { value: 'xy' } })
-    expect(onAnswer).toHaveBeenLastCalledWith(['go', 'xy'])
+    fireEvent.change(input(typedIn), { target: { value: 'xy' } })
+    expect(onAnswer).toHaveBeenLastCalledWith(typed)
 
     // `null`: the parent still passes the very array the keystroke was made over
-    rerender(view(more, later ?? stored))
+    rerender(view(body, later ?? stored))
     expect(onAnswer).toHaveBeenCalledTimes(2)
     expect(onAnswer).toHaveBeenLastCalledWith(reported)
   },
