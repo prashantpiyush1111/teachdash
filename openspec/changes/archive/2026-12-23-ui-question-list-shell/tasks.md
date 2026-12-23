@@ -46,6 +46,6 @@ A frontend-only change: no "Failing tests" section and no test review task. Desi
 
 ## Workflow follow-up
 
-- [ ] Code review gate (a fresh reviewer checks the test diff, O5).
-- [ ] Archive in the same PR.
-- [ ] Mark the PR ready for the final code owner review. #753 stays open for PR 2 (O12, O13; proposal, Impact).
+- [x] Code review gate (a fresh reviewer checks the test diff, O5).
+- [x] Archive in the same PR.
+- [x] Mark the PR ready for the final code owner review. #753 stays open for PR 2 (O12, O13; proposal, Impact).
