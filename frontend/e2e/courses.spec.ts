@@ -89,6 +89,9 @@ test('[web-content-structure/R1-S6] The list fits a 360 px screen', async ({
     ).toBe(true)
 
     const rows = table.getByRole('row')
+    // the long title takes more than one line: it wraps, it is not cut
+    const short = await stableBox(rows.nth(2).getByRole('link'))
+    expect(longBox.height).toBeGreaterThan(short.height * 1.5)
     for (const index of [1, 2]) {
       const row = rows.nth(index)
       const rename = row.getByRole('button', {

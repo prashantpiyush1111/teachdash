@@ -3,7 +3,9 @@ import { listContentLanguages, listLanguages } from './languages'
 
 export type Languages = {
   codes: string[]
+  // Stays true while a retry is pending, until it succeeds.
   failed: boolean
+  retrying: boolean
   retry: () => void
 }
 
@@ -12,6 +14,7 @@ export type Languages = {
 export function useLanguages(contentOnly = false): Languages {
   const [codes, setCodes] = useState<string[]>([])
   const [failed, setFailed] = useState(false)
+  const [retrying, setRetrying] = useState(false)
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
@@ -22,11 +25,13 @@ export function useLanguages(contentOnly = false): Languages {
         if (!controller.signal.aborted) {
           setCodes(list)
           setFailed(false)
+          setRetrying(false)
         }
       },
       () => {
         if (!controller.signal.aborted) {
           setFailed(true)
+          setRetrying(false)
         }
       },
     )
@@ -34,9 +39,9 @@ export function useLanguages(contentOnly = false): Languages {
   }, [attempt, contentOnly])
 
   const retry = useCallback(() => {
-    setFailed(false)
+    setRetrying(true)
     setAttempt((value) => value + 1)
   }, [])
 
-  return { codes, failed, retry }
+  return { codes, failed, retrying, retry }
 }

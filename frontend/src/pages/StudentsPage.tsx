@@ -19,6 +19,7 @@ import { Button } from '../ui/Button'
 import { ButtonRow } from '../ui/ButtonRow'
 import { DataTable, DataTableRow, type DataTableColumn } from '../ui/DataTable'
 import { ErrorWithRetry } from '../ui/ErrorWithRetry'
+import { focusUnmoved } from '../ui/focusUnmoved'
 import {
   IssuedLink,
   type CopyStatus,
@@ -168,6 +169,9 @@ export function StudentsPage() {
   ] as const satisfies readonly DataTableColumn[]
   const [students, setStudents] = useState<Student[]>()
   const [loadError, setLoadError] = useState(false)
+  // A "Try again" press is pending: the error and its button stay.
+  const [retrying, setRetrying] = useState(false)
+  const retryButton = useRef<HTMLButtonElement>(null)
   const [shownLink, setShownLink] = useState<ShownLink>()
   const [adding, setAdding] = useState<{ opener: HTMLButtonElement }>()
   const [pinnedId, setPinnedId] = useState<string>()
@@ -194,16 +198,28 @@ export function StudentsPage() {
   const loadSeq = useRef(0)
 
   // Only the newest load may change the state, and none after unmount.
-  const load = useCallback(async () => {
+  // A retry keeps the error until the answer; every other load clears it at the start.
+  const load = useCallback(async (retry = false) => {
     const seq = ++loadSeq.current
-    setLoadError(false)
+    if (retry) {
+      setRetrying(true)
+    } else {
+      setLoadError(false)
+    }
     try {
       const list = await listStudents()
       if (mounted.current && seq === loadSeq.current) {
+        setRetrying(false)
+        setLoadError(false)
         setStudents(list)
+        // Checked before the render that removes the button.
+        if (retry && focusUnmoved(retryButton.current)) {
+          document.querySelector<HTMLElement>('main h1')?.focus()
+        }
       }
     } catch {
       if (mounted.current && seq === loadSeq.current) {
+        setRetrying(false)
         setLoadError(true)
       }
     }
@@ -407,7 +423,9 @@ export function StudentsPage() {
           <ErrorWithRetry
             message={t('students.loadFailed')}
             retryVariant="secondary"
-            onRetry={() => void load()}
+            busy={retrying}
+            retryRef={retryButton}
+            onRetry={() => void load(true)}
           />
         ) : null}
         {shown === undefined ? (

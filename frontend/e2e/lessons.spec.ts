@@ -683,3 +683,205 @@ test('[web-content-structure/R13-S9] Keyboard and focus in the lesson delete dia
   }
   expect(deletes).toBe(0)
 })
+
+function gate() {
+  let release!: () => void
+  const opened = new Promise<void>((resolve) => (release = resolve))
+  return { opened, release }
+}
+
+// A lesson list that moves and deletes as the backend does. `failList` makes the list
+// request answer 500; `held` keeps the next list or position answer back.
+async function mockLiveLessons(page: Page, titles: string[]) {
+  await mockCourse(page, titles)
+  const server = {
+    lessons: [] as { id: string; title: string }[],
+    positions: [] as number[],
+    lists: 0,
+    failList: false,
+    held: {} as { list?: Promise<void>; position?: Promise<void> },
+    reset() {
+      server.lessons = titles.map((title, index) => ({
+        id: `l${index + 1}`,
+        title,
+      }))
+      server.positions = []
+      server.failList = false
+      server.held = {}
+    },
+  }
+  server.reset()
+  const numbered = () =>
+    server.lessons.map((lesson, index) => ({ ...lesson, position: index + 1 }))
+  await page.route('**/api/teacher/courses/c1/lessons', async (route) => {
+    server.lists++
+    await server.held.list
+    await route.fulfill(
+      server.failList
+        ? problemBody(500, 'INTERNAL_ERROR')
+        : { json: numbered() },
+    )
+  })
+  await page.route(
+    '**/api/teacher/courses/c1/lessons/*/position',
+    async (route) => {
+      const id = new URL(route.request().url()).pathname.split('/').at(-2)
+      const { position } = route.request().postDataJSON() as {
+        position: number
+      }
+      server.positions.push(position)
+      await server.held.position
+      const from = server.lessons.findIndex((lesson) => lesson.id === id)
+      const [moved] = server.lessons.splice(from, 1)
+      server.lessons.splice(position - 1, 0, moved)
+      await route.fulfill({ json: { ...moved, position } })
+    },
+  )
+  await page.route('**/api/teacher/courses/c1/lessons/*', async (route) => {
+    if (route.request().method() !== 'DELETE') return route.fallback()
+    const id = new URL(route.request().url()).pathname.split('/').at(-1)
+    server.lessons = server.lessons.filter((lesson) => lesson.id !== id)
+    await route.fulfill({ status: 204 })
+  })
+  return server
+}
+
+const focusRuns = [
+  { code: 'en', copy: en, width: 1280 },
+  { code: 'ru', copy: ru, width: 360 },
+  { code: 'ru', copy: ru, width: 1024 },
+] as const
+
+// The names of the lesson page's controls and messages in one UI language.
+function lessonNames(page: Page, copy: typeof en) {
+  const named = (template: string, title: string) =>
+    page.getByRole('button', {
+      name: template.replace('{{title}}', title),
+      exact: true,
+    })
+  return {
+    up: (title: string) => named(copy.lessons.move.upFor, title),
+    down: (title: string) => named(copy.lessons.move.downFor, title),
+    rename: (title: string) => named(copy.lessons.rename.actionFor, title),
+    remove: (title: string) => named(copy.lessons.delete.actionFor, title),
+    add: page.getByRole('button', { name: copy.lessons.add, exact: true }),
+    tryAgain: page.getByRole('button', { name: copy.ui.tryAgain }),
+    titles: page
+      .getByRole('table', { name: copy.lessons.tableLabel })
+      .getByRole('link'),
+    moved: (title: string, position: number, total: number) =>
+      page.getByText(
+        copy.lessons.moved
+          .replace('{{title}}', title)
+          .replace('{{position}}', String(position))
+          .replace('{{total}}', String(total)),
+      ),
+  }
+}
+
+test('[web-content-structure/R7-S3] Focus follows the enabled move button and survives a failed reload and its retry', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  await createTeacherAndLoginInUi(page, playwright, baseURL, 'Anna')
+  const server = await mockLiveLessons(page, ['Greetings', 'At the market'])
+  for (const { code, copy, width } of focusRuns) {
+    server.reset()
+    if (code === 'ru') await chooseLanguage(page, 'ru')
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/teacher/courses/c1')
+    const ui = lessonNames(page, copy)
+
+    // the top edge: "Up" is now disabled, so "Down" takes focus
+    await ui.up('At the market').click()
+    await expect(ui.titles).toHaveText(['At the market', 'Greetings'])
+    await expect(ui.up('At the market')).toBeDisabled()
+    await expect(ui.moved('At the market', 1, 2)).toBeVisible()
+    await expect(ui.down('At the market')).toBeFocused()
+
+    // the bottom edge, with a second and a third press while the move is held
+    const move = gate()
+    server.held.position = move.opened
+    await ui.down('At the market').click()
+    await ui.down('At the market').click()
+    await ui.up('Greetings').click()
+    await expect(ui.down('At the market')).toBeEnabled()
+    move.release()
+    await expect(ui.titles).toHaveText(['Greetings', 'At the market'])
+    expect(server.positions).toEqual([1, 2])
+    await expect(ui.down('At the market')).toBeDisabled()
+    await expect(ui.up('At the market')).toBeFocused()
+
+    // the list request after a move fails: the rows stay and so does focus
+    server.failList = true
+    await ui.up('At the market').click()
+    await expect(page.getByRole('alert')).toContainText(copy.lessons.loadFailed)
+    await expect(ui.titles).toHaveText(['Greetings', 'At the market'])
+    await expect(ui.up('At the market')).toBeFocused()
+
+    // "Try again" held, then answered
+    server.failList = false
+    const list = gate()
+    server.held.list = list.opened
+    const lists = server.lists
+    await ui.tryAgain.click()
+    await expect(ui.tryAgain).toHaveAttribute('aria-disabled', 'true')
+    await expect(ui.tryAgain).toBeFocused()
+    await expect.poll(() => server.lists).toBe(lists + 1)
+    list.release()
+    await expect(ui.titles).toHaveText(['At the market', 'Greetings'])
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    await expect(ui.add).toBeFocused()
+  }
+})
+
+test('[web-content-structure/R7-S8] After a delete focus is on the lesson that took its place, else the one before, else "Add lesson"', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  await createTeacherAndLoginInUi(page, playwright, baseURL, 'Anna')
+  const server = await mockLiveLessons(page, [
+    'Greetings',
+    'At the market',
+    'Past simple',
+  ])
+  for (const { code, copy, width } of focusRuns) {
+    server.reset()
+    if (code === 'ru') await chooseLanguage(page, 'ru')
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/teacher/courses/c1')
+    const ui = lessonNames(page, copy)
+    const dialog = page.getByRole('dialog')
+    const remove = async (title: string) => {
+      const lists = server.lists
+      await ui.remove(title).click()
+      await dialog
+        .getByRole('button', { name: copy.lessons.delete.confirm })
+        .click()
+      await expect(dialog).toHaveCount(0)
+      await expect(
+        page.getByText(copy.lessons.deleted.replace('{{title}}', title)),
+      ).toBeVisible()
+      await expect.poll(() => server.lists).toBe(lists + 1)
+    }
+
+    await expect(ui.titles).toHaveCount(3)
+
+    // a middle lesson
+    await remove('At the market')
+    await expect(ui.titles).toHaveText(['Greetings', 'Past simple'])
+    await expect(ui.rename('Past simple')).toBeFocused()
+
+    // the last lesson
+    await remove('Past simple')
+    await expect(ui.titles).toHaveText(['Greetings'])
+    await expect(ui.rename('Greetings')).toBeFocused()
+
+    // the only lesson
+    await remove('Greetings')
+    await expect(page.getByText(copy.lessons.empty)).toBeVisible()
+    await expect(ui.add).toBeFocused()
+  }
+})

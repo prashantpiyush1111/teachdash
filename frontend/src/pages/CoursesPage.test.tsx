@@ -11,6 +11,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import '../i18n'
 import { App } from '../App'
 import en from '../i18n/en.json'
+import { expectLanguageRetry, languageRequests } from '../test-language-retry'
 import { setWide } from '../test-viewport'
 import { waitForFocus } from '../test-focus'
 import { emptyStatuses, statusTexts } from '../test-status'
@@ -262,6 +263,41 @@ test('[web-content-structure/R1-S3] No courses yet', async () => {
   )
 })
 
+test('[web-content-structure/R1-S4] The courses are loaded page by page until the total, in the order received; a response that is not a page is a failed load', async () => {
+  // given two courses that arrive on two pages
+  const pages = [
+    course({ id: '1', title: 'Zulu' }),
+    course({ id: '2', title: 'Alpha' }),
+  ]
+  let next = 0
+  backend({
+    'GET teacher/courses': () => json({ items: [pages[next++]], total: 2 }),
+  })
+  const view = open()
+
+  // then both are asked for and shown as received
+  expect(await rowTitlesLoaded()).toEqual(['Zulu', 'Alpha'])
+  expect(
+    fetchMock.mock.calls
+      .map((call: unknown[]) => String(call[0]))
+      .filter((url) => url.includes('teacher/courses')),
+  ).toEqual([
+    '/api/teacher/courses?page=0&size=100',
+    '/api/teacher/courses?page=1&size=100',
+  ])
+  view.unmount()
+
+  // given an answer that is not {items, total}
+  backend({ 'GET teacher/courses': () => json([course()]) })
+  open()
+
+  // then
+  expect((await screen.findByRole('alert')).textContent).toContain(
+    en.courses.loadFailed,
+  )
+  expect(screen.queryByRole('table')).toBeNull()
+})
+
 test('[web-content-structure/R1-S4] Loading and a failed load', async () => {
   const list = held()
   backend({ 'GET teacher/courses': () => list.response })
@@ -288,6 +324,70 @@ test('[web-content-structure/R1-S4] Loading and a failed load', async () => {
   failing = false
   fireEvent.click(screen.getByRole('button', { name: en.ui.tryAgain }))
   expect(await rowTitlesLoaded()).toEqual(['English B1'])
+  cleanup()
+  fetchMock.mockReset()
+
+  // a retry is pending, fails again, then succeeds
+  const retries = [held(), held()]
+  let lists = 0
+  backend({
+    'GET teacher/courses': () =>
+      lists++ === 0
+        ? problem(500, 'INTERNAL_ERROR')
+        : retries[lists - 2].response,
+  })
+  const again = open()
+  const retry = await screen.findByRole<HTMLButtonElement>('button', {
+    name: en.ui.tryAgain,
+  })
+  for (const [index, pending] of retries.entries()) {
+    retry.focus()
+    fireEvent.click(retry)
+    await waitFor(() =>
+      expect(retry.getAttribute('aria-disabled')).toBe('true'),
+    )
+    expect(retry.disabled).toBe(false)
+    expect(screen.getByRole('alert').textContent).toContain(
+      en.courses.loadFailed,
+    )
+    expect(screen.queryByText(en.ui.loading)).toBeNull()
+    fireEvent.click(retry)
+    expect(lists).toBe(index + 2)
+    expect(document.activeElement).toBe(retry)
+    if (index === 0) {
+      pending.release(problem(500, 'INTERNAL_ERROR'))
+      await waitFor(() =>
+        expect(retry.getAttribute('aria-disabled')).toBeNull(),
+      )
+      expect(screen.getByRole('button', { name: en.ui.tryAgain })).toBe(retry)
+      expect(screen.getByRole('alert')).toBeTruthy()
+      expect(document.activeElement).toBe(retry)
+    } else {
+      pending.release(jsonPage([course()]))
+    }
+  }
+  await rowTitlesLoaded()
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }))
+  again.unmount()
+  fetchMock.mockReset()
+
+  // focus moved while the retry is pending stays where it is
+  const last = held()
+  let count = 0
+  backend({
+    'GET teacher/courses': () =>
+      count++ === 0 ? problem(500, 'INTERNAL_ERROR') : last.response,
+  })
+  open()
+  const pressed = await screen.findByRole('button', { name: en.ui.tryAgain })
+  pressed.focus()
+  fireEvent.click(pressed)
+  const add = await addButton()
+  add.focus()
+  last.release(jsonPage([course()]))
+  await rowTitlesLoaded()
+  expect(document.activeElement).toBe(add)
 })
 
 test('[web-content-structure/R1-S5] The session ends during a request', async () => {
@@ -931,3 +1031,23 @@ test('[web-client/R31-S7] The Courses status is in the page before its message, 
   expect(screen.getByText(renamed).closest('[role="status"]')).toBe(region)
   expect(region.textContent).toBe(renamed)
 })
+
+test.each([false, true])(
+  '[web-admin-teachers/R2-S13] "Add course": the retry of the shared language list keeps the error while pending; the success goes to the instruction language (focus moved: %s)',
+  async (moved) => {
+    const requests = languageRequests(
+      () => json(contentLanguages),
+      () => problem(500, 'INTERNAL_ERROR'),
+    )
+    backend({ 'GET languages': requests.handler })
+    open()
+    fireEvent.click(await addButton())
+    const dialog = await screen.findByRole('dialog')
+
+    await expectLanguageRetry(requests, {
+      scope: () => dialog,
+      select: () => within(dialog).getByLabelText(en.courses.create.language),
+      other: moved ? titleField : undefined,
+    })
+  },
+)

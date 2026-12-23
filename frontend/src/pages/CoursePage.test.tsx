@@ -17,6 +17,7 @@ import { useLayoutEffect } from 'react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import '../i18n'
 import { App } from '../App'
+import { waitForFocus } from '../test-focus'
 import en from '../i18n/en.json'
 import { setWide } from '../test-viewport'
 import { emptyStatuses, statusTexts } from '../test-status'
@@ -130,6 +131,9 @@ function held() {
   })
   return { response, release }
 }
+
+// The path as "calls" reads it.
+const LESSONS_PATH = 'teacher/courses/c1/lessons'
 
 function heading() {
   return screen.getByRole('heading', { level: 1 })
@@ -310,6 +314,174 @@ test('[web-content-structure/R5-S5] A failed load can be retried', async () => {
     await tableLoaded()
     expect(await addButton()).toBeTruthy()
     expect(heading().textContent).toBe('English B1')
+    cleanup()
+    fetchMock.mockReset()
+  }
+})
+
+// Presses "Try again" and checks the pending state: the alert and that same button stay,
+// aria-disabled and focused, and a second press sends nothing.
+async function pressRetry(button: HTMLButtonElement) {
+  const sent = calls('GET', LESSONS_PATH).length
+  button.focus()
+  fireEvent.click(button)
+  await waitFor(() => expect(button.getAttribute('aria-disabled')).toBe('true'))
+  expect(button.disabled).toBe(false)
+  expect(screen.getByRole('button', { name: en.ui.tryAgain })).toBe(button)
+  expect(screen.getByRole('alert').textContent).toContain(en.lessons.loadFailed)
+  fireEvent.click(button)
+  expect(calls('GET', LESSONS_PATH)).toHaveLength(sent + 1)
+  expect(document.activeElement).toBe(button)
+}
+
+// The retry that failed too: the same button, not pending, with focus still on it.
+async function expectFailedAgain(button: HTMLButtonElement) {
+  await waitFor(() => expect(button.getAttribute('aria-disabled')).toBeNull())
+  expect(screen.getByRole('button', { name: en.ui.tryAgain })).toBe(button)
+  expect(screen.getByRole('alert').textContent).toContain(en.lessons.loadFailed)
+  expect(document.activeElement).toBe(button)
+}
+
+function retryButton() {
+  return screen.getByRole<HTMLButtonElement>('button', {
+    name: en.ui.tryAgain,
+  })
+}
+
+test('[web-content-structure/R5-S5] A pending retry keeps the error and focus, then focuses "Add lesson"', async () => {
+  let list: () => Response | Promise<Response> = () =>
+    problem(500, 'INTERNAL_ERROR')
+  backend({ [`GET ${LESSONS}`]: () => list() })
+  open()
+  await screen.findByRole('alert')
+  const retry = retryButton()
+
+  const failed = held()
+  list = () => failed.response
+  await pressRetry(retry)
+  expect(screen.queryByText(en.ui.loading)).toBeNull()
+  failed.release(problem(500, 'INTERNAL_ERROR'))
+  await expectFailedAgain(retry)
+
+  const answered = held()
+  list = () => answered.response
+  await pressRetry(retry)
+  answered.release(json([greetings]))
+  await tableLoaded()
+  expect(screen.queryByRole('alert')).toBeNull()
+  const add = await addButton()
+  await waitFor(() => expect(document.activeElement).toBe(add))
+  cleanup()
+  fetchMock.mockReset()
+
+  // focus moved while the retry is pending stays where it is
+  list = () => problem(500, 'INTERNAL_ERROR')
+  backend({ [`GET ${LESSONS}`]: () => list() })
+  open()
+  await screen.findByRole('alert')
+  const last = held()
+  list = () => last.response
+  await pressRetry(retryButton())
+  const elsewhere = screen.getByRole('link', { name: en.rail.courses })
+  elsewhere.focus()
+  last.release(json([greetings]))
+  await tableLoaded()
+  expect(document.activeElement).toBe(elsewhere)
+})
+
+test('[web-content-structure/R5-S5] A retry answered under a submitting dialog leaves focus to its opener', async () => {
+  // given a failed reload after a move, a held retry and a held rename
+  let list: () => Response | Promise<Response> = lists(three, 500)
+  const renamed = held()
+  backend({
+    [`GET ${LESSONS}`]: () => list(),
+    [`PATCH ${LESSONS}/l2/position`]: () => json(market),
+    [`PATCH ${LESSONS}/l1`]: () => renamed.response,
+  })
+  open()
+  await tableLoaded()
+  press('Down', 'At the market')
+  await screen.findByText(en.lessons.loadFailed)
+  const answered = held()
+  list = () => answered.response
+  await pressRetry(retryButton())
+  const opener = rowButtonFor('Rename', 'Greetings')
+  opener.focus()
+  await openRename('Greetings')
+  submitRename()
+  // a browser drops the focus of the now disabled control; jsdom keeps it
+  ;(document.activeElement as HTMLElement).blur()
+
+  // when the retry answers first and then the rename does
+  answered.release(json(three))
+  await waitFor(() =>
+    expect(screen.queryByText(en.lessons.loadFailed)).toBeNull(),
+  )
+  renamed.release(json(greetings))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+  // then
+  await waitForFocus(() => rowButtonFor('Rename', 'Greetings'))
+})
+
+test('[web-content-structure/R5-S5] A lesson created or renamed while a retry is pending ends the pending state', async () => {
+  const actions = [
+    async () => {
+      fireEvent.click(await addButton())
+      await screen.findByRole('dialog')
+      type('Past simple')
+      submitCreate()
+    },
+    async () => {
+      await openRename('Greetings')
+      type('Hello')
+      submitRename()
+    },
+  ]
+  for (const act of actions) {
+    // given the reload after a move failed and its retry is held
+    let list = lists([greetings, market], 500)
+    let answer: () => Response | Promise<Response> = () => list()
+    backend({
+      [`GET ${LESSONS}`]: () => answer(),
+      [`PATCH ${LESSONS}/l2/position`]: () => json(market),
+      [`POST ${LESSONS}`]: () => json(past, 201),
+      [`PATCH ${LESSONS}/l1`]: () => json(lesson('l1', 'Hello', 1)),
+    })
+    open()
+    await tableLoaded()
+    press('Up', 'At the market')
+    await screen.findByText(en.lessons.loadFailed)
+    const retry = retryButton()
+    const late = held()
+    answer = () => late.response
+    await pressRetry(retry)
+
+    // when a lesson is created or renamed
+    await act()
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+    // then the alert and the same button stay, no longer pending
+    expect(screen.getByText(en.lessons.loadFailed)).toBeTruthy()
+    expect(retryButton()).toBe(retry)
+    expect(retry.getAttribute('aria-disabled')).toBeNull()
+
+    // and the late answer is ignored
+    const titles = rowTitles()
+    late.release(json([past]))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(rowTitles()).toEqual(titles)
+    expect(screen.getByText(en.lessons.loadFailed)).toBeTruthy()
+
+    // and a press sends the requests again
+    const sent = calls('GET', LESSONS_PATH).length
+    list = lists([greetings])
+    answer = () => list()
+    fireEvent.click(retry)
+    await waitFor(() =>
+      expect(screen.queryByText(en.lessons.loadFailed)).toBeNull(),
+    )
+    expect(calls('GET', LESSONS_PATH)).toHaveLength(sent + 1)
     cleanup()
     fetchMock.mockReset()
   }
@@ -1192,8 +1364,10 @@ test('[web-content-structure/R7-S11] A failed reload keeps the rows and focus', 
     lesson('l3', 'Past simple', 2),
     lesson('l2', 'At the market', 3),
   ]
+  let list = lists(three, 500)
+  let answer: () => Response | Promise<Response> = () => list()
   backend({
-    [`GET ${LESSONS}`]: lists(three, 500, reordered),
+    [`GET ${LESSONS}`]: () => answer(),
     [`PATCH ${LESSONS}/l2/position`]: () =>
       json(lesson('l2', 'At the market', 3)),
   })
@@ -1208,7 +1382,16 @@ test('[web-content-structure/R7-S11] A failed reload keeps the rows and focus', 
   await waitFor(() =>
     expect(document.activeElement).toBe(rowButtonFor('Down', 'At the market')),
   )
-  fireEvent.click(screen.getByRole('button', { name: en.ui.tryAgain }))
+  const retry = retryButton()
+  const failed = held()
+  answer = () => failed.response
+  await pressRetry(retry)
+  failed.release(problem(500, 'INTERNAL_ERROR'))
+  await expectFailedAgain(retry)
+  const answered = held()
+  answer = () => answered.response
+  await pressRetry(retry)
+  answered.release(json(reordered))
   await waitFor(() =>
     expect(screen.queryByText(en.lessons.loadFailed)).toBeNull(),
   )
@@ -1219,11 +1402,16 @@ test('[web-content-structure/R7-S11] A failed reload keeps the rows and focus', 
       '3At the market',
     ]),
   )
+  await waitFor(async () =>
+    expect(document.activeElement).toBe(await addButton()),
+  )
   cleanup()
   fetchMock.mockReset()
 
+  list = lists(three, 500)
+  answer = () => list()
   backend({
-    [`GET ${LESSONS}`]: lists(three, 500, three),
+    [`GET ${LESSONS}`]: () => answer(),
     [`DELETE ${LESSONS}/l2`]: () => new Response(null, { status: 204 }),
   })
   open()
@@ -1236,13 +1424,25 @@ test('[web-content-structure/R7-S11] A failed reload keeps the rows and focus', 
   await waitFor(() =>
     expect(document.activeElement).toBe(rowButtonFor('Rename', 'Past simple')),
   )
-  fireEvent.click(screen.getByRole('button', { name: en.ui.tryAgain }))
+  const again = retryButton()
+  const held2 = held()
+  answer = () => held2.response
+  await pressRetry(again)
+  held2.release(problem(500, 'INTERNAL_ERROR'))
+  await expectFailedAgain(again)
+  const held3 = held()
+  answer = () => held3.response
+  await pressRetry(again)
+  held3.release(json(three))
   await waitFor(() =>
     expect(rowTitles()).toEqual([
       '1Greetings',
       '2At the market',
       '3Past simple',
     ]),
+  )
+  await waitFor(async () =>
+    expect(document.activeElement).toBe(await addButton()),
   )
 })
 
@@ -1260,8 +1460,11 @@ test('[web-content-structure/R5-S6] Retry answered with not-found gives the head
   failing = false
   fireEvent.click(retry)
 
-  expect((await screen.findByRole('alert')).textContent).toContain(
-    en.lessons.courseNotFound,
+  // the load error stays while the retry is pending, so wait for the not-found text
+  await waitFor(() =>
+    expect(screen.getByRole('alert').textContent).toContain(
+      en.lessons.courseNotFound,
+    ),
   )
   await waitFor(() => expect(document.activeElement).toBe(heading()))
 })

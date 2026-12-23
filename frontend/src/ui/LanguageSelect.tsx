@@ -1,7 +1,8 @@
-import type { Ref } from 'react'
+import { useEffect, useRef, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLanguages, type Languages } from '../api/useLanguages'
 import { ErrorWithRetry } from './ErrorWithRetry'
+import { focusUnmoved } from './focusUnmoved'
 import { Select } from './Select'
 
 type LanguageSelectProps = {
@@ -12,7 +13,7 @@ type LanguageSelectProps = {
   required?: boolean
   ariaRequired?: boolean
   disabled?: boolean
-  inputRef?: Ref<HTMLSelectElement>
+  inputRef?: RefObject<HTMLSelectElement | null>
   // The select's hint, and the id of a hint shown by another select that describes this one.
   hint?: string
   hintId?: string
@@ -34,16 +35,51 @@ export function LanguageSelect(props: LanguageSelectProps) {
 
 function OwnLanguageSelect(props: LanguageSelectProps) {
   const languages = useLanguages()
-  return <LanguageSelectView {...props} languages={languages} showError />
+  const ownRef = useRef<HTMLSelectElement>(null)
+  return (
+    <LanguageSelectView
+      {...props}
+      inputRef={props.inputRef ?? ownRef}
+      languages={languages}
+      showError
+    />
+  )
 }
 
-// The retry banner of a shared load, for the form to show once.
-export function LanguagesError({ languages }: { languages: Languages }) {
+// The retry banner of a shared load, for the form to show once. It stays mounted once the
+// list has loaded, to hand the focus of its "Try again" to `selectRef`.
+export function LanguagesError({
+  languages,
+  selectRef,
+}: {
+  languages: Languages
+  selectRef?: RefObject<HTMLSelectElement | null>
+}) {
   const { t } = useTranslation()
-  return languages.failed ? (
+  const pressed = useRef(false)
+  const { failed } = languages
+
+  useEffect(() => {
+    if (failed || !pressed.current) return
+    pressed.current = false
+    const select = selectRef?.current
+    // The button has left the page. In a dialog its focus may be left on the dialog frame.
+    if (
+      focusUnmoved(null) ||
+      document.activeElement === select?.closest('dialog')
+    ) {
+      select?.focus()
+    }
+  }, [failed, selectRef])
+
+  return failed ? (
     <ErrorWithRetry
       message={t('languages.loadFailed')}
-      onRetry={languages.retry}
+      onRetry={() => {
+        pressed.current = true
+        languages.retry()
+      }}
+      busy={languages.retrying}
       retryVariant="secondary"
     />
   ) : null
@@ -106,7 +142,9 @@ function LanguageSelectView({
         hintId={hintId}
         describedBy={describedBy}
       />
-      {showError ? <LanguagesError languages={languages} /> : null}
+      {showError ? (
+        <LanguagesError languages={languages} selectRef={inputRef} />
+      ) : null}
     </>
   )
 }

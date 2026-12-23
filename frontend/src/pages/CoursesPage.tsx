@@ -13,6 +13,7 @@ import {
   type DataTableColumn,
 } from '../ui/DataTable'
 import { ErrorWithRetry } from '../ui/ErrorWithRetry'
+import { focusUnmoved } from '../ui/focusUnmoved'
 import { Page, PageContent } from '../ui/Page'
 import { PageHeader } from '../ui/PageHeader'
 import { StatusMessage } from '../ui/StatusMessage'
@@ -53,24 +54,42 @@ export function CoursesPage() {
     course: Course
     opener: HTMLButtonElement
   }>()
+  // A "Try again" press is pending: the error and its button stay.
+  const [retrying, setRetrying] = useState(false)
+  const retryButton = useRef<HTMLButtonElement>(null)
   const mounted = useRef(false)
   const loadSeq = useRef(0)
 
   // Only the newest load may change the state, and none after unmount.
-  const load = useCallback(async () => {
-    const seq = ++loadSeq.current
-    setLoadError(undefined)
-    try {
-      const list = await listCourses()
-      if (mounted.current && seq === loadSeq.current) {
-        setCourses(list)
+  // A retry keeps the error until the answer; every other load clears it at the start.
+  const load = useCallback(
+    async (retry = false) => {
+      const seq = ++loadSeq.current
+      if (retry) {
+        setRetrying(true)
+      } else {
+        setLoadError(undefined)
       }
-    } catch (failure) {
-      if (mounted.current && seq === loadSeq.current) {
-        setLoadError(errorMessage(failure, t))
+      try {
+        const list = await listCourses()
+        if (mounted.current && seq === loadSeq.current) {
+          setRetrying(false)
+          setLoadError(undefined)
+          setCourses(list)
+          // Checked before the render that removes the button.
+          if (retry && focusUnmoved(retryButton.current)) {
+            document.querySelector<HTMLElement>('main h1')?.focus()
+          }
+        }
+      } catch (failure) {
+        if (mounted.current && seq === loadSeq.current) {
+          setRetrying(false)
+          setLoadError(errorMessage(failure, t))
+        }
       }
-    }
-  }, [t])
+    },
+    [t],
+  )
 
   useEffect(() => {
     mounted.current = true
@@ -144,7 +163,9 @@ export function CoursesPage() {
           <ErrorWithRetry
             message={t('courses.loadFailed')}
             retryVariant="secondary"
-            onRetry={() => void load()}
+            busy={retrying}
+            retryRef={retryButton}
+            onRetry={() => void load(true)}
           />
         ) : null}
         {courses === undefined ? (

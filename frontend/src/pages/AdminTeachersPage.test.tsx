@@ -28,6 +28,7 @@ import linkStyles from '../ui/TextLink.module.css'
 import badgeStyles from '../ui/StatusBadge.module.css'
 import { readFileSync } from 'node:fs'
 import { waitForFocus } from '../test-focus'
+import { expectLanguageRetry, languageRequests } from '../test-language-retry'
 
 const fetchMock = vi.fn()
 
@@ -308,7 +309,32 @@ test('[web-admin-teachers/R1-S1] Each teacher is shown with their status', async
     expect(link.getAttribute('href')).toBe(`/admin/teachers/${ids[index]}`)
     expect(link.classList.contains(linkStyles.link)).toBe(true)
     expect(row.querySelector('a, button')).toBe(link)
+    // before the row's badge too, and the rest of the row is unchanged: no other link,
+    // and the other cells hold plain text and the action buttons
+    const badge = within(row).getByText(expected[index].label)
+    expect(
+      link.compareDocumentPosition(badge) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(row.cells).toHaveLength(4)
+    expect(row.querySelectorAll('a')).toHaveLength(1)
+    expect(row.cells[1].querySelector('button')).toBeNull()
+    expect(row.cells[2].querySelector('button')).toBeNull()
   })
+
+  // and the UI text comes from the translation resources: it follows the UI language
+  try {
+    await act(() => i18n.changeLanguage('ru'))
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((header) => header.textContent),
+    ).toEqual(Object.values(ru.adminTeachers.columns))
+    Object.values(ru.adminTeachers.status).forEach((status) => {
+      expect(within(table).getByText(status)).toBeTruthy()
+    })
+  } finally {
+    await act(() => i18n.changeLanguage('en'))
+  }
 })
 
 test('[web-admin-teachers/R1-S2] No teachers yet', async () => {
@@ -354,6 +380,57 @@ test('[web-admin-teachers/R1-S3] List fails to load', async () => {
   expect(await screen.findByText('Anna Smith')).toBeTruthy()
   expect(screen.queryByText(en.errors.INTERNAL_ERROR)).toBeNull()
   expect(document.activeElement).toBe(searchBox())
+  cleanup()
+  fetchMock.mockReset()
+
+  // a retry is pending, fails again, then succeeds; a moved focus is kept
+  for (const moved of [false, true]) {
+    let list: Handler = () => problem(500, 'INTERNAL_ERROR')
+    backend({ list: () => list() })
+    open()
+    const button = await screen.findByRole<HTMLButtonElement>('button', {
+      name: en.ui.tryAgain,
+    })
+    let release!: (response: Response) => void
+    const hold = () =>
+      new Promise<Response>((resolve) => {
+        release = resolve
+      })
+    for (const fails of [true, false]) {
+      list = hold
+      const sent = calls('GET').length
+      button.focus()
+      fireEvent.click(button)
+      await waitFor(() =>
+        expect(button.getAttribute('aria-disabled')).toBe('true'),
+      )
+      expect(button.disabled).toBe(false)
+      expect(screen.getByRole('alert').textContent).toBe(
+        en.errors.INTERNAL_ERROR,
+      )
+      expect(screen.queryByText(en.ui.loading)).toBeNull()
+      fireEvent.click(button)
+      expect(calls('GET')).toHaveLength(sent + 1)
+      expect(document.activeElement).toBe(button)
+      if (moved && !fails) {
+        ;(await addButton()).focus()
+      }
+      await act(async () =>
+        release(fails ? problem(500, 'INTERNAL_ERROR') : jsonPage([teacher()])),
+      )
+      if (fails) {
+        expect(button.getAttribute('aria-disabled')).toBeNull()
+        expect(screen.getByRole('button', { name: en.ui.tryAgain })).toBe(
+          button,
+        )
+        expect(document.activeElement).toBe(button)
+      }
+    }
+    expect(await screen.findByText('Anna Smith')).toBeTruthy()
+    expect(document.activeElement).toBe(moved ? await addButton() : searchBox())
+    cleanup()
+    fetchMock.mockReset()
+  }
 })
 
 test.each([true, false])(
@@ -545,6 +622,19 @@ test('[web-admin-teachers/R2-S5] The form is not sent twice', async () => {
       name: en.adminTeachers.create.cancel,
     }).disabled,
   ).toBe(true)
+  for (const label of [
+    en.adminTeachers.create.name,
+    en.adminTeachers.create.email,
+    en.adminTeachers.create.nativeLanguage,
+    en.timeZone.search,
+  ]) {
+    expect(screen.getByLabelText<HTMLInputElement>(label).disabled).toBe(true)
+  }
+  expect(
+    screen.getByRole<HTMLSelectElement>('combobox', {
+      name: en.adminTeachers.create.timeZone,
+    }).disabled,
+  ).toBe(true)
 })
 
 test('[web-admin-teachers/R2-S6] Network failure on create', async () => {
@@ -560,6 +650,8 @@ test('[web-admin-teachers/R2-S6] Network failure on create', async () => {
 
   // when
   const form = submitButton().closest('form')!
+  // no control has the focus, as after a click in a browser that does not focus a button
+  ;(document.activeElement as HTMLElement).blur()
   fireEvent.click(submitButton())
 
   // then
@@ -575,6 +667,8 @@ test('[web-admin-teachers/R2-S6] Network failure on create', async () => {
   ).toBe('anna@example.com')
   expect(languageSelect().value).toBe('de')
   expect(submitButton().disabled).toBe(false)
+  // and focus is on the submit button, not on Name
+  await waitFor(() => expect(document.activeElement).toBe(submitButton()))
 })
 
 test.each([
@@ -627,6 +721,13 @@ test('[web-admin-teachers/R1-S13] A teacher without a role is shown', async () =
   expect(await screen.findByText('Anna Smith')).toBeTruthy()
   expect(teacherRows()).toHaveLength(1)
   expect(screen.queryByRole('alert')).toBeNull()
+  // no value of the row is missing
+  for (const value of ['anna@example.com', 'Europe/Berlin']) {
+    expect(within(teacherRows()[0]).getByText(value)).toBeTruthy()
+  }
+  expect(
+    within(teacherRows()[0]).getByText(en.adminTeachers.status.ACTIVE),
+  ).toBeTruthy()
 })
 
 // Zoe is in the list from the moment the create is answered with `body`.
@@ -2591,6 +2692,60 @@ function listArea() {
   return screen.getByRole('table').parentElement!
 }
 
+test.each(['list', 'create', 'new link', 'reactivate'] as const)(
+  '[web-admin-teachers/R1-S5] A 401 on any other request of the page ends the session (%s)',
+  async (request) => {
+    // given the request of this run is answered with 401
+    const expired = () => problem(401, 'UNAUTHENTICATED')
+    fetchMock.mockImplementation((url: string, init?: RequestInit) => {
+      const path = url.replace('/api/', '').split('?')[0]
+      const method = init?.method ?? 'GET'
+      if (path === 'me') {
+        return Promise.resolve(json(admin))
+      }
+      if (path === 'languages') {
+        return Promise.resolve(languagesResponse())
+      }
+      if (path === 'admin/teachers' && method === 'GET') {
+        return Promise.resolve(
+          request === 'list'
+            ? expired()
+            : jsonPage([teacher({ active: request !== 'reactivate' })]),
+        )
+      }
+      return Promise.resolve(expired())
+    })
+    window.history.pushState({}, '', '/admin')
+    render(
+      <BrowserRouter>
+        <App />
+      </BrowserRouter>,
+    )
+
+    // when
+    if (request === 'create') {
+      await fillForm('Zed Zane', 'zed@example.com')
+      fireEvent.click(submitButton())
+    } else if (request !== 'list') {
+      const row = await rowOf('Anna Smith')
+      fireEvent.click(
+        row.getByRole('button', {
+          name:
+            request === 'new link'
+              ? en.adminTeachers.actions.resetLink
+              : en.adminTeachers.actions.reactivate,
+        }),
+      )
+    }
+
+    // then
+    expect(
+      await screen.findByRole('heading', { name: en.login.title }),
+    ).toBeTruthy()
+    expect(screen.getByText(en.login.sessionEnded)).toBeTruthy()
+  },
+)
+
 test('[web-admin-teachers/R1-S10] The list is one page and the count is the total', async () => {
   // given 25 teachers
   listBackend(searchable(people(25)))
@@ -3574,10 +3729,17 @@ test('[web-admin-teachers/R6-S23] A failed page load removes the stale rows', as
 test('[web-admin-teachers/R6-S23] Focus stays on Try again when the retry fails too', async () => {
   // given page 2 fails and keeps failing
   const answer = searchable(people(45))
+  const again = held()
+  let holding = false
+  const search = held()
   listBackend((params) =>
-    params.get('page') === '1'
-      ? problem(500, 'INTERNAL_ERROR')
-      : answer(params),
+    params.get('q')
+      ? search.promise.then(() => answer(params))
+      : params.get('page') === '1'
+        ? holding
+          ? again.promise.then(() => problem(500, 'INTERNAL_ERROR'))
+          : problem(500, 'INTERNAL_ERROR')
+        : answer(params),
   )
   openAt(['/admin'])
   await screen.findByText('Person 01')
@@ -3588,20 +3750,59 @@ test('[web-admin-teachers/R6-S23] Focus stays on Try again when the retry fails 
   })
   expect(document.activeElement).toBe(first)
 
-  // when Try again is pressed with the keyboard and fails again
+  // when Try again is pressed with the keyboard and the request is held
+  holding = true
   const before = listRequests().length
   press(first)
-  await waitFor(() => expect(listRequests().length).toBe(before + 1))
-  await waitFor(() =>
-    expect(screen.getByRole('button', { name: en.ui.tryAgain })).not.toBe(
-      first,
-    ),
-  )
 
-  // then focus is on the new Try again, not on the body
-  expect(document.activeElement).toBe(
-    screen.getByRole('button', { name: en.ui.tryAgain }),
+  // then the same button stays, focused and aria-disabled, and ignores presses
+  await waitFor(() => expect(first.getAttribute('aria-disabled')).toBe('true'))
+  expect(first.disabled).toBe(false)
+  expect(screen.getByRole('button', { name: en.ui.tryAgain })).toBe(first)
+  expect(screen.getByRole('alert')).toBeTruthy()
+  fireEvent.click(first)
+  expect(listRequests().length).toBe(before + 1)
+  expect(document.activeElement).toBe(first)
+
+  // and when it fails too, focus is still on that same button
+  await act(async () => again.release())
+  await waitFor(() => expect(first.getAttribute('aria-disabled')).toBeNull())
+  expect(screen.getByRole('button', { name: en.ui.tryAgain })).toBe(first)
+  expect(document.activeElement).toBe(first)
+
+  // and a search typed while the alert is shown removes it at once, before its answer
+  type('person 0')
+  enter()
+  await waitFor(() => expect(listRequests().at(-1)?.get('q')).toBe('person 0'))
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(screen.getByText(en.ui.loading)).toBeTruthy()
+  await act(async () => search.release())
+})
+
+test('[web-admin-teachers/R6-S23] A retry that is followed by a failing last page focuses the new Try again', async () => {
+  // given page 8 of 3 fails, then answers empty, and the last page is held
+  let failing = true
+  const answer = searchable(people(45))
+  const last = held()
+  listBackend((params) =>
+    failing
+      ? problem(500, 'INTERNAL_ERROR')
+      : params.get('page') === '2'
+        ? last.promise.then(() => problem(500, 'INTERNAL_ERROR'))
+        : answer(params),
   )
+  openAt(['/admin?page=8'])
+  await screen.findByRole('alert')
+
+  // when the retry is followed by the load of the last page
+  failing = false
+  press(screen.getByRole('button', { name: en.ui.tryAgain }))
+  await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+  expect(document.activeElement).toBe(document.body)
+  await act(async () => last.release())
+
+  // then
+  await waitForFocus(() => screen.getByRole('button', { name: en.ui.tryAgain }))
 })
 
 test('[web-admin-teachers/R6-S25] Back and Forward keep focus in the pager', async () => {
@@ -4557,3 +4758,46 @@ test.each(['a teacher', 'an admin'])(
     ).toBe('new@example.com')
   },
 )
+
+test.each([false, true])(
+  '[web-admin-teachers/R2-S13] A pending and a repeated language retry keep the error; the success goes to the select (focus moved: %s)',
+  async (moved) => {
+    const requests = languageRequests(languagesResponse, () =>
+      problem(500, 'INTERNAL_ERROR'),
+    )
+    backend({ list: () => jsonPage([]), languages: requests.handler })
+    open()
+    await openDialog()
+
+    await expectLanguageRetry(requests, {
+      scope: () => screen.getByRole('dialog'),
+      select: languageSelect,
+      other: moved
+        ? () => screen.getByLabelText(en.adminTeachers.create.name)
+        : undefined,
+    })
+  },
+)
+
+test('[web-admin-teachers/R2-S13] A language retry with focus left on the dialog frame goes to the select', async () => {
+  const requests = languageRequests(languagesResponse, () =>
+    problem(500, 'INTERNAL_ERROR'),
+  )
+  backend({ list: () => jsonPage([]), languages: requests.handler })
+  open()
+  await openDialog()
+  const dialog = screen.getByRole('dialog')
+  const retry = await within(dialog).findByRole('button', {
+    name: en.ui.tryAgain,
+  })
+  retry.focus()
+  fireEvent.click(retry)
+  // as after a click on blank dialog space; jsdom focuses a dialog only with a tabindex
+  dialog.tabIndex = -1
+  dialog.focus()
+  expect(document.activeElement).toBe(dialog)
+
+  await requests.succeed()
+
+  await waitForFocus(languageSelect)
+})

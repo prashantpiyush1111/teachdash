@@ -61,7 +61,7 @@ export function SetPasswordPage() {
   const hints = passwordHints(password, confirm)
   const announcer = useHintAnnouncement(password, confirm)
 
-  async function onSubmit(event: FormEvent) {
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (token === undefined || inFlight.current) {
       return
@@ -86,6 +86,7 @@ export function SetPasswordPage() {
       fieldErrors.show(missing, focused)
       return
     }
+    fieldErrors.rememberFocus(event.currentTarget)
     inFlight.current = true
     setSubmitting(true)
     try {
@@ -97,6 +98,7 @@ export function SetPasswordPage() {
       }
       setError(errorMessage(failure, t))
     } finally {
+      fieldErrors.endRequest()
       inFlight.current = false
       setSubmitting(false)
     }
@@ -132,6 +134,7 @@ export function SetPasswordPage() {
           label={t('setPassword.password')}
           autoComplete="new-password"
           required
+          disabled={submitting}
           inputRef={passwordInput}
           error={
             (hints.password ? t(hints.password) : undefined) ?? errors.password
@@ -147,6 +150,7 @@ export function SetPasswordPage() {
           label={t('setPassword.confirm')}
           autoComplete="new-password"
           required
+          disabled={submitting}
           inputRef={confirmInput}
           error={hints.repeat ? t(hints.repeat) : errors.confirm}
           value={confirm}

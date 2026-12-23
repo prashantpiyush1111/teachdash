@@ -19,9 +19,11 @@ export function useSubmit() {
   }, [])
 
   // Runs `request`; `onError` gets the failure first and returns true when it placed it.
+  // `onEnd` runs when the request is over, before the state that enables the form again.
   async function run(
     request: () => Promise<void>,
     onError: (failure: unknown) => boolean,
+    onEnd?: () => void,
   ) {
     if (inFlight.current) {
       return
@@ -39,6 +41,7 @@ export function useSubmit() {
     } finally {
       inFlight.current = false
       if (mounted.current) {
+        onEnd?.()
         setSubmitting(false)
       }
     }

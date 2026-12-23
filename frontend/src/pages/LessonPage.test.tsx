@@ -1625,8 +1625,13 @@ test('[web-content-structure/R9-S20] A part whose items failed shows its actions
   fireEvent.click(retry)
   await rowsOfPart('Vocabulary')
 
-  // then the head follows the reveal rule
-  expect(headButton('Vocabulary', 'Delete')).toBeNull()
+  // then the press left focus in the part, and once it moves out the head follows the
+  // reveal rule
+  await waitFor(() =>
+    expect(partItem('Vocabulary').contains(document.activeElement)).toBe(true),
+  )
+  h1().focus()
+  await waitFor(() => expect(headButton('Vocabulary', 'Delete')).toBeNull())
 })
 
 test('[web-content-structure/R9-S21] On phones every head shows its actions, in English and in Russian', async () => {

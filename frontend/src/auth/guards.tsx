@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate } from 'react-router'
 import { ErrorWithRetry } from '../ui/ErrorWithRetry'
@@ -26,11 +26,36 @@ function Loading({ layout }: { layout: Layout }) {
 
 function StartupError({ layout }: { layout: Layout }) {
   const { t } = useTranslation()
-  const { retry } = useAuth()
+  const { state, retryStartup } = useAuth()
   return (
     <Page layout={layout}>
-      <ErrorWithRetry message={t('startup.error')} onRetry={retry} />
+      <ErrorWithRetry
+        message={t('startup.error')}
+        onRetry={retryStartup}
+        retryVariant="secondary"
+        busy={state.status === 'error' && state.retrying}
+      />
     </Page>
+  )
+}
+
+// Rendered after a page: focuses its h1 when a startup retry opened it.
+function StartupFocus() {
+  const { takeStartupFocus } = useAuth()
+  useEffect(() => {
+    if (takeStartupFocus()) {
+      document.querySelector<HTMLElement>('main h1')?.focus()
+    }
+  }, [takeStartupFocus])
+  return null
+}
+
+function withStartupFocus(children: ReactNode) {
+  return (
+    <>
+      {children}
+      <StartupFocus />
+    </>
   )
 }
 
@@ -70,7 +95,7 @@ export function RequireRole({
         if (state.user.role !== role) {
           return <Navigate to={cabinetPath[state.user.role]} replace />
         }
-        return <>{children}</>
+        return withStartupFocus(children)
       }}
     </AuthGate>
   )
@@ -84,7 +109,7 @@ export function RequireUser({ children }: { children: ReactNode }) {
         state.status === 'anonymous' ? (
           <Navigate to="/login" replace />
         ) : (
-          <>{children}</>
+          withStartupFocus(children)
         )
       }
     </AuthGate>
@@ -108,7 +133,7 @@ export function AnonymousOnly({ children }: { children: ReactNode }) {
         state.status === 'user' && !sawAnonymous ? (
           <Navigate to={cabinetPath[state.user.role]} replace />
         ) : (
-          <>{children}</>
+          withStartupFocus(children)
         )
       }
     </AuthGate>

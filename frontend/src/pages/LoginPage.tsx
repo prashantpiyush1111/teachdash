@@ -57,7 +57,7 @@ export function LoginPage() {
   const remembered =
     state.status === 'anonymous' ? state.sessionEnded?.path : undefined
 
-  async function onSubmit(event: FormEvent) {
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (inFlight.current) {
       return
@@ -69,6 +69,7 @@ export function LoginPage() {
       fieldErrors.show(missing)
       return
     }
+    fieldErrors.rememberFocus(event.currentTarget)
     inFlight.current = true
     setSubmitting(true)
     try {
@@ -85,6 +86,7 @@ export function LoginPage() {
       }
       setError(errorMessage(failure, t))
     } finally {
+      fieldErrors.endRequest()
       inFlight.current = false
       setSubmitting(false)
     }
@@ -107,6 +109,7 @@ export function LoginPage() {
           type="email"
           autoComplete="username"
           required
+          disabled={submitting}
           inputRef={emailRef}
           error={errors.email}
           value={email}
@@ -119,6 +122,7 @@ export function LoginPage() {
           label={t('login.password')}
           autoComplete="current-password"
           required
+          disabled={submitting}
           inputRef={passwordRef}
           error={errors.password}
           value={password}

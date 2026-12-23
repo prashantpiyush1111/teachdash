@@ -274,3 +274,61 @@ test('[web-profile/R5-S7] A remembered element that left the page gets no restor
   expect(document.activeElement).toBe(document.body)
   focus.mockRestore()
 })
+
+function DialogForm({
+  onApi,
+  disabled,
+}: {
+  onApi: (api: Api) => void
+  disabled?: boolean
+}) {
+  const nameRef = useRef<HTMLInputElement>(null)
+  const hook = useFieldErrors([{ key: 'name', backend: 'name', ref: nameRef }])
+  useLayoutEffect(() => {
+    onApi(hook as unknown as Api)
+  })
+  return (
+    <dialog open tabIndex={-1} aria-label="dialog">
+      <form>
+        <input aria-label="name" ref={nameRef} disabled={disabled} />
+        <button type="submit" disabled={disabled}>
+          send
+        </button>
+        <button type="button">other</button>
+      </form>
+    </dialog>
+  )
+}
+
+test.each([
+  ['the dialog frame', 'dialog', 'name'],
+  ['another control', 'other', 'other'],
+])(
+  '[web-client/R29-S9] After the request the restore reads focus on %s as moved or not',
+  (_, held, kept) => {
+    // given a request started from a field of a form in a dialog
+    const holder: { api?: Api } = {}
+    const onApi = (api: Api) => {
+      holder.api = api
+    }
+    const view = render(<DialogForm onApi={onApi} />)
+    const element = (name: string) =>
+      name === 'dialog'
+        ? screen.getByRole('dialog')
+        : name === 'other'
+          ? screen.getByRole('button', { name })
+          : screen.getByLabelText(name)
+    element('name').focus()
+    act(() => holder.api!.rememberFocus(element('name').closest('form')!))
+    view.rerender(<DialogForm onApi={onApi} disabled />)
+    element(held).focus()
+    expect(document.activeElement).toBe(element(held))
+
+    // when the request ends
+    act(() => holder.api!.endRequest())
+    view.rerender(<DialogForm onApi={onApi} />)
+
+    // then
+    expect(document.activeElement).toBe(element(kept))
+  },
+)

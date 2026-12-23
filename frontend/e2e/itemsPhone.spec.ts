@@ -2249,3 +2249,69 @@ test('[web-content-items/R11-S7] At 360 the gap-fill row shows the icon, "Gaps" 
     en.items.types.gapFill.full,
   )
 })
+
+test('[web-content-items/R8-S18] A click on "Try again" after a conflict whose list request failed ends with focus on "Save again"', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  // given B open, saved elsewhere meanwhile: its Save answers 409 and the list request 500
+  await start(page, playwright, baseURL)
+  let rows = [
+    item('i1', 'Item A', 1),
+    { ...item('i2', 'Hello', 2, 'Greetings'), version: 3 },
+  ]
+  let conflicted = false
+  let lists = 0
+  let answer: () => void = () => undefined
+  const held = new Promise<void>((resolve) => {
+    answer = resolve
+  })
+  const items = '**/api/teacher/courses/c1/lessons/l1/parts/p1/items'
+  await page.route(items, async (route) => {
+    if (!conflicted) return route.fulfill({ json: rows })
+    if (++lists === 1) {
+      return route.fulfill({
+        status: 500,
+        contentType: 'application/problem+json',
+        body: JSON.stringify({ status: 500, code: 'INTERNAL_ERROR' }),
+      })
+    }
+    await held
+    await route.fulfill({ json: rows })
+  })
+  await page.route(`${items}/i2`, async (route) => {
+    if (route.request().method() !== 'PATCH') return route.fallback()
+    conflicted = true
+    rows = [rows[0], { ...item('i2', 'Hello there', 2, 'Welcome'), version: 4 }]
+    await route.fulfill({
+      status: 409,
+      contentType: 'application/problem+json',
+      body: JSON.stringify({ status: 409, code: 'VERSION_CONFLICT' }),
+    })
+  })
+  await page.goto(`${LESSON}?item=i2`)
+  const editor = page.getByRole('region', { name: en.items.editor.label })
+  const text = editor.getByRole('textbox', {
+    name: en.items.theory.textLabel,
+    exact: true,
+  })
+  await text.fill('Hello!')
+  await editor.getByRole('button', { name: en.items.editor.save }).click()
+  const banner = editor.getByRole('alert')
+  await expect(banner).toContainText(en.items.editor.conflict.reloadFailed)
+
+  // when "Try again" is clicked with the mouse and the list then answers
+  const tryAgain = editor.getByRole('button', { name: en.ui.tryAgain })
+  await tryAgain.click()
+  await expect.poll(() => lists).toBe(2)
+  answer()
+
+  // then "Save again" has focus and the typed text stays
+  const saveAgain = editor.getByRole('button', {
+    name: en.items.editor.conflict.saveAgain,
+  })
+  await expect(saveAgain).toBeFocused()
+  await expect(banner).toContainText(en.items.editor.conflict.message)
+  await expect(text).toHaveValue('Hello!')
+})
