@@ -767,7 +767,7 @@ test.each(UI.flatMap((ui) => CASES.map((each) => [ui, ...each] as const)))(
     expect(message(target())).toBe(
       key === undefined ? i18next.t(`fieldErrors.${code}`) : COPY[ui][key],
     )
-    expect(document.activeElement).toBe(target())
+    await waitFor(() => expect(document.activeElement).toBe(target()))
     expect(banner()).toBeNull()
     expect(address().value).toBe(SHORT)
     expect(videoTitle().value).toBe('Past simple')
