@@ -3,11 +3,13 @@ package com.teachdash.llm.domain;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -53,15 +55,20 @@ class LlmUsageCleanupScheduleTest extends LlmUsageTestBase {
 				.run();
 	}
 
+	private static List<CronTask> usageCleanupCronTasks(ConfigurableApplicationContext app) {
+		return app.getBeansOfType(ScheduledTaskHolder.class).values().stream()
+				.flatMap(holder -> holder.getScheduledTasks().stream())
+				.map(ScheduledTask::getTask)
+				.filter(task -> task instanceof CronTask)
+				.map(task -> (CronTask) task)
+				.filter(task -> task.getRunnable().toString().endsWith("LlmUsageCleanupJob.run"))
+				.toList();
+	}
+
 	private List<Registered> usageCleanupTasks(Map<String, String> properties) {
 		try (ConfigurableApplicationContext app = startApplication(properties)) {
 			Clock midnightUtcInTokyo = Clock.fixed(Instant.parse("2030-01-01T00:00:00Z"), ZoneId.of("Asia/Tokyo"));
-			return app.getBeansOfType(ScheduledTaskHolder.class).values().stream()
-					.flatMap(holder -> holder.getScheduledTasks().stream())
-					.map(ScheduledTask::getTask)
-					.filter(task -> task instanceof CronTask)
-					.map(task -> (CronTask) task)
-					.filter(task -> task.getRunnable().toString().endsWith("LlmUsageCleanupJob.run"))
+			return usageCleanupCronTasks(app).stream()
 					.map(task -> new Registered(
 							task.getExpression(),
 							task.getTrigger().nextExecution(new SimpleTriggerContext(midnightUtcInTokyo))))
@@ -82,5 +89,16 @@ class LlmUsageCleanupScheduleTest extends LlmUsageTestBase {
 		assertEquals(List.of(new Registered("0 0 4 * * *", Instant.parse("2030-01-01T04:00:00Z"))), defaults);
 		assertEquals(List.of(new Registered("0 30 5 * * *", Instant.parse("2030-01-01T05:30:00Z"))), custom);
 		assertEquals(List.of(), disabled);
+
+		// and the registered task deletes a row older than the retention
+		UUID teacher = createTeacher("cleanup-schedule@example.com", "teacher-pass-1");
+		try (ConfigurableApplicationContext app = startApplication(Map.of(ENABLED, "true"))) {
+			insertUsage(teacher, 1, 1, clock.instant().minus(Duration.ofDays(91)));
+			usageCleanupCronTasks(app).forEach(task -> task.getRunnable().run());
+			assertEquals(List.of(), usageRows());
+		}
+		finally {
+			jdbc.sql("delete from users where id = :id").param("id", teacher).update();
+		}
 	}
 }
