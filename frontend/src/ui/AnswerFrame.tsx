@@ -14,6 +14,7 @@ import { ItemBoundary } from './ItemBoundary'
 import { LiveStatus } from './LiveStatus'
 import { ResultLine } from './ResultLine'
 import { StatusMessage } from './StatusMessage'
+import { TeacherComment } from './TeacherComment'
 
 type Banner = 'sendFailed' | 'tooLarge' | 'locked' | 'answerInvalid'
 
@@ -322,7 +323,7 @@ export function AnswerFrame({
               {t('studentLesson.itemChanged')}
             </StatusMessage>
           ) : null}
-          <ResultLine result={shown.result} />
+          <ResultLine result={shown.result} checkedAt={shown.checkedAt} />
           {AnswerResult && !shown.itemChanged ? (
             <ItemBoundary resetKeys={[itemId, content, shown]} fallback={null}>
               <AnswerResult
@@ -334,6 +335,10 @@ export function AnswerFrame({
               />
             </ItemBoundary>
           ) : null}
+          <TeacherComment
+            comment={shown.comment}
+            commentedAt={shown.commentedAt}
+          />
         </div>
       ) : null}
     </form>

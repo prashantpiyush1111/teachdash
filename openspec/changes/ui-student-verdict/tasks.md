@@ -16,11 +16,11 @@ A frontend-only change: no "Failing tests" section and no test review task. Desi
 
 ## 3. The lesson page
 
-- [ ] 3.1 Place `ResultLine` with `checkedAt` and `TeacherComment` in `AnswerFrame` (decision 4). Verify: Vitest passes for the text, order and presence of web-student-content/R6-S2, R6-S4 (changed item with the verdict line, unknown result with a comment), R6-S8 and R7-S1 and R7-S3 (tab order, no role, DOM order, live region text); the tests of R4-S5 and R5-S5 pass unchanged.
-- [ ] 3.2 Playwright for web-student-content/R6-S6 (time zones), R6-S7 and R7-S2 at 360 and 320 CSS px in both languages and at 200% zoom, on `desktop-chromium` and once on `phone-chrome` and `phone-safari`. Verify: they pass.
-- [ ] 3.3 Playwright for the computed styles of web-student-content/R6-S1 and R6-S2 (colour, weight, `--text-base`, horizontal offset of the verdict line equal to the word's, sunken fill, `--radius`, padding, no border, no shadow, no bar), in the same spec file as R5-S9's offset check, on `desktop-chromium`. Verify: it passes.
-- [ ] 3.4 Playwright against the real backend for web-student-content/R6-S9 (free-text answer, verdict and comment through the teacher endpoints, the date computed with the same `Intl.DateTimeFormat` options in the browser's time zone, a re-send). Verify: it passes on `desktop-chromium`.
-- [ ] 3.5 Verify: lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh --strict` pass.
+- [x] 3.1 Place `ResultLine` with `checkedAt` and `TeacherComment` in `AnswerFrame` (decision 4). Verify: Vitest passes for the text, order and presence of web-student-content/R6-S2, R6-S4 (changed item with the verdict line, unknown result with a comment), R6-S8 and R7-S1 and R7-S3 (tab order, no role, DOM order, live region text); the tests of R4-S5 and R5-S5 pass unchanged.
+- [x] 3.2 Playwright for web-student-content/R6-S6 (time zones), R6-S7 and R7-S2 at 360 and 320 CSS px in both languages and at 200% zoom, on `desktop-chromium` and once on `phone-chrome` and `phone-safari`. Verify: they pass.
+- [x] 3.3 Playwright for the computed styles of web-student-content/R6-S1 and R6-S2 (colour, weight, `--text-base`, horizontal offset of the verdict line equal to the word's, sunken fill, `--radius`, padding, no border, no shadow, no bar), in the same spec file as R5-S9's offset check, on `desktop-chromium`. Verify: it passes.
+- [x] 3.4 Playwright against the real backend for web-student-content/R6-S9 (free-text answer, verdict and comment through the teacher endpoints, the date computed with the same `Intl.DateTimeFormat` options in the browser's time zone, a re-send). Verify: it passes on `desktop-chromium`.
+- [x] 3.5 Verify: lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh --strict` pass.
 
 ## 4. Checks, shots and live check
 
