@@ -80,8 +80,12 @@ public class LiveDraftService {
 		String answer = answerText(body);
 		LiveDraftStore.Put put = store.put(session.id(), studentId, item, answer, clock.instant());
 		put.replacedItemId().ifPresent(replaced -> hub.draftDropped(session.id(), studentId, replaced));
-		if (!stillValid(studentId, session, item)) {
-			store.drop(session.id(), studentId, item);
+		boolean sessionValid = stillValid(studentId, session);
+		if (!sessionValid || answers.findVisibleItemTypeUnlocked(session.lessonId(), item).isEmpty()) {
+			// The teacher knows of a draft held before this put; the hub's own drop, if it ran first, has told them.
+			if (store.drop(session.id(), studentId, item) && sessionValid && put.replacedHeldDraft()) {
+				hub.draftDropped(session.id(), studentId, item);
+			}
 			throw ApiException.notFound();
 		}
 		if (put.announce()) {
@@ -89,10 +93,9 @@ public class LiveDraftService {
 		}
 	}
 
-	/** Whether the session or the item went away, or the item was hidden, since the checks before the put; the put must not outlive them. */
-	private boolean stillValid(UUID studentId, StudentLiveSessionResponse session, UUID item) {
-		return sessions.studentSession(studentId).filter(current -> current.id().equals(session.id())).isPresent()
-				&& answers.findVisibleItemTypeUnlocked(session.lessonId(), item).isPresent();
+	/** Whether the session of the check before the put is still the student's; the put must not outlive it. */
+	private boolean stillValid(UUID studentId, StudentLiveSessionResponse session) {
+		return sessions.studentSession(studentId).filter(current -> current.id().equals(session.id())).isPresent();
 	}
 
 	/** The drafts of a participant of the teacher's active session. */
