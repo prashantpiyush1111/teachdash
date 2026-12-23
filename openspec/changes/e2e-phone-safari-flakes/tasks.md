@@ -2,11 +2,18 @@
 
 A tooling change with `skip_specs: true`: no "Failing tests" section, no Red step, no tests gate. Only files under `frontend/e2e` change; if a fix needs `frontend/src`, stop and report. No assertion is removed or loosened, no timeout, retry, skip or fixed sleep is added.
 
-"Forced order" below: in a temporary, uncommitted copy or patch of the real changed test, with the research's project and hold, the test fails without the fix with the original error at the original assertion and passes with it. Holds and counts: `.agents/reports/e2e-phone-safari-flakes/clarify.md` and the research reports beside it.
+"Forced order" below: in a temporary, uncommitted copy or patch of the real changed test, with the research's project and hold, the test fails without the fix with the original error at the original assertion and passes with it. Source of the holds: "Hold techniques" in the local, not committed `.agents/reports/e2e-phone-safari-flakes/clarify.md`. In short:
+
+- Draft autofocus (phone-safari): `MessagePort.postMessage`, React's scheduler, held once a textarea is in the DOM until a textarea takes focus, 500 ms cap.
+- Dialog focus return and h1 focus (phone-safari): React's `MessageChannel` tasks held by an init script and released one by one.
+- `online` listener (phone-safari, `--repeat-each=5`): the scheduler task posted while the login form is in the DOM held 1.5 s.
+- 401 (phone-chrome, `--repeat-each=3`): 1 s wait between the click and the URL check in `openResults`.
+- Tooltip (desktop-chromium, en and ru): 600 ms wait before Escape.
+- New tab (phone-chrome, three runs): wait for network idle in the tab before the URL check.
 
 ## 1. Draft autofocus
 
-- [ ] 1.1 Add the Title-focused helper to `e2e/itemSetup.ts`; call it from the ten `pick*` helpers, from `pickDraft` and from inline picks that go on to type (design 1). Proof: forced order on `itemTest` R2-S9, `itemTrueFalse` R3-S15 and `itemWordBox` R2-S18; the `item*.spec.ts` files are green on all three projects.
+- [ ] 1.1 Add the Title-focused helper to `e2e/itemSetup.ts`; call it from the ten `pick*` helpers, from `pickDraft` and from the inline picks that go on to type, `itemTrueFalse.spec.ts:364`, `itemWordBox.spec.ts:448`, `itemSort.spec.ts:551` and `itemReorder.spec.ts:616` (design 1). Proof: forced order on `itemTest` R2-S9, `itemTrueFalse` R3-S15 and `itemWordBox` R2-S18; the `item*.spec.ts` files are green on all three projects.
 
 ## 2. `online` listener
 
@@ -15,15 +22,15 @@ A tooling change with `skip_specs: true`: no "Failing tests" section, no Red ste
 
 ## 3. Single tests
 
-- [ ] 3.1 `parts` R9-S41: wait for "Rename: Vocabulary" to be focused after the dialog closed. Proof: forced order.
+- [ ] 3.1 Wait for the opener to be focused after the dialog closed (design 3): "Rename: Vocabulary" in `parts` R9-S41; the pressed button at `parts.spec.ts:757` and `:852`; "Assign student" at `courseAssign.spec.ts:151`. Proof: forced order on `parts` R9-S41 and on `courseAssign` R1-S18 (if the latter does not fail, record that and keep the wait); the two `parts` siblings have no failing proof (the race passes their check wrongly), only the test staying green.
 - [ ] 3.2 `profile` R5-S6: wait for the h1 to be focused before the `blur()`. Proof: forced order.
 - [ ] 3.3 `studentResults` R5-S10, first load: hold the 401 until the address is checked. Proof: forced order (phone-chrome, 1 s wait).
-- [ ] 3.4 `partsPhone` R12-S9: move the pointer to (0, 0) after the dialog is visible; assert the Close tooltip hidden before Escape. Proof: forced order (desktop-chromium, 600 ms wait before Escape), and `--repeat-each=200 --workers=12` on desktop-chromium with no failure.
+- [ ] 3.4 `partsPhone` R12-S9: move the pointer to (0, 0) after the dialog is visible; assert the Close tooltip hidden before Escape (states the premise only, no guard: the pointer move is the fix). Proof: forced order (desktop-chromium, 600 ms wait before Escape), and `--repeat-each=200 --workers=12` on desktop-chromium with no failure.
 - [ ] 3.5 `studentCourses` R1-S2: `context.route` for the new tab and an h1 check in it. Proof: forced order (phone-chrome, wait for network idle).
 
 ## 4. Checks
 
-- [ ] 4.1 Proof: `npm --prefix frontend run lint`, `npm --prefix frontend run format:check` and `scripts/check-scenario-coverage.sh` pass; `git diff --stat main...HEAD -- frontend/src` is empty; no temporary proof patch is left.
+- [ ] 4.1 Proof: `npm --prefix frontend run lint`, `npm --prefix frontend run format:check`, `npm --prefix frontend run build` (type-checks `e2e` through `tsconfig.node.json`) and `scripts/check-scenario-coverage.sh` pass; `git diff --stat main...HEAD -- frontend/src` is empty; no temporary proof patch is left.
 - [ ] 4.2 Full suite on desktop-chromium, phone-chrome and phone-safari by the `test-runner`. Proof: its summary; any failure is explained.
 - [ ] 4.3 A fresh test-diff `reviewer` checks the changed approved tests: no assertion removed or loosened. Proof: its report with no open finding to fix in the PR.
 - [ ] 4.4 On the final head before the code gate run `gh workflow run ci.yml --ref e2e-phone-safari-flakes`. Proof: the run URL with green e2e jobs, noted as "no regression only, not proof that a rare flake is gone".
