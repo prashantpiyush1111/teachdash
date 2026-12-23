@@ -1798,6 +1798,78 @@ test('[web-content-structure/R24-S6] A renamed course supersedes a pending "Try 
   )
 })
 
+// The deleted last course leaves no rows, so only the load error keeps the empty text away.
+function expectNoRowsAndNoEmptyText() {
+  expect(screen.queryByRole('table')).toBeNull()
+  expect(screen.queryByText(en.courses.empty)).toBeNull()
+  expect(screen.queryByText(ru.courses.empty)).toBeNull()
+  expect(alertTexts()).toEqual([expect.stringContaining(ru.courses.loadFailed)])
+  expect(statusTexts()).toEqual(['Курс «English B1» удалён.'])
+}
+
+const ruAddButton = () => screen.getByRole('button', { name: ru.courses.add })
+
+test('[web-content-structure/R1-S8] A failed re-read after the last course was deleted shows no empty text', async () => {
+  let list: Route = () => jsonPage([english])
+  deleteBackend([english], { 'GET teacher/courses': (init) => list(init) })
+  open()
+  await deleteCourse('English B1')
+  expect(screen.getByText(en.courses.empty)).toBeTruthy()
+  await waitForFocus(await addButton())
+  list = () => problem(500, 'INTERNAL_ERROR')
+
+  try {
+    await act(() => i18n.changeLanguage('ru'))
+
+    const again = await screen.findByRole('button', { name: ru.ui.tryAgain })
+    expectNoRowsAndNoEmptyText()
+    expect(document.activeElement).toBe(ruAddButton())
+
+    list = () => jsonPage([])
+    fireEvent.click(again)
+    expect(await screen.findByText(ru.courses.empty)).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+  } finally {
+    await act(() => i18n.changeLanguage('en'))
+  }
+})
+
+test('[web-content-structure/R24-S6] Deleting the only course while "Try again" is pending keeps the error and shows no empty text', async () => {
+  const retry = held()
+  try {
+    await switchLanguage(
+      [
+        () => problem(500, 'INTERNAL_ERROR'),
+        () => retry.response,
+        () => held().response,
+      ],
+      {},
+      [english],
+    )
+    const again = await screen.findByRole('button', { name: ru.ui.tryAgain })
+    fireEvent.click(again)
+    await waitFor(() =>
+      expect(again.getAttribute('aria-disabled')).toBe('true'),
+    )
+
+    await ruDelete()
+
+    expectNoRowsAndNoEmptyText()
+    expect(screen.getByRole('button', { name: ru.ui.tryAgain })).toBe(again)
+    expect(again.getAttribute('aria-disabled')).toBeNull()
+    await waitForFocus(ruAddButton)
+
+    await act(async () => retry.release(jsonPage([english])))
+    expectNoRowsAndNoEmptyText()
+
+    const reads = calls('GET', 'teacher/courses').length
+    fireEvent.click(again)
+    expect(calls('GET', 'teacher/courses')).toHaveLength(reads + 1)
+  } finally {
+    await i18n.changeLanguage('en')
+  }
+})
+
 test.each([
   ['a success', 204],
   ['a gone alert', 404],
