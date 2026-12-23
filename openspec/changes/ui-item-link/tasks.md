@@ -11,7 +11,7 @@ Frontend only: no "Failing tests" section and no test review. Each group lands i
 
 ## 2. Editor, View and entry (not yet registered)
 
-- [ ] 2.1 `items/link/Editor.tsx` and `inputMode="url"` in `ui/TextInput.tsx`: fields, emitted payload, registered check, messages. Component tests over `ItemTypesContext` with the entry: web-item-link/R1-S2, R1-S5, R1-S6, R2-S1 to R2-S9 (R2-S8 and R2-S9 with a mocked 400, since no such 400 is reachable through the UI).
+- [ ] 2.1 `items/link/Editor.tsx` and `inputMode="url"` in `ui/TextInput.tsx`: fields, emitted payload, registered check, messages. Component tests over `ItemTypesContext` with the entry: web-item-link/R1-S2, R1-S5 to R1-S8, R2-S1 to R2-S9 (R2-S8 and R2-S9 with a mocked 400, since no such 400 is reachable through the UI).
 - [ ] 2.2 `items/link/entry.tsx` and its CSS: the entry, `outlineText`, `project`, `View`. Tests: web-item-link/R3-S1 to R3-S4, the preview part of R3-S6, and the `outlineText` and row part of R3-S7.
 - [ ] 2.3 Run lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh`.
 

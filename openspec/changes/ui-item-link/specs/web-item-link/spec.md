@@ -2,7 +2,7 @@
 
 ### Requirement: R1 The teacher adds and edits a link item
 
-The client SHALL register the type `link` as the twelfth entry (group "Material", after Theory). A pick opens a local draft; the first Save creates the item (web-content-items R15, R16). The Editor SHALL have "Web address", "Link title" and "Note (optional)", and SHALL send `{url, title, note?}` exactly as typed, never trimmed or normalised, without `note` when it is blank.
+The client SHALL register the type `link` as the twelfth entry (group "Material", after Theory). A pick opens a local draft; the first Save creates the item (web-content-items R15, R16). The Editor SHALL have "Web address", "Link title" and "Note (optional)", and send `{url, title, note?}` as typed, never trimmed or normalised, without a blank `note`. The fields SHALL take the payload's values again when it differs from what they would send (Discard, "Load saved version").
 
 #### Scenario: web-item-link/R1-S1 The registry entry of the type
 - **GIVEN** the application's registry (a unit test), the UI language `en` and in a second run `ru`
@@ -40,9 +40,20 @@ The client SHALL register the type `link` as the twelfth entry (group "Material"
 - **WHEN** the teacher enters the address "HTTPS://Example.COM:8080/A%20b?x=1&y=<b>#Top", the link title "  Spaced   title  " and the note "<b>Hi</b> $x^2$\n" and moves focus out of each field, then presses "Save"
 - **THEN** each field still holds what was typed, and the payload sent holds the three strings character by character
 
+#### Scenario: web-item-link/R1-S7 An emptied note is removed from the stored item
+- **GIVEN** a stored link item with `{"url": "https://example.com/a", "title": "Old", "note": "Old note"}` (a component test over a stubbed save)
+- **WHEN** the teacher empties the note and presses "Save"
+- **THEN** the `PATCH` payload has exactly `url` and `title`, `{"url": "https://example.com/a", "title": "Old"}`, with no `note` key
+
+#### Scenario: web-item-link/R1-S8 Discard and "Load saved version" set the three fields back
+- **GIVEN** stored link items with and without a note (a component test of the lesson page over a stubbed API), each open with a changed address and link title, the note typed as three spaces and a Save that was stopped by an emptied link title; in a third run the Save is instead answered 409 `VERSION_CONFLICT` and the server holds another address, title and note
+- **WHEN** the teacher confirms "Discard changes" after "Discard", and in the third run after "Load saved version"
+- **THEN** the three fields hold the stored values (the note empty for the item without one), in the third run the server's new ones, no field is marked and the footer reads "Saved"
+- **AND** a letter then added to the link title and saved sends the address and the note as the fields now show them
+
 ### Requirement: R2 The link fields are checked on Save and errors stand at their fields
 
-On each Save press the client SHALL check the payload by the rules of item-link R2 and send no request when a check fails. Messages SHALL stand under their fields until the next Save, and focus SHALL go to the first invalid field. An address `INVALID_FORMAT` SHALL name a space or hidden character, else a missing scheme, else the general fault. A 400 SHALL show at its field by `payload.url|title|note`, else in the footer banner.
+On each Save press the client SHALL check the payload by the address, blank and length rules of item-link R2 sending nothing on a failure; NUL or a lone surrogate in the title or note is left to the backend's banner. Messages SHALL stand under their fields until the next Save, focus on the first invalid one. An address `INVALID_FORMAT` SHALL name a space or hidden character, else a missing scheme, else the general fault. A 400 SHALL show at its `payload.url|title|note` field, else in the banner.
 
 #### Scenario: web-item-link/R2-S1 Save of the empty draft shows two messages and sends nothing
 - **GIVEN** an untouched link draft, UI language `en`, and in a second run `ru`
@@ -67,8 +78,8 @@ On each Save press the client SHALL check the payload by the rules of item-link 
 
 #### Scenario: web-item-link/R2-S5 Every other fault takes the general message
 - **GIVEN** a link draft with the link title "Ok", UI language `en`, and in a second run `ru`
-- **WHEN** Save is pressed with each address: "https://", "https:///p", "https://:80", "https://?q=1", "https://a.com:0", "https://a.com:65536", "https://a.com:70000", "https://a.com:", "https://a.com:80a", "https://a.com:00080", "https://a.com:٨٠", "https://a.com:80:90", "https://[::1]/", "https://user@example.com", "https://a.com:80@b.com" and "https://evil.com\\.example.com"
-- **THEN** each gives no request and the message "Check the address. It needs a site name, no \ and no @ before the first /, and a port, if any, from 1 to 65535." («Проверьте адрес. Нужно имя сайта, без \ и без @ до первой /, а порт, если есть, от 1 до 65535.»)
+- **WHEN** Save is pressed with each address: "https://", "https:///p", "https://:80", "https://?q=1", "https://a.com:0", "https://a.com:65536", "https://a.com:70000", "https://a.com:", "https://a.com:80a", "https://a.com:00080", "https://a.com:٨٠", "https://a.com:80:90", "https://[::1]/", "https://user@example.com", "https://a.com:80@b.com", "https://evil.com\\.example.com" and "https://a.com/x\\y"
+- **THEN** each gives no request and the message "Check the address. It needs a site name, no \ anywhere, no @ before the first /, and a port, if any, from 1 to 65535." («Проверьте адрес. Нужно имя сайта, без \ в любом месте и без @ до первой /, а порт, если есть, от 1 до 65535.»)
 
 #### Scenario: web-item-link/R2-S6 Blank is checked before length, and length counts UTF-16 units
 - **GIVEN** link drafts whose other fields are valid, UI language `en`, and in a second run `ru`
@@ -113,7 +124,9 @@ The View SHALL show the link title as a new-tab link (`rel="noopener noreferrer"
 #### Scenario: web-item-link/R3-S3 An unusable address makes no anchor and nothing throws
 - **GIVEN** the View, `project` and `outlineText` over: `{"url": "javascript:alert(1)", "title": "T"}`, `{"url": "https://a b", "title": "T", "note": "N"}`, `{"url": "https://example.com", "title": "  "}`, `{"url": "nope", "title": ""}`, `{}`, `null`, `"x"` and `{"url": 5, "title": ["a"]}` (unit and component tests)
 - **WHEN** each is read and shown
-- **THEN** nothing throws; the first shows "T" as plain text, the second "T" and "N", with no link and no host; the third shows the host "example.com" as plain text and no link
+- **THEN** nothing throws; `project` returns, in order, `{"url": "javascript:alert(1)", "title": "T"}`, `{"url": "https://a b", "title": "T", "note": "N"}`, `{"url": "https://example.com", "title": "  "}`, `{"url": "nope", "title": ""}` and four times `{"url": "", "title": ""}`, with no other key
+- **AND** `outlineText` returns, in order, "T", "T", "example.com" and five times ""
+- **AND** in the View the first shows "T" as plain text, the second "T" and "N", with no link and no host; the third shows the host "example.com" as plain text and no link
 - **AND** the last five show the muted line "The text appears here as students will see it." («Здесь появится текст так, как его увидят ученики.»)
 
 #### Scenario: web-item-link/R3-S4 Title and note are plain text

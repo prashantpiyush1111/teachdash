@@ -8,7 +8,7 @@ Unattended run (orchestrator mode). The issue's Decisions, Scope and Contract (#
 - **D2 The check runs on the Save press, before any request, with no blur check.** Decided by the main agent on the engineer's delegation. Options: Save only; also on blur. Reason: every sibling editor does so. Undo: add a blur check.
 - **D3 An address `INVALID_FORMAT` has three messages chosen from the pressed text** (space or hidden character; no `http://` or `https://`; other), used for a backend 400 too. Decided by the main agent on the engineer's delegation. Options: one message; three. Reason: names the actual fault (a pasted trailing space is invisible). Undo: drop two keys and the chooser.
 - **D4 The address is never trimmed or changed; the input is `type="text"`, `inputmode="url"`.** Decided by the main agent on the engineer's delegation. Options: never trim; trim on blur. Reason: no silent change (item-link R2-S8; `type="url"` strips spaces silently). Undo: add a trim on blur.
-- **D5 The outline text is "Title (host)" in one string; without a usable host, the title only.** Decided by the main agent on the engineer's delegation. Options: one string; muted metadata on the right; two lines. Reason: no contract change, fits 360 px. It departs from design-code "Builder" ("metadata on the right", built for no type). Undo: add the metadata to the entry and `ItemRows`.
+- **D5 The outline text is "Title (host)" in one string; without a usable host, the title only** (a blank title: D13). Decided by the main agent on the engineer's delegation. Options: one string; muted metadata on the right; two lines. Reason: no contract change, fits 360 px. It departs from design-code "Builder" ("metadata on the right", built for no type). Undo: add the metadata to the entry and `ItemRows`.
 - **D6 The link and the muted host share one wrapping line, the note below.** Decided by the main agent on the engineer's delegation. Options: one line; host on its own line. Reason: the issue says "next to it". Undo: one CSS rule.
 - **D7 The anchor exists only when the address passes the client check.** Else the title is plain text with no host; a blank title with a valid address shows the host as plain text; with nothing to show, the muted preview-empty line. Never an unsafe `href`. Decided by the main agent on the engineer's delegation. Options: as decided; link the raw string. Undo: the View's one condition.
 - **D8 The copy of design.md "Copy"** ("Web address", "Link title", "Note (optional)", no counters). Decided by the main agent on the engineer's delegation. Reason: siblings show limits only in errors. Undo: copy only.
@@ -16,6 +16,7 @@ Unattended run (orchestrator mode). The issue's Decisions, Scope and Contract (#
 - **D10 (O1) The student view shows the title and host, not the full address;** "a long address wraps" means a long host or title. Decided by the main agent on the engineer's delegation. Reason: the issue lists what the view shows. Undo: add the address line.
 - **D11 (O2) The MODIFIED deltas of `web-content-items` and `web-item-word-box` and the listed registry and picker tests of other types are in scope; no assertion is weakened,** only the lists and counts gain "Link". `linkEntry` is appended last in `ITEM_TYPES` (twelfth). Decided by the main agent on the engineer's delegation. Undo: revert them with the entry.
 - **D12 The host element has `dir="ltr"` and `translate="no"`; the host is the raw string rule of the issue,** not `URL().hostname`. Decided by the main agent on the engineer's delegation. Undo: drop the attributes.
+- **D13 Outline text and `project` for incomplete values.** A blank or non-string title with a usable address gives the host alone as outline text (as the View does); neither gives "" (the row then shows its type name alone, the existing fallback of `ItemRows`). `project` returns `url` and `title` as strings ("" for a non-string) and `note` only when it is a non-blank string. Decided by the main agent on the engineer's delegation. Undo: change the two functions.
 
 ## Research
 
@@ -29,7 +30,7 @@ The backend type `link` (#226) is done and the catalogue (#545) names it, but no
 
 - The registry entry `link` (twelfth, group "Material" after Theory): names and icon from the catalogue, `initialPayload` `null`, `draftPayload` `{url: "", title: ""}`, `outlineText`, `Editor`, `project`, `View`; no answer.
 - The Editor: "Web address", "Link title", "Note (optional)", sent exactly as typed, a blank note omitted.
-- A client check on Save equal to item-link R2, and the messages of a 400 at their fields.
+- A client check on Save by the address, blank and length rules of item-link R2 (NUL and lone surrogates in the title or note are left to the backend and shown in the banner), and the messages of a 400 at their fields.
 - The View (student page, preview box, lesson preview page): a new-tab link with a visible hint, the host from the stored string, the note; an anchor only for an address that passes the check. The outline row "title (host)".
 - Strings in `en` and `ru`.
 

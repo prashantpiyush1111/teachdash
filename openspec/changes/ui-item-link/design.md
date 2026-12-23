@@ -6,7 +6,7 @@ The registry (`items/registry.ts`), the draft flow (web-content-items R15 to R17
 
 ## Goals / Non-Goals
 
-Goals: the twelfth entry with its Editor and View; a client check equal to item-link R2. Non-goals: proposal.md "Out of scope".
+Goals: the twelfth entry with its Editor and View; a client check by the address, blank and length rules of item-link R2 (NUL and lone surrogates in the title or note are left to the backend: 400 at `payload`, shown in the banner). Non-goals: proposal.md "Out of scope".
 
 ## Decisions
 
@@ -14,9 +14,9 @@ Goals: the twelfth entry with its Editor and View; a client check equal to item-
 2. **Check (`check.ts`), one error per field, in this order:** blank (`items/isBlank.ts`, not `trim()`) gives `REQUIRED`; then `.length` (UTF-16) over 2000, 200 or 1000 gives `TOO_LONG`; then, for the address: (a) `/[\\\p{Z}\p{Cc}\p{Cf}]/u` matches: invalid; (b) no prefix `/^https?:\/\//i`, written WITHOUT the `u` flag (with it `httpſ://` passes): invalid; (c) the authority ends at the first `/`, `?` or `#`; no `@` in it; (d) split at the first `:`; the host is not empty; a port, when there is a colon, matches `/^[1-9][0-9]{0,4}$/` and is at most 65535. No stricter rule (`[abc]` and `!!` are accepted, as by the backend). No `new URL()`. The note is checked only when it is not blank.
 3. **Message choice for an address `INVALID_FORMAT`:** from the text of the Save press (the snapshot): a match of `/[\p{Z}\p{Cc}\p{Cf}]/u` gives `errors.url.space`; else no scheme prefix gives `errors.url.noScheme`; else `errors.url.INVALID_FORMAT`. So a `\` takes the general message unless the scheme is missing. A backend 400 uses the same choice over the sent text. Messages are built once per set of errors, as `items/numeric/Editor.tsx` does.
 4. **400:** `saveErrors.ts` is unchanged. For a code at `payload.url|title|note` the text is `items.link.errors.<path>.<CODE>`, else `fieldErrors.<CODE>`, else the field is not marked and `EditorPane`'s count rule adds the banner (R7-S14).
-5. **Payload:** emitted on change only, never on mount; no `note` key while the note is blank (the dirty check `jsonEqual` compares key sets), the typed text stays in the field.
+5. **Payload:** emitted on change only, never on mount; no `note` key while the note is blank (the dirty check `jsonEqual` compares key sets), the typed text stays in the field. The Editor holds the three strings and, as `items/numeric/Editor.tsx` does, derives them again from the payload during the render only when its emitted form (blank note left out) differs from that of the typed ones (Discard, "Load saved version"), so the caret, the focus and a blank-typed note stay otherwise. The page already clears the errors then (`dropDraft` in `pages/LessonPage.tsx`).
 6. **Host:** from the stored string, between `//` and the first `/`, `?`, `#` or `:`, only when the address passes the check. The `href` is the stored string.
-7. **`project` and `outlineText`** are total over `null` and unknown values. `project` gives `{url, title, note?}`; `View` also accepts the student `content` of that shape.
+7. **`project` and `outlineText`** are total over `null` and unknown values. `project` gives `{url, title}` as strings ("" for a non-string value) and `note` only when it is a non-blank string; `View` also accepts the student `content` of that shape. `outlineText` gives "title (host)"; the title alone without a usable address; the host alone for a blank or non-string title with a usable address; "" with neither, so `ui/ItemRows.tsx` shows and names the row by the type's short name alone (its existing fallback for an empty text).
 8. **Focus, footer, draft, conflict, preview delay:** existing behaviour of `EditorPane`; nothing is added.
 9. **Tests:** unit for every case of the check, the message choice, `project` and `outlineText`; component for the Editor, the 400 mapping and the View; `e2e/itemLink.spec.ts` against the real backend for the add, edit and student round trip, 360 px and the keyboard. No 400 at a `payload.<path>` of a link is reachable through the UI, because the client check equals the backend rule, so R2-S8 and R2-S9 use a mocked 400.
 
@@ -63,7 +63,7 @@ How students see it
 
 - Editor: empty draft (empty fields, the draft's muted preview line); errors at fields, and the footer banner for an error no field shows; loading, saving, saved, unsaved, conflict and gone are the existing footer's. Nothing new is disabled.
 - View: full; no note; untitled item (no heading); address that fails the check (plain title, no host); blank title (plain host); nothing to show (muted line). No loading or error state of its own.
-- Outline row: "Title (host)"; title only; the draft row "Not saved yet".
+- Outline row: "Title (host)"; title only; host only; type name only; the draft row "Not saved yet".
 - Picker: one more entry, existing look.
 
 ### Copy (i18n keys and text)
@@ -80,7 +80,7 @@ Keys under `items.link.*`. In the Russian strings a one-letter word is followed 
 | `errors.url.TOO_LONG` | The address is longer than {{max, number}} characters. Use a shorter one. | Адрес длиннее {{max, number}} символов. Используйте более короткий. |
 | `errors.url.noScheme` | Start the address with http:// or https://. | Начните адрес с http:// или https://. |
 | `errors.url.space` | The address has a space or a hidden character. Delete it, and check the start and the end. | В адресе есть пробел или скрытый символ. Удалите его, проверьте начало и конец. |
-| `errors.url.INVALID_FORMAT` | Check the address. It needs a site name, no \ and no @ before the first /, and a port, if any, from 1 to 65535. | Проверьте адрес. Нужно имя сайта, без \ и без @ до первой /, а порт, если есть, от 1 до 65535. |
+| `errors.url.INVALID_FORMAT` | Check the address. It needs a site name, no \ anywhere, no @ before the first /, and a port, if any, from 1 to 65535. | Проверьте адрес. Нужно имя сайта, без \ в любом месте и без @ до первой /, а порт, если есть, от 1 до 65535. |
 | `errors.title.REQUIRED` | Enter the link title. | Введите название ссылки. |
 | `errors.title.TOO_LONG` | The link title is longer than {{max, number}} characters. Shorten it. | Название ссылки длиннее {{max, number}} символов. Сократите его. |
 | `errors.note.TOO_LONG` | The note is longer than {{max, number}} characters. Shorten it. | Примечание длиннее {{max, number}} символов. Сократите его. |
@@ -126,8 +126,9 @@ Not shot because phone width and other locales are covered by Playwright and the
 - `/teacher/courses/{c}/lessons/{l}/preview`, teacher, 360 px: view as on the student page.
 - Editor 1600+ (two columns): preview beside the form with a long host.
 - Safari desktop: keyboard reaches the link (Option+Tab) and the ring is visible.
-- Paste an address with a trailing space: the space message shows; nothing is altered.
-- Picker at 1280x720 and 360 px: the taller panel scrolls inside.
+- `/teacher/courses/{c}/lessons/{l}?item={i}`, teacher, `en`, 1280: empty the link title of a saved item (preview: host as plain text), then the address too (preview: the muted line).
+- Same route, teacher, `en`: paste an address with a trailing space and press Save: the space message shows; nothing is altered.
+- `/teacher/courses/{c}/lessons/{l}`, teacher, `en`, 1280x720 and 360 px, "Add item" open: the taller picker panel scrolls inside.
 
 ### Design rules in play
 
