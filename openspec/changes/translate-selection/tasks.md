@@ -20,12 +20,12 @@
 
 ## 4. Limits and privacy (backend)
 
-- [ ] 4.1 Implement `TranslationUsageRepository`, reserve and release, `ApiException.translationLimitReached` and the log line (design D-3, D-4); verify R3-S1 to S8 pass and `LlmClientSourceGuardTest` still passes
+- [x] 4.1 Implement `TranslationUsageRepository`, reserve and release, `ApiException.translationLimitReached` and the log line (design D-3, D-4); verify R3-S1 to S8 pass and `LlmClientSourceGuardTest` still passes
 
 ## 5. Cache cleanup (backend)
 
 - [x] 5.1 Implement `TranslationCleanupService` and `TranslationCleanupJob`; verify R2-S7 passes
-- [ ] 5.2 Run `./gradlew cleanTest test` and `scripts/check-scenario-coverage.sh`; verify the full suite is green and the approved tests are unchanged
+- [x] 5.2 Run `./gradlew cleanTest test` and `scripts/check-scenario-coverage.sh`; verify the full suite is green and the approved tests are unchanged apart from R3-S8 (word count corrected by decision 21, assertions added for reviewer finding F9)
 
 ## Workflow follow-up
 
