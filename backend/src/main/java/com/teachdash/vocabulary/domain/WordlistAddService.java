@@ -1,17 +1,12 @@
 package com.teachdash.vocabulary.domain;
 
-import java.time.Clock;
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,7 +22,6 @@ import com.teachdash.items.domain.wordlist.WordlistWord;
 import com.teachdash.vocabulary.persistence.VocabularyRepository;
 import com.teachdash.vocabulary.persistence.VocabularyRepository.CourseSource;
 import com.teachdash.vocabulary.persistence.WordlistRepository;
-import com.teachdash.vocabulary.persistence.WordlistRepository.Keyed;
 import com.teachdash.vocabulary.persistence.WordlistRepository.StoredItem;
 
 import tools.jackson.core.JacksonException;
@@ -59,8 +53,7 @@ public class WordlistAddService {
 	private final UserRepository users;
 	private final AnswerRepository access;
 	private final ObjectMapper mapper;
-	private final Clock clock;
-	private final int maxPerStudent;
+	private final VocabularyBatch batch;
 
 	WordlistAddService(
 			VocabularyRepository entries,
@@ -68,15 +61,13 @@ public class WordlistAddService {
 			UserRepository users,
 			AnswerRepository access,
 			ObjectMapper mapper,
-			Clock clock,
-			@Value("${teachdash.vocabulary.max-per-student}") int maxPerStudent) {
+			VocabularyBatch batch) {
 		this.entries = entries;
 		this.wordlists = wordlists;
 		this.users = users;
 		this.access = access;
 		this.mapper = mapper;
-		this.clock = clock;
-		this.maxPerStudent = maxPerStudent;
+		this.batch = batch;
 	}
 
 	@Transactional
@@ -103,42 +94,16 @@ public class WordlistAddService {
 			throw new ApiException(HttpStatus.CONFLICT, "TRANSLATION_NOT_APPLICABLE");
 		}
 
-		List<Keyed> keyed = wordlists.keys(studentId, source, translation,
-				rows.stream().map(WordlistWord::word).toList());
-		List<WordlistWord> fresh = new ArrayList<>();
-		List<String> skipped = new ArrayList<>();
-		Set<String> seen = new HashSet<>();
-		for (int i = 0; i < rows.size(); i++) {
-			Keyed k = keyed.get(i);
-			if (k.existing() || !seen.add(k.key())) {
-				skipped.add(rows.get(i).word());
-			}
-			else {
-				fresh.add(rows.get(i));
-			}
-		}
-		if (entries.count(studentId) + fresh.size() > maxPerStudent) {
+		VocabularyBatch.Target target = new VocabularyBatch.Target(studentId, course.teacherId(), courseId, lessonId,
+				itemId, source, translation, "STUDENT");
+		Optional<VocabularyBatch.Outcome> outcome = batch.add(target,
+				rows.stream().map(row -> new VocabularyBatch.Word(row.word(), row.translation())).toList());
+		if (outcome.isEmpty()) {
 			log.info("Wordlist add refused: student={} item={} outcome=VOCABULARY_LIMIT_REACHED", studentId, itemId);
 			throw new ApiException(HttpStatus.CONFLICT, "VOCABULARY_LIMIT_REACHED");
 		}
-
-		List<VocabularyEntry> added = List.of();
-		if (!fresh.isEmpty()) {
-			List<UUID> ids = fresh.stream().map(row -> UUID.randomUUID()).toList();
-			Set<UUID> inserted = new HashSet<>(wordlists.insertAll(studentId, course.teacherId(), courseId, lessonId,
-					itemId, ids, fresh.stream().map(WordlistWord::word).toList(),
-					fresh.stream().map(WordlistWord::translation).toList(), source, translation, now()));
-			List<UUID> keptIds = new ArrayList<>();
-			for (int i = 0; i < ids.size(); i++) {
-				if (inserted.contains(ids.get(i))) {
-					keptIds.add(ids.get(i));
-				}
-				else {
-					skipped.add(fresh.get(i).word());
-				}
-			}
-			added = keptIds.isEmpty() ? List.of() : wordlists.readBack(studentId, keptIds);
-		}
+		List<VocabularyEntry> added = outcome.get().added();
+		List<String> skipped = outcome.get().skipped().stream().map(position -> rows.get(position).word()).toList();
 		log.info("Wordlist add: student={} item={} added={} skipped={} outcome=OK", studentId, itemId, added.size(),
 				skipped.size());
 		return new Result(added, skipped);
@@ -225,9 +190,5 @@ public class WordlistAddService {
 
 	private static WordlistWord firstRow(List<WordlistWord> stored, String word) {
 		return stored.stream().filter(row -> row.word().equals(word)).findFirst().orElse(null);
-	}
-
-	private Instant now() {
-		return clock.instant().truncatedTo(ChronoUnit.MILLIS);
 	}
 }

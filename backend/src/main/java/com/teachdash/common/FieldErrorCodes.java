@@ -7,9 +7,11 @@ import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import com.teachdash.common.validation.MaxNonBlankLines;
 import com.teachdash.common.validation.MaxUtf8Bytes;
 import com.teachdash.common.validation.MinCodePoints;
 import com.teachdash.common.validation.NotBlankIfPresent;
+import com.teachdash.common.validation.NotBlankText;
 import com.teachdash.languages.api.validation.ContentLanguage;
 import com.teachdash.languages.api.validation.NativeLanguage;
 
@@ -41,7 +43,7 @@ public final class FieldErrorCodes {
 	static String codeOf(ConstraintViolation<?> violation) {
 		Class<?> constraint = violation.getConstraintDescriptor().getAnnotation().annotationType();
 		if (constraint == NotBlank.class || constraint == NotNull.class || constraint == NotEmpty.class
-				|| constraint == NotBlankIfPresent.class) {
+				|| constraint == NotBlankIfPresent.class || constraint == NotBlankText.class) {
 			return REQUIRED;
 		}
 		if (constraint == Size.class) {
@@ -50,7 +52,7 @@ public final class FieldErrorCodes {
 		if (constraint == MinCodePoints.class) {
 			return TOO_SHORT;
 		}
-		if (constraint == MaxUtf8Bytes.class) {
+		if (constraint == MaxUtf8Bytes.class || constraint == MaxNonBlankLines.class) {
 			return TOO_LONG;
 		}
 		if (constraint == NativeLanguage.class && violation.getInvalidValue() instanceof String text
