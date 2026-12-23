@@ -843,3 +843,196 @@ test.each([
     }
   },
 )
+
+test.each([
+  ['Create link', en.students.joinLink.create],
+  ['Try again', en.ui.tryAgain],
+])(
+  '[web-teacher-students/R4-S14] The focused link field has its caret at the start (%s)',
+  async (_run, pressed) => {
+    // given: no link, or a failed load
+    let loads = 0
+    backend({
+      [GET_LINK]: () => {
+        loads++
+        if (pressed === en.ui.tryAgain) {
+          return loads === 1 ? problem(500, 'INTERNAL') : json(L1)
+        }
+        return json(NO_LINK)
+      },
+      [POST_LINK]: () => json(L1),
+    })
+    open()
+    await openPanel()
+
+    // when
+    fireEvent.click(await screen.findByRole('button', { name: pressed }))
+
+    // then
+    const field = await screen.findByDisplayValue<HTMLInputElement>(L1.link)
+    await waitForFocus(() => field)
+    expect([field.selectionStart, field.selectionEnd]).toEqual([0, 0])
+  },
+)
+
+// The panel's box, and in it the status element the panel's messages go to (in the link state
+// the box also has the copy status).
+function panelBox() {
+  const panel = document.getElementById(
+    screen
+      .getByRole('button', { name: en.students.joinLink.open })
+      .getAttribute('aria-controls')!,
+  )!
+  const boxes = panel.querySelectorAll('section')
+  expect(boxes).toHaveLength(1)
+  return boxes[0]
+}
+
+async function turnLinkOff() {
+  fireEvent.click(
+    screen.getByRole('button', { name: en.students.joinLink.turnOff }),
+  )
+  fireEvent.click(
+    await screen.findByRole('button', {
+      name: en.students.joinLink.confirm.submit,
+    }),
+  )
+}
+
+test('[web-teacher-students/R4-S15] One status element holds the panel messages', async () => {
+  // given: the panel is opened and the load is held
+  const load = held(() => json(NO_LINK))
+  let link = L1
+  backend({
+    [GET_LINK]: load.handler,
+    [POST_LINK]: () => {
+      const answer = json(link)
+      link = L2
+      return answer
+    },
+    [DELETE_LINK]: () => new Response(null, { status: 204 }),
+  })
+  open()
+  await openPanel()
+  const box = panelBox()
+  const regions = emptyStatuses(within(box))
+  expect(regions).toHaveLength(1)
+  const [region] = regions
+  // the box keeps the height of the state that follows
+  expect(box.dataset.reserve).toBe(en.students.joinLink.none)
+
+  const holds = async (text: string) => {
+    await waitFor(() => expect(region.textContent).toBe(text))
+    expect(panelBox()).toBe(box)
+    expect(box.contains(region)).toBe(true)
+  }
+
+  // when the link loads as none, then "Create link"
+  load.release()
+  const create = await screen.findByRole('button', {
+    name: en.students.joinLink.create,
+  })
+
+  // then nothing is reserved any more
+  expect(box.dataset.reserve).toBeUndefined()
+
+  // when
+  fireEvent.click(create)
+
+  // then
+  await holds(en.students.joinLink.created)
+  expect(box.dataset.reserve).toBeUndefined()
+  const field = screen.getByDisplayValue(L1.link)
+  await waitForFocus(() => field)
+
+  // when
+  fireEvent.click(
+    screen.getByRole('button', { name: en.students.joinLink.replace }),
+  )
+
+  // then
+  await holds(en.students.joinLink.replaced)
+  await waitForFocus(() =>
+    screen.getByRole('button', { name: en.students.joinLink.replace }),
+  )
+
+  // when
+  await turnLinkOff()
+
+  // then
+  await holds(en.students.joinLink.off)
+  await waitForFocus(() =>
+    screen.getByRole('button', { name: en.students.joinLink.create }),
+  )
+})
+
+test('[web-teacher-students/R4-S15] A failed load reserves no height', async () => {
+  // given: the panel is opened and the load is held
+  const load = held(() => problem(500, 'INTERNAL_ERROR'))
+  backend({ [GET_LINK]: load.handler })
+  open()
+  await openPanel()
+  const box = panelBox()
+  expect(box.dataset.reserve).toBe(en.students.joinLink.none)
+
+  // when
+  load.release()
+  await screen.findByRole('alert')
+
+  // then
+  expect(panelBox()).toBe(box)
+  expect(box.dataset.reserve).toBeUndefined()
+})
+
+test.each([
+  ['a failed "Create link"', NO_LINK],
+  ['a failed "Replace link"', L1],
+])(
+  '[web-teacher-students/R4-S16] A message after an error alert uses the same status element (%s)',
+  async (_run, loaded) => {
+    // given: the alert of a failed request
+    let fails = true
+    backend({
+      [GET_LINK]: () => json(loaded),
+      [POST_LINK]: () => (fails ? problem(500, 'INTERNAL') : json(L1)),
+      [DELETE_LINK]: () => new Response(null, { status: 204 }),
+    })
+    open()
+    await openPanel()
+    const pressed =
+      loaded === NO_LINK
+        ? en.students.joinLink.create
+        : en.students.joinLink.replace
+    fireEvent.click(await screen.findByRole('button', { name: pressed }))
+    const alert = await screen.findByRole('alert')
+    const box = panelBox()
+    expect(box.contains(alert)).toBe(true)
+    // the panel's status is the box's last status element, after the copy status
+    const region = within(box).getAllByRole('status').at(-1)!
+    expect(region.textContent).toBe('')
+
+    // when
+    fails = false
+    await waitFor(() =>
+      expect(
+        screen.getByRole<HTMLButtonElement>('button', { name: pressed })
+          .disabled,
+      ).toBe(false),
+    )
+    if (loaded === NO_LINK) {
+      fireEvent.click(screen.getByRole('button', { name: pressed }))
+    } else {
+      await turnLinkOff()
+    }
+
+    // then
+    const text =
+      loaded === NO_LINK
+        ? en.students.joinLink.created
+        : en.students.joinLink.off
+    await waitFor(() => expect(region.textContent).toBe(text))
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(panelBox()).toBe(box)
+    expect(box.contains(region)).toBe(true)
+  },
+)

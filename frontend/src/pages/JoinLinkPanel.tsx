@@ -182,35 +182,36 @@ export function JoinLinkPanel({
     }
   }
 
-  const statusMessage = (
-    <StatusMessage tone={message?.tone ?? 'success'}>
-      {message?.text}
+  // One status region for every state: it is there before its message. An alert is announced
+  // when inserted, so it is beside the region, with its text.
+  const panelMessage = message?.tone === 'danger' ? undefined : message
+  const panelStatus = (
+    <StatusMessage tone={panelMessage?.tone ?? 'success'}>
+      {panelMessage?.text}
     </StatusMessage>
   )
+  const dangerAlert =
+    message?.tone === 'danger' ? (
+      <StatusMessage tone="danger">{message.text}</StatusMessage>
+    ) : null
 
-  let content
+  let body
   if (link === undefined && loadFailed) {
-    content = (
-      <Panel>
-        <ErrorWithRetry
-          message={t('students.joinLink.loadFailed')}
-          retryVariant="secondary"
-          onRetry={() => {
-            focusTarget.current = 'loaded'
-            void load()
-          }}
-        />
-      </Panel>
+    body = (
+      <ErrorWithRetry
+        message={t('students.joinLink.loadFailed')}
+        retryVariant="secondary"
+        onRetry={() => {
+          focusTarget.current = 'loaded'
+          void load()
+        }}
+      />
     )
   } else if (link === undefined) {
-    content = (
-      <Panel reserve={t('students.joinLink.none')}>
-        <Text>{t('ui.loading')}</Text>
-      </Panel>
-    )
+    body = <Text>{t('ui.loading')}</Text>
   } else if (link === null) {
-    content = (
-      <Panel>
+    body = (
+      <>
         <Text>{t('students.joinLink.none')}</Text>
         <Button
           ref={createButton}
@@ -221,16 +222,16 @@ export function JoinLinkPanel({
         >
           {t('students.joinLink.create')}
         </Button>
-        {statusMessage}
-      </Panel>
+      </>
     )
   } else {
     const date = new Intl.DateTimeFormat(i18n.resolvedLanguage, {
       dateStyle: 'long',
       timeStyle: 'short',
     }).format(new Date(link.expiresAt))
-    content = (
+    body = (
       <IssuedLink
+        bare
         link={link.link}
         label={t('students.joinLink.label')}
         note={t('students.joinLink.note', { date })}
@@ -266,15 +267,23 @@ export function JoinLinkPanel({
             </Button>
           </>
         }
-      >
-        {statusMessage}
-      </IssuedLink>
+      />
     )
   }
 
   return (
     <div id={id} ref={root}>
-      {content}
+      <Panel
+        reserve={
+          link === undefined && !loadFailed
+            ? t('students.joinLink.none')
+            : undefined
+        }
+      >
+        {body}
+        {panelStatus}
+        {dangerAlert}
+      </Panel>
       {confirming ? (
         <Dialog
           title={t('students.joinLink.confirm.title')}

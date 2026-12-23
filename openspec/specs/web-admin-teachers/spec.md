@@ -250,16 +250,16 @@ An "Add teacher" button at the top of the page SHALL open a modal dialog with na
 
 ### Requirement: R3 Issued link
 
-A link SHALL be shown once in a separate full-span table row immediately after its teacher, as plain text and not as a link,
-with "Copy" and "Close" and a note: shown only now, works once within 7 days, replaces
-any earlier unused link, not to be opened in this browser. Only one link SHALL be
-shown: a new one closes the old one. Only "Close" or a new link SHALL remove it. If
-the teacher's row is not in the shown view (no pin because the lookup failed, found nothing or was not sent (R2); a search or page change that ended the pin), the link SHALL be shown above the list. Close SHALL restore focus to the available issuing action or Add teacher.
+A link SHALL be shown once in a separate full-span table row immediately after its teacher, as plain text and not as a
+link, with "Copy", "Close" and the note of R3-S1. Only one link SHALL be shown: a new one closes the old one. Only
+"Close" or a new link SHALL remove it. If the teacher's row is not in the shown view, the link SHALL be shown above the
+list. Close SHALL restore focus to the available issuing action or Add teacher.
 
 #### Scenario: web-admin-teachers/R3-S1 Link is shown as text with a note
 - **GIVEN** the backend returned a set-password link for "Anna Smith"
 - **WHEN** the link is shown
 - **THEN** the full link text is shown in a labelled, selectable read-only field for "Anna Smith", no element with role `link` holds it, and the note is shown
+- **AND** the note says that the link is shown only now, works once within 7 days, replaces any earlier unused link and is not to be opened in this browser
 - **AND** Copy is the primary action of the issued-link group and Close is secondary
 
 #### Scenario: web-admin-teachers/R3-S2 Copy puts the link on the clipboard
@@ -309,12 +309,32 @@ the teacher's row is not in the shown view (no pin because the lookup failed, fo
 - **WHEN** the admin changes the search or the page and the response does not hold "Zoe Young"
 - **THEN** the Just added badge is gone and the same link box, with its Copy feedback, is shown above the list until "Close" or a new link
 - **AND** if the response does hold "Zoe Young", the link box is in the full-span row after her row
+- **AND** a link is likewise shown above the list when there is no pin because the lookup failed, found nothing or was not sent (R2)
 
 #### Scenario: web-admin-teachers/R3-S10 Both the lookup and the reload fail
 - **GIVEN** the create request succeeds with a link
 - **WHEN** the lookup fails and loading the list again fails
 - **THEN** the link is shown above the list with the teacher's name, together with the list's error and "Try again", and no row carries the badge
 - **AND** pressing "Try again" reloads the view only, sends no lookup because no pin lasts, and the link stays above the list
+
+#### Scenario: web-admin-teachers/R3-S11 A pending copy does not mark another person's link
+- **GIVEN** a link for "Anna Smith" is shown, "Copy" was pressed and the clipboard write is still pending
+- **WHEN** a link for "Bob Brown" replaces it in a new box (both pages mount one per link), and the write then succeeds or fails, in separate runs after the replacement and in the same moment as it
+- **THEN** Bob's box shows neither "Copied" nor the copy-by-hand message
+- **AND** the settled write selects no text in Bob's field and moves no focus into it
+- **AND** in further runs where one box element is given Bob's link, it shows neither message and no text in its field is selected
+
+#### Scenario: web-admin-teachers/R3-S12 A failed copy selects the whole link and shows its start
+- **GIVEN** a link longer than its field is shown and the browser refuses clipboard access, also in a browser whose select-all of a read-only field selects nothing (iOS Safari)
+- **WHEN** the admin presses "Copy"
+- **THEN** the field has focus with the link selected from its first to its last character
+- **AND** the field is not scrolled sideways, so the start of the link is visible
+
+#### Scenario: web-admin-teachers/R3-S13 A moved box keeps the field at the start of the link
+- **GIVEN** the standalone link of R3-S8 with focus on its link field, in one run without a failed copy and in a second run after a failed "Copy"
+- **WHEN** the held lookup succeeds and the box moves to the teacher's row
+- **THEN** in the first run the field of the moved box has focus with a caret at position 0 and is not scrolled sideways
+- **AND** in the second run the copy-by-hand message is still shown, the field of the moved box has focus with the whole link selected from its first to its last character, and it is not scrolled sideways
 
 ### Requirement: R4 Deactivate and reactivate
 
