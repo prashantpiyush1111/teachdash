@@ -10,7 +10,7 @@ Issue #849. The run is unattended.
 - **D4 Stored items over the cap.** No exemption: they stay readable and answerable as today (their complete answer may still get the existing 413), and copy and sharing still work (they copy the stored payload without validating). Payload validation runs on create and PATCH only, and PATCH carries the whole payload (items R4), so any PATCH of such an item, a title-only one too, gets 400 until the units are shortened; the stored item is unchanged. Decided by the main agent on the engineer's delegation.
 - **D5 No other type needs a cap.** Worst-case complete answers of matching, sort, word_box, gap-fill and the rest are far below 64 KiB (figures in design). Decided by the main agent on the engineer's delegation.
 - **D6 Spec placement.** MODIFIED `item-reorder` R2 (limits and structure rules), R2-S1 to R2-S11 unchanged, new scenarios R2-S12 to R2-S16. Decided by the main agent on the engineer's delegation.
-- **D7 Frontend.** The reorder editor maps `payload.entries` `TOO_LONG` to "Use at most 200 units in all entries." (web-item-reorder R2-S29), the wrong text for the cap. Frontend follow-up: issue to be filed by the orchestrator (message, client check, counter); one layer per change. Decided by the main agent on the engineer's delegation.
+- **D7 Frontend.** The reorder editor maps `payload.entries` `TOO_LONG` to "Use at most 200 units in all entries." (web-item-reorder R2-S29), the wrong text for the cap. Frontend follow-up: issue #891 (message, client check, counter; depends on #849); one layer per change. Decided by the main agent on the engineer's delegation.
 
 ## Why
 
@@ -25,7 +25,7 @@ A `sentences` item may hold 200 units of 500 characters (100,000 code units; abo
 
 - Answering by index and raising the body limit (D1, D2).
 - A cap for other types (D5); an exemption for stored items (D4).
-- Frontend follow-up: issue to be filed (D7).
+- Frontend follow-up: issue #891 (D7).
 
 ## Capabilities
 

@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: R2 A reorder payload follows the limits and structure rules
-A `reorder` payload SHALL follow items R2. `mode` missing, `null` or blank `REQUIRED`, unknown `INVALID_FORMAT`. `entries` (1-25; 200 units and 10,000 UTF-16 code units in all, to fit `answers` R2) and `units` (2-25): missing, `null`, empty `REQUIRED`; too many or too long `TOO_LONG`; one unit `TOO_SHORT`. `null` entry or blank unit `REQUIRED`; unit over 100 (words), 500 (sentences), 4 (letters) `TOO_LONG`; under 2 distinct `INVALID_FORMAT`. `hint`: blank `REQUIRED`, over 100 `TOO_LONG`.
+A `reorder` payload SHALL follow items R2. `mode` missing, `null`, blank `REQUIRED`, unknown `INVALID_FORMAT`. `entries` (1-25) and `units` (2-25): missing, `null`, empty `REQUIRED`; too many `TOO_LONG`; one unit `TOO_SHORT`. `entries` over 200 units or 10,000 code units `TOO_LONG`. `null` entry or blank unit `REQUIRED`; unit over 100 (words), 500 (sentences), 4 (letters) UTF-16 code units `TOO_LONG`; under 2 distinct `INVALID_FORMAT`. `hint` (optional): blank `REQUIRED`, over 100 `TOO_LONG`.
 
 #### Scenario: item-reorder/R2-S1 A payload at every limit is accepted in both languages
 - **GIVEN** a logged-in teacher A with a part
@@ -70,8 +70,8 @@ A `reorder` payload SHALL follow items R2. `mode` missing, `null` or blank `REQU
 
 #### Scenario: item-reorder/R2-S14 Too many units and too long a total give one error, and other errors come with it
 - **GIVEN** a logged-in teacher A with a part
-- **WHEN** teacher A adds items of the type `reorder` with: (a) mode `sentences` and 9 entries of 25 units of 500 English letters, the first unit of each entry "a" x 500 and the others "b" x 500 (225 units over 200, and 112,500 code units over the cap, each entry valid); (b) mode `sentences` and the 20 entries of R2-S12 (a) plus a 21st entry of the same two units, with the first unit of the first entry `""` (10,250 code units, the blank counted as 0)
-- **THEN** both responses are 400 with code `VALIDATION_FAILED` and `errors` exactly `[{field: "payload.entries", code: "TOO_LONG"}]` for (a) (one error, not two) and `[{field: "payload.entries", code: "TOO_LONG"}, {field: "payload.entries[0].units[0]", code: "REQUIRED"}]` for (b) (sorted by field, as R2-S9), and the part has no item
+- **WHEN** teacher A adds items of the type `reorder` with: (a) mode `sentences` and 9 entries of 25 units of 500 English letters, the first unit of each entry "a" x 500 and the others "b" x 500 (225 units over 200, and 112,500 code units over the cap, each entry valid); (b) mode `sentences` and the 20 entries of R2-S12 (a) plus a 21st entry of the same two units, with the first unit of the first entry `""` (10,250 code units, the blank counted as 0); (c) mode `sentences` and the 20 entries of R2-S12 (a) with the first unit of the first entry 501 letters "Я" (10,251 code units in all, that unit over its own limit of 500)
+- **THEN** all responses are 400 with code `VALIDATION_FAILED` and `errors` exactly `[{field: "payload.entries", code: "TOO_LONG"}]` for (a) (one error, not two) and `[{field: "payload.entries", code: "TOO_LONG"}, {field: "payload.entries[0].units[0]", code: "REQUIRED"}]` for (b) and `[{field: "payload.entries", code: "TOO_LONG"}, {field: "payload.entries[0].units[0]", code: "TOO_LONG"}]` for (c) (sorted by field, as R2-S9; a unit with its own error counts with its length as sent), and the part has no item
 
 #### Scenario: item-reorder/R2-S15 A complete answer to an item at the cap fits the body limit
 - **GIVEN** a logged-in student "Anna Smith" assigned to the course "Литература 9 класс" (instruction "ru", no target) of teacher A, with a lesson open for her holding the reorder item "Long" with the payload of R2-S12 (a) (at the cap)

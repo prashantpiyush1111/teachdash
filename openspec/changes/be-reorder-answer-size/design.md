@@ -15,6 +15,7 @@ The decisions D1-D7 are in the proposal's Clarifications; options and reasons fo
 - Arithmetic: the worst JSON size is 6 bytes per UTF-16 code unit (a client escaping every char as `\uXXXX`, or a control char such as U+0001 that Jackson and `JSON.stringify` write as `\u0001`); raw UTF-8 is at most 3 bytes per code unit (Cyrillic 2, ASCII 1, an escaped quote or backslash 2). Fixed overhead is at most about 690 bytes (`{"answer":[` and `]}` 13; 25 entries x 2 brackets + 24 commas; 200 units x 3 for quotes and comma). 10,000 x 6 + 690 = 60,690 bytes < 65,536, margin about 4.8 KB.
 - Accepted, not covered: a client that escapes an astral character as two `\uXXXX` (12 bytes per char); pathological.
 - Where: `ReorderItemType.MAX_TOTAL_LENGTH = 10_000` next to `MAX_TOTAL_UNITS`, summed in the `extraChecks` loop (`unit.length()`, null counts 0, a unit with its own error still counts) and checked after it with the same `FieldErrorDetail("entries", TOO_LONG)`. Count over 200 and length over the cap together give one error: one `if` with `||`. The other errors are not skipped (as the 200-unit rule). The 25-entries/25-units limits still short-circuit first (R2-S9), unchanged.
+- The cap fits the 64 KiB body limit of `answers` R2, so the requirement text does not repeat that reason.
 - Undo: change one constant.
 
 ### D4. No exemption for stored items over the cap
@@ -26,7 +27,7 @@ The decisions D1-D7 are in the proposal's Clarifications; options and reasons fo
 Worst-case complete answers (raw UTF-8 / with 6-byte control chars): matching about 5 KB / 15 KB, sort about 10 KB / 30 KB, word_box about 5 KB / 15 KB, gap-fill about 10 KB / 30 KB, label-pictures about 2.5 KB, numeric about 1 KB; dropdown, test and true-false below 1 KB (indexes or constants); free-text at most 10,000 chars of the student's own text (about 20 KB / 60 KB); photo and voice carry media ids. All under 64 KiB, so no cap. Undo: not needed.
 
 ### D7. Frontend
-The editor's message for `payload.entries` `TOO_LONG` (`frontend/src/items/reorder/messages.ts:182-186`) names 200 units; it stays until the follow-up issue. The API error is correct.
+The editor's message for `payload.entries` `TOO_LONG` (`frontend/src/items/reorder/messages.ts:182-186`) names 200 units; it stays until the follow-up issue #891. The API error is correct.
 
 ## Risks / Trade-offs
 
