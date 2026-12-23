@@ -141,7 +141,7 @@ Two more places need more than an import or path change, because of O5's CSS own
 1. `test/Editor.test.tsx` (about line 638): one loop asserts `styles.counter` for both the question counter and the option counter, which now come from two modules; it becomes two class expectations, one per module.
 2. `reorder/Editor.test.tsx` (about lines 503-506) and `sort/Editor.test.tsx` (about lines 457-460): the CSS-text patterns name `.entry + .entry` and `.column + .column`; the selector name in the pattern becomes `.row + .row`, the declarations unchanged.
 
-One assertion is added: in R1-S11 the raw `textContent` of the dialog body equals the expected string, because `getByText` turns U+00A0 in the DOM into a space and so cannot prove the no-break space of the `ru` text.
+One assertion gets stricter: in R1-S11 the line `getByText(body)` (`items/test/Editor.test.tsx:1092`) becomes `getByText(body, { normalizer: (s) => s })`, with U+00A0 in the expected `ru` string. The default normalizer turns U+00A0 of the DOM, but not of the expected string, into a space, so the old line would fail on the right text; without it the raw text is compared and the no-break space is proven.
 
 The messages, entry, preview and other test files, and the e2e specs (they use roles and names), do not change.
 
