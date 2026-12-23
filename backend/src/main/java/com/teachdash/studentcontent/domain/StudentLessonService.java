@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -14,6 +15,7 @@ import com.teachdash.common.ApiException;
 import com.teachdash.items.domain.ItemType;
 import com.teachdash.items.domain.ItemTypeRegistry;
 import com.teachdash.studentcontent.persistence.StudentContentRepository;
+import com.teachdash.studentcontent.persistence.StudentContentRepository.ItemRow;
 import com.teachdash.studentcontent.persistence.StudentContentRepository.LessonRow;
 
 import tools.jackson.databind.ObjectMapper;
@@ -40,6 +42,12 @@ public class StudentLessonService {
 			List<StudentPart> parts) {
 	}
 
+	/** One item in the student projection, with the language its course teaches, null without one. */
+	public record ReadableItem(
+			StudentItem item,
+			String targetLanguage) {
+	}
+
 	private final StudentContentRepository content;
 
 	private final ItemTypeRegistry registry;
@@ -59,6 +67,16 @@ public class StudentLessonService {
 	/** The lesson of the course in the student projection, whatever its student access; of the given teacher. */
 	public StudentLesson readUnrestricted(UUID teacherId, UUID courseId, UUID lessonId) {
 		return toStudentLesson(content.findLesson(teacherId, courseId, lessonId));
+	}
+
+	/** One item of a lesson open to the student; 404 for any other. */
+	public ReadableItem readOpenItem(UUID studentId, UUID courseId, UUID lessonId, UUID itemId) {
+		return toReadableItem(content.findOpenItem(studentId, courseId, lessonId, itemId));
+	}
+
+	/** One item of the teacher's own lesson in the student projection; 404 for any other. */
+	public ReadableItem readOwnItem(UUID teacherId, UUID courseId, UUID lessonId, UUID partId, UUID itemId) {
+		return toReadableItem(content.findOwnItem(teacherId, courseId, lessonId, partId, itemId));
 	}
 
 	/** The student projection of the given items, by item id; no check of access, the caller owns it. */
@@ -92,18 +110,28 @@ public class StudentLessonService {
 		return new StudentLesson(first.lessonId(), first.lessonTitle(), List.copyOf(parts));
 	}
 
+	private ReadableItem toReadableItem(Optional<ItemRow> found) {
+		ItemRow row = found.orElseThrow(ApiException::notFound);
+		return new ReadableItem(
+				project(row.itemId(), row.type(), row.itemTitle(), row.payload()), row.targetLanguage());
+	}
+
 	private StudentItem project(LessonRow row) {
+		return project(row.itemId(), row.type(), row.itemTitle(), row.payload());
+	}
+
+	private StudentItem project(UUID itemId, String type, String title, String payload) {
 		try {
-			return new StudentItem(row.itemId(), row.type(), row.itemTitle(), studentView(row));
+			return new StudentItem(itemId, type, title, studentView(type, payload));
 		}
 		catch (RuntimeException e) {
-			throw new IllegalStateException("Corrupt item " + row.itemId() + " of type " + row.type());
+			throw new IllegalStateException("Corrupt item " + itemId + " of type " + type);
 		}
 	}
 
-	private <P> Object studentView(LessonRow row) {
+	private <P> Object studentView(String typeName, String payload) {
 		@SuppressWarnings("unchecked")
-		ItemType<P> type = (ItemType<P>) registry.find(row.type()).orElseThrow();
-		return type.studentView(mapper.readValue(row.payload(), type.payloadClass()));
+		ItemType<P> type = (ItemType<P>) registry.find(typeName).orElseThrow();
+		return type.studentView(mapper.readValue(payload, type.payloadClass()));
 	}
 }

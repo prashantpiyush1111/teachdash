@@ -17,6 +17,7 @@ import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.List;
@@ -84,6 +85,10 @@ public abstract class ApiTest {
 	}
 
 	static {
+		// every cached Spring context keeps its own pool; appended so the Testcontainers flags stay
+		var command = new ArrayList<>(List.of(POSTGRES.getCommandParts()));
+		command.addAll(List.of("-c", "max_connections=300"));
+		POSTGRES.setCommand(command.toArray(String[]::new));
 		POSTGRES.start(); // stopped by Testcontainers' Ryuk when the JVM exits
 	}
 
