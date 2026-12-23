@@ -196,7 +196,7 @@ public class VocabularyService {
 	}
 
 	@Transactional(readOnly = true)
-	public PagedResponse<VocabularyEntry> list(
+	public PagedResponse<ListedVocabularyEntry> list(
 			UUID studentId,
 			String q,
 			UUID courseId,
@@ -208,7 +208,7 @@ public class VocabularyService {
 
 	/** The entries of the student that carry the teacher's {@code teacher_id}. */
 	@Transactional(readOnly = true)
-	public PagedResponse<VocabularyEntry> listForTeacher(
+	public PagedResponse<ListedVocabularyEntry> listForTeacher(
 			UUID teacherId,
 			UUID studentId,
 			String q,
@@ -219,7 +219,7 @@ public class VocabularyService {
 		return list(studentId, teacherId, q, courseId, lessonId, page, size);
 	}
 
-	private PagedResponse<VocabularyEntry> list(
+	private PagedResponse<ListedVocabularyEntry> list(
 			UUID studentId,
 			UUID teacherId,
 			String q,
