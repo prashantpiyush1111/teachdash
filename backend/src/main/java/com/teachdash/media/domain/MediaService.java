@@ -16,6 +16,8 @@ import java.util.function.Consumer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.InputStreamSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -120,9 +122,21 @@ public class MediaService implements UploadLimit {
 		if (file == null || file.isEmpty()) {
 			throw ApiException.required("file");
 		}
-		long size = file.getSize();
 		MediaSniffer.Match match = sniffer.sniff(readHead(file), file)
 				.orElseThrow(ApiException::unsupportedFileType);
+		return storeInLibrary(file, file.getSize(), teacherId, match);
+	}
+
+	/** Stores image bytes made by the server as a library file of the teacher, with the checks of an upload. */
+	public MediaFile storeBytes(UUID teacherId, byte[] bytes) {
+		InputStreamSource source = new ByteArrayResource(bytes);
+		MediaSniffer.Match match = sniffer.sniff(readHead(source), source)
+				.filter(found -> MediaSniffer.IMAGE.equals(found.kind()))
+				.orElseThrow(ApiException::unsupportedFileType);
+		return storeInLibrary(source, bytes.length, teacherId, match);
+	}
+
+	private MediaFile storeInLibrary(InputStreamSource source, long size, UUID teacherId, MediaSniffer.Match match) {
 		long maxBytes = MediaSniffer.IMAGE.equals(match.kind()) ? imageMaxBytes : audioMaxBytes;
 		if (size > maxBytes) {
 			throw ApiException.fileTooLarge(maxBytes);
@@ -132,22 +146,17 @@ public class MediaService implements UploadLimit {
 			throw ApiException.mediaQuotaExceeded(quotaBytes);
 		}
 
-		return store(file, teacherId, null, match, this::insertWithinQuota);
-	}
-
-	/** STUB: rewritten in pass 2. */
-	public MediaFile storeBytes(UUID teacherId, byte[] bytes) {
-		throw new ApiException(HttpStatus.NOT_IMPLEMENTED, "NOT_IMPLEMENTED");
+		return store(source, teacherId, null, match, this::insertWithinQuota);
 	}
 
 	private MediaFile store(
-			MultipartFile file,
+			InputStreamSource source,
 			UUID teacherId,
 			UUID studentId,
 			MediaSniffer.Match match,
 			Consumer<MediaFile> insert) {
 		String key = newStorageKey();
-		MediaFile media = write(file, teacherId, studentId, match, key);
+		MediaFile media = write(source, teacherId, studentId, match, key);
 		AtomicBoolean callbackDone = new AtomicBoolean();
 		try {
 			transaction.executeWithoutResult(status -> {
@@ -231,9 +240,10 @@ public class MediaService implements UploadLimit {
 		return storageKey(UUID.randomUUID());
 	}
 
-	private MediaFile write(MultipartFile file, UUID teacherId, UUID studentId, MediaSniffer.Match match, String key) {
+	private MediaFile write(InputStreamSource source, UUID teacherId, UUID studentId, MediaSniffer.Match match,
+			String key) {
 		FileStorage.Stored stored;
-		try (InputStream in = file.getInputStream()) {
+		try (InputStream in = source.getInputStream()) {
 			stored = storage.put(key, in);
 		}
 		catch (IOException e) {
@@ -336,8 +346,8 @@ public class MediaService implements UploadLimit {
 		}
 	}
 
-	private static byte[] readHead(MultipartFile file) {
-		try (InputStream in = file.getInputStream()) {
+	private static byte[] readHead(InputStreamSource source) {
+		try (InputStream in = source.getInputStream()) {
 			return in.readNBytes(HEAD_BYTES);
 		}
 		catch (IOException e) {

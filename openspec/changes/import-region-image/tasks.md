@@ -9,15 +9,15 @@
 
 ## 2. Test review
 
-- [ ] 2.1 Engineer approves tests in the PR. HARD STOP: no production code before approval
+- [x] 2.1 Engineer approves tests in the PR. HARD STOP: no production code before approval
 
 ## 3. Media: storing bytes (backend)
 
-- [ ] 3.1 Widen `MediaSniffer`, `ImageHeaderParser` and `MediaService` to `InputStreamSource` and implement `storeBytes` (design D-3); verify R18-S7 and S8 pass and the media and answer-file tests pass unchanged
+- [x] 3.1 Widen `MediaSniffer`, `ImageHeaderParser` and `MediaService` to `InputStreamSource` and implement `storeBytes` (design D-3); verify R18-S7 and S8 pass and the media and answer-file tests pass unchanged
 
 ## 4. Crop helper (backend)
 
-- [ ] 4.1 Implement `PageCropper` with the two validated properties and `ApiException.pageUnreadable()` (design D-2), and add the comment with both properties and defaults to `application.properties`; verify R18-S2, S3, S4 and S6 pass
+- [x] 4.1 Implement `PageCropper` with the two validated properties and `ApiException.pageUnreadable()` (design D-2), and add the comment with both properties and defaults to `application.properties`; verify R18-S2, S3, S4 and S6 pass
 
 ## 5. Endpoint (backend)
 
