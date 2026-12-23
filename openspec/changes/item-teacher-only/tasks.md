@@ -25,10 +25,10 @@ One test per new scenario; update existing tests only as design D8 says. Real ty
 
 ## 4. Student reads and writes (backend)
 
-- [ ] 4.1 Lesson read, share preview and translate filters; verified by `student-content/R3-S6`, `R3-S7`, `translation/R1-S13`
-- [ ] 4.2 Submit (the pre-check stays unfiltered) and restarts (the lesson reset stays unfiltered, design D3); verified by `answers/R2-S17`, `R2-S18`, `R15-S13`, `R15-S14` and the deletions of `live-lesson/R12-S10` (its events are green after 5.1)
-- [ ] 4.3 Answer reads, progress and `teacherOnly` on the teacher entry; verified by `answers/R8-S17`, `R9-S11`, `R14-S7`, `R17-S11`, `R18-S9`, `homework/R7-S10`
-- [ ] 4.4 Media and vocabulary filters; verified by `media-files/R3-S29`..`R3-S31`, `vocabulary/R1-S13`, `R2-S9`, `item-wordlist/R3-S14`
+- [x] 4.1 Lesson read, share preview and translate filters; verified by `student-content/R3-S6`, `R3-S7`, `translation/R1-S13`
+- [x] 4.2 Submit (the pre-check stays unfiltered) and restarts (the lesson reset stays unfiltered, design D3); verified by `answers/R2-S17`, `R2-S18`, `R15-S13`, `R15-S14` and the deletions of `live-lesson/R12-S10` (its events are green after 5.1)
+- [x] 4.3 Answer reads, progress and `teacherOnly` on the teacher entry; verified by `answers/R8-S17`, `R9-S11`, `R14-S7`, `R17-S11`, `R18-S9`, `homework/R7-S10`
+- [x] 4.4 Media and vocabulary filters; verified by `media-files/R3-S29`..`R3-S31`, `vocabulary/R1-S13`, `R2-S9`, `item-wordlist/R3-S14`
 
 ## 5. Live (backend)
 
