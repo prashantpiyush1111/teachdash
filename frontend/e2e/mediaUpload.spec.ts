@@ -1,4 +1,10 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import {
+  expect,
+  test,
+  type FileChooser,
+  type Locator,
+  type Page,
+} from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ru from '../src/i18n/ru.json' with { type: 'json' }
 import {
@@ -224,6 +230,18 @@ test.describe('MediaUpload', () => {
     page,
     browserName,
   }) => {
+    // One listener for the whole test: `waitForEvent` turns the chooser interception off and
+    // on around each press, and a key press could come before it is on again.
+    const choosers: FileChooser[] = []
+    page.on('filechooser', (chooser) => choosers.push(chooser))
+    let presses = 0
+    // Each press opens exactly one picker, of an input without `multiple`.
+    const expectOneMorePicker = async () => {
+      presses += 1
+      await expect.poll(() => choosers.length).toBe(presses)
+      expect(choosers[presses - 1].isMultiple()).toBe(false)
+    }
+
     // given the image and the audio control and a limits answer
     const held = await setup(page, [IMAGE, AUDIO], { limits: ['hold'] })
     const image = group(page, en.media.upload.labelImage)
@@ -252,19 +270,19 @@ test.describe('MediaUpload', () => {
     // when the person presses "Choose file" with the mouse, Enter and Space
     for (const control of [image, audio]) {
       const button = choose(control)
-      const mouse = page.waitForEvent('filechooser')
       await button.click()
-      await mouse
+      // then each press opens the picker of one input without multiple
+      await expectOneMorePicker()
       for (const key of ['Enter', 'Space']) {
         await button.focus()
-        const chooser = page.waitForEvent('filechooser')
         await page.keyboard.press(key)
-        // then each press opens the picker of one input without multiple
-        expect((await chooser).isMultiple()).toBe(false)
+        await expectOneMorePicker()
       }
       await expect(fileInput(control)).toHaveCount(1)
       await expect(fileInput(control)).not.toHaveAttribute('multiple')
     }
+    // two controls, three presses each
+    expect(choosers).toHaveLength(6)
 
     // and "Choose file" is the only tab stop of an idle control
     await startTabbing(page)

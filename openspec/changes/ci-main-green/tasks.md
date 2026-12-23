@@ -11,9 +11,9 @@
 
 ## 3. Test fixes
 
-- [ ] 3.1 R6-S2 in `contentRender.spec.ts`: one-line texts, the plain paragraph asserted to be one line, `toBe` kept, both heights printed (design.md decision 1)
-- [ ] 3.2 R4-S3 in `mediaPrepare.spec.ts`: probe the engine for WebP encoding, expect that type from the product, pin the probe per platform (design.md decision 2)
-- [ ] 3.3 R1-S1 in `mediaUpload.spec.ts`: a permanent `page.on('filechooser')` listener from the start of the test, exactly one chooser per press, 6 in total (design.md decision 3)
+- [x] 3.1 R6-S2 in `contentRender.spec.ts`: one-line texts, the plain paragraph asserted to be one line, `toBe` kept, both heights printed (design.md decision 1)
+- [x] 3.2 R4-S3 in `mediaPrepare.spec.ts`: probe the engine for WebP encoding, expect that type from the product, pin the probe per platform (design.md decision 2)
+- [x] 3.3 R1-S1 in `mediaUpload.spec.ts`: a permanent `page.on('filechooser')` listener from the start of the test, exactly one chooser per press, 6 in total (design.md decision 3)
 
 ## 4. CI step
 
