@@ -90,7 +90,7 @@ User text: the type code, `promptText`, and `item` must have the shape `answerSc
 2. `all.tryAcquire()` (no waiting); on failure give the teacher permit back and throw 503 `LLM_UNAVAILABLE`.
 3. `close()`: `all.release()`, then `running.computeIfPresent`, removing the entry at 1.
 
-The service uses try-with-resources, so both are released after every outcome. A client disconnect does not interrupt the request thread's work: the permit stays until the call ends (at most about 120 s: the 60 s read timeout twice). The permits are taken before the page is opened and cropped, so they also bound the queue at `PageCropper`'s own semaphore of 2.
+The service uses try-with-resources, so both are released after every outcome. A client disconnect does not interrupt the request thread's work: the permit stays until the call ends (at most about 120 s for the provider call: the 60 s read timeout twice, plus the wait for the crop). The permits are taken before the page is opened and cropped, so they also bound how many extractions queue at `PageCropper`'s own semaphore of 2. The stored crop endpoint (R17) waits at the same semaphore and has no limit per teacher and no timeout.
 
 ## D-6 Exceptions, logs, privacy (decisions 7, 15)
 
@@ -119,6 +119,7 @@ New files under `backend/src/test/java/com/teachdash/imports/`:
 - `support/HeldProvider`: holds provider calls of the spied fake on latches with bounded waits, for the answer, limit and cap tests.
 - `api/ImportExtractRequestTest`: R6-S1 to S6.
 - `api/ImportExtractAnswerTest`: R7-S1, S2, S3, S5 to S10.
+- `api/ImportExtractToStringTest`: a plain unit test for R8-S7, added after pass 2: `toString` of the request, the response and the parsed answer holds no content.
 - `api/ImportExtractAnswerSourceTest`: R7-S4 (`@Import` of the test extractor).
 - `api/ImportExtractLimitTest`: R8-S1 to S3 (S3 at the default cap), S5 to S7. Held calls use `@MockitoSpyBean` on the fake and latches, as `TranslationConcurrencyTest`; no sleeps. An unexpected exception is a stubbed `RuntimeException` with a marked message.
 - `api/ImportExtractCapTest`: R8-S4 with `@TestPropertySource` `extract-max-concurrent=2`.
@@ -130,7 +131,8 @@ New files under `backend/src/test/java/com/teachdash/imports/`:
 - Links, images and raw HTML are not filtered (decision 12); the renderer neutralises them as for hand-written theory. A prompt injection gives at most a wrong draft.
 - The crop goes to the external provider as it is: whatever the teacher marked, handwriting or names on the page included, is sent.
 - The limits are per application instance and a restart clears them (decision 2).
-- A request holds a request thread for up to about 120 s; the cap of 10 (decision 1) bounds how many.
+- A request holds a request thread for up to about 120 s plus the wait for the crop; the cap of 10 (decision 1) bounds how many.
+- Many parallel R17 crops can keep extractions waiting at the shared crop semaphore with their permits taken, so others get 503 `LLM_UNAVAILABLE`. A limit on R17 is outside this change.
 - A read deadline during the body may surface as 502 instead of 504 (decision 16).
 - A delete between the access check and the opening of the page gives 404.
 - Not tested, as no scenario asks for it: that a client disconnect leaves the permit held (a raw socket closed during a held call could show it).
