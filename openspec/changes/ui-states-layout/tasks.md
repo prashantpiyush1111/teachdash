@@ -4,9 +4,9 @@ Frontend only: no "Failing tests" section and no test review task. Each slice wr
 
 ## 1. Banner width
 
-- [ ] 1.1 Before any code change, take the "before" crops of design.md "Shot list" (1, 4, 5 and 6) into `screenshots/ui-states-layout/before/` by `.agents/zshots.md`. Verify: the files exist.
-- [ ] 1.2 Add `e2e/errorBanner.spec.ts` with `[web-client/R31-S12]` (mocked requests, 1280 and 360): the runs of the scenario and every "assert" row of design.md "Banner re-check list" except the assign dialog. See it red, then change `src/ui/ErrorWithRetry.module.css` (design.md decision 1). Verify: the test is green.
-- [ ] 1.3 Run lint, format check, Vitest of `src/ui` and the pages with a retry, build, `scripts/check-scenario-coverage.sh`, and Playwright `errorBanner`, `students`, `courses`, `studentsJoinLink`, `studentLesson`, `studentResults`, `lessonPreview`. Verify: green. Commit.
+- [x] 1.1 Before any code change, take the "before" crops of design.md "Shot list" (1, 4, 5 and 6) into `screenshots/ui-states-layout/before/` by `.agents/zshots.md`. Verify: the files exist.
+- [x] 1.2 Add `e2e/errorBanner.spec.ts` with `[web-client/R31-S12]` (mocked requests, 1280 and 360): the runs of the scenario and every "assert" row of design.md "Banner re-check list" except the assign dialog. See it red, then change `src/ui/ErrorWithRetry.module.css` (design.md decision 1). Verify: the test is green.
+- [x] 1.3 Run lint, format check, Vitest of `src/ui` and the pages with a retry, build, `scripts/check-scenario-coverage.sh`, and Playwright `errorBanner`, `students`, `courses`, `studentsJoinLink`, `studentLesson`, `studentResults`, `lessonPreview`. Verify: green. Commit.
 
 ## 2. Assign student dialog
 
