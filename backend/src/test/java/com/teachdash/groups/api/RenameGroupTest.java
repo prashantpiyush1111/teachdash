@@ -96,6 +96,23 @@ class RenameGroupTest extends ApiTest {
 	}
 
 	@Test
+	@DisplayName("[groups/R2-S1] A rename trims a trailing zero-width space")
+	void aRenameTrimsATrailingZeroWidthSpace() {
+		// given teacher A with the group "Beginners"
+		UUID teacherA = createTeacher("a@example.com", "teacher-pass-1");
+		UUID group = insertGroup(teacherA, "Beginners");
+		TestClient teacher = loggedInAs("a@example.com");
+
+		// when teacher A renames it to a name ending in a zero-width space
+		var response = teacher.patch(path(group), named("  Начинающие\u200B  "));
+
+		// then the response is 200 with the trimmed name, which is also stored
+		response.then().statusCode(200)
+				.body("name", equalTo("Начинающие"));
+		assertEquals(List.of("Начинающие"), readGroups(teacherA).stream().map(GroupRow::name).toList());
+	}
+
+	@Test
 	@DisplayName("[groups/R2-S2] The own name and a change of case are allowed, also at the group limit")
 	void theOwnNameAndAChangeOfCaseAreAllowed() {
 		// given teacher A with 50 groups, among them "Beginners" and "Начинающие"
@@ -114,9 +131,9 @@ class RenameGroupTest extends ApiTest {
 		var lower = teacher.patch(path(cyrillic), named("начинающие"));
 
 		// then all three are 200 with the new names, which are stored
-		same.then().statusCode(200).body("name", equalTo("Beginners"));
-		upper.then().statusCode(200).body("name", equalTo("BEGINNERS"));
-		lower.then().statusCode(200).body("name", equalTo("начинающие"));
+		same.then().statusCode(200).body("name", equalTo("Beginners")).body("memberCount", equalTo(0));
+		upper.then().statusCode(200).body("name", equalTo("BEGINNERS")).body("memberCount", equalTo(0));
+		lower.then().statusCode(200).body("name", equalTo("начинающие")).body("memberCount", equalTo(0));
 		assertEquals(renamed(renamed(before, latin, "BEGINNERS"), cyrillic, "начинающие"), readGroups());
 		assertEquals(50, readGroups(teacherA).size());
 	}

@@ -288,6 +288,37 @@ class GroupMembersTest extends LessonAccessApiTest {
 	}
 
 	@Test
+	@DisplayName("[groups/R3-S6] Another teacher's full group is not found, also for its own member")
+	void aForeignFullGroupIsNotFoundAlsoForItsMember() {
+		// given teacher A with a student, and teacher B with "Секрет" holding 30 members, "Глеб" among them
+		UUID teacherA = createTeacher("a@example.com", "teacher-pass-1");
+		UUID teacherB = createTeacher("b@example.com", "teacher-pass-1");
+		UUID anna = insertOwnStudent(teacherA, "Anna", "anna@example.com");
+		UUID secret = insertGroup(teacherB, "Секрет");
+		UUID gleb = insertOwnStudent(teacherB, "Глеб", "gleb@example.com");
+		insertGroupMember(secret, gleb);
+		for (int i = 1; i <= 29; i++) {
+			insertGroupMember(secret, insertOwnStudent(teacherB, "Student " + i, "s" + i + "@example.com"));
+		}
+		List<GroupMemberRow> members = readGroupMembers();
+		assertEquals(30, membersOf(secret).size());
+		TestClient teacher = loggedInAs("a@example.com");
+
+		// when teacher A adds "Глеб", already a member, and "Anna" to "Секрет"
+		var member = teacher.put(path(secret, gleb));
+		var own = teacher.put(path(secret, anna));
+
+		// then both are 404 without errors and without teacher B's names
+		for (Response response : List.of(member, own)) {
+			assertNotFound(response);
+			assertFalse(text(response).contains("Секрет"));
+			assertFalse(text(response).contains("Глеб"));
+		}
+		// and all 30 stored memberships are unchanged
+		assertEquals(members, readGroupMembers());
+	}
+
+	@Test
 	@DisplayName("[groups/R3-S7] Removing from a foreign group or a foreign student is not found")
 	void removingAForeignGroupOrStudentIsNotFound() {
 		// given teacher A with "Morning" holding "Anna", and teacher B with "Секрет" holding "Глеб"
