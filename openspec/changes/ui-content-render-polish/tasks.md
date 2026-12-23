@@ -29,8 +29,8 @@ Frontend change: no "Failing tests" section and no test review task. Each group 
 
 ## 5. Marker gap (item 7; slice 5)
 
-- [ ] 5.1 Add `ol > li { padding-inline-start: var(--space-adjacent) }` to `Content.module.css` (design decision 6); verify with 5.2.
-- [ ] 5.2 Add `[web-content-items/R6-S11]` to `contentRender.spec.ts` (ring at least 2 px clear of the marker ink at `1.` and `10.` for a display formula, code block, table and link opening the item, at 1280 and 360, bullets unchanged, no page scroll at 360); verify with the targeted run on desktop-chromium, phone-chrome and phone-safari.
+- [x] 5.1 Add `ol > li { padding-inline-start: var(--space-adjacent) }` to `Content.module.css` (design decision 6); verify with 5.2.
+- [x] 5.2 Add `[web-content-items/R6-S11]` to `contentRender.spec.ts` (ring at least 2 px clear of the marker ink at `1.` and `10.` for a display formula, code block, table and link opening the item, at 1280 and 360, bullets unchanged, no page scroll at 360); verify with the targeted run on desktop-chromium, phone-chrome and phone-safari.
 
 ## 6. Whole-change checks
 

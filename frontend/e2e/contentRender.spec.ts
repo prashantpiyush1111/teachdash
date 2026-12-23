@@ -2686,3 +2686,202 @@ for (const lang of ['en', 'ru'] as const) {
     ).toBe(2)
   })
 }
+
+// R6-S11: the ring of the first element of an ordered item is clear of the marker.
+const MARKER_TERMS = Array.from({ length: 90 }, (_, i) => `a_{${i + 1}}`).join(
+  ' + ',
+)
+const MARKER_KINDS: Record<string, (indent: string) => string> = {
+  'display formula': (indent) =>
+    `$$\\frac{${MARKER_TERMS}}{b}$$\n${indent}tail`,
+  'code block': (indent) =>
+    `\`\`\`\n${indent}${'const wide = 1; '.repeat(40)}\n${indent}\`\`\`\n${indent}tail`,
+  table: (indent) =>
+    [
+      `| ${Array.from({ length: 8 }, (_, i) => `Heading ${i}`).join(' | ')} |`,
+      `|${'--|'.repeat(8)}`,
+      `| ${Array.from({ length: 8 }, () => 'x'.repeat(24)).join(' | ')} |`,
+    ].join(`\n${indent}`),
+  link: () => '[a link that opens the item](https://example.com) and text',
+}
+
+function numberedList(kind: string, nested = false) {
+  const items = Array.from({ length: 10 }, (_, i) => {
+    const n = i + 1
+    const marker = `${n}.`
+    const indent = ' '.repeat(marker.length + 1)
+    const body =
+      n === 1 || n === 10 ? MARKER_KINDS[kind](indent) : `plain item ${n}`
+    const tail = nested && n === 2 ? `\n${indent}1. nested one` : ''
+    return `${marker} ${body}${tail}`
+  })
+  return items.join('\n')
+}
+
+// The ink of the marker: the right-most column of marks in a strip left of the first
+// element of an item, read from a screenshot (the marker is no element and has no box).
+async function markerInkRight(page: Page, item: Locator, first: Locator) {
+  const geometry = await first.evaluate((element) => {
+    const box = element.getClientRects()[0]
+    return {
+      left: box.left + window.scrollX,
+      top: box.top + window.scrollY,
+      height: Math.min(box.height, 160),
+      ratio: window.devicePixelRatio,
+    }
+  })
+  void item
+  // the strip starts above the element too (WebKit sets the marker higher than a block's top)
+  // and stops 3 px short of the element: rounding to device pixels must not take in a
+  // pixel of its text, and the marker ink is further away than that without the padding too
+  const stop = geometry.left - 3
+  const width = 72
+  const png = await page.screenshot({
+    fullPage: true,
+    scale: 'device',
+    clip: {
+      x: Math.max(0, stop - width),
+      y: Math.max(0, geometry.top - 16),
+      width: Math.min(width, stop),
+      height: geometry.height + Math.min(16, geometry.top),
+    },
+  })
+  const clipLeft = Math.max(0, stop - width)
+  const inkColumn = await page.evaluate(
+    async ([base64]) => {
+      const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))
+      const bitmap = await createImageBitmap(new Blob([bytes]))
+      const canvas = document.createElement('canvas')
+      canvas.width = bitmap.width
+      canvas.height = bitmap.height
+      const context = canvas.getContext('2d')!
+      context.drawImage(bitmap, 0, 0)
+      const { data } = context.getImageData(0, 0, bitmap.width, bitmap.height)
+      const background = [data[0], data[1], data[2]]
+      let right = -1
+      for (let y = 0; y < bitmap.height; y += 1) {
+        for (let x = 0; x < bitmap.width; x += 1) {
+          const at = (y * bitmap.width + x) * 4
+          const difference = Math.max(
+            Math.abs(data[at] - background[0]),
+            Math.abs(data[at + 1] - background[1]),
+            Math.abs(data[at + 2] - background[2]),
+          )
+          if (difference > 48 && x > right) right = x
+        }
+      }
+      return right
+    },
+    [png.toString('base64')],
+  )
+  expect(inkColumn, 'the marker has ink in the strip').toBeGreaterThanOrEqual(0)
+  return clipLeft + (inkColumn + 1) / geometry.ratio
+}
+
+for (const width of [1280, 360]) {
+  for (const kind of Object.keys(MARKER_KINDS)) {
+    test(`[web-content-items/R6-S11] The ring of an ordered item opening with a ${kind} is clear of its marker (${width})`, async ({
+      page,
+      browserName,
+    }) => {
+      await page.setViewportSize({ width, height: 800 })
+      await mountContent(page, { text: numberedList(kind, true) })
+      const tab =
+        browserName === 'webkit' && process.platform === 'darwin'
+          ? 'Alt+Tab'
+          : 'Tab'
+      const list = root(page).locator('> ol')
+      const items = list.locator('> li')
+      await expect(items).toHaveCount(10)
+      const first = (n: number) =>
+        items
+          .nth(n)
+          .locator(kind === 'link' ? 'a' : '[tabindex="0"]')
+          .first()
+
+      // the text of an ordered item starts one adjacent space later; the list is unchanged
+      const adjacent = await token(page, 'padding-left', '--space-adjacent')
+      const section = await token(page, 'padding-left', '--space-section')
+      const block = await token(page, 'padding-left', '--space-block')
+      await expect(list).toHaveCSS('padding-left', section)
+      for (const n of [0, 1, 9]) {
+        await expect(items.nth(n)).toHaveCSS('padding-left', adjacent)
+      }
+      // a nested list keeps its own padding, and its items get the same
+      const nested = items.nth(1).locator('> ol')
+      await expect(nested).toHaveCSS('padding-left', block)
+      await expect(nested.locator('> li')).toHaveCSS('padding-left', adjacent)
+
+      // the marker ink, then the ring of the first element, at 1. and at 10.
+      const ink: number[] = []
+      for (const n of [0, 9]) {
+        await first(n).scrollIntoViewIfNeeded()
+        ink.push(await markerInkRight(page, items.nth(n), first(n)))
+      }
+      for (const [at, n] of [0, 9].entries()) {
+        await first(n).scrollIntoViewIfNeeded()
+        // reach the element from the previous stop with the keyboard
+        await page.keyboard.press(tab)
+        if (at === 0 || kind !== 'link') {
+          // the first stop is item 1
+        }
+        const target = first(n)
+        let reached = await target.evaluate((e) => e === document.activeElement)
+        for (let i = 0; i < 3 && !reached; i += 1) {
+          await page.keyboard.press(tab)
+          reached = await target.evaluate((e) => e === document.activeElement)
+        }
+        expect(reached, `the element of item ${n + 1} has the focus`).toBe(true)
+        const ring = await target.evaluate((element) => {
+          const style = getComputedStyle(element)
+          const box = element.getClientRects()[0]
+          return {
+            style: style.outlineStyle,
+            reach:
+              parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset),
+            left: box.left + window.scrollX,
+          }
+        })
+        expect(ring.style).toBe('solid')
+        const gap = ring.left - ring.reach - ink[at]
+        expect(
+          gap,
+          `ring to marker ink at ${n + 1}.: ${gap}px`,
+        ).toBeGreaterThanOrEqual(2)
+      }
+
+      // the marker does not move: its ink is where it was without the item padding
+      await page.evaluate(() => {
+        for (const li of document.querySelectorAll<HTMLElement>('ol > li')) {
+          li.style.paddingInlineStart = '0'
+        }
+      })
+      await first(0).scrollIntoViewIfNeeded()
+      const bare = await markerInkRight(page, items.nth(0), first(0))
+      expect(bare).toBeCloseTo(ink[0], 0)
+    })
+  }
+
+  test(`[web-content-items/R6-S11] A bulleted list is unchanged and the page does not scroll (${width})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await mountContent(page, {
+      text: '- one\n- two with a [link](https://example.com)\n\n1. first item of text that wraps onto a second line when the column is narrow, as a long one does\n2. second',
+    })
+    const bullets = root(page).locator('> ul')
+    await expect(bullets).toHaveCSS(
+      'padding-left',
+      await token(page, 'padding-left', '--space-section'),
+    )
+    await expect(bullets.locator('> li').first()).toHaveCSS(
+      'padding-left',
+      '0px',
+    )
+    await expect(root(page).locator('> ol > li').first()).toHaveCSS(
+      'padding-left',
+      await token(page, 'padding-left', '--space-adjacent'),
+    )
+    if (width === 360) await expectPageNotScrolling(page, width)
+  })
+}
