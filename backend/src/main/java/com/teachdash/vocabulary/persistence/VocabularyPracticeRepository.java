@@ -29,6 +29,21 @@ public class VocabularyPracticeRepository {
 			boolean learned) {
 	}
 
+	public record PracticeEntry(
+			UUID id,
+			String text,
+			String translation,
+			String sourceLanguage,
+			String translationLanguage,
+			Instant createdAt,
+			boolean learned) {
+
+		@Override
+		public String toString() {
+			return "PracticeEntry[id=" + id + "]";
+		}
+	}
+
 	private final JdbcClient jdbc;
 
 	VocabularyPracticeRepository(JdbcClient jdbc) {
@@ -54,6 +69,36 @@ public class VocabularyPracticeRepository {
 						rs.getString("source_language"),
 						rs.getString("translation_language")))
 				.optional();
+	}
+
+	/**
+	 * All the student's entries in serving order: never practised (newest first), then last answered wrong, then the
+	 * rest, both by the oldest practice; ties by id, in the order of the database.
+	 */
+	public List<PracticeEntry> entriesInServingOrder(UUID studentId) {
+		return jdbc.sql("""
+				select e.id, e.text, e.translation, e.source_language, e.translation_language, e.created_at,
+				    coalesce(p.learned, false) as learned
+				from vocabulary_entries e
+				left join vocabulary_practice p on p.entry_id = e.id
+				where e.student_id = :studentId
+				order by case when p.entry_id is null then 0
+				              when not p.learned and not p.last_answer_correct then 1
+				              else 2 end,
+				    case when p.entry_id is null then e.created_at end desc,
+				    p.last_practised_at,
+				    e.id
+				""")
+				.param("studentId", studentId)
+				.query((rs, rowNum) -> new PracticeEntry(
+						rs.getObject("id", UUID.class),
+						rs.getString("text"),
+						rs.getString("translation"),
+						rs.getString("source_language"),
+						rs.getString("translation_language"),
+						rs.getTimestamp("created_at").toInstant(),
+						rs.getBoolean("learned")))
+				.list();
 	}
 
 	/** The translations of all the student's entries of one language pair. */
