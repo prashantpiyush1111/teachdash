@@ -344,7 +344,7 @@ test.each([
       ]).toEqual(texts[entry.code as keyof typeof texts])
     }
 
-    // and the keys stay items.types.theory.*, items.types.gapFill.* items.types.dropdown.*, items.types.matching.*, items.types.test.*, items.types.numeric.*, items.types.freeText.*, items.types.trueFalse.*, items.types.reorder.*, items.types.sort.* and items.types.gapFillWordBox.*
+    // and the keys stay items.types.theory.*, items.types.gapFill.* items.types.dropdown.*, items.types.matching.*, items.types.test.*, items.types.numeric.*, items.types.freeText.*, items.types.trueFalse.*, items.types.reorder.*, items.types.sort.*, items.types.gapFillWordBox.* and items.types.video.*
     expect(theoryEntry.names).toEqual({
       short: 'items.types.theory.short',
       full: 'items.types.theory.full',
