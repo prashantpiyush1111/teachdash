@@ -1056,7 +1056,7 @@ test('[web-course-students/R1-S10] The student list of the dialog cannot be load
     within(dialog)
       .getAllByRole('button')
       .map((button) => button.textContent),
-  ).toEqual(['', en.ui.tryAgain, ad.cancel])
+  ).toEqual(['', ad.cancel, en.ui.tryAgain])
   const again = within(dialog).getByRole<HTMLButtonElement>('button', {
     name: en.ui.tryAgain,
   })
@@ -1066,7 +1066,11 @@ test('[web-course-students/R1-S10] The student list of the dialog cannot be load
   expect(document.activeElement).toBe(again)
   retry.release(problem(500, 'INTERNAL_ERROR'))
   await waitFor(() => expect(again.getAttribute('aria-disabled')).toBeNull())
-  expect(document.activeElement).toBe(again)
+  expect(reads).toBe(2)
+  expect(within(dialog).getByRole('alert').textContent).toBe(ad.loadFailed)
+  expect(document.activeElement).toBe(
+    within(dialog).getByRole('button', { name: en.ui.tryAgain }),
+  )
   fireEvent.click(again)
   await waitFor(() => expect(offered()).toHaveLength(3))
   await waitForFocus(picker)
