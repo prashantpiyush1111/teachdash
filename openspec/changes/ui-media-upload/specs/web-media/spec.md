@@ -26,7 +26,7 @@ The upload control (options `kind` image or audio, `endpoint` teacher or student
 #### Scenario: web-media/R1-S4 A drop is taken inside the zone only
 - **GIVEN** the image control idle, and a page with text outside the zone (a browser test)
 - **WHEN** a file is dropped on the zone, and in a second run on the page outside the zone
-- **THEN** the zone's `dragover` and `drop` events are default-prevented and the file is taken
+- **THEN** the zone's `dragover` and `drop` events are always default-prevented (also when the drag holds no file, web-media/R1-S6) and the file is taken
 - **AND** the same events outside the zone are not default-prevented by the control, so the browser keeps its behaviour
 - **AND** a drop on the audio zone is taken the same way
 
@@ -39,13 +39,14 @@ The upload control (options `kind` image or audio, `endpoint` teacher or student
 - **GIVEN** the image control idle (a browser test)
 - **WHEN** text is dropped on the zone, a link is dropped on it, and text is pasted into it
 - **THEN** no upload starts, no message shows, and nothing changes in the control
+- **AND** the `dragover` and `drop` events of the text and the link are default-prevented, so the browser does not leave the page
 - **AND** the paste is not default-prevented
 
 #### Scenario: web-media/R1-S7 An image pasted into the control is taken
 - **GIVEN** the image control with focus on "Choose file", then after a click on the empty part of the zone (the zone has `tabindex="-1"`, so the click puts focus in it), and the control of kind `audio` (a browser test)
 - **WHEN** a `paste` event carries a clipboard with a text and a PNG file named `image.png`, with a PNG file with an empty name, with a PNG file with no type and a `.png` name, and in a second run only text
 - **THEN** for the image control the first image file is taken, a file without a useful name is called `screenshot.png`, and the paste is default-prevented only when a file was taken and the event target is not an input, a textarea or an editable element
-- **AND** a paste of text only is not prevented and starts nothing
+- **AND** a paste of text only, or of a clipboard whose only files are not images (a PDF), is not prevented and starts nothing
 - **AND** the audio control takes no paste, shows no paste text, and its zone has no `tabindex`
 
 #### Scenario: web-media/R1-S8 A page-wide paste works only when the host asks for it
@@ -59,7 +60,7 @@ The upload control (options `kind` image or audio, `endpoint` teacher or student
 - **GIVEN** the teacher endpoint with a limits answer of image 10 MB and audio 30 MB, UI language `en`, then `ru` (a component test)
 - **WHEN** the control is shown while the limits request runs, after it answers, after it fails, and on the student endpoint
 - **THEN** with the answer the image control reads "JPEG, PNG, WebP or GIF, up to 10 MB." and the audio control "MP3 or M4A, up to 30 MB."; in `ru` the size is "до 10 МБ" with a no-break space between the number and the unit
-- **AND** while loading, after a failure and on the student endpoint the text names the formats only, with no size, no banner and no reserved space, and the student endpoint sends no limits request
+- **AND** while loading, after a failure and on the student endpoint the text names the formats only (on the student endpoint its own lists, web-media/R1-S14), with no size, no banner and no reserved space, and the student endpoint sends no limits request
 
 #### Scenario: web-media/R1-S10 The control has a visible label and one group name
 - **GIVEN** the control of each kind, with and without a `label` option (a component test)
@@ -70,6 +71,24 @@ The upload control (options `kind` image or audio, `endpoint` teacher or student
 - **GIVEN** the image control with a long error, a file name of 80 characters and a Russian UI at a viewport of 360 px (a browser test on `phone-chrome` and `phone-safari`)
 - **WHEN** the control is idle, uploading and showing an error
 - **THEN** the control is full width, the hint wraps under the button, the file name and messages wrap and are never truncated, and the page has no horizontal scroll
+
+#### Scenario: web-media/R1-S12 A dropped file of another type is refused like a picked one
+- **GIVEN** the image control idle, on the teacher endpoint (a browser test)
+- **WHEN** a PDF is dropped on the zone, and a PDF is pasted
+- **THEN** the drop is default-prevented, the file is not decoded or sent, and the alert "Use JPEG, PNG, WebP or GIF" shows as in web-media/R4-S7
+- **AND** the paste is ignored: it is not default-prevented, nothing starts and no message shows
+
+#### Scenario: web-media/R1-S13 A drop or paste while busy is ignored
+- **GIVEN** the image control with the upload held, and in a second run while an image is prepared (a browser test)
+- **WHEN** a PNG is dropped on the zone, pasted into the control and a text is dropped on it
+- **THEN** the drop events are default-prevented, no second file is taken, no second request is sent, the file row and the bar stay those of the first file, and no notice shows
+
+#### Scenario: web-media/R1-S14 The student endpoint has its own format lists
+- **GIVEN** the image control and the audio control on the student endpoint, UI language `en`, then `ru` (a browser test)
+- **WHEN** they are shown, and a GIF is picked on the image control
+- **THEN** the `accept` of the image input is `image/jpeg,image/png,image/webp` plus `.jpg,.jpeg,.png,.webp`, and of the audio input `audio/webm,audio/mp4` plus `.webm,.mp4`; the texts read "JPEG, PNG or WebP." and "WebM or MP4." (`ru` "JPEG, PNG или WebP." and "WebM или MP4.")
+- **AND** the GIF is refused in the browser with the unsupported-type alert naming the student formats, and no request is sent
+- **AND** the student control shows no size and no library line, and sends no limits request
 
 ### Requirement: R2 Upload with progress, cancel and the result
 
@@ -92,11 +111,12 @@ After a file is taken the control SHALL show its name, a progress bar (`role="pr
 - **THEN** in the first run `abort()` of the request is called and the promise rejects with an abort error that is not an `ApiError`
 - **AND** in the second run no request is sent and the promise rejects the same way
 
-#### Scenario: web-media/R2-S4 A 401 from an upload calls the unauthorized handler
-- **GIVEN** the fake `XMLHttpRequest`, a handler set by `setUnauthorizedHandler`, and a session (a Vitest test)
-- **WHEN** the fake answers 401 with a problem body of code `UNAUTHENTICATED`, in a second run after the session epoch has moved
-- **THEN** the promise rejects with an `ApiError` with status 401 and code `UNAUTHENTICATED`, and the handler is called once with the page address the upload was sent from, as `apiRequest` does for the same answer
-- **AND** after the epoch moved the handler is not called, as for `apiRequest`
+#### Scenario: web-media/R2-S4 A 401 or a 403 FORBIDDEN from an upload calls the session handlers
+- **GIVEN** the fake `XMLHttpRequest`, a handler set by `setUnauthorizedHandler`, a handler set by `setForbiddenHandler` that resolves after a delay, and a session (a Vitest test)
+- **WHEN** the fake answers 401 with a problem body of code `UNAUTHENTICATED`, in a second run after the session epoch has moved; and 403 with code `FORBIDDEN`, in a second run after the epoch has moved, and 403 with code `CSRF_INVALID`
+- **THEN** for the 401 the promise rejects with an `ApiError` with status 401 and code `UNAUTHENTICATED`, and the handler is called once with the page address the upload was sent from, as `apiRequest` does for the same answer
+- **AND** for the 403 `FORBIDDEN` the forbidden handler is called once with the same address and awaited, the promise rejects with the `ApiError` only after it resolved, as `apiRequest` does
+- **AND** after the epoch moved neither handler is called, and for `CSRF_INVALID` the forbidden handler is not called, as for `apiRequest`
 
 #### Scenario: web-media/R2-S5 Status 0 is a network error
 - **GIVEN** the fake `XMLHttpRequest` (a Vitest test)
@@ -111,15 +131,16 @@ After a file is taken the control SHALL show its name, a progress bar (`role="pr
 #### Scenario: web-media/R2-S7 A picked file shows its name and a progress bar with percent
 - **GIVEN** the image control with a fake XHR held at 42% (a browser test), UI language `en`
 - **WHEN** a PNG named `photo.png` is picked
-- **THEN** the control shows the file name, a bar with `role="progressbar"` named "Upload progress: photo.png" with value 42 of 100, the text "42%", and a "Cancel" button, and "Choose file" is dimmed (`aria-disabled`, still focusable) and a press on it is ignored
-- **AND** the host's `onBusyChange` was called with `true`; a second file taken meanwhile is ignored
+- **THEN** the control shows the file name, a bar with `role="progressbar"` named "Upload progress: photo.png" with value 42 of 100, the text "42%", and a "Cancel" button, and "Choose file" is dimmed and natively `disabled`, so a press on it does nothing
+- **AND** when focus was on "Choose file" or inside the control, it moved to "Cancel" at the start; when it was on another control or on `<body>`, it did not move
+- **AND** the host's `onBusyChange` was called with `true`; a second file taken meanwhile is ignored (web-media/R1-S13)
 - **AND** while an image is prepared (web-media/R4) the bar shows 0% and the line "Preparing photo.png…"
 
 #### Scenario: web-media/R2-S8 Cancel aborts the upload
 - **GIVEN** the image control with the upload held (a browser test)
 - **WHEN** the person presses "Cancel"
-- **THEN** the request is aborted, the file row and the bar are gone, a plain status "Upload canceled." shows, no error shows, `onUploaded` is not called, `onBusyChange(false)` is called, and "Choose file" is enabled
-- **AND** Cancel is reachable by Tab right after "Choose file" while the upload runs, and pressing it with Enter or Space works
+- **THEN** the request is aborted, the file row and the bar are gone, a neutral status with an icon and the words "Upload canceled." shows (a `StatusMessage`, `role="status"`), no error shows, `onUploaded` is not called, `onBusyChange(false)` is called, and "Choose file" is enabled
+- **AND** while the upload runs "Cancel" is the only tab stop of the control and pressing it with Enter or Space works
 
 #### Scenario: web-media/R2-S9 On success the result goes to the host
 - **GIVEN** the teacher image control and a fake XHR that answers 201 `{id: "m1", kind: "image", contentType: "image/png", sizeBytes: 1258291}` (a browser test)
@@ -138,6 +159,21 @@ After a file is taken the control SHALL show its name, a progress bar (`role="pr
 - **GIVEN** the control with a screen reader's view of the page (a browser test)
 - **WHEN** a file is taken, the upload runs through 0%, 42% and 100%, and ends
 - **THEN** a polite `role="status"` region that exists before its text changes announces the start "Uploading photo.png…" and the end ("Uploaded: …" or "Upload canceled."), the percent text is `aria-hidden` and is never announced, and an error is a `role="alert"`
+
+#### Scenario: web-media/R2-S12 Cancel while an image is prepared sends nothing
+- **GIVEN** the image control with a large JPEG whose preparation is held (`createImageBitmap` cannot be aborted) (a browser test)
+- **WHEN** the person presses "Cancel" while "Preparing photo.png…" shows, and then the preparation ends
+- **THEN** the control shows the canceled status at once, `onBusyChange(false)` is called, no request is ever sent, no error shows, `onUploaded` is not called, and the end of the preparation changes nothing
+
+#### Scenario: web-media/R2-S13 Unmounting the control during an upload aborts it
+- **GIVEN** the image control with the upload held, in a host that can remove it (a browser test, and a component test with the fake XHR)
+- **WHEN** the host unmounts the control, and then the held request would end with 201 or an error
+- **THEN** the request is aborted, and neither `onUploaded` nor `onBusyChange` is called after the unmount, and no state update or console error follows
+
+#### Scenario: web-media/R2-S14 The late end of an aborted upload does not touch a new file
+- **GIVEN** the image control, an upload of `a.png` canceled by "Cancel" while its fake request ends only after a delay, and `b.png` picked in the meantime (a browser test)
+- **WHEN** the request of `a.png` ends late with 201, then in a second run with an error
+- **THEN** the control keeps showing `b.png` and its progress, no success, error or canceled line of `a.png` shows, `onUploaded` is not called for `a.png`, and `b.png` ends on its own result
 
 ### Requirement: R3 Errors and limits
 
@@ -193,7 +229,8 @@ The control SHALL check the size before sending against the limits of `GET /api/
 #### Scenario: web-media/R3-S9 Any other failure shows a generic error with a retry
 - **GIVEN** a fake XHR answering 500, 400 `VALIDATION_FAILED`, and 404 with a non-problem body (a browser test)
 - **WHEN** a file is uploaded
-- **THEN** each time the alert reads "The file could not be uploaded. Try again." with "Try again", and the raw code is never shown
+- **THEN** each time the file name stays and the alert reads "The file could not be uploaded. Try again." with "Try again" under it (`ErrorWithRetry`, as for the network failure), and the raw code is never shown
+- **AND** "Try again" sends the same already prepared Blob again, with no second preparation, and ends in the success of web-media/R2-S9
 
 #### Scenario: web-media/R3-S10 An error clears when the next file is taken
 - **GIVEN** the control showing an error, a success line or a canceled line (a browser test)
@@ -205,6 +242,12 @@ The control SHALL check the size before sending against the limits of `GET /api/
 - **WHEN** the control is idle, after a successful upload whose second limits answer has `usedBytes` 127139411, and with the limits request failed
 - **THEN** it reads "Library: 120 MB of 1 GB" (`ru` "Библиотека: 120 МБ из 1 ГБ"), then "Library: 121.2 MB of 1 GB" after the upload
 - **AND** with a failed request no library line shows, and the student control never shows one
+
+#### Scenario: web-media/R3-S12 A failed limits refresh after a success keeps the last library line
+- **GIVEN** the teacher control with the first limits answer `usedBytes` 125829120 and `quotaBytes` 1073741824, and a second limits request that answers 500 (a browser test)
+- **WHEN** an upload succeeds and the limits are requested again
+- **THEN** the success line shows, `onUploaded` was called once, and the library line still reads "Library: 120 MB of 1 GB" with no banner and no error
+- **AND** the size checks of web-media/R3-S1 and R3-S2 still use the last known limits, and a new pick clears the success line as in web-media/R3-S10
 
 ### Requirement: R4 Image preparation
 

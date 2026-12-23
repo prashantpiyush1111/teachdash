@@ -31,12 +31,12 @@ Unattended run (orchestrator mode): the engineer delegated every gate and questi
 - **D9 (U1) The control renders its own visible label** ("Image file" / "Audio file"), overridable by a `label` option.
 - **D10 (U2) After success the control stays on a success line** with the file name and size ("Uploaded: photo.png, 1.2 MB."); "Choose file" stays; the host shows the media.
 - **D11 (U3) An error is a danger `StatusMessage` with `role="alert"`** under the control, with no `aria-describedby` on the button (focus plus alert would read twice).
-- **D13 (U5) During an upload "Choose file" is `aria-disabled`** (focus stays on it) and "Cancel" shows from the pick, also while an image is prepared.
+- **D13 (U5) "Cancel" shows from the pick, also while an image is prepared.** (U5's `aria-disabled` "Choose file" is superseded by D31.)
 - **D14 (U6) The image zone has `tabindex="-1"`**, so a click on the zone and then Ctrl+V reaches the control; "Choose file" is the only tab stop. Where a paste lands after a click is a live-check item.
 - **D15 (U7) The quota 409 reads** "Your library is full: <used> of <quota>. New files cannot be added." (the issue's "Your library is full" kept, numbers added when known).
-- **D16 (U8) Any other failure** (400, 5xx, a non-problem answer) shows "The file could not be uploaded. Try again." with "Try again". An addition to the issue's list of errors.
+- **D16 (U8) Any other failure** (400, 5xx, a non-problem answer) shows "The file could not be uploaded. Try again." with "Try again", keeping the file row (D28). An addition to the issue's list of errors.
 - **D17 (U9) While the limits load or after they failed** the control shows the formats only: no size, no library line, no banner, no reserved space.
-- **D18 (U10) Student endpoint:** a 413 without `limitBytes` reads "The file is too large" (with the number when `limitBytes` is present); both student 409 answers (the student quota with `limitBytes`, the teacher cap without) read "There is no space left for answer files". #479 and #480 may refine.
+- **D18 (U10) Student endpoint:** (formats: D26) a 413 without `limitBytes` reads "The file is too large" (with the number when `limitBytes` is present); both student 409 answers (the student quota with `limitBytes`, the teacher cap without) read "There is no space left for answer files". #479 and #480 may refine.
 - **D19 (U11) No host `disabled` option.**
 - **D20 (U12) Audio uses the same zone,** with no paste text and no `tabindex`.
 - **D21 (U13) The component API** is `kind`, `endpoint`, `pageWidePaste`, `label`, `onUploaded` and `onBusyChange` (maps to `EditorProps.onBusy` of #477); `uploadMedia` and `prepareImage` keep the names and signatures of the issue.
@@ -44,6 +44,20 @@ Unattended run (orchestrator mode): the engineer delegated every gate and questi
 - **D23 (U15) US spelling "canceled".**
 - **D24 (U16) Student endpoint:** no limits request, no library line (the issue).
 - **D25 (U17) "Native input" is a `Button` plus a visually hidden `<input type="file">`** (one button look, `setInputFiles` still works).
+
+#### Critique round 1 (frontend-spec-critic-1, F1-F8)
+
+All decided by the main agent on the engineer's delegation (clarify.md "Critique round 1"); none changes an engineer's decision E1-E5 except as noted.
+
+- **D26 (spec-writer-1 open question) The student endpoint has its own format lists.** `accept` and the format text of the student control are the lists of `media-files` on main: image JPEG, PNG, WebP (no GIF), audio WebM, MP4 (no MP3); no size text and no library line (D24). A GIF picked on the student image control is refused in the browser with the unsupported-type message and no request. Scenario R1-S14. Undo: the teacher lists for both.
+- **D27 (F1) A 403 `FORBIDDEN` from an upload is handled as `apiRequest` handles it.** The forbidden handler is awaited once for a 403 `FORBIDDEN` of the current session, not after the epoch moved and not for `CSRF_INVALID`; the rejection follows the handler. Scenarios R2-S4 and R5-S8. Undo: handle the 401 only.
+- **D28 (F2) A generic failure keeps the file row, like the network error.** "Try again" sends the same prepared Blob again, with no second preparation. Scenario R3-S9; the design States list is aligned. Undo: remove the file row for a generic failure and ask for a new pick.
+- **D29 (F3) Four scenarios added:** Cancel while an image is prepared (R2-S12), unmount mid-upload (R2-S13), a late end of an aborted request after a new pick (R2-S14), a failed limits refresh after success (R3-S12). No new requirement.
+- **D30 (F4) Drop and paste edge rules.** Inside the zone `dragover` and `drop` are always default-prevented, a drop with no file is then ignored; a paste with no image file is ignored and not prevented; a dropped non-image file in the image zone is refused like a picked one (unsupported type); a paste or a drop while preparing or uploading is ignored. Scenarios R1-S4, R1-S6, R1-S7, R1-S12, R1-S13.
+- **D31 (F5) During preparing and uploading "Choose file" is native `disabled`** and, when focus was on it or in the control, focus moves to Cancel at the start; the D12 rules apply at the end. This supersedes D13's (U5) `aria-disabled`, so there is no departure from `design-code.md` and no edit of `.agents/design/`. The upload bar reuses `--progress-height` (a thin progress bar, the same visual role). The design-code component entry for the control is a follow-up issue. Undo: `aria-disabled` plus a design-code exception.
+- **D32 (F6) The shot list gains four crops** (preparing, canceled, generic error, limits failed); 360 px `ru` is a live-check item (LC4, with its route, account, state and reason).
+- **D33 (F7) "Upload canceled." is a neutral `StatusMessage`** (icon and word, `role="status"`), per `design-code.md#Direction`.
+- **D34 (F8) Accepted risk: a WebP re-encoded to PNG in Safari may pass 10 MB** and be refused with "The file is larger than 10 MB" (design Risks); a follow-up issue.
 
 ## Research
 

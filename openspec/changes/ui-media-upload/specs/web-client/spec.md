@@ -45,3 +45,4 @@ When a request fails, the API client SHALL give the caller a translated message 
 - **GIVEN** the exported problem parser, `apiRequest` and the upload function `uploadMedia` (a Vitest test with a fake `fetch` and a fake `XMLHttpRequest`)
 - **WHEN** each handles the same answers: a problem response with code, `errors` and `limitBytes`, a problem response that is not valid JSON, and a response that is not a problem response
 - **THEN** the parser called with the status, the Content-Type and the body text, and the `ApiError` of `apiRequest` and of `uploadMedia`, hold the same status, code, translated message, field errors, `limitBytes` and `isProblem`
+- **AND** for a 401 and for a 403 with code `FORBIDDEN` the upload calls the unauthorized and the forbidden handler under the same rules as `apiRequest` (web-media/R2-S4)
