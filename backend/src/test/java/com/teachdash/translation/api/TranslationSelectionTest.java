@@ -244,6 +244,8 @@ class TranslationSelectionTest extends TranslationApiTest {
 		// a red heart with its variation selector, and marks that show nothing
 		Response selectionOfEmoji = translate(student, path, "\u2764\uFE0F", "n1 n2");
 		Response selectionOfInvisible = translate(student, path, "\u034F\u180B\u180F\uDB40\uDD00", "n1 n2");
+		// the other ends of the removed ranges
+		Response selectionOfRangeEnds = translate(student, path, "\uFE00\u180D\uDB40\uDDEF", "n1 n2");
 		int callsOfRefused = llm.requests().size() - callsBeforeRefusals;
 
 		// then
@@ -262,7 +264,8 @@ class TranslationSelectionTest extends TranslationApiTest {
 		assertInvalid(contextOfPunctuation, error("context", "TOO_SHORT"));
 		assertAll(
 				() -> assertInvalid(selectionOfEmoji, error("selection", "TOO_SHORT")),
-				() -> assertInvalid(selectionOfInvisible, error("selection", "TOO_SHORT")));
+				() -> assertInvalid(selectionOfInvisible, error("selection", "TOO_SHORT")),
+				() -> assertInvalid(selectionOfRangeEnds, error("selection", "TOO_SHORT")));
 		assertInvalid(hundredOneUnitsAsSent, error("selection", "TOO_LONG"));
 		assertInvalid(sixHundredOneUnitsAsSent, error("context", "TOO_LONG"));
 		assertInvalid(longPunctuation, error("selection", "TOO_LONG"));

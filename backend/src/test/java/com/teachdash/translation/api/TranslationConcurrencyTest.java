@@ -126,6 +126,9 @@ class TranslationConcurrencyTest extends TranslationApiTest {
 		Response unexpected;
 		boolean bothHeldAgain;
 		List<Response> furtherHeld;
+		Response overBoundAgain;
+		int providerCallsOverBoundAgain;
+		int countAfterRefusedAgain;
 		ExecutorService executor = Executors.newFixedThreadPool(2);
 		try {
 			holdTheNextTwoCalls();
@@ -161,6 +164,11 @@ class TranslationConcurrencyTest extends TranslationApiTest {
 			Future<Response> third = send(executor, anna, path, "nine");
 			Future<Response> fourth = send(executor, anna, path, "ten");
 			bothHeldAgain = held.tryAcquire(2, TIMEOUT_SECONDS, TimeUnit.SECONDS);
+			// a place freed twice after an earlier outcome would let this one more call through
+			int beforeAgain = providerCalls.get();
+			overBoundAgain = translate(anna, path, "one two", TEXT);
+			providerCallsOverBoundAgain = providerCalls.get() - beforeAgain;
+			countAfterRefusedAgain = calls(annaId, today());
 			llm.willAnswer("перевод", 1, 1);
 			llm.willAnswer("перевод", 1, 1);
 			gate.get().countDown();
@@ -193,6 +201,11 @@ class TranslationConcurrencyTest extends TranslationApiTest {
 		assertEquals(0, providerCallsOverDailyLimit);
 		assertEquals("500 INTERNAL_ERROR", outcome(unexpected));
 		assertTrue(bothHeldAgain);
+		// the bound still holds after all those outcomes
+		assertEquals("503 LLM_UNAVAILABLE", outcome(overBoundAgain));
+		assertEquals(0, providerCallsOverBoundAgain);
+		// one answered held call and the two that are still open
+		assertEquals(3, countAfterRefusedAgain);
 		assertEquals(List.of("200", "200"),
 				furtherHeld.stream().map(TranslationConcurrencyTest::outcome).toList());
 		// one answered held call and the two further ones
