@@ -120,7 +120,7 @@ export function CreateCourseDialog({
           error={errors.targetLanguage}
           inputRef={targetRef}
         />
-        <LanguagesError languages={languages} />
+        <LanguagesError languages={languages} selectRef={instructionRef} />
         {error ? <StatusMessage tone="danger">{error}</StatusMessage> : null}
         <DialogActions>
           <Button variant="secondary" disabled={submitting} onClick={onCancel}>

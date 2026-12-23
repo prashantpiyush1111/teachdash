@@ -18,6 +18,7 @@ import buttonStyles from '../ui/Button.module.css'
 import badgeStyles from '../ui/StatusBadge.module.css'
 import { waitForFocus } from '../test-focus'
 import { emptyStatuses, statusTexts } from '../test-status'
+import { expectLanguageRetry, languageRequests } from '../test-language-retry'
 
 const fetchMock = vi.fn()
 
@@ -2271,5 +2272,23 @@ test.each(
 
     // then
     expect(screen.queryByText(message)).toBeNull()
+  },
+)
+
+test.each([false, true])(
+  '[web-admin-teachers/R2-S13] "Add student": the language retry keeps the error while pending; the success goes to the select (focus moved: %s)',
+  async (moved) => {
+    const requests = languageRequests(languages, () =>
+      problem(500, 'INTERNAL_ERROR'),
+    )
+    addWorld({ [LANGUAGES]: requests.handler })
+    open()
+    await fillForm('Zoe Young', 'zoe@example.com', '')
+
+    await expectLanguageRetry(requests, {
+      scope: () => screen.getByRole('dialog'),
+      select: languageField,
+      other: moved ? nameField : undefined,
+    })
   },
 )

@@ -17,6 +17,7 @@ import ru from '../i18n/ru.json'
 import buttonStyles from '../ui/Button.module.css'
 import { setWide } from '../test-viewport'
 import { waitForFocus } from '../test-focus'
+import { expectLanguageRetry, languageRequests } from '../test-language-retry'
 import { emptyStatuses, statusTexts } from '../test-status'
 import { fewTimeZones as pickFewTimeZones } from '../test-timezones'
 
@@ -2206,3 +2207,24 @@ test("a user replaced in place on /profile gets forms with the new user's data",
     screen.getByRole('heading', { level: 1, name: en.profile.title }),
   )
 })
+
+test.each([false, true])(
+  '[web-admin-teachers/R2-S13] Profile: the language retry keeps the error while pending; the success goes to the select (focus moved: %s)',
+  async (moved) => {
+    fewTimeZones()
+    const requests = languageRequests(languagesResponse, () =>
+      problem(500, 'INTERNAL_ERROR'),
+    )
+    fetchMock.mockImplementation((url: string) =>
+      url === '/api/languages'
+        ? Promise.resolve(requests.handler())
+        : Promise.resolve(userResponse('TEACHER')),
+    )
+    const name = await openForm()
+
+    await expectLanguageRetry(requests, {
+      select: languageSelect,
+      other: moved ? () => name : undefined,
+    })
+  },
+)

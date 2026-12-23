@@ -11,6 +11,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import '../i18n'
 import { App } from '../App'
 import en from '../i18n/en.json'
+import { expectLanguageRetry, languageRequests } from '../test-language-retry'
 import { setWide } from '../test-viewport'
 import { waitForFocus } from '../test-focus'
 import { emptyStatuses, statusTexts } from '../test-status'
@@ -995,3 +996,23 @@ test('[web-client/R31-S7] The Courses status is in the page before its message, 
   expect(screen.getByText(renamed).closest('[role="status"]')).toBe(region)
   expect(region.textContent).toBe(renamed)
 })
+
+test.each([false, true])(
+  '[web-admin-teachers/R2-S13] "Add course": the retry of the shared language list keeps the error while pending; the success goes to the instruction language (focus moved: %s)',
+  async (moved) => {
+    const requests = languageRequests(
+      () => json(contentLanguages),
+      () => problem(500, 'INTERNAL_ERROR'),
+    )
+    backend({ 'GET languages': requests.handler })
+    open()
+    fireEvent.click(await addButton())
+    const dialog = await screen.findByRole('dialog')
+
+    await expectLanguageRetry(requests, {
+      scope: () => dialog,
+      select: () => within(dialog).getByLabelText(en.courses.create.language),
+      other: moved ? titleField : undefined,
+    })
+  },
+)

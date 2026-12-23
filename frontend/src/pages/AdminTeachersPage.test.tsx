@@ -28,6 +28,7 @@ import linkStyles from '../ui/TextLink.module.css'
 import badgeStyles from '../ui/StatusBadge.module.css'
 import { readFileSync } from 'node:fs'
 import { waitForFocus } from '../test-focus'
+import { expectLanguageRetry, languageRequests } from '../test-language-retry'
 
 const fetchMock = vi.fn()
 
@@ -4643,5 +4644,25 @@ test.each(['a teacher', 'an admin'])(
       screen.getByLabelText<HTMLInputElement>(en.adminTeachers.create.email)
         .value,
     ).toBe('new@example.com')
+  },
+)
+
+test.each([false, true])(
+  '[web-admin-teachers/R2-S13] A pending and a repeated language retry keep the error; the success goes to the select (focus moved: %s)',
+  async (moved) => {
+    const requests = languageRequests(languagesResponse, () =>
+      problem(500, 'INTERNAL_ERROR'),
+    )
+    backend({ list: () => jsonPage([]), languages: requests.handler })
+    open()
+    await openDialog()
+
+    await expectLanguageRetry(requests, {
+      scope: () => screen.getByRole('dialog'),
+      select: languageSelect,
+      other: moved
+        ? () => screen.getByLabelText(en.adminTeachers.create.name)
+        : undefined,
+    })
   },
 )
