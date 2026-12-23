@@ -189,11 +189,15 @@ test('[web-teacher-students/R1-S1] Each student is shown', async () => {
   ]) {
     expect(first.getByText(text)).toBeTruthy()
   }
+  expect(
+    first.getByText(/^Central European Time \(UTC\+0[12]:00\)$/),
+  ).toBeTruthy()
   const second = within(rows[1])
   for (const text of [
     'Boris Ivanov',
     'boris@example.com',
     'Russian',
+    'Moscow Standard Time (UTC+03:00)',
     'Europe/Moscow',
   ]) {
     expect(second.getByText(text)).toBeTruthy()
@@ -857,6 +861,7 @@ test('[web-teacher-students/R2-S2] The dialog starts empty with the browser time
   expect(labels).toEqual([
     create.name,
     create.email,
+    en.timeZone.search,
     create.timeZone,
     create.nativeLanguage,
   ])
@@ -865,7 +870,8 @@ test('[web-teacher-students/R2-S2] The dialog starts empty with the browser time
     within(zoneField())
       .getAllByRole('option')
       .map((option) => option.textContent),
-  ).toContain('UTC')
+    // the option's text ends with the zone's id, after its name and offset
+  ).toContainEqual(expect.stringMatching(/(^|, )UTC$/))
   expect(languageField().value).toBe('')
   expect(
     within(languageField())

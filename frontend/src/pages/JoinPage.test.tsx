@@ -337,6 +337,7 @@ test('[web-auth/R7-S5] The form and its native-language hint', async () => {
     const labels = [
       text.join.name,
       text.join.email,
+      text.timeZone.search,
       text.join.timeZone,
       text.join.nativeLanguage,
       text.join.password,
@@ -347,8 +348,8 @@ test('[web-auth/R7-S5] The form and its native-language hint', async () => {
       document.querySelectorAll('main input, main select'),
     ).filter((element) => (element as HTMLInputElement).type !== 'hidden')
     expect(all).toEqual(controls)
-    const zone = controls[2] as HTMLSelectElement
-    const language = controls[3] as HTMLSelectElement
+    const zone = controls[3] as HTMLSelectElement
+    const language = controls[4] as HTMLSelectElement
     expect(zone.value).toBe(defaultTimeZone())
     expect(language.value).toBe('')
     expect(language.selectedOptions[0].textContent).toBe(text.languages.choose)
@@ -356,8 +357,8 @@ test('[web-auth/R7-S5] The form and its native-language hint', async () => {
       language.getAttribute('aria-describedby') ?? '',
     )
     expect(hint?.textContent).toBe(text.join.languageHint)
-    expect(controls[4].getAttribute('autocomplete')).toBe('new-password')
     expect(controls[5].getAttribute('autocomplete')).toBe('new-password')
+    expect(controls[6].getAttribute('autocomplete')).toBe('new-password')
     // the full-width variant of web-client R27 (decision 29); widths in e2e/joinFrame.spec.ts
     expect(
       screen.getByRole('button', { name: text.join.submit }).className,

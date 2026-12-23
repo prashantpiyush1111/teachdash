@@ -1,0 +1,25 @@
+/* One field made of a search input and a select, under one legend. The fieldset has no look of
+   its own, and may shrink to its column (a fieldset's default minimum is its content). */
+.group {
+  min-inline-size: 0;
+  margin: 0 0 var(--space-block);
+  padding: 0;
+  border: 0;
+}
+
+/* A legend is not a flex item and WebKit ignores its margin, so its gap is padding. */
+.legend {
+  padding: 0 0 var(--space-adjacent);
+}
+
+.parts {
+  display: flex;
+  flex-direction: column;
+  /* The focus ring of the search input or the select must not reach the other one. */
+  gap: var(--space-inline);
+}
+
+/* The shared rule that dims an inset icon follows a select only. */
+.search:disabled ~ .icon {
+  opacity: var(--opacity-disabled);
+}

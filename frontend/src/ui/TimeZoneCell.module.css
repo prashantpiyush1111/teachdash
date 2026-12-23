@@ -1,0 +1,12 @@
+/* Two lines in a table cell: both wrap and are never cut. */
+.name {
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.id {
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+  line-height: var(--line-height-small);
+  overflow-wrap: anywhere;
+}

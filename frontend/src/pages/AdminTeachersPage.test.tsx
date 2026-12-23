@@ -264,19 +264,29 @@ test('[web-admin-teachers/R1-S1] Each teacher is shown with their status', async
   expect(rows).toHaveLength(3)
   const expected = [
     {
-      details: ['Anna Smith', 'anna@example.com', 'Europe/Berlin'],
+      details: [
+        'Anna Smith',
+        'anna@example.com',
+        /^Central European Time \(UTC\+0[12]:00\)$/,
+        'Europe/Berlin',
+      ],
       label: en.adminTeachers.status.ACTIVE,
       tone: badgeStyles.success,
       path: 'M7 10.2l2 2 4-4.4',
     },
     {
-      details: ['Boris Brown', 'boris@example.com', 'UTC'],
+      details: ['Boris Brown', 'boris@example.com', 'UTC+00:00', 'UTC'],
       label: en.adminTeachers.status.WAITING,
       tone: badgeStyles.neutral,
       path: 'M10 6v4l2.5 2',
     },
     {
-      details: ['Clara Cole', 'clara@example.com', 'Asia/Tokyo'],
+      details: [
+        'Clara Cole',
+        'clara@example.com',
+        'Japan Standard Time (UTC+09:00)',
+        'Asia/Tokyo',
+      ],
       label: en.adminTeachers.status.DEACTIVATED,
       tone: badgeStyles.neutral,
       path: 'M5 15L15 5',
@@ -441,11 +451,15 @@ test('[web-admin-teachers/R2-S2] The time zone of the browser is preselected', a
   const options = within(select)
     .getAllByRole('option')
     .map((option) => option.textContent)
-  expect(options).toContain('UTC')
-  expect(options).toContain('Europe/Moscow')
+  // each option's text ends with the zone's id, after its name and offset
+  expect(options).toContainEqual(expect.stringMatching(/(^|, )UTC$/))
+  expect(options).toContainEqual(expect.stringMatching(/(^|, )Europe\/Moscow$/))
+  const ids = within(select)
+    .getAllByRole<HTMLOptionElement>('option')
+    .map((option) => option.value)
   const offered = new Set([...Intl.supportedValuesOf('timeZone'), 'UTC'])
-  expect(options.filter((option) => !offered.has(option!))).toEqual([])
-  expect(options).toHaveLength(offered.size)
+  expect(ids.filter((id) => !offered.has(id))).toEqual([])
+  expect(ids).toHaveLength(offered.size)
 })
 
 test('[web-admin-teachers/R2-S3] Email already in use', async () => {
