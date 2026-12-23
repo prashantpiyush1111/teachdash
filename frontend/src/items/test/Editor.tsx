@@ -1,11 +1,4 @@
-import {
-  useEffect,
-  useLayoutEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { jsonEqual } from '../../pages/useItemDraft'
 import { Button } from '../../ui/Button'
@@ -13,11 +6,13 @@ import { Choice } from '../../ui/Choice'
 import { FieldErrors } from '../../ui/FieldErrors'
 import { IconButton } from '../../ui/IconButton'
 import { InfoIcon } from '../../ui/icons'
-import { LiveStatus } from '../../ui/LiveStatus'
 import { TextArea } from '../../ui/TextArea'
 import { TextInput } from '../../ui/TextInput'
 import { isBlank } from '../isBlank'
 import type { EditorProps } from '../registry'
+import { RowList } from '../rowList/RowList'
+import { focusKey, newId, type Removing } from '../rowList/rows'
+import { useRowFocus } from '../rowList/useRowFocus'
 import {
   MAX_OPTION_LENGTH,
   MAX_OPTIONS,
@@ -33,15 +28,9 @@ import {
   type Option,
   type Question,
 } from './messages'
-import { RemoveQuestionDialog } from './RemoveQuestionDialog'
 import styles from './Editor.module.css'
 
 export type TestPayload = { questions: unknown }
-
-// The ids of the questions and the options: a counter, never sent and never in the DOM as data.
-// Module-level, so a resync during the render can make new ones.
-let lastId = 0
-const newId = () => (lastId += 1)
 
 type PlainOption = { text: string; correct: boolean }
 type PlainQuestion = { text: string; multiple: boolean; options: PlainOption[] }
@@ -110,9 +99,6 @@ const markedCount = (question: Question) =>
 const hasCheckboxes = (question: Question) =>
   question.multiple || markedCount(question) >= 2
 
-// The control that takes the focus after the next render, by part and id.
-const key = (part: string, id: number) => `${part}:${id}`
-
 // The test Editor: 1 to 25 questions of a text, the checkbox "Several answers are correct" and
 // 2 to 10 options of a mark, a text and "Remove option" (web-item-test R1). It holds the
 // questions and options itself, each with a local id, and emits `{questions}` on each change,
@@ -129,17 +115,12 @@ export function TestEditor({
 }: EditorProps<TestPayload>) {
   const { t, i18n } = useTranslation()
   const base = useId()
-  const hintId = `${base}-hint`
-  const listId = `${base}-list`
   const [rows, setRows] = useState(() => withIds(plainFrom(payload)))
   // The questions whose "only the first marked option stays marked" notice shows, and the text
   // of the hidden status that says it once.
   const [kept, setKept] = useState<ReadonlySet<number>>(() => new Set())
   const [status, setStatus] = useState('')
-  const [removing, setRemoving] = useState<{
-    id: number
-    opener: HTMLElement | null
-  } | null>(null)
+  const [removing, setRemoving] = useState<Removing>(null)
   // Resync during the render, as React advises for state derived from a prop: the questions are
   // compared with the payload as they would read it, so a stored payload of another shape (a
   // null question, an absent `multiple`) settles on its own rows and does not loop.
@@ -168,41 +149,9 @@ export function TestEditor({
     return () => registerCheck(null)
   }, [registerCheck])
 
-  // The controls by part and id, and the one that takes the focus after the next render (Add,
-  // Remove, Up, Down, "Clear correct option").
-  const controls = useRef(new Map<string, HTMLElement>())
-  const focusNext = useRef<string | null>(null)
-  useEffect(() => {
-    const target = focusNext.current
-    if (target === null) return
-    focusNext.current = null
-    controls.current.get(target)?.focus()
-  })
-  // Add focuses its new row in the commit that renders it: a passive effect can run after a
-  // later flush has moved the page on (the Remove and Move focus stays passive, a closing
-  // dialog hands focus back first).
-  const focusAdded = useRef<string | null>(null)
-  useLayoutEffect(() => {
-    const target = focusAdded.current
-    if (target === null) return
-    focusAdded.current = null
-    controls.current.get(target)?.focus()
-  })
-  // Where the focus goes when the "Remove question" dialog closes over an opener that is gone or
-  // disabled (a resync shrank the list): the first question's text.
-  const listRef = useRef<HTMLOListElement>(null)
-  const fallbackFocus = useMemo(
-    () => ({
-      get current() {
-        return listRef.current?.querySelector('textarea') ?? null
-      },
-    }),
-    [],
-  )
-  const register = (name: string) => (element: HTMLElement | null) => {
-    if (element === null) controls.current.delete(name)
-    else controls.current.set(name, element)
-  }
+  // The controls by name, and the one that takes the focus after the next render (Add, Remove,
+  // Up, Down, "Clear correct option").
+  const focus = useRowFocus({ fallback: 'textarea' })
 
   const format = new Intl.NumberFormat(i18n.language)
 
@@ -252,8 +201,8 @@ export function TestEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [errors, i18n.language])
 
-  function change(next: Question[], focus?: string) {
-    focusNext.current = focus ?? null
+  function change(next: Question[], focusName?: string) {
+    focus.focusAfter(focusName ?? null)
     setRows(next)
     onChange({ questions: plainOf(next) })
   }
@@ -261,11 +210,11 @@ export function TestEditor({
   function editQuestion(
     id: number,
     edit: (question: Question) => Question,
-    focus?: string,
+    focusName?: string,
   ) {
     change(
       rows.map((question) => (question.id === id ? edit(question) : question)),
-      focus,
+      focusName,
     )
   }
 
@@ -291,7 +240,7 @@ export function TestEditor({
       multiple: false,
       options: [blankOption(), blankOption()],
     }
-    focusAdded.current = key('text', question.id)
+    focus.focusAdded(focusKey('text', question.id))
     change([...rows, question])
   }
 
@@ -303,18 +252,7 @@ export function TestEditor({
     clearNotice(id)
     // the question that took its place, else (the last one went) the one before it
     const target = next[at] ?? next[at - 1]
-    change(next, target === undefined ? undefined : key('text', target.id))
-  }
-
-  // Up and Down: the same button of the moved question; a question that reaches the first
-  // position gets the focus on its "Down" and one that reaches the last on its "Up", since the
-  // button just pressed is now disabled (web-content-items R3-S8 and R3-S9).
-  function move(index: number, by: -1 | 1, part: 'up' | 'down') {
-    const at = index + by
-    const next = [...rows]
-    ;[next[index], next[at]] = [next[at], next[index]]
-    const target = at === 0 ? 'down' : at === next.length - 1 ? 'up' : part
-    change(next, key(target, rows[index].id))
+    change(next, target === undefined ? undefined : focusKey('text', target.id))
   }
 
   function setMultiple(question: Question, on: boolean) {
@@ -360,7 +298,7 @@ export function TestEditor({
   function addOption(question: Question) {
     clearNotice(question.id)
     const option = blankOption()
-    focusAdded.current = key('opt', option.id)
+    focus.focusAdded(focusKey('opt', option.id))
     editQuestion(question.id, (each) => ({
       ...each,
       options: [...each.options, option],
@@ -375,7 +313,7 @@ export function TestEditor({
     editQuestion(
       question.id,
       (each) => ({ ...each, options }),
-      target === undefined ? undefined : key('opt', target.id),
+      target === undefined ? undefined : focusKey('opt', target.id),
     )
   }
 
@@ -387,253 +325,208 @@ export function TestEditor({
         ...each,
         options: each.options.map((option) => ({ ...option, correct: false })),
       }),
-      key('opt', question.options[0].id),
+      focusKey('opt', question.options[0].id),
     )
   }
 
-  const removingAt =
-    removing === null
-      ? -1
-      : rows.findIndex((question) => question.id === removing.id)
+  const noneIdOf = (question: Question) => `${base}-none-${question.id}`
 
   return (
-    <fieldset className={styles.group} aria-describedby={hintId}>
-      <legend className={styles.legend}>{t('items.test.label')}</legend>
-      <div className={styles.body}>
-        <p id={hintId} className={styles.hint}>
-          {t('items.test.hint', {
-            minQuestions: format.format(MIN_QUESTIONS),
-            maxQuestions: format.format(MAX_QUESTIONS),
-            minOptions: format.format(MIN_OPTIONS),
-            maxOptions: format.format(MAX_OPTIONS),
-            textLength: format.format(MAX_QUESTION_LENGTH),
-            optionLength: format.format(MAX_OPTION_LENGTH),
-          })}
-        </p>
-        <ol ref={listRef} className={styles.questions}>
-          {rows.map((question, index) => {
-            const number = format.format(index + 1)
-            const heading = t('items.test.questionHeading', { number })
-            const headingId = `${base}-h-${question.id}`
-            const keptId = `${base}-kept-${question.id}`
-            const noneId = `${base}-none-${question.id}`
-            const optionsId = `${base}-opts-${question.id}`
-            const checkboxes = hasCheckboxes(question)
-            const noCorrect = markedCount(question) === 0
-            return (
-              <li key={question.id} className={styles.question}>
-                <div
-                  role="group"
-                  aria-labelledby={headingId}
-                  aria-describedby={noCorrect ? noneId : undefined}
-                  className={styles.block}
-                >
-                  <div className={styles.head}>
-                    <h3 id={headingId} className={styles.heading}>
-                      {heading}
-                    </h3>
-                    <div className={styles.actions}>
-                      <Button
-                        variant="muted"
-                        ref={register(key('up', question.id))}
-                        ariaLabel={t('items.move.upFor', { title: heading })}
-                        disabled={index === 0}
-                        onClick={() => move(index, -1, 'up')}
-                      >
-                        {t('items.move.up')}
-                      </Button>
-                      <Button
-                        variant="muted"
-                        ref={register(key('down', question.id))}
-                        ariaLabel={t('items.move.downFor', { title: heading })}
-                        disabled={index === rows.length - 1}
-                        onClick={() => move(index, 1, 'down')}
-                      >
-                        {t('items.move.down')}
-                      </Button>
-                      <Button
-                        variant="muted"
-                        ref={register(key('remove', question.id))}
-                        ariaLabel={t('items.test.removeQuestionFor', {
-                          number,
-                        })}
-                        disabled={rows.length <= MIN_QUESTIONS}
-                        onClick={(event) =>
-                          setRemoving({
-                            id: question.id,
-                            opener: event.currentTarget,
-                          })
+    <RowList
+      rows={rows}
+      min={MIN_QUESTIONS}
+      max={MAX_QUESTIONS}
+      focus={focus}
+      onMove={change}
+      onAdd={addQuestion}
+      onRemove={confirmRemove}
+      removing={removing}
+      setRemoving={setRemoving}
+      copy={{
+        label: t('items.test.label'),
+        hint: t('items.test.hint', {
+          minQuestions: format.format(MIN_QUESTIONS),
+          maxQuestions: format.format(MAX_QUESTIONS),
+          minOptions: format.format(MIN_OPTIONS),
+          maxOptions: format.format(MAX_OPTIONS),
+          textLength: format.format(MAX_QUESTION_LENGTH),
+          optionLength: format.format(MAX_OPTION_LENGTH),
+        }),
+        add: t('items.test.addQuestion'),
+        remove: t('items.test.removeQuestion'),
+        removeFor: (index) =>
+          t('items.test.removeQuestionFor', {
+            number: format.format(index + 1),
+          }),
+        heading: (index) =>
+          t('items.test.questionHeading', {
+            number: format.format(index + 1),
+          }),
+        dialog: (index) => ({
+          title: t('items.test.removeDialog.title', {
+            number: format.format(index + 1),
+          }),
+          body: t('items.test.removeDialog.body', {
+            number: format.format(index + 1),
+          }),
+          cancel: t('items.test.removeDialog.cancel'),
+          confirm: t('items.test.removeDialog.confirm'),
+        }),
+      }}
+      counters={[
+        {
+          text: t('items.test.questionCounter', {
+            count: format.format(rows.length),
+            max: format.format(MAX_QUESTIONS),
+          }),
+        },
+      ]}
+      messages={shown.list}
+      status={status}
+      describedBy={(question) =>
+        markedCount(question) === 0 ? noneIdOf(question) : undefined
+      }
+    >
+      {(question, index) => {
+        const number = format.format(index + 1)
+        const keptId = `${base}-kept-${question.id}`
+        const noneId = noneIdOf(question)
+        const optionsId = `${base}-opts-${question.id}`
+        const checkboxes = hasCheckboxes(question)
+        const noCorrect = markedCount(question) === 0
+        return (
+          <>
+            <TextArea
+              flush
+              hideLabel
+              rows={2}
+              label={t('items.test.questionName', { number })}
+              value={question.text}
+              lang={lang}
+              textareaRef={focus.register(focusKey('text', question.id))}
+              error={shown.text.get(question.id)}
+              onChange={(value) =>
+                editQuestion(question.id, (each) => ({
+                  ...each,
+                  text: value,
+                }))
+              }
+            />
+            <div className={styles.multiple}>
+              <Choice
+                type="checkbox"
+                checked={question.multiple}
+                describedBy={kept.has(question.id) ? keptId : undefined}
+                onChange={(on) => setMultiple(question, on)}
+              >
+                {t('items.test.multiple')}
+              </Choice>
+              {kept.has(question.id) ? (
+                <p id={keptId} className={styles.note}>
+                  <InfoIcon size="small" />
+                  {t('items.test.kept')}
+                </p>
+              ) : null}
+            </div>
+            <div className={styles.options}>
+              <div className={styles.headings} aria-hidden="true">
+                <span className={styles.markHeading}>
+                  {t('items.test.correctHeading')}
+                </span>
+                <span className={styles.textHeading}>
+                  {t('items.test.optionHeading')}
+                </span>
+              </div>
+              <ul className={styles.rows}>
+                {question.options.map((option, at) => {
+                  const optionNumber = format.format(at + 1)
+                  const names = { question: number, number: optionNumber }
+                  const optionName = t('items.test.optionName', names)
+                  return (
+                    <li key={option.id} className={styles.option}>
+                      <Choice
+                        type={checkboxes ? 'checkbox' : 'radio'}
+                        name={
+                          checkboxes ? undefined : `${base}-q${question.id}`
                         }
-                      >
-                        {t('items.test.removeQuestion')}
-                      </Button>
-                    </div>
-                  </div>
-                  <TextArea
-                    flush
-                    hideLabel
-                    rows={2}
-                    label={t('items.test.questionName', { number })}
-                    value={question.text}
-                    lang={lang}
-                    textareaRef={register(key('text', question.id))}
-                    error={shown.text.get(question.id)}
-                    onChange={(value) =>
-                      editQuestion(question.id, (each) => ({
-                        ...each,
-                        text: value,
-                      }))
-                    }
-                  />
-                  <div className={styles.multiple}>
-                    <Choice
-                      type="checkbox"
-                      checked={question.multiple}
-                      describedBy={kept.has(question.id) ? keptId : undefined}
-                      onChange={(on) => setMultiple(question, on)}
-                    >
-                      {t('items.test.multiple')}
-                    </Choice>
-                    {kept.has(question.id) ? (
-                      <p id={keptId} className={styles.note}>
-                        <InfoIcon size="small" />
-                        {t('items.test.kept')}
-                      </p>
-                    ) : null}
-                  </div>
-                  <div className={styles.options}>
-                    <div className={styles.headings} aria-hidden="true">
-                      <span className={styles.markHeading}>
-                        {t('items.test.correctHeading')}
-                      </span>
-                      <span className={styles.textHeading}>
-                        {t('items.test.optionHeading')}
-                      </span>
-                    </div>
-                    <ul className={styles.rows}>
-                      {question.options.map((option, at) => {
-                        const optionNumber = format.format(at + 1)
-                        const names = { question: number, number: optionNumber }
-                        const optionName = t('items.test.optionName', names)
-                        return (
-                          <li key={option.id} className={styles.option}>
-                            <Choice
-                              type={checkboxes ? 'checkbox' : 'radio'}
-                              name={
-                                checkboxes
-                                  ? undefined
-                                  : `${base}-q${question.id}`
-                              }
-                              checked={option.correct}
-                              ariaLabel={t('items.test.markName', names)}
-                              onChange={(on) => mark(question, option, on)}
-                            />
-                            <TextInput
-                              flush
-                              label={optionName}
-                              value={option.text}
-                              lang={lang}
-                              autoComplete="off"
-                              inputRef={register(key('opt', option.id))}
-                              error={shown.option.get(option.id)}
-                              onChange={(value) =>
-                                editQuestion(question.id, (each) => ({
-                                  ...each,
-                                  options: each.options.map((other) =>
-                                    other.id === option.id
-                                      ? { ...other, text: value }
-                                      : other,
-                                  ),
-                                }))
-                              }
-                            />
-                            <IconButton
-                              icon="close"
-                              compact
-                              labelKey="items.test.removeOption"
-                              labelContext={
-                                isBlank(option.text) ? optionName : option.text
-                              }
-                              disabled={question.options.length <= MIN_OPTIONS}
-                              onClick={() => removeOption(question, at)}
-                            />
-                          </li>
-                        )
-                      })}
-                    </ul>
-                  </div>
-                  <div className={styles.addRow}>
-                    <div className={styles.buttons}>
-                      <Button
-                        variant="quiet"
-                        icon="plus"
-                        disabled={question.options.length >= MAX_OPTIONS}
-                        onClick={() => addOption(question)}
-                      >
-                        {t('items.test.addOption')}
-                      </Button>
-                      {checkboxes ? null : (
-                        <Button
-                          variant="muted"
-                          disabled={noCorrect}
-                          onClick={() => clearCorrect(question)}
-                        >
-                          {t('items.test.clearCorrect')}
-                        </Button>
-                      )}
-                    </div>
-                    <span className={styles.counter}>
-                      {t('items.test.optionCounter', {
-                        count: format.format(question.options.length),
-                        max: format.format(MAX_OPTIONS),
-                      })}
-                    </span>
-                  </div>
-                  <FieldErrors
-                    id={optionsId}
-                    messages={shown.options.get(question.id) ?? []}
-                  />
-                  {noCorrect ? (
-                    <p id={noneId} className={styles.note}>
-                      <InfoIcon size="small" />
-                      {t('items.test.noCorrect')}
-                    </p>
-                  ) : null}
-                </div>
-              </li>
-            )
-          })}
-        </ol>
-        <div className={styles.listEnd}>
-          <div className={styles.addRow}>
-            <Button
-              variant="quiet"
-              icon="plus"
-              disabled={rows.length >= MAX_QUESTIONS}
-              onClick={addQuestion}
-            >
-              {t('items.test.addQuestion')}
-            </Button>
-            <span className={styles.counter}>
-              {t('items.test.questionCounter', {
-                count: format.format(rows.length),
-                max: format.format(MAX_QUESTIONS),
-              })}
-            </span>
-          </div>
-          <FieldErrors id={listId} messages={shown.list} />
-          <LiveStatus message={status} />
-        </div>
-      </div>
-      {removing !== null && removingAt >= 0 ? (
-        <RemoveQuestionDialog
-          number={format.format(removingAt + 1)}
-          opener={removing.opener}
-          fallbackFocus={fallbackFocus}
-          onCancel={() => setRemoving(null)}
-          onConfirm={() => confirmRemove(removing.id)}
-        />
-      ) : null}
-    </fieldset>
+                        checked={option.correct}
+                        ariaLabel={t('items.test.markName', names)}
+                        onChange={(on) => mark(question, option, on)}
+                      />
+                      <TextInput
+                        flush
+                        label={optionName}
+                        value={option.text}
+                        lang={lang}
+                        autoComplete="off"
+                        inputRef={focus.register(focusKey('opt', option.id))}
+                        error={shown.option.get(option.id)}
+                        onChange={(value) =>
+                          editQuestion(question.id, (each) => ({
+                            ...each,
+                            options: each.options.map((other) =>
+                              other.id === option.id
+                                ? { ...other, text: value }
+                                : other,
+                            ),
+                          }))
+                        }
+                      />
+                      <IconButton
+                        icon="close"
+                        compact
+                        labelKey="items.test.removeOption"
+                        labelContext={
+                          isBlank(option.text) ? optionName : option.text
+                        }
+                        disabled={question.options.length <= MIN_OPTIONS}
+                        onClick={() => removeOption(question, at)}
+                      />
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+            <div className={styles.addRow}>
+              <div className={styles.buttons}>
+                <Button
+                  variant="quiet"
+                  icon="plus"
+                  disabled={question.options.length >= MAX_OPTIONS}
+                  onClick={() => addOption(question)}
+                >
+                  {t('items.test.addOption')}
+                </Button>
+                {checkboxes ? null : (
+                  <Button
+                    variant="muted"
+                    disabled={noCorrect}
+                    onClick={() => clearCorrect(question)}
+                  >
+                    {t('items.test.clearCorrect')}
+                  </Button>
+                )}
+              </div>
+              <span className={styles.counter}>
+                {t('items.test.optionCounter', {
+                  count: format.format(question.options.length),
+                  max: format.format(MAX_OPTIONS),
+                })}
+              </span>
+            </div>
+            <FieldErrors
+              id={optionsId}
+              messages={shown.options.get(question.id) ?? []}
+            />
+            {noCorrect ? (
+              <p id={noneId} className={styles.note}>
+                <InfoIcon size="small" />
+                {t('items.test.noCorrect')}
+              </p>
+            ) : null}
+          </>
+        )
+      }}
+    </RowList>
   )
 }

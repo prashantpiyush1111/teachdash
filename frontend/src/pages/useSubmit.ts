@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ApiError } from '../api/client'
+import { errorMessage } from '../api/client'
 
 // The state the course and lesson dialogs share: a request in flight (a second submit is ignored), the
 // form-level banner and a mounted flag, so a late answer touches nothing after the close.
@@ -35,9 +35,7 @@ export function useSubmit() {
       if (!mounted.current || onError(failure)) {
         return
       }
-      setError(
-        failure instanceof ApiError ? failure.message : t('errors.generic'),
-      )
+      setError(errorMessage(failure, t))
     } finally {
       inFlight.current = false
       if (mounted.current) {
@@ -46,7 +44,12 @@ export function useSubmit() {
     }
   }
 
-  return { error, submitting, inFlight, run }
+  // For a form's own check that refuses a submit: the last request's banner goes too.
+  function clearError() {
+    setError(undefined)
+  }
+
+  return { error, submitting, inFlight, run, clearError }
 }
 
 // After a form-level error, put focus back inside when disabling the submit button moved it out.

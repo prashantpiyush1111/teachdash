@@ -5712,7 +5712,7 @@ test('[web-content-items/R7-S11] Errors at the theory text show at the textarea 
       ui: 'en',
       text: 'Hello!',
       code: 'INVALID_TYPE',
-      message: 'This value is not valid. Please check it.',
+      message: 'This value is not valid. Check it.',
     },
     {
       name: 'REQUIRED ru',
@@ -5813,7 +5813,7 @@ test('[web-content-items/R8-S13] Errors at the title show at the Title field per
       ui: 'en',
       title: 'Hi',
       code: 'INVALID_TYPE',
-      message: 'This value is not valid. Please check it.',
+      message: 'This value is not valid. Check it.',
     },
     {
       name: 'TOO_LONG ru',

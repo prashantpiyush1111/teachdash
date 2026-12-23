@@ -702,9 +702,10 @@ async function openSecond(page: Page) {
   await expect(rowsOf(page)).toHaveCount(3)
   await rowsOf(page).nth(1).click()
   await expect(page).toHaveURL(/\?item=i2$/)
-  await expect(
-    page.getByRole('heading', { level: 2, name: 'Theory' }),
-  ).toBeVisible()
+  const heading = page.getByRole('heading', { level: 2, name: 'Theory' })
+  await expect(heading).toBeVisible()
+  // the heading takes focus after it is visible: wait, or that lands during the next fill
+  await expect(heading).toBeFocused()
 }
 
 test('[web-content-items/R3-S14] At 360 the dialog stacks its buttons, "Keep item" first and focused, with the position line before the text', async ({

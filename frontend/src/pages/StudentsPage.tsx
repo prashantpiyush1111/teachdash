@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ApiError, isForbidden } from '../api/client'
+import { isForbidden, errorMessage } from '../api/client'
 import {
   issueResetLink,
   listStudents,
@@ -32,6 +32,11 @@ import { Text } from '../ui/Text'
 import { TimeZoneCell } from '../ui/TimeZoneCell'
 import { AddStudentDialog, type AddedStudent } from './AddStudentDialog'
 import { JoinLinkPanel } from './JoinLinkPanel'
+import { RemoveStudentDialog } from './RemoveStudentDialog'
+import { usePendingFocus } from './usePendingFocus'
+
+// The outcome of a removal, shown under the header until the next action.
+type Removal = { kind: 'removed'; name: string } | { kind: 'gone' }
 
 type ShownLink = {
   id: string
@@ -53,6 +58,8 @@ function StudentRow({
   linkBox,
   onRefocused,
   onLink,
+  removeRef,
+  onRemove,
 }: {
   student: Student
   justAdded: boolean
@@ -65,6 +72,8 @@ function StudentRow({
   linkBox?: ReactNode
   onRefocused: () => void
   onLink: (issuer: HTMLButtonElement) => void
+  removeRef: (button: HTMLButtonElement) => () => void
+  onRemove: (opener: HTMLButtonElement) => void
 }) {
   const { t } = useTranslation()
   const action = useRef<HTMLButtonElement>(null)
@@ -99,20 +108,32 @@ function StudentRow({
             })
           : '',
         <TimeZoneCell key="zone" id={student.timeZone} />,
-        <Button
-          key="link"
-          ref={action}
-          variant="quiet"
-          icon="link"
-          rowAction
-          disabled={busy}
-          busy={pressed}
-          busyLabel={t('students.resetLink.busy')}
-          ariaLabel={t('students.resetLink.aria', { name: student.name })}
-          onClick={(event) => onLink(event.currentTarget)}
-        >
-          {t('students.resetLink.label')}
-        </Button>,
+        <ButtonRow key="actions" flush>
+          <Button
+            ref={action}
+            variant="quiet"
+            icon="link"
+            rowAction
+            disabled={busy}
+            busy={pressed}
+            busyLabel={t('students.resetLink.busy')}
+            ariaLabel={t('students.resetLink.aria', { name: student.name })}
+            onClick={(event) => onLink(event.currentTarget)}
+          >
+            {t('students.resetLink.label')}
+          </Button>
+          <Button
+            ref={(button) => (button ? removeRef(button) : undefined)}
+            variant="quiet"
+            icon="trash"
+            rowAction
+            disabled={busy}
+            ariaLabel={t('students.remove.actionFor', { name: student.name })}
+            onClick={(event) => onRemove(event.currentTarget)}
+          >
+            {t('students.remove.action')}
+          </Button>
+        </ButtonRow>,
       ]}
       follow={linkBox}
     />
@@ -153,6 +174,13 @@ export function StudentsPage() {
   const [busyId, setBusyId] = useState<string>()
   const [actionError, setActionError] = useState<string>()
   const [refocusId, setRefocusId] = useState<string>()
+  const [removing, setRemoving] = useState<{
+    student: Student
+    opener: HTMLButtonElement
+  }>()
+  const [removal, setRemoval] = useState<Removal>()
+  const [removeButtons] = useState(() => new Map<string, HTMLButtonElement>())
+  const pendingFocus = usePendingFocus()
   const [linkCopy, setLinkCopy] = useState<CopyStatus>('idle')
   const [joinOpen, setJoinOpen] = useState(false)
   const [joinBusy, setJoinBusy] = useState(false)
@@ -200,6 +228,15 @@ export function StudentsPage() {
     }
   }, [joinBusy])
 
+  useEffect(() => {
+    pendingFocus.run()
+  })
+
+  function clearMessages() {
+    setActionError(undefined)
+    setRemoval(undefined)
+  }
+
   const clearRefocus = useCallback(() => setRefocusId(undefined), [])
 
   async function onLink(student: Student, issuer: HTMLButtonElement) {
@@ -208,7 +245,7 @@ export function StudentsPage() {
     }
     busyRef.current = true
     setBusyId(student.id)
-    setActionError(undefined)
+    clearMessages()
     setRefocusId(undefined)
     // A refused request changed nothing: the list stays as it is.
     let refused = false
@@ -223,9 +260,7 @@ export function StudentsPage() {
     } catch (failure) {
       refused = isForbidden(failure)
       if (mounted.current) {
-        setActionError(
-          failure instanceof ApiError ? failure.message : t('errors.generic'),
-        )
+        setActionError(errorMessage(failure, t))
       }
     } finally {
       busyRef.current = false
@@ -255,6 +290,30 @@ export function StudentsPage() {
     )
     setPinnedId(added.id)
     setAdding(undefined)
+    clearMessages()
+    void load()
+  }
+
+  // A removed student leaves the list at once; the reload then confirms it. A 404 means they
+  // were not in it any more.
+  function onRemoved(student: Student, alreadyGone: boolean) {
+    if (!mounted.current || shown === undefined) {
+      return
+    }
+    // The next row as displayed, else the previous one, else "Add student".
+    const index = shown.findIndex((item) => item.id === student.id)
+    const neighbour = shown[index + 1] ?? shown[index - 1]
+    pendingFocus.set(() => {
+      const button = neighbour && removeButtons.get(neighbour.id)
+      ;(button ?? addStudent.current)?.focus()
+    })
+    setStudents((list) => list?.filter((item) => item.id !== student.id))
+    setShownLink((link) => (link?.id === student.id ? undefined : link))
+    setPinnedId((id) => (id === student.id ? undefined : id))
+    setRemoval(
+      alreadyGone ? { kind: 'gone' } : { kind: 'removed', name: student.name },
+    )
+    setRemoving(undefined)
     void load()
   }
 
@@ -331,6 +390,16 @@ export function StudentsPage() {
           <JoinLinkPanel id={joinPanelId} onBusyChange={setJoinBusy} />
         ) : null}
         {!linkRowShown ? linkBox : null}
+        <StatusMessage tone="success">
+          {removal?.kind === 'removed'
+            ? t('students.remove.done', { name: removal.name })
+            : undefined}
+        </StatusMessage>
+        {removal?.kind === 'gone' ? (
+          <StatusMessage tone="danger">
+            {t('students.remove.alreadyRemoved')}
+          </StatusMessage>
+        ) : null}
         {actionError ? (
           <StatusMessage tone="danger">{actionError}</StatusMessage>
         ) : null}
@@ -366,6 +435,14 @@ export function StudentsPage() {
               linkBox={shownLink?.id === student.id ? linkBox : undefined}
               onRefocused={clearRefocus}
               onLink={(issuer) => void onLink(student, issuer)}
+              removeRef={(button) => {
+                removeButtons.set(student.id, button)
+                return () => removeButtons.delete(student.id)
+              }}
+              onRemove={(opener) => {
+                clearMessages()
+                setRemoving({ student, opener })
+              }}
             />
           ))}
         </DataTable>
@@ -375,6 +452,16 @@ export function StudentsPage() {
           opener={adding.opener}
           onCancel={() => setAdding(undefined)}
           onAdded={onAdded}
+        />
+      ) : null}
+      {removing ? (
+        <RemoveStudentDialog
+          student={removing.student}
+          opener={removing.opener}
+          fallbackFocus={addStudent}
+          onCancel={() => setRemoving(undefined)}
+          onRemoved={() => onRemoved(removing.student, false)}
+          onGone={() => onRemoved(removing.student, true)}
         />
       ) : null}
     </Page>

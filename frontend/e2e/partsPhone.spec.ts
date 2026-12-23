@@ -347,6 +347,8 @@ for (const code of ['en', 'ru'] as const) {
     await del.click()
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
+    // off the Close button under the pointer: its tooltip would take the first Escape
+    await page.mouse.move(0, 0)
     await expect(dialog.getByRole('heading')).toHaveText(
       copy.parts.delete.title.replace('{{title}}', longTitle),
     )
@@ -364,6 +366,9 @@ for (const code of ['en', 'ru'] as const) {
     await keep.focus()
     await expectTrapped(page, key, [copy.parts.delete.confirm])
     await keep.focus()
+    await expect(
+      page.locator(`button[aria-label="${copy.ui.closeDialog}"] + span`),
+    ).toBeHidden()
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
     await expect(del).toBeFocused()

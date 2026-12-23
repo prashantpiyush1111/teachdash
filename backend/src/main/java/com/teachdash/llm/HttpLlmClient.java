@@ -73,9 +73,11 @@ public class HttpLlmClient implements LlmClient {
 			outcome = failure.timeout ? "timeout" : "provider_error";
 			log.warn("LLM call failed: outcome={} status={} exception={}", outcome, failure.httpStatus,
 					failure.exceptionClass);
-			throw failure.timeout
-					? new ApiException(HttpStatus.GATEWAY_TIMEOUT, "LLM_TIMEOUT")
-					: new ApiException(HttpStatus.BAD_GATEWAY, "LLM_PROVIDER_ERROR");
+			HttpStatus status = failure.timeout ? HttpStatus.GATEWAY_TIMEOUT : HttpStatus.BAD_GATEWAY;
+			String code = failure.timeout ? "LLM_TIMEOUT" : "LLM_PROVIDER_ERROR";
+			throw failure.answered
+					? new LlmAnsweredException(status, code, failure.inputTokens, failure.outputTokens)
+					: new ApiException(status, code);
 		}
 		finally {
 			meters.counter("llm.calls", "feature", feature, "outcome", outcome).increment();
@@ -87,13 +89,24 @@ public class HttpLlmClient implements LlmClient {
 		if (accepted(request, first)) {
 			return new LlmResponse(first.answer, first.inputTokens, first.outputTokens);
 		}
-		Reported second = send(request, feature);
-		int input = first.inputTokens + second.inputTokens;
-		int output = first.outputTokens + second.outputTokens;
+		Reported second;
+		try {
+			second = send(request, feature);
+		}
+		catch (LlmFailure failure) {
+			failure.addTokens(first.inputTokens, first.outputTokens);
+			throw failure;
+		}
+		int input = cappedSum(first.inputTokens, second.inputTokens);
+		int output = cappedSum(first.outputTokens, second.outputTokens);
 		if (accepted(request, second)) {
 			return new LlmResponse(second.answer, input, output);
 		}
 		throw new LlmBadAnswerException(input, output);
+	}
+
+	private static int cappedSum(int a, int b) {
+		return (int) Math.min((long) a + b, Integer.MAX_VALUE);
 	}
 
 	private static boolean accepted(LlmRequest request, Reported reported) {
@@ -148,7 +161,9 @@ public class HttpLlmClient implements LlmClient {
 			meters.counter("llm.tokens", "feature", feature, "kind", "output").increment(output);
 			JsonNode content = root.path("choices").path(0).path("message").path("content");
 			if (!content.isString() || content.asString().isBlank()) {
-				throw new LlmFailure(false, 200, new IllegalStateException());
+				LlmFailure failure = new LlmFailure(false, 200, new IllegalStateException());
+				failure.addTokens(input, output);
+				throw failure;
 			}
 			return new Reported(content.asString(), input, output);
 		}
@@ -194,12 +209,22 @@ public class HttpLlmClient implements LlmClient {
 		private final boolean timeout;
 		private final String httpStatus;
 		private final String exceptionClass;
+		/** Whether an attempt got a provider answer, and the tokens of such attempts. */
+		private boolean answered;
+		private int inputTokens;
+		private int outputTokens;
 
 		LlmFailure(boolean timeout, Integer httpStatus, Throwable cause) {
 			super(null, null, false, false);
 			this.timeout = timeout;
 			this.httpStatus = httpStatus == null ? "-" : String.valueOf(httpStatus);
 			this.exceptionClass = cause.getClass().getName();
+		}
+
+		void addTokens(int input, int output) {
+			answered = true;
+			inputTokens = cappedSum(inputTokens, input);
+			outputTokens = cappedSum(outputTokens, output);
 		}
 	}
 }

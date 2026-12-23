@@ -32,11 +32,11 @@
     "ITEM_LIMIT_REACHED": "You have reached the item limit for this part."
   },
   "fieldErrors": {
-    "REQUIRED": "Please fill this in.",
+    "REQUIRED": "Fill this in.",
     "TOO_SHORT": "This value is too short.",
     "TOO_LONG": "This value is too long.",
-    "INVALID_FORMAT": "This value is not valid. Please check it.",
-    "INVALID_TYPE": "This value is not valid. Please check it."
+    "INVALID_FORMAT": "This value is not valid. Check it.",
+    "INVALID_TYPE": "This value is not valid. Check it."
   },
   "ui": {
     "show": "Show",
@@ -55,7 +55,7 @@
   },
   "languages": {
     "choose": "Choose a language",
-    "required": "Please choose a native language.",
+    "required": "Choose a native language.",
     "loadFailed": "The list of languages could not be loaded.",
     "de": "German",
     "en": "English",
@@ -197,6 +197,17 @@
       "label": "Password reset link",
       "aria": "Password reset link: {{name}}",
       "busy": "Creating link…"
+    },
+    "remove": {
+      "action": "Remove",
+      "actionFor": "Remove: {{name}}",
+      "title": "Remove {{name}}?",
+      "body": "The student is removed from your list. Their course assignments, lesson access and answers, with their answer files, are deleted. If the student joins you again, none of the deleted data comes back. The student's account is not deleted.",
+      "keep": "Keep student",
+      "confirm": "Remove student",
+      "confirming": "Removing…",
+      "done": "{{name}} is removed from your students.",
+      "alreadyRemoved": "This student is no longer in your list. The list has been updated."
     },
     "joinLink": {
       "open": "Join link",
@@ -770,7 +781,7 @@
       "removeQuestionFor": "Remove question {{number}}",
       "removeDialog": {
         "title": "Remove question {{number}}?",
-        "body": "The question and its options are removed. This cannot be undone.",
+        "body": "Question {{number}} and its options are removed from the editor. The item changes when you save.",
         "cancel": "Keep question",
         "confirm": "Remove question"
       },

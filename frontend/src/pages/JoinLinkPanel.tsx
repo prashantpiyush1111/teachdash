@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ApiError } from '../api/client'
+import { errorMessage } from '../api/client'
 import {
   createJoinLink,
   getJoinLink,
@@ -143,8 +143,7 @@ export function JoinLinkPanel({
       if (mounted.current) {
         setMessage({
           tone: 'danger',
-          text:
-            failure instanceof ApiError ? failure.message : t('errors.generic'),
+          text: errorMessage(failure, t),
         })
       }
     } finally {
@@ -173,9 +172,7 @@ export function JoinLinkPanel({
       }
     } catch (failure) {
       if (mounted.current) {
-        setDialogError(
-          failure instanceof ApiError ? failure.message : t('errors.generic'),
-        )
+        setDialogError(errorMessage(failure, t))
       }
     } finally {
       busyRef.current = false

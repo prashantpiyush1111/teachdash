@@ -79,7 +79,7 @@ export function CreateCourseDialog({
       onClose={onCancel}
       busy={submitting}
     >
-      <Form noValidate onSubmit={onSubmit}>
+      <Form onSubmit={onSubmit}>
         <TextInput
           label={t('courses.create.titleLabel')}
           required
@@ -185,7 +185,7 @@ export function RenameCourseDialog({
       onClose={onCancel}
       busy={submitting}
     >
-      <Form noValidate onSubmit={onSubmit}>
+      <Form onSubmit={onSubmit}>
         <TextInput
           label={t('courses.create.titleLabel')}
           required

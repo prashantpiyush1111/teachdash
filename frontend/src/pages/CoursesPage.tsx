@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ApiError } from '../api/client'
+import { errorMessage } from '../api/client'
 import { listCourses, type Course } from '../api/courses'
 import { useAuth } from '../auth/AuthProvider'
 import { FrameBanner } from '../ui/AppFrame'
@@ -67,9 +67,7 @@ export function CoursesPage() {
       }
     } catch (failure) {
       if (mounted.current && seq === loadSeq.current) {
-        setLoadError(
-          failure instanceof ApiError ? failure.message : t('errors.generic'),
-        )
+        setLoadError(errorMessage(failure, t))
       }
     }
   }, [t])

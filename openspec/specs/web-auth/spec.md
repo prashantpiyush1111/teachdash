@@ -13,6 +13,7 @@ success it SHALL open the user's cabinet. On failure it SHALL show the translate
 message for the problem code, or the generic message, and keep the entered email. The
 page SHALL always show a short text telling users without a working password to ask
 their teacher or administrator for a link.
+A submit with an empty field SHALL mark it and send nothing.
 
 #### Scenario: web-auth/R1-S1 Valid credentials open the cabinet
 - **GIVEN** an active teacher with password "teacher-pass-1"
@@ -45,6 +46,26 @@ their teacher or administrator for a link.
 - **WHEN** the user submits the login form
 - **THEN** the generic message or the translated message for `CSRF_INVALID` is shown
 - **AND** the form can be submitted again
+
+#### Scenario: web-auth/R1-S7 An empty submit marks each empty field
+- **GIVEN** `/login` in `en` and in `ru`, with both fields empty; in a second run only the password filled; in a third run only the email filled; in a fourth run both empty after a failed login whose banner is shown
+- **WHEN** the user submits the form
+- **THEN** each empty field is `aria-invalid="true"` and shows "Fill this in." (Russian «Заполните это поле.») under it as its description, the browser's own validation message is not shown, the required fields keep `required` and no login request is sent in these four runs
+- **AND** in those four runs focus is on the topmost marked field, no summary or banner is added (the banner of the fourth run is gone) and the submit button stays enabled
+- **AND** typing in a marked field removes that field's message only
+- **AND** in a fifth run, with the email filled and a password of spaces only, the password counts as filled: no field is marked and one login request is sent with that password
+
+#### Scenario: web-auth/R1-S8 A malformed email is sent as a failed login
+- **GIVEN** the email "anna" (no "@") and a password are entered, and the backend answers the login with `INVALID_CREDENTIALS`
+- **WHEN** the user submits the form
+- **THEN** one login request is sent with the email "anna" and no field is marked by the client
+- **AND** the translated message for `INVALID_CREDENTIALS` is shown, the email field keeps its value and the password field is empty
+
+#### Scenario: web-auth/R1-S9 Too many login attempts
+- **GIVEN** the backend answers the login with status 429, code `RATE_LIMITED` and a `Retry-After` header of 120 seconds, with the UI in `en` and in `ru`
+- **WHEN** the user submits the login form
+- **THEN** the banner reads "Too many requests. Try again in a few minutes." (Russian «Слишком много запросов. Попробуйте через несколько минут.») with no wait time from the header
+- **AND** the email field keeps its value, the password field is empty and the form can be submitted again
 
 ### Requirement: R2 Routing by login state and role
 
@@ -183,7 +204,7 @@ another reason, the page SHALL stay and show a translated error.
 The web client SHALL show a set-password page at `/set-password` that reads the `token`
 parameter of the URL fragment and removes the fragment from the address bar. With a
 token, the form SHALL wait for the current-user check (R2); a failed check offers a
-retry instead. It SHALL ask for the password twice and check that both match, have at
+retry instead. It SHALL ask for the password twice and check that both are filled and match, have at
 least 8 characters and at most 72 bytes before sending. On success it SHALL open the
 link account's cabinet, replacing any session.
 
@@ -247,6 +268,21 @@ link account's cabinet, replacing any session.
 - **WHEN** `/set-password#token=abc` is opened
 - **THEN** the page title and the startup error with a "Try again" button (R2-S7) are shown, with no form
 - **AND** after the backend recovers, pressing "Try again" moves focus to the page title and then shows the form, which still sends the token "abc"
+
+#### Scenario: web-auth/R5-S13 An empty submit marks both fields
+- **GIVEN** `/set-password#token=abc` with the form shown and both fields empty, in `en` and in `ru`
+- **WHEN** the form is submitted
+- **THEN** each field is `aria-invalid="true"` and shows "Fill this in." (Russian «Заполните это поле.») under it as its description, the browser's own validation message is not shown and no request is sent
+- **AND** focus is on the "New password" field, no length or mismatch hint and no banner is shown, and the submit button stays enabled
+- **AND** typing in a marked field removes that field's message
+
+#### Scenario: web-auth/R5-S14 The empty check comes before the password rules
+- **GIVEN** the form is shown, and in separate runs: a valid new password with an empty repeat field; the new password "abc" with an empty repeat field; an empty new password with a filled repeat field
+- **WHEN** the form is submitted
+- **THEN** no request is sent and focus is on the first field from the top that has a message
+- **AND** in the first run only the repeat field is marked, with the required message and not the mismatch hint
+- **AND** in the second run the new password field shows the "at least 8 characters" hint and has focus, and the repeat field shows the required message
+- **AND** in the third run the new password field shows the required message and has focus, and the repeat field keeps its mismatch hint (web-client R14); a field never shows the required message together with a hint
 
 ### Requirement: R6 Session ended during use
 
@@ -322,7 +358,7 @@ page (web-profile R4); else, and after a reload, to their own cabinet.
 
 ### Requirement: R7 Join page for a visitor
 
-`/join`, open to everyone in the public frame (web-client R43), SHALL keep the token of the URL fragment in the address bar, wait for the session check and ask for the link's teacher (student-enrolment R9). A visitor SHALL see the constant heading "Join your teacher", the teacher's name and a form with a required native language, nothing preselected and a hint. A join SHALL open `/student` with a one-time "You joined {teacher}." status.
+`/join`, open to all in the public frame (web-client R43), SHALL keep the URL token in the address bar, await the session check and ask for the link's teacher (student-enrolment R9). A visitor SHALL see the constant heading "Join your teacher", the teacher's name and a form with a required native language, none preselected, a hint and options sorted by shown name. Empty fields SHALL be marked and block sending. A join SHALL open `/student` with a one-time "You joined {teacher}." status.
 
 #### Scenario: web-auth/R7-S1 A visitor joins and lands in the student cabinet
 - **GIVEN** `/join#token=abc` is opened by a visitor, the preview answers 200 with the teacher name "Мария", and the join answers 201
@@ -421,6 +457,29 @@ page (web-profile R4); else, and after a reload, to their own cabinet.
 - **WHEN** the form is read
 - **THEN** while the list is held the language select shows only its first option and the other fields work
 - **AND** when it fails the form shows the select's own error "The list of languages could not be loaded." with a secondary "Try again" (`languages.loadFailed`), submitting sends no request and shows `languages.required` under the select, and pressing "Try again" loads the list again and the select offers the languages
+
+#### Scenario: web-auth/R7-S18 An empty join submit marks each empty field
+- **GIVEN** `/join#token=abc` for a visitor, in `en` and in `ru`, with nothing entered or chosen (the time zone stays preselected)
+- **WHEN** the visitor submits
+- **THEN** the name, email, password and repeat fields are `aria-invalid="true"` with "Fill this in." (Russian «Заполните это поле.») and the language select shows "Choose a native language." (Russian «Выберите родной язык.»), each as the field's description, the language hint staying in the select's description
+- **AND** focus is on the name field, no request is sent, the browser's own validation message is not shown, no banner is added and the submit button stays enabled
+- **AND** after a join answered with status 429, whose banner is shown, a submit with an emptied field removes the banner and sends nothing
+- **AND** editing a marked field removes its message, the repeat field included
+- **AND** with a name of spaces only, a password and repeat of eight spaces each and the rest valid, only the name is marked: a name of spaces counts as empty, a password of spaces as filled
+- **AND** with only the repeat field empty and the rest valid, only that field is marked and focused, with no mismatch hint
+- **AND** with the password "abc" and an empty repeat field, the password field shows the length hint and the repeat field the required message
+
+#### Scenario: web-auth/R7-S19 A malformed email is checked by the backend
+- **GIVEN** the form is filled with the email "anna" (no "@"), and the join answers 400 `VALIDATION_FAILED` with `errors` `[{field: "email", code: "INVALID_FORMAT"}]`
+- **WHEN** the visitor submits
+- **THEN** one join request is sent with the email "anna"
+- **AND** "This value is not valid. Check it." (Russian «Значение недопустимо. Проверьте его.») is shown under the email field, which takes focus, and the entered values are kept
+
+#### Scenario: web-auth/R7-S20 Native language options follow the shown names
+- **GIVEN** `/join#token=abc` for a visitor, and `/api/languages` lists "de", "en", "es", "fr" and "ru" in this order
+- **WHEN** the form is read in `en`
+- **THEN** after "Choose a language" the options are "English", "French", "German", "Russian", "Spanish", in this order
+- **AND** after the visitor chooses "German" and switches the UI language to `ru`, the options are «Английский», «Испанский», «Немецкий», «Русский», «Французский», in this order, and «Немецкий» is still selected
 
 ### Requirement: R8 Join page for a signed-in person
 

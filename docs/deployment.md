@@ -69,3 +69,17 @@ Candidate providers that accept OpenAI-style chat completions with `image_url` d
 1. Newer OpenAI and reasoning models reject `max_tokens` and want `max_completion_tokens`: set `LLM_MAX_TOKENS_FIELD`.
 2. Reasoning tokens count as output and can exhaust a small limit, giving an empty answer; that is a 502 `LLM_PROVIDER_ERROR`, and its tokens are still counted.
 3. Azure OpenAI uses the deployment name as `LLM_MODEL`, and whether a static key works as a Bearer token is unverified.
+
+### Daily limits and usage records
+
+Features call the model only through the metered client, which limits the tokens (input plus output) of one UTC day. The variables are optional:
+
+| Variable | Meaning |
+| --- | --- |
+| `LLM_DAILY_TOKENS_TEACHER` | Tokens a teacher may use per day. Unset or empty means 200000. |
+| `LLM_DAILY_TOKENS_STUDENT` | Tokens a student may use per day. Unset or empty means 100000. |
+| `LLM_GLOBAL_DAILY_TOKENS` | Cap for all users together per day. Unset or empty means 10000000. |
+
+A value of 0 refuses every call under that limit; a negative value stops the backend at start. A user at or over their limit gets 429 `LLM_LIMIT_REACHED` with `Retry-After` (seconds to UTC midnight). When all users together are at or over the cap, a call gets 503 `LLM_BUDGET_EXHAUSTED`. The admin has no user limit, but their tokens count towards the cap and the cap applies to them. Calls already running are not stopped, so a day can end slightly above a limit.
+
+Each call that got a provider answer is stored as a row in `llm_usage` (user, feature, model, token counts, time; no prompt or answer). A job deletes rows older than 90 days at 04:00 UTC (`teachdash.llm.usage-cleanup.enabled` and `.cron`).

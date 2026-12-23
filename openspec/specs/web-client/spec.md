@@ -356,7 +356,7 @@ the arrow SHALL reach the field, as a click on its text does.
 - **AND** a select without the prop renders no icon and gets none of those rules, and the arrow and select rules of web-client R28-S2 are unchanged
 
 ### Requirement: R14 New-password hints while typing
-Forms asking for a new password twice (profile, set-password, join) SHALL show a translated hint while the user types: length under the new password, mismatch under the repeat. A hint SHALL go away once its rule is met; an empty field SHALL show none. The button SHALL stay enabled; a submit with a broken rule sends nothing and focuses the first field with a hint. A standing hint SHALL be announced once, 1 second after the last edit, unless the language changed or a submit moved focus to a hint.
+Forms asking for a new password twice (profile, set-password, join) SHALL show a translated hint while the user types: length under the new password, mismatch under the repeat. A hint SHALL go once its rule is met; an empty field shows none. The button SHALL stay enabled; a refused submit sends nothing and focuses the first field with a hint or required message. A standing hint SHALL be announced once, 1 second after the last edit, unless the language changed or a submit moved focus to a hint.
 
 #### Scenario: web-client/R14-S1 Short new password
 - **GIVEN** the profile password form, and in a second run the set-password page, with empty fields

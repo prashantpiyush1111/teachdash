@@ -1,19 +1,13 @@
-import {
-  useEffect,
-  useLayoutEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { jsonEqual } from '../../pages/useItemDraft'
-import { Button } from '../../ui/Button'
 import { Choice } from '../../ui/Choice'
 import { FieldErrors } from '../../ui/FieldErrors'
-import { LiveStatus } from '../../ui/LiveStatus'
 import { TextArea } from '../../ui/TextArea'
 import type { EditorProps } from '../registry'
+import { RowList } from '../rowList/RowList'
+import { focusKey, newId, type Removing } from '../rowList/rows'
+import { useRowFocus } from '../rowList/useRowFocus'
 import { MAX_STATEMENT_LENGTH, MAX_STATEMENTS, MIN_STATEMENTS } from './limits'
 import {
   trueFalseErrors,
@@ -21,18 +15,12 @@ import {
   type Message,
   type Statement,
 } from './messages'
-import { RemoveStatementDialog } from './RemoveStatementDialog'
 import styles from './Editor.module.css'
 
 export type TrueFalsePayload = {
   allowNotStated?: unknown
   statements?: unknown
 }
-
-// The ids of the statements: a counter, never sent and never in the DOM as data. Module-level,
-// so a resync during the render can make new ones.
-let lastId = 0
-const newId = () => (lastId += 1)
 
 type Plain = { text: string; answer: string }
 type PlainPayload = { allowNotStated: boolean; statements: Plain[] }
@@ -96,9 +84,6 @@ const plainOf = (
   statements: rows.map(({ text, answer }) => ({ text, answer })),
 })
 
-// The control that takes the focus after the next render, by part and id.
-const key = (part: string, id: number) => `${part}:${id}`
-
 // The true-false Editor: 1 to 25 statements of a text and a "Correct answer" group of native
 // radios, with "Up", "Down" and "Remove statement" (web-item-true-false R2). It holds the
 // statements itself, each with a local id, and emits `{allowNotStated, statements}` on each
@@ -115,9 +100,7 @@ export function TrueFalseEditor({
 }: EditorProps<TrueFalsePayload>) {
   const { t, i18n } = useTranslation()
   const base = useId()
-  const hintId = `${base}-hint`
   const settingHintId = `${base}-setting`
-  const listId = `${base}-list`
   const [allowNotStated, setAllowNotStated] = useState(
     () => plainFrom(payload).allowNotStated,
   )
@@ -131,10 +114,7 @@ export function TrueFalseEditor({
   )
   const [status, setStatus] = useState('')
   const [seenErrors, setSeenErrors] = useState(errors)
-  const [removing, setRemoving] = useState<{
-    id: number
-    opener: HTMLElement | null
-  } | null>(null)
+  const [removing, setRemoving] = useState<Removing>(null)
   // Resync during the render, as React advises for state derived from a prop: the rows are
   // compared with the payload as they would read it, so a stored payload of another shape (no
   // `allowNotStated`, an answer read as `""`) settles on its own rows and does not loop.
@@ -172,41 +152,10 @@ export function TrueFalseEditor({
     return () => registerCheck(null)
   }, [registerCheck])
 
-  // The controls by part and id, and the one that takes the focus after the next render (Add,
-  // Remove, Up, Down).
-  const controls = useRef(new Map<string, HTMLElement>())
-  const focusNext = useRef<string | null>(null)
-  useEffect(() => {
-    const target = focusNext.current
-    if (target === null) return
-    focusNext.current = null
-    controls.current.get(target)?.focus()
-  })
-  // Add focuses its new row in the commit that renders it: a passive effect can run after a
-  // later flush has moved the page on (the Remove and Move focus stays passive, a closing
-  // dialog hands focus back first).
-  const focusAdded = useRef<string | null>(null)
-  useLayoutEffect(() => {
-    const target = focusAdded.current
-    if (target === null) return
-    focusAdded.current = null
-    controls.current.get(target)?.focus()
-  })
-  // Where the focus goes when the "Remove statement" dialog closes over an opener that is gone
-  // or disabled (a resync shrank the list): the first statement's text.
-  const listRef = useRef<HTMLOListElement>(null)
-  const fallbackFocus = useMemo(
-    () => ({
-      get current() {
-        return listRef.current?.querySelector('textarea') ?? null
-      },
-    }),
-    [],
-  )
-  const register = (name: string) => (element: HTMLElement | null) => {
-    if (element === null) controls.current.delete(name)
-    else controls.current.set(name, element)
-  }
+  // The controls by name, and the one that takes the focus after the next render (Add, Remove,
+  // Up, Down).
+  const focus = useRowFocus({ fallback: 'textarea' })
+  const { register } = focus
 
   const format = new Intl.NumberFormat(i18n.language)
 
@@ -260,8 +209,12 @@ export function TrueFalseEditor({
     if (next.size === 0) setStatus('')
   }
 
-  function change(next: Statement[], allow = allowNotStated, focus?: string) {
-    focusNext.current = focus ?? null
+  function change(
+    next: Statement[],
+    allow = allowNotStated,
+    focusName?: string,
+  ) {
+    focus.focusAfter(focusName ?? null)
     setRows(next)
     setAllowNotStated(allow)
     onChange(plainOf(allow, next))
@@ -288,7 +241,7 @@ export function TrueFalseEditor({
 
   function addStatement() {
     const statement: Statement = { id: newId(), text: '', answer: 'true' }
-    focusAdded.current = key('text', statement.id)
+    focus.focusAdded(focusKey('text', statement.id))
     change([...rows, statement])
   }
 
@@ -303,19 +256,8 @@ export function TrueFalseEditor({
     change(
       next,
       allowNotStated,
-      target === undefined ? undefined : key('text', target.id),
+      target === undefined ? undefined : focusKey('text', target.id),
     )
-  }
-
-  // Up and Down: the same button of the moved statement; a statement that reaches the first
-  // position gets the focus on its "Down" and one that reaches the last on its "Up", since the
-  // button just pressed is now disabled (web-content-items R3-S8 and R3-S9).
-  function move(index: number, by: -1 | 1, part: 'up' | 'down') {
-    const at = index + by
-    const next = [...rows]
-    ;[next[index], next[at]] = [next[at], next[index]]
-    const target = at === 0 ? 'down' : at === next.length - 1 ? 'up' : part
-    change(next, allowNotStated, key(target, rows[index].id))
   }
 
   // The setting. On, every row gains "Not stated" and nothing else changes, nothing is said.
@@ -353,23 +295,57 @@ export function TrueFalseEditor({
     announce(t('items.trueFalse.resetLive', { count: cleared.length }))
   }
 
-  const removingAt =
-    removing === null
-      ? -1
-      : rows.findIndex((statement) => statement.id === removing.id)
   const choices = allowNotStated ? ANSWERS : ANSWERS.slice(0, 2)
 
   return (
-    <fieldset className={styles.group} aria-describedby={hintId}>
-      <legend className={styles.legend}>{t('items.trueFalse.label')}</legend>
-      <div className={styles.body}>
-        <p id={hintId} className={styles.hint}>
-          {t('items.trueFalse.hint', {
-            min: MIN_STATEMENTS,
+    <RowList
+      rows={rows}
+      min={MIN_STATEMENTS}
+      max={MAX_STATEMENTS}
+      focus={focus}
+      onMove={(next, focusName) => change(next, allowNotStated, focusName)}
+      onAdd={addStatement}
+      onRemove={confirmRemove}
+      removing={removing}
+      setRemoving={setRemoving}
+      copy={{
+        label: t('items.trueFalse.label'),
+        hint: t('items.trueFalse.hint', {
+          min: MIN_STATEMENTS,
+          max: MAX_STATEMENTS,
+          textLength: MAX_STATEMENT_LENGTH,
+        }),
+        add: t('items.trueFalse.addStatement'),
+        remove: t('items.trueFalse.removeStatement'),
+        removeFor: (index) =>
+          t('items.trueFalse.removeStatementFor', {
+            number: format.format(index + 1),
+          }),
+        heading: (index) =>
+          t('items.trueFalse.statementHeading', {
+            number: format.format(index + 1),
+          }),
+        dialog: (index) => {
+          const number = format.format(index + 1)
+          return {
+            title: t('items.trueFalse.removeDialog.title', { number }),
+            body: t('items.trueFalse.removeDialog.body', { number }),
+            cancel: t('items.trueFalse.removeDialog.cancel'),
+            confirm: t('items.trueFalse.removeDialog.confirm'),
+          }
+        },
+      }}
+      counters={[
+        {
+          text: t('items.trueFalse.statementCounter', {
+            count: rows.length,
             max: MAX_STATEMENTS,
-            textLength: MAX_STATEMENT_LENGTH,
-          })}
-        </p>
+          }),
+        },
+      ]}
+      messages={shown.list}
+      status={status}
+      before={
         <div className={styles.setting}>
           <Choice
             type="checkbox"
@@ -383,156 +359,75 @@ export function TrueFalseEditor({
             {t('items.trueFalse.allowNotStatedHint')}
           </p>
         </div>
-        <ol ref={listRef} className={styles.statements}>
-          {rows.map((statement, index) => {
-            const number = format.format(index + 1)
-            const heading = t('items.trueFalse.statementHeading', { number })
-            const headingId = `${base}-h-${statement.id}`
-            const legendId = `${base}-l-${statement.id}`
-            const answerId = `${base}-a-${statement.id}`
-            // one slot per row: the message of the check or of a 400, else the note of the
-            // switch-off, unless the row was answered since
-            const answerMessage = dismissed.has(statement.id)
-              ? undefined
-              : (shown.answer.get(statement.id) ??
-                (notes.has(statement.id)
-                  ? t('items.trueFalse.errors.answer.REQUIRED')
-                  : undefined))
-            return (
-              <li key={statement.id} className={styles.statement}>
-                <div
-                  role="group"
-                  aria-labelledby={headingId}
-                  className={styles.block}
-                >
-                  <div className={styles.head}>
-                    <h3 id={headingId} className={styles.heading}>
-                      {heading}
-                    </h3>
-                    <div className={styles.actions}>
-                      <Button
-                        variant="muted"
-                        ref={register(key('up', statement.id))}
-                        ariaLabel={t('items.move.upFor', { title: heading })}
-                        disabled={index === 0}
-                        onClick={() => move(index, -1, 'up')}
-                      >
-                        {t('items.move.up')}
-                      </Button>
-                      <Button
-                        variant="muted"
-                        ref={register(key('down', statement.id))}
-                        ariaLabel={t('items.move.downFor', { title: heading })}
-                        disabled={index === rows.length - 1}
-                        onClick={() => move(index, 1, 'down')}
-                      >
-                        {t('items.move.down')}
-                      </Button>
-                      <Button
-                        variant="muted"
-                        ref={register(key('remove', statement.id))}
-                        ariaLabel={t('items.trueFalse.removeStatementFor', {
-                          number,
-                        })}
-                        disabled={rows.length <= MIN_STATEMENTS}
-                        onClick={(event) =>
-                          setRemoving({
-                            id: statement.id,
-                            opener: event.currentTarget,
-                          })
-                        }
-                      >
-                        {t('items.trueFalse.removeStatement')}
-                      </Button>
-                    </div>
-                  </div>
-                  <TextArea
-                    flush
-                    hideLabel
-                    rows={2}
-                    label={t('items.trueFalse.statementName', { number })}
-                    value={statement.text}
-                    lang={lang}
-                    textareaRef={register(key('text', statement.id))}
-                    error={shown.text.get(statement.id)}
-                    onChange={(value) =>
-                      editStatement(statement.id, (each) => ({
-                        ...each,
-                        text: value,
-                      }))
-                    }
-                  />
-                  <fieldset
-                    className={styles.answer}
-                    aria-labelledby={`${legendId} ${headingId}`}
-                  >
-                    <legend id={legendId} className={styles.answerLegend}>
-                      {t('items.trueFalse.answerLegend')}
-                      <span className={styles.answerComma}>,</span>
-                    </legend>
-                    <div className={styles.answerBody}>
-                      <div className={styles.radios}>
-                        {choices.map((answer, at) => (
-                          <Choice
-                            key={answer}
-                            type="radio"
-                            name={`${base}-${statement.id}`}
-                            checked={statement.answer === answer}
-                            describedBy={
-                              answerMessage === undefined ? undefined : answerId
-                            }
-                            invalid={answerMessage !== undefined && at === 0}
-                            onChange={(on) => {
-                              if (on) pick(statement.id, answer)
-                            }}
-                          >
-                            {t(ANSWER_KEYS[answer])}
-                          </Choice>
-                        ))}
-                      </div>
-                      <FieldErrors
-                        id={answerId}
-                        messages={
-                          answerMessage === undefined ? [] : [answerMessage]
-                        }
-                      />
-                    </div>
-                  </fieldset>
-                </div>
-              </li>
-            )
-          })}
-        </ol>
-        <div className={styles.listEnd}>
-          <div className={styles.addRow}>
-            <Button
-              variant="quiet"
-              icon="plus"
-              disabled={rows.length >= MAX_STATEMENTS}
-              onClick={addStatement}
+      }
+    >
+      {(statement, index, headingId) => {
+        const number = format.format(index + 1)
+        const legendId = `${base}-l-${statement.id}`
+        const answerId = `${base}-a-${statement.id}`
+        // one slot per row: the message of the check or of a 400, else the note of the
+        // switch-off, unless the row was answered since
+        const answerMessage = dismissed.has(statement.id)
+          ? undefined
+          : (shown.answer.get(statement.id) ??
+            (notes.has(statement.id)
+              ? t('items.trueFalse.errors.answer.REQUIRED')
+              : undefined))
+        return (
+          <>
+            <TextArea
+              flush
+              hideLabel
+              rows={2}
+              label={t('items.trueFalse.statementName', { number })}
+              value={statement.text}
+              lang={lang}
+              textareaRef={register(focusKey('text', statement.id))}
+              error={shown.text.get(statement.id)}
+              onChange={(value) =>
+                editStatement(statement.id, (each) => ({
+                  ...each,
+                  text: value,
+                }))
+              }
+            />
+            <fieldset
+              className={styles.answer}
+              aria-labelledby={`${legendId} ${headingId}`}
             >
-              {t('items.trueFalse.addStatement')}
-            </Button>
-            <span className={styles.counter}>
-              {t('items.trueFalse.statementCounter', {
-                count: rows.length,
-                max: MAX_STATEMENTS,
-              })}
-            </span>
-          </div>
-          <FieldErrors id={listId} messages={shown.list} />
-          <LiveStatus message={status} />
-        </div>
-      </div>
-      {removing !== null && removingAt >= 0 ? (
-        <RemoveStatementDialog
-          number={format.format(removingAt + 1)}
-          opener={removing.opener}
-          fallbackFocus={fallbackFocus}
-          onCancel={() => setRemoving(null)}
-          onConfirm={() => confirmRemove(removing.id)}
-        />
-      ) : null}
-    </fieldset>
+              <legend id={legendId} className={styles.answerLegend}>
+                {t('items.trueFalse.answerLegend')}
+                <span className={styles.answerComma}>,</span>
+              </legend>
+              <div className={styles.answerBody}>
+                <div className={styles.radios}>
+                  {choices.map((answer, at) => (
+                    <Choice
+                      key={answer}
+                      type="radio"
+                      name={`${base}-${statement.id}`}
+                      checked={statement.answer === answer}
+                      describedBy={
+                        answerMessage === undefined ? undefined : answerId
+                      }
+                      invalid={answerMessage !== undefined && at === 0}
+                      onChange={(on) => {
+                        if (on) pick(statement.id, answer)
+                      }}
+                    >
+                      {t(ANSWER_KEYS[answer])}
+                    </Choice>
+                  ))}
+                </div>
+                <FieldErrors
+                  id={answerId}
+                  messages={answerMessage === undefined ? [] : [answerMessage]}
+                />
+              </div>
+            </fieldset>
+          </>
+        )
+      }}
+    </RowList>
   )
 }
