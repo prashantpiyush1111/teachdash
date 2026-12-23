@@ -641,7 +641,7 @@ test("[web-client/R49-S3] The course page takes nothing from another student's s
 
     // then the title is nowhere and the courses are asked for
     expect(document.body.innerHTML).not.toContain('Old course title')
-    expect(calls('student/courses')).toHaveLength(1)
+    await waitFor(() => expect(calls('student/courses')).toHaveLength(1))
 
     if (status === 404) {
       lessonsHeld.finish(problem(404, 'NOT_FOUND'))
