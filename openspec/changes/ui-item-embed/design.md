@@ -61,7 +61,7 @@ A fourteenth type changes lists, counts and picker indexes; no assertion is drop
 - `e2e/items.spec.ts`: entries, `nth` indexes, Tab runs and disabled entries.
 - `e2e/russianFit.spec.ts`, `e2e/itemWordBox.spec.ts`: counts and indexes.
 - `e2e/itemSort.spec.ts`, `e2e/itemReorder.spec.ts`: the "Material" count is 4 (3 on `main` and on the branch alone).
-- **Picker viewport heights** (`e2e/items.spec.ts`, `e2e/russianFit.spec.ts`, `e2e/itemWordBox.spec.ts`): `main` sized them for thirteen entries with "Link", the branch for thirteen with "Embed". The `frontend-implementer` measures the panel with fourteen (`en` and `ru`, at the widths of each test, with the limit banner where the test shows it) when the merge is done and raises each height that no longer fits, reporting the numbers; no height is given here.
+- **Picker viewport heights** (`e2e/items.spec.ts`, `e2e/russianFit.spec.ts`, `e2e/itemWordBox.spec.ts`): `main` sized them for thirteen entries with "Link", the branch for thirteen with "Embed". The `frontend-implementer` measures the panel with fourteen (`en` and `ru`, at the widths of each test, with the limit banner where the test shows it) when the merge is done and raises each height that no longer fits, reporting the numbers; no height is given here. Measured after the merge (macOS): 928 px `en`, 964 px `ru`, 1043 px `ru` with the banner; heights are now 1380 and 1080 (`items`), 1090 (`itemWordBox`), 1150 (`russianFit`).
 
 `e2e/typeCatalogueFit.spec.ts` uses its own registry of all 19 types and is not expected to change.
 
