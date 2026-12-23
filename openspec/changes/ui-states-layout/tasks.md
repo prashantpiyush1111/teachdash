@@ -20,8 +20,8 @@ Frontend only: no "Failing tests" section and no test review task. Each slice wr
 
 ## 4. Delete dialogs' count line
 
-- [ ] 4.1 Add `e2e/deleteDialogs.spec.ts` with `[web-content-structure/R13-S2]`, `[web-content-structure/R13-S5]` and `[web-content-structure/R13-S6]`: lesson, part and item dialogs, 1280 and 360, `en` and `ru`, the buttons' top edge while the count is held equals the one after 3, 0 and 500, and in every state the gap from the bottom of the reserved line area to the first button is 20 px. See the button-position assertions red (the gap one guards today's 20 px).
-- [ ] 4.2 Add `reserve` to `src/ui/Text.tsx` and its CSS and pass it from `src/pages/DeleteImpactLine.tsx` (decision 4). Verify: the new tests green; the lesson, part, item dialog tests and `useDeleteImpact.test.tsx` green unchanged; Playwright `lessons`, `parts`, `items`; build and lint green. Commit.
+- [x] 4.1 Add `e2e/deleteDialogs.spec.ts` with `[web-content-structure/R13-S2]`, `[web-content-structure/R13-S5]` and `[web-content-structure/R13-S6]`: lesson, part and item dialogs, 1280 and 360, `en` and `ru`, the buttons' top edge while the count is held equals the one after 3, 0 and 500, and in every state the gap from the bottom of the reserved line area to the first button is 20 px. See the button-position assertions red (the gap one guards today's 20 px).
+- [x] 4.2 Add `reserve` to `src/ui/Text.tsx` and its CSS and pass it from `src/pages/DeleteImpactLine.tsx` (decision 4). Verify: the new tests green; the lesson, part, item dialog tests and `useDeleteImpact.test.tsx` green unchanged; Playwright `lessons`, `parts`, `items`; build and lint green. Commit.
 
 ## 5. Data table rows and design code
 
