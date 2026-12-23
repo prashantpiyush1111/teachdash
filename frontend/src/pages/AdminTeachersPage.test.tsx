@@ -309,7 +309,32 @@ test('[web-admin-teachers/R1-S1] Each teacher is shown with their status', async
     expect(link.getAttribute('href')).toBe(`/admin/teachers/${ids[index]}`)
     expect(link.classList.contains(linkStyles.link)).toBe(true)
     expect(row.querySelector('a, button')).toBe(link)
+    // before the row's badge too, and the rest of the row is unchanged: no other link,
+    // and the other cells hold plain text and the action buttons
+    const badge = within(row).getByText(expected[index].label)
+    expect(
+      link.compareDocumentPosition(badge) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(row.cells).toHaveLength(4)
+    expect(row.querySelectorAll('a')).toHaveLength(1)
+    expect(row.cells[1].querySelector('button')).toBeNull()
+    expect(row.cells[2].querySelector('button')).toBeNull()
   })
+
+  // and the UI text comes from the translation resources: it follows the UI language
+  try {
+    await act(() => i18n.changeLanguage('ru'))
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((header) => header.textContent),
+    ).toEqual(Object.values(ru.adminTeachers.columns))
+    Object.values(ru.adminTeachers.status).forEach((status) => {
+      expect(within(table).getByText(status)).toBeTruthy()
+    })
+  } finally {
+    await act(() => i18n.changeLanguage('en'))
+  }
 })
 
 test('[web-admin-teachers/R1-S2] No teachers yet', async () => {
@@ -696,6 +721,13 @@ test('[web-admin-teachers/R1-S13] A teacher without a role is shown', async () =
   expect(await screen.findByText('Anna Smith')).toBeTruthy()
   expect(teacherRows()).toHaveLength(1)
   expect(screen.queryByRole('alert')).toBeNull()
+  // no value of the row is missing
+  for (const value of ['anna@example.com', 'Europe/Berlin']) {
+    expect(within(teacherRows()[0]).getByText(value)).toBeTruthy()
+  }
+  expect(
+    within(teacherRows()[0]).getByText(en.adminTeachers.status.ACTIVE),
+  ).toBeTruthy()
 })
 
 // Zoe is in the list from the moment the create is answered with `body`.
@@ -2659,6 +2691,60 @@ function statusRegion() {
 function listArea() {
   return screen.getByRole('table').parentElement!
 }
+
+test.each(['list', 'create', 'new link', 'reactivate'] as const)(
+  '[web-admin-teachers/R1-S5] A 401 on any other request of the page ends the session (%s)',
+  async (request) => {
+    // given the request of this run is answered with 401
+    const expired = () => problem(401, 'UNAUTHENTICATED')
+    fetchMock.mockImplementation((url: string, init?: RequestInit) => {
+      const path = url.replace('/api/', '').split('?')[0]
+      const method = init?.method ?? 'GET'
+      if (path === 'me') {
+        return Promise.resolve(json(admin))
+      }
+      if (path === 'languages') {
+        return Promise.resolve(languagesResponse())
+      }
+      if (path === 'admin/teachers' && method === 'GET') {
+        return Promise.resolve(
+          request === 'list'
+            ? expired()
+            : jsonPage([teacher({ active: request !== 'reactivate' })]),
+        )
+      }
+      return Promise.resolve(expired())
+    })
+    window.history.pushState({}, '', '/admin')
+    render(
+      <BrowserRouter>
+        <App />
+      </BrowserRouter>,
+    )
+
+    // when
+    if (request === 'create') {
+      await fillForm('Zed Zane', 'zed@example.com')
+      fireEvent.click(submitButton())
+    } else if (request !== 'list') {
+      const row = await rowOf('Anna Smith')
+      fireEvent.click(
+        row.getByRole('button', {
+          name:
+            request === 'new link'
+              ? en.adminTeachers.actions.resetLink
+              : en.adminTeachers.actions.reactivate,
+        }),
+      )
+    }
+
+    // then
+    expect(
+      await screen.findByRole('heading', { name: en.login.title }),
+    ).toBeTruthy()
+    expect(screen.getByText(en.login.sessionEnded)).toBeTruthy()
+  },
+)
 
 test('[web-admin-teachers/R1-S10] The list is one page and the count is the total', async () => {
   // given 25 teachers

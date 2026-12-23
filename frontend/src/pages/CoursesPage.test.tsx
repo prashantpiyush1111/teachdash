@@ -263,6 +263,41 @@ test('[web-content-structure/R1-S3] No courses yet', async () => {
   )
 })
 
+test('[web-content-structure/R1-S4] The courses are loaded page by page until the total, in the order received; a response that is not a page is a failed load', async () => {
+  // given two courses that arrive on two pages
+  const pages = [
+    course({ id: '1', title: 'Zulu' }),
+    course({ id: '2', title: 'Alpha' }),
+  ]
+  let next = 0
+  backend({
+    'GET teacher/courses': () => json({ items: [pages[next++]], total: 2 }),
+  })
+  const view = open()
+
+  // then both are asked for and shown as received
+  expect(await rowTitlesLoaded()).toEqual(['Zulu', 'Alpha'])
+  expect(
+    fetchMock.mock.calls
+      .map((call: unknown[]) => String(call[0]))
+      .filter((url) => url.includes('teacher/courses')),
+  ).toEqual([
+    '/api/teacher/courses?page=0&size=100',
+    '/api/teacher/courses?page=1&size=100',
+  ])
+  view.unmount()
+
+  // given an answer that is not {items, total}
+  backend({ 'GET teacher/courses': () => json([course()]) })
+  open()
+
+  // then
+  expect((await screen.findByRole('alert')).textContent).toContain(
+    en.courses.loadFailed,
+  )
+  expect(screen.queryByRole('table')).toBeNull()
+})
+
 test('[web-content-structure/R1-S4] Loading and a failed load', async () => {
   const list = held()
   backend({ 'GET teacher/courses': () => list.response })
