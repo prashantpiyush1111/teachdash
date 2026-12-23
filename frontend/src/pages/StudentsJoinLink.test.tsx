@@ -843,3 +843,34 @@ test.each([
     }
   },
 )
+
+test.each([
+  ['Create link', en.students.joinLink.create],
+  ['Try again', en.ui.tryAgain],
+])(
+  '[web-teacher-students/R4-S14] The focused link field has its caret at the start (%s)',
+  async (_run, pressed) => {
+    // given: no link, or a failed load
+    let loads = 0
+    backend({
+      [GET_LINK]: () => {
+        loads++
+        if (pressed === en.ui.tryAgain) {
+          return loads === 1 ? problem(500, 'INTERNAL') : json(L1)
+        }
+        return json(NO_LINK)
+      },
+      [POST_LINK]: () => json(L1),
+    })
+    open()
+    await openPanel()
+
+    // when
+    fireEvent.click(await screen.findByRole('button', { name: pressed }))
+
+    // then
+    const field = await screen.findByDisplayValue<HTMLInputElement>(L1.link)
+    await waitForFocus(() => field)
+    expect([field.selectionStart, field.selectionEnd]).toEqual([0, 0])
+  },
+)
