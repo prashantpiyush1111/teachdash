@@ -35,11 +35,11 @@ A frontend-only change: no "Failing tests" section and no test review task. Desi
 - [x] 6.1 Test dialog body: `items.test.removeDialog.body` in `en.json` and `ru.json` (U+00A0 after «и») with the number passed; change the two body strings in `items/test/Editor.test.tsx`, whose test titles keep `[web-item-test/R1-S11]`, and make its `getByText(body)` line compare the raw text with `{ normalizer: (s) => s }` (decision 9), the `ru` string with U+00A0. Proof: that test passes in `en` and `ru`, and the i18n tests pass.
 - [x] 6.2 Reorder: `.count` `gap: var(--space-inline)` and the chip icon on the first line (decision 8). Proof: crops C2-C4 after, against the before ones.
 - [x] 6.3 Remove the layout effect and the `view` ref in `items/test/entry.tsx`. Proof: the existing tests of web-item-test R5-S9 pass, `npx playwright test e2e/itemTestAnswer.spec.ts --project=phone-safari` included. The Safari live check is not done here: it is a person's item of the live-check list (design.md).
-- [ ] 6.4 Commit each slip separately.
+- [x] 6.4 Commit each slip separately.
 
 ## 7. Checks
 
-- [ ] 7.1 `npm run lint`, the unit tests, the build and `scripts/check-scenario-coverage.sh` pass.
+- [x] 7.1 `npm run lint`, the unit tests, the build and `scripts/check-scenario-coverage.sh` pass.
 - [ ] 7.2 The diff of the existing test files holds only the edits of design.md decision 9. No negative class assertion in the five `Editor.test.tsx` (`not.toContain`, `classList.contains`, a `toBeNull` or empty-list query) can pass vacuously: each takes its class from the module whose CSS file declares it for that element.
 - [ ] 7.3 The test-runner runs the full Playwright suite on all 3 projects.
 - [ ] 7.4 Final shots of the shot list (full screens 1-5, crops C1-C7) and the live-check items.
