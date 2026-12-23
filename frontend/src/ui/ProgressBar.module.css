@@ -16,15 +16,8 @@
 
 .bar::-webkit-progress-value {
   background: var(--color-accent);
-  transition: width var(--duration-fast);
 }
 
 .bar::-moz-progress-bar {
   background: var(--color-accent);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bar::-webkit-progress-value {
-    transition: none;
-  }
 }

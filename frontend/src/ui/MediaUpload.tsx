@@ -150,6 +150,8 @@ export function MediaUpload({
   const mountedRef = useRef(false)
   const limitsAbortRef = useRef<AbortController | null>(null)
   const dragDepthRef = useRef(0)
+  // The number of the last limits request; an older answer that lands later is dropped.
+  const limitsSeqRef = useRef(0)
   // Where focus goes after the next render: to "Cancel" when the pick started from the
   // control, to "Choose file" when it ended with focus in the control or nowhere.
   const focusRef = useRef<'cancel' | 'choose' | null>(null)
@@ -173,8 +175,11 @@ export function MediaUpload({
     if (student) return
     const controller = new AbortController()
     limitsAbortRef.current = controller
+    const seq = ++limitsSeqRef.current
     getMediaLimits(controller.signal).then(
-      (answer) => setLimits(answer),
+      (answer) => {
+        if (seq === limitsSeqRef.current) setLimits(answer)
+      },
       () => {
         // A failed request does not block an upload: the control shows formats only.
       },
@@ -339,8 +344,11 @@ export function MediaUpload({
   function refreshLimits() {
     const signal = limitsAbortRef.current?.signal
     if (student || !signal) return
+    const seq = ++limitsSeqRef.current
     getMediaLimits(signal).then(
-      (answer) => setLimits(answer),
+      (answer) => {
+        if (seq === limitsSeqRef.current) setLimits(answer)
+      },
       () => {
         // The last values stay.
       },
@@ -399,9 +407,13 @@ export function MediaUpload({
       if (hasFiles(event)) event.dataTransfer.dropEffect = 'copy'
       return
     }
-    if (!hasFiles(event) || attemptRef.current) return
-    dragDepthRef.current += event.type === 'dragenter' ? 1 : -1
-    setDragging(dragDepthRef.current > 0)
+    if (!hasFiles(event)) return
+    // Counted while busy too, so the depth never drifts; only the highlight waits.
+    dragDepthRef.current = Math.max(
+      0,
+      dragDepthRef.current + (event.type === 'dragenter' ? 1 : -1),
+    )
+    setDragging(dragDepthRef.current > 0 && !attemptRef.current)
   }
 
   function onDrop(event: DragEvent) {
@@ -412,6 +424,7 @@ export function MediaUpload({
     take(Array.from(event.dataTransfer.files))
   }
 
+  const percentFormat = new Intl.NumberFormat(language, { style: 'percent' })
   const group = ACCEPT[endpoint][kind]
   const accept = `${
     !student && limits ? limits[kind].types.join(',') : group.types
@@ -439,48 +452,50 @@ export function MediaUpload({
       className={styles.root}
       onPaste={(event: ReactClipboardEvent) => paste(event.nativeEvent, true)}
     >
-      <span id={labelId} className={styles.label}>
-        {label ??
-          t(`media.upload.label${kind === 'image' ? 'Image' : 'Audio'}`)}
-      </span>
-      <div
-        className={dragging ? `${styles.zone} ${styles.over}` : styles.zone}
-        tabIndex={kind === 'image' ? -1 : undefined}
-        onDragEnter={onDrag}
-        onDragOver={onDrag}
-        onDragLeave={onDrag}
-        onDrop={onDrop}
-      >
-        <input
-          ref={inputRef}
-          type="file"
-          hidden
-          accept={accept}
-          onChange={(event) => {
-            const files = Array.from(event.target.files ?? [])
-            event.target.value = ''
-            take(files)
-          }}
-        />
-        <Button
-          ref={chooseRef}
-          variant="secondary"
-          disabled={busy}
-          onClick={() => inputRef.current?.click()}
+      <div className={styles.field}>
+        <span id={labelId} className={styles.label}>
+          {label ??
+            t(`media.upload.label${kind === 'image' ? 'Image' : 'Audio'}`)}
+        </span>
+        <div
+          className={dragging ? `${styles.zone} ${styles.over}` : styles.zone}
+          tabIndex={kind === 'image' ? -1 : undefined}
+          onDragEnter={onDrag}
+          onDragOver={onDrag}
+          onDragLeave={onDrag}
+          onDrop={onDrop}
         >
-          {t('media.upload.choose')}
-        </Button>
-        <p className={styles.hint}>
-          {t(`media.upload.hint${kind === 'image' ? 'Image' : 'Audio'}`)}
-        </p>
-        <p className={styles.formats}>
-          {showLimits
-            ? t('media.upload.formatsWithLimit', {
-                formats,
-                size: formatBytes(limits[kind].maxBytes, language),
-              })
-            : `${formats}.`}
-        </p>
+          <input
+            ref={inputRef}
+            type="file"
+            hidden
+            accept={accept}
+            onChange={(event) => {
+              const files = Array.from(event.target.files ?? [])
+              event.target.value = ''
+              take(files)
+            }}
+          />
+          <Button
+            ref={chooseRef}
+            variant="secondary"
+            disabled={busy}
+            onClick={() => inputRef.current?.click()}
+          >
+            {t('media.upload.choose')}
+          </Button>
+          <p className={styles.hint}>
+            {t(`media.upload.hint${kind === 'image' ? 'Image' : 'Audio'}`)}
+          </p>
+          <p className={styles.formats}>
+            {showLimits
+              ? t('media.upload.formatsWithLimit', {
+                  formats,
+                  size: formatBytes(limits[kind].maxBytes, language),
+                })
+              : `${formats}.`}
+          </p>
+        </div>
       </div>
       {view.tag === 'preparing' && (
         <div className={styles.file}>
@@ -516,7 +531,9 @@ export function MediaUpload({
             />
           </div>
           <span className={styles.percent} aria-hidden="true">
-            {view.tag === 'uploading' ? view.percent : 0}%
+            {percentFormat.format(
+              (view.tag === 'uploading' ? view.percent : 0) / 100,
+            )}
           </span>
           <Button ref={cancelRef} variant="quiet" onClick={cancel}>
             {t('media.upload.cancel')}
