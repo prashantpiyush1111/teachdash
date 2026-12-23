@@ -3,6 +3,7 @@ package com.teachdash.common;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.apache.tomcat.util.http.InvalidParameterException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.TypeMismatchException;
@@ -74,6 +75,16 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 	@ExceptionHandler(MultipartException.class)
 	ResponseEntity<ProblemDetail> handleMalformedMultipart(MultipartException e) {
 		log.warn("Malformed multipart request: {}", e.getClass().getSimpleName());
+		return ResponseEntity.badRequest().body(problem(HttpStatus.BAD_REQUEST, "MALFORMED_REQUEST"));
+	}
+
+	/**
+	 * A query string the container refuses, such as an undecodable one. The exception message quotes the sent name and
+	 * value, so neither it nor the exception is logged.
+	 */
+	@ExceptionHandler(InvalidParameterException.class)
+	ResponseEntity<ProblemDetail> handleRefusedParameters() {
+		log.warn("Request parameters refused by the container");
 		return ResponseEntity.badRequest().body(problem(HttpStatus.BAD_REQUEST, "MALFORMED_REQUEST"));
 	}
 

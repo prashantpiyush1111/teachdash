@@ -6,14 +6,14 @@ import java.util.UUID;
 
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
-import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.teachdash.schedule.api.dto.StudentClassResponse;
 import com.teachdash.schedule.domain.ScheduleService;
 import com.teachdash.schedule.domain.TimeRange;
+
+import jakarta.servlet.http.HttpServletRequest;
 
 @RestController
 class StudentClassController {
@@ -26,9 +26,10 @@ class StudentClassController {
 
 	@GetMapping("/api/student/classes")
 	ResponseEntity<List<StudentClassResponse>> list(
-			@RequestParam MultiValueMap<String, String> parameters,
+			HttpServletRequest request,
 			Principal principal) {
-		TimeRange range = TimeRange.parse(parameters.get("from"), parameters.get("to"));
+		TimeRange range = TimeRange.parse(request.getParameterValues("from"),
+				request.getParameterValues("to"));
 		List<StudentClassResponse> classes = schedule.listOfStudent(UUID.fromString(principal.getName()), range)
 				.stream()
 				.map(StudentClassResponse::from)

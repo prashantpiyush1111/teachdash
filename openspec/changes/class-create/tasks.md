@@ -7,7 +7,7 @@
 
 ## 2. Test review
 
-- [ ] 2.1 Engineer approves tests in the PR. HARD STOP: no production code before approval
+- [x] 2.1 Engineer approves tests in the PR. HARD STOP: no production code before approval
 
 ## 3. Backend
 
@@ -15,8 +15,8 @@
 - [x] 3.2 The teacher list with the range rules and the student list (design decisions 7 and 8). Done when the R1, R2 and R3 scenarios pass.
 - [x] 3.3 Run `./gradlew spotlessApply`, the full backend suite and `scripts/check-scenario-coverage.sh`: all green, approved tests unchanged, no URL or comment in any log call. Recheck that V42 is still free on `origin/main`.
 - [x] 3.4 Write one test each for `schedule` R2-S8 and R3-S6 in `ClassListQueryApiTest`, sending the query strings without re-encoding and checking the captured logs; in the same class one test (no scenario ID) that an endpoint outside `schedule`, the teacher's student list, answers an undecodable query with 400 `MALFORMED_REQUEST`, no `errors`, nothing echoed or logged, since the error handler is shared; confirm each fails at its THEN step. Existing tests unchanged. Then request the tests gate again.
-- [ ] 3.5 Engineer approves these test changes in the PR. HARD STOP
-- [ ] 3.6 Fix the two review findings (design decision 7): the controllers read `getParameterValues`, and `ApiExceptionHandler` maps `InvalidParameterException`. Done when the full backend suite and `scripts/check-scenario-coverage.sh` are green.
+- [x] 3.5 Engineer approves these test changes in the PR. HARD STOP
+- [x] 3.6 Fix the two review findings (design decision 7): the controllers read `getParameterValues`, and `ApiExceptionHandler` maps `InvalidParameterException`. Done when the full backend suite and `scripts/check-scenario-coverage.sh` are green.
 
 ## 4. Review
 

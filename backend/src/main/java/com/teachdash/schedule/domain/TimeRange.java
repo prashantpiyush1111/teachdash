@@ -23,7 +23,7 @@ public record TimeRange(
 	 *
 	 * @throws ApiException 400 naming each bad parameter; a bad range is reported at {@code to}
 	 */
-	public static TimeRange parse(List<String> from, List<String> to) {
+	public static TimeRange parse(String[] from, String[] to) {
 		List<FieldErrorDetail> errors = new ArrayList<>();
 		Optional<Instant> start = bound("from", from, errors);
 		Optional<Instant> end = bound("to", to, errors);
@@ -37,16 +37,16 @@ public record TimeRange(
 		return new TimeRange(start.orElseThrow(), end.orElseThrow());
 	}
 
-	private static Optional<Instant> bound(String name, List<String> values, List<FieldErrorDetail> errors) {
-		if (values != null && values.size() > 1) {
+	private static Optional<Instant> bound(String name, String[] values, List<FieldErrorDetail> errors) {
+		if (values != null && values.length > 1) {
 			errors.add(new FieldErrorDetail(name, FieldErrorCodes.INVALID_FORMAT));
 			return Optional.empty();
 		}
-		if (values == null || values.isEmpty() || AnswerText.isBlank(values.getFirst())) {
+		if (values == null || values.length == 0 || AnswerText.isBlank(values[0])) {
 			errors.add(new FieldErrorDetail(name, FieldErrorCodes.REQUIRED));
 			return Optional.empty();
 		}
-		Optional<Instant> parsed = StrictInstant.parseBound(values.getFirst());
+		Optional<Instant> parsed = StrictInstant.parseBound(values[0]);
 		if (parsed.isEmpty()) {
 			errors.add(new FieldErrorDetail(name, FieldErrorCodes.INVALID_FORMAT));
 		}
