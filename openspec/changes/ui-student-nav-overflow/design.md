@@ -160,7 +160,7 @@ Layout, copy, accessibility
 Three fixture crops (D5, D11), from the temporary zshots spec over `mountRail`, not committed: five links, `ru`, 320 px wide; files under `frontend/screenshots/ui-student-nav-overflow/`.
 
 - `more-bar-rest.png`: a bar link current, "More" at rest, menu closed. Proves four columns, the Russian labels and "More" beside a current link.
-- `more-menu-open.png`: the menu open with no current hidden link, focus on the first link. Proves the head, the items and the bounds.
+- `more-menu-open.png`: the menu open with the current link focused by keyboard. Proves the head, the items, the bounds and the focus ring inset past the accent bar.
 - `more-menu-current.png`: "More" current with its menu open, the current link (not the first) not focused. Proves both current markers apart from the focus ring.
 
 No full screen, of the fixture or of the app (1280x800): the rail and every real phone bar look the same before and after, so there is nothing to compare.
