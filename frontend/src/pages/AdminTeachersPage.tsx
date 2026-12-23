@@ -600,6 +600,13 @@ export function AdminTeachersPage() {
         if (!mounted.current || seq !== loadSeq.current) {
           return
         }
+        // A page the total says exists, with no rows, is a malformed answer.
+        if (
+          result.items.length === 0 &&
+          result.total > (view.page - 1) * PAGE_SIZE
+        ) {
+          throw new Error('Response is not a page')
+        }
         setRetrying(false)
         const now = viewRef.current
         if (
@@ -1069,12 +1076,22 @@ export function AdminTeachersPage() {
       </Toolbar>
       <div
         ref={listArea}
-        aria-busy={loading && loaded !== undefined ? true : undefined}
+        aria-busy={
+          loading && loaded && (loaded.q !== q || loaded.page !== page)
+            ? true
+            : undefined
+        }
       >
         <PageContent>
           {loadError ? (
             <ErrorWithRetry
-              message={loadError}
+              // An empty list that failed to refresh says so: the generic
+              // text next to a new link reads as a failed create.
+              message={
+                loaded?.total === 0
+                  ? t('adminTeachers.refreshFailed')
+                  : loadError
+              }
               retryVariant="secondary"
               busy={retrying}
               retryRef={retryButton}
@@ -1088,7 +1105,7 @@ export function AdminTeachersPage() {
             loadError ? null : (
               <Text>{t('ui.loading')}</Text>
             )
-          ) : shown.length === 0 ? (
+          ) : shown.length === 0 && !loadError ? (
             loaded && loaded.q !== '' ? (
               <>
                 <Text>

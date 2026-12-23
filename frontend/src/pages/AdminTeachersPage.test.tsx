@@ -3948,6 +3948,221 @@ test.each([true, false])(
   },
 )
 
+// The load-error state of a list answer that is not the page it claims to be.
+async function expectPageError() {
+  const alert = await screen.findByRole('alert')
+  expect(alert.textContent).toBe(en.errors.generic)
+  expect(screen.getByRole('button', { name: en.ui.tryAgain })).toBeTruthy()
+  expect(screen.queryByText(en.ui.loading)).toBeNull()
+  expect(screen.queryByText(en.adminTeachers.empty)).toBeNull()
+  expect(screen.queryByText(/No teachers match/)).toBeNull()
+}
+
+function expectNoList() {
+  expect(screen.queryByRole('table')).toBeNull()
+  expect(pageHeader().queryByText(/^\d+$/)).toBeNull()
+}
+
+test('[web-admin-teachers/R6-S31] A page the total says exists answers with no rows', async () => {
+  // given page 2 answered with no rows and a total of 45, until "Try again"
+  let broken = true
+  const answer = searchable(people(45))
+  listBackend((params) =>
+    broken ? json({ items: [], total: 45 }) : answer(params),
+  )
+
+  // when
+  openAt(['/admin?page=2'])
+
+  // then the error state shows, the URL stays and nothing more is asked for
+  await expectPageError()
+  expectNoList()
+  await pause()
+  expect(here()).toBe('/admin?page=2|POP')
+  expect(listRequests()).toHaveLength(1)
+
+  // and "Try again" answered with the page's rows shows them
+  broken = false
+  fireEvent.click(screen.getByRole('button', { name: en.ui.tryAgain }))
+  await screen.findByText('Person 21')
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(teacherRows()).toHaveLength(20)
+  expect(listRequests().map((params) => params.get('page'))).toEqual(['1', '1'])
+})
+
+test('[web-admin-teachers/R6-S31] A reload after a row action answered with no rows keeps the rows and count', async () => {
+  // given page 2 is shown and the reload after a row action has no rows
+  let broken = false
+  const answer = searchable(people(45))
+  listBackend(
+    (params) => (broken ? json({ items: [], total: 45 }) : answer(params)),
+    {
+      'POST admin/users/120/reset-link': () => {
+        broken = true
+        return json({ link: 'https://x.test/set#token=p21' }, 201)
+      },
+    },
+  )
+  openAt(['/admin?page=2'])
+  const row = await rowOf('Person 21')
+
+  // when
+  fireEvent.click(
+    row.getByRole('button', { name: en.adminTeachers.actions.resetLink }),
+  )
+
+  // then
+  await expectPageError()
+  expect(teacherRows()).toHaveLength(20)
+  expect(pageHeader().getByText('45', { exact: true })).toBeTruthy()
+  expect(here()).toBe('/admin?page=2|POP')
+})
+
+test('[web-admin-teachers/R6-S31] A Next press answered with no rows removes the previous page', async () => {
+  // given page 2 has no rows
+  const answer = searchable(people(45))
+  listBackend((params) =>
+    params.get('page') === '1'
+      ? json({ items: [], total: 45 })
+      : answer(params),
+  )
+  openAt(['/admin'])
+  await screen.findByText('Person 01')
+
+  // when
+  press(pagerButton(0, 'next'))
+
+  // then
+  await expectPageError()
+  expectNoList()
+  expect(here()).toBe('/admin?page=2|PUSH')
+})
+
+test('[web-admin-teachers/R6-S31] Page 1 answered with no rows and a total above 0 is the error state', async () => {
+  // given
+  listBackend(() => json({ items: [], total: 3 }))
+
+  // when
+  openAt(['/admin'])
+
+  // then never "No teachers yet"
+  await expectPageError()
+  expectNoList()
+  expect(listRequests()).toHaveLength(1)
+})
+
+test.each([
+  [40, true],
+  [41, false],
+])(
+  '[web-admin-teachers/R6-S31] Page 3 with a total of %i: past the end %s',
+  async (total, pastTheEnd) => {
+    // given page 3 answered with no rows
+    const answer = searchable(people(total))
+    listBackend((params) =>
+      params.get('page') === '2' ? json({ items: [], total }) : answer(params),
+    )
+
+    // when
+    openAt(['/admin?page=3'])
+
+    // then 40 is past the end and goes to page 2, 41 is the error
+    if (pastTheEnd) {
+      await screen.findByText('Person 21')
+      expect(here()).toBe('/admin?page=2|REPLACE')
+      expect(screen.queryByRole('alert')).toBeNull()
+    } else {
+      await expectPageError()
+      expectNoList()
+      expect(here()).toBe('/admin?page=3|POP')
+      expect(listRequests()).toHaveLength(1)
+    }
+  },
+)
+
+test.each(['a row action', 'a create', 'Try again'] as const)(
+  '[web-admin-teachers/R6-S32] A reload of the shown view is not marked busy (after %s)',
+  async (run) => {
+    // given rows are shown and the next response of the view's list is held
+    const gate = held()
+    const answer = searchable(people(5))
+    let loads = 0
+    listBackend(
+      (params) => {
+        if (params.get('size') === '100') return answer(params)
+        loads += 1
+        if (run === 'Try again' && loads === 2) {
+          return problem(500, 'INTERNAL_ERROR')
+        }
+        if (loads === (run === 'Try again' ? 3 : 2)) {
+          return gate.promise.then(() => answer(params))
+        }
+        return answer(params)
+      },
+      {
+        'POST admin/users/100/reset-link': () =>
+          json({ link: 'https://x.test/set#token=p1' }, 201),
+        'POST admin/teachers': () =>
+          json({ id: ZOE_ID, setPasswordLink: ZOE_LINK }, 201),
+      },
+    )
+    openAt(['/admin'])
+    const row = await rowOf('Person 01')
+
+    // when
+    if (run === 'a create') {
+      await createZoe()
+    } else {
+      fireEvent.click(
+        row.getByRole('button', { name: en.adminTeachers.actions.resetLink }),
+      )
+    }
+    if (run === 'Try again') {
+      fireEvent.click(
+        await screen.findByRole('button', { name: en.ui.tryAgain }),
+      )
+    }
+    await waitFor(() => expect(loads).toBe(run === 'Try again' ? 3 : 2))
+    await act(async () => {})
+
+    // then the rows and count stay, with nothing marked busy
+    expect(teacherRows()).toHaveLength(5)
+    expect(pageHeader().getByText('5', { exact: true })).toBeTruthy()
+    expect(document.querySelector('[aria-busy]')).toBeNull()
+    await act(async () => gate.release())
+    expect(document.querySelector('[aria-busy]')).toBeNull()
+  },
+)
+
+test('[web-admin-teachers/R6-S32] A held new search is marked busy, a held first load is not', async () => {
+  // given the first load and a new search are held
+  const first = held()
+  const search = held()
+  const answer = searchable(people(5))
+  listBackend((params) =>
+    (params.get('q') ? search : first).promise.then(() => answer(params)),
+  )
+  openAt(['/admin'])
+  await waitFor(() => expect(listRequests()).toHaveLength(1))
+  await act(async () => {})
+
+  // then the first load marks nothing
+  expect(screen.getByText(en.ui.loading)).toBeTruthy()
+  expect(document.querySelector('[aria-busy]')).toBeNull()
+  await act(async () => first.release())
+  await screen.findByText('Person 01')
+
+  // when a new search is held
+  type('person 03')
+  enter()
+
+  // then the list area is busy
+  await waitFor(() => expect(listRequests()).toHaveLength(2))
+  expect(listArea().getAttribute('aria-busy')).toBe('true')
+  await act(async () => search.release())
+  expect(document.querySelector('[aria-busy]')).toBeNull()
+})
+
 // ---- The new teacher is pinned (R2-S1, R2-S8, R2-S15 to R2-S22, R3-S5, R3-S8 to R3-S10) ----
 
 const ZOE_ID = '900'
@@ -4609,6 +4824,130 @@ test('[web-admin-teachers/R3-S10] Both the lookup and the reload fail', async ()
   expect(lookupRequests()).toHaveLength(lookups)
   expect(screen.getByDisplayValue(ZOE_LINK).closest('table')).toBeNull()
 })
+
+function expectRefreshError(text = en.adminTeachers.refreshFailed) {
+  expect(screen.getByRole('alert').textContent).toBe(text)
+  expect(screen.queryByText(en.errors.INTERNAL_ERROR)).toBeNull()
+  expect(screen.queryByText(en.adminTeachers.empty)).toBeNull()
+  expect(screen.queryByText(/No teachers match/)).toBeNull()
+  expect(
+    screen.queryByRole('button', { name: en.adminTeachers.search.clear }),
+  ).toBeNull()
+  expect(pageHeader().getByText('0', { exact: true })).toBeTruthy()
+}
+
+// An empty list (of `entry`'s view) that fails to reload after a create whose lookup
+// answers `found`. `next` answers the view's loads after that.
+async function failRefreshOfEmpty(
+  entry: string,
+  found: ReturnType<typeof teacher>[],
+) {
+  let loads = 0
+  const state = {
+    next: (): Response | Promise<Response> => problem(500, 'INTERNAL_ERROR'),
+  }
+  pinBackend(() => [], {
+    lookup: () => jsonPage(found),
+    list: () => (loads++ === 0 ? jsonPage([]) : state.next()),
+  })
+  openAt([entry])
+  await screen.findByText(
+    entry === '/admin' ? en.adminTeachers.empty : 'No teachers match “zzz”.',
+  )
+  await createZoe()
+  await screen.findByRole('alert')
+  return state
+}
+
+test('[web-admin-teachers/R1-S14] A failed refresh of an empty list says so', async () => {
+  // given an empty list, a create with a link and a lookup that finds nothing
+  const state = await failRefreshOfEmpty('/admin', [])
+
+  // then the link is above the list with the refresh alert and no empty text or table
+  expectRefreshError()
+  expect(screen.getByRole('button', { name: en.ui.tryAgain })).toBeTruthy()
+  expect(screen.getByDisplayValue(ZOE_LINK)).toBeTruthy()
+  expect(screen.queryByRole('table')).toBeNull()
+
+  // and a pending "Try again" keeps them, and a successful answer removes the alert
+  const retried = heldAnswer()
+  state.next = () => retried.answer
+  fireEvent.click(screen.getByRole('button', { name: en.ui.tryAgain }))
+  await act(async () => {})
+  expectRefreshError()
+  expect(screen.queryByRole('table')).toBeNull()
+  await retried.release(jsonPage([]))
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(screen.getByText(en.adminTeachers.empty)).toBeTruthy()
+})
+
+test('[web-admin-teachers/R1-S14] The refresh alert in Russian', async () => {
+  // given the failed refresh of an empty list
+  await failRefreshOfEmpty('/admin', [])
+
+  try {
+    // when the language changes, which reloads, and the reload fails too
+    await act(() => i18n.changeLanguage('ru'))
+
+    // then
+    await waitFor(() =>
+      expect(screen.getByRole('alert').textContent).toBe(
+        'Не удалось обновить список учителей.',
+      ),
+    )
+    expect(screen.queryByText(ru.adminTeachers.empty)).toBeNull()
+  } finally {
+    await act(() => i18n.changeLanguage('en'))
+  }
+})
+
+test('[web-admin-teachers/R1-S14] A pinned teacher stands under the same alert', async () => {
+  // given the lookup finds the teacher
+  await failRefreshOfEmpty('/admin', [ZOE()])
+
+  // then her pinned row and link row are shown, and the count stays 0
+  await zoeFirst()
+  expectRefreshError()
+  expect(
+    followAfter(teacherRowFor('Zoe Young')).getByDisplayValue(ZOE_LINK),
+  ).toBeTruthy()
+})
+
+test('[web-admin-teachers/R1-S14] A search with no result shows no no-match text under the alert', async () => {
+  // given the shown view is a search with no result
+  await failRefreshOfEmpty('/admin?q=zzz', [])
+
+  // then
+  expectRefreshError()
+  expect(screen.queryByRole('table')).toBeNull()
+})
+
+test.each(['first load', 'refresh of a list with teachers'] as const)(
+  '[web-admin-teachers/R1-S14] The generic error text stays for a failed %s',
+  async (run) => {
+    // given
+    let loads = 0
+    pinBackend(() => [], {
+      lookup: () => jsonPage([]),
+      list: () =>
+        loads++ === 0 && run !== 'first load'
+          ? jsonPage([teacher()])
+          : problem(500, 'INTERNAL_ERROR'),
+    })
+    openAt(['/admin'])
+
+    // when
+    if (run !== 'first load') {
+      await screen.findByText('Anna Smith')
+      await createZoe()
+    }
+
+    // then
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toBe(en.errors.INTERNAL_ERROR)
+    expect(screen.queryByText(en.adminTeachers.refreshFailed)).toBeNull()
+  },
+)
 
 const teacherSelf = {
   id: '10',

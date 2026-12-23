@@ -433,7 +433,7 @@ export function StudentsPage() {
           loadError ? null : (
             <Text>{t('ui.loading')}</Text>
           )
-        ) : shown.length === 0 ? (
+        ) : shown.length === 0 && !loadError ? (
           <Text>{t('students.empty')}</Text>
         ) : null}
       </PageContent>

@@ -240,6 +240,7 @@
       "actions": "Actions"
     },
     "empty": "No teachers yet. Use the button above to add the first one.",
+    "refreshFailed": "The list of teachers could not be refreshed.",
     "status": {
       "ACTIVE": "Active",
       "WAITING": "Waiting for password",

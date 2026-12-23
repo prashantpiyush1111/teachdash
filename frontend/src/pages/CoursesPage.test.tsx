@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -8,9 +9,10 @@ import {
 } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import '../i18n'
+import i18n from '../i18n'
 import { App } from '../App'
 import en from '../i18n/en.json'
+import ru from '../i18n/ru.json'
 import { expectLanguageRetry, languageRequests } from '../test-language-retry'
 import { setWide } from '../test-viewport'
 import { waitForFocus } from '../test-focus'
@@ -422,6 +424,41 @@ test('[web-content-structure/R1-S5] The session ends during a request', async ()
   expect(
     await screen.findByRole('heading', { name: en.login.title }),
   ).toBeTruthy()
+})
+
+test('[web-content-structure/R1-S8] A failed re-read of an empty list shows no empty text', async () => {
+  // given the empty state is shown, and the next list request fails
+  let list: Route = () => jsonPage([])
+  backend({ 'GET teacher/courses': (init) => list(init) })
+  open()
+  await screen.findByText(en.courses.empty)
+  list = () => problem(500, 'INTERNAL_ERROR')
+
+  try {
+    // when the UI language changes, which reads the list again
+    await act(() => i18n.changeLanguage('ru'))
+
+    // then
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'Не удалось загрузить курсы.',
+    )
+    expect(screen.getByRole('button', { name: ru.ui.tryAgain })).toBeTruthy()
+    expect(screen.queryByText(en.courses.empty)).toBeNull()
+    expect(screen.queryByText(ru.courses.empty)).toBeNull()
+    expect(screen.queryByRole('table')).toBeNull()
+
+    // and "Try again" answered with an empty page brings the empty text back
+    list = () => jsonPage([])
+    fireEvent.click(screen.getByRole('button', { name: ru.ui.tryAgain }))
+    expect(
+      await screen.findByText(
+        'Курсов пока нет. Добавьте первый курс кнопкой выше.',
+      ),
+    ).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+  } finally {
+    await act(() => i18n.changeLanguage('en'))
+  }
 })
 
 test('[web-content-structure/R2-S1] The dialog offers only content languages', async () => {
