@@ -18,9 +18,9 @@ A frontend-only change: no "Failing tests" section and no test review task. Each
 
 ## 3. Start the lesson again
 
-- [ ] 3.1 The footer wrapper in `src/ui`, the lesson button and its visibility, the dialog, the re-read, the page-level status and the focus on the h1 in `StudentLessonPage`, and the page's callback `onStoredChange` that the frame calls after a send, a 409 lock and an item restart (design.md decisions 5 and 6, D15). Vitest passes for R9-S1 (runs a to h, including the first send in an empty lesson and a 409 lock) and R9-S2 to R9-S4 (including the 404 runs that close the dialog and re-read, D17).
-- [ ] 3.2 The Russian strings and a component test of both dialogs in `ru`: Vitest passes for the text of R9-S5.
-- [ ] 3.3 Lint, format check, unit tests and build pass.
+- [x] 3.1 The footer wrapper in `src/ui`, the lesson button and its visibility, the dialog, the re-read, the page-level status and the focus on the h1 in `StudentLessonPage`, and the page's callback `onStoredChange` that the frame calls after a send, a 409 lock and an item restart (design.md decisions 5 and 6, D15). Vitest passes for R9-S1 (runs a to h, including the first send in an empty lesson and a 409 lock) and R9-S2 to R9-S4 (including the 404 runs that close the dialog and re-read, D17).
+- [x] 3.2 The Russian strings and a component test of both dialogs in `ru`: Vitest passes for the text of R9-S5.
+- [x] 3.3 Lint, format check, unit tests and build pass.
 
 ## 4. Real browser
 

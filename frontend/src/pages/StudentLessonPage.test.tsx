@@ -814,7 +814,9 @@ test('[web-student-content/R4-S1] An answerable item has a form with one Send bu
 
   // and the theory item and the unregistered item have none of it
   expect(sendButtons()).toHaveLength(2)
-  expect(container.querySelectorAll('[role="status"]')).toHaveLength(2)
+  // (the two frames' regions and the page's own region of R9-S3, no other)
+  expect(container.querySelectorAll('[role="status"]')).toHaveLength(3)
+  expect(container.querySelectorAll('form [role="status"]')).toHaveLength(2)
   const odd = screen.getByRole('heading', { level: 3, name: 'Odd' })
   expect(odd.parentElement?.querySelector('form, button')).toBeNull()
 })
@@ -3100,4 +3102,543 @@ test("[web-client/R49-S3] The lesson page takes nothing from another student's s
     noOldTitle()
     view.unmount()
   }
+})
+
+// --- Start the lesson again (web-student-content R9) ---
+
+const DELETE_ALL = `${LESSON}/answers`
+const PUT_D = `${LESSON}/items/d/answer`
+const lessonAction = (copy = en) => copy.studentLesson.restart.lesson.action
+const lessonButton = (copy = en) =>
+  screen.queryByRole('button', { name: lessonAction(copy) })
+const lessonDialog = (copy = en) =>
+  screen.getByRole('dialog', { name: copy.studentLesson.restart.lesson.title })
+const lessonH1 = () => screen.getByRole('heading', { level: 1 })
+
+// Opens the lesson of `restartLesson` with the given stored entries (a to e as items).
+async function openLessonWith(
+  entries: () => unknown[] | Response,
+  routes: Record<string, Handler> = {},
+  options: Parameters<typeof backend>[0] = restartLesson,
+  wide = true,
+) {
+  backend(options, {
+    [ANSWERS]: () => {
+      const result = entries()
+      return result instanceof Response ? result : Response.json(result)
+    },
+    ...routes,
+  })
+  const { container } = open(fromLink, { wide })
+  await screen.findByText('Item d')
+  await act(async () => {})
+  return [...container.querySelectorAll('form')]
+}
+
+const answeredAB = () => [entryOf('a'), entryOf('b')]
+
+test.each([
+  { name: '(a) both unlocked', entries: answeredAB, shown: true },
+  {
+    name: '(b) one unlocked and one locked',
+    entries: () => [entryOf('a'), entryOf('e', { locked: true })],
+    shown: true,
+  },
+  {
+    name: '(c) both locked',
+    entries: () => [
+      entryOf('a', { locked: true }),
+      entryOf('e', { locked: true }),
+    ],
+    shown: false,
+  },
+  { name: '(d) no stored answer', entries: () => [], shown: false },
+])(
+  '[web-student-content/R9-S1] The lesson button shows only when an answer can be removed $name',
+  async ({ entries, shown }) => {
+    // when the page is shown
+    await openLessonWith(entries)
+
+    // then
+    const button = lessonButton()
+    expect(button !== null).toBe(shown)
+    if (button) {
+      // one muted word button with no icon, after the last part's last item
+      expect(button.className).toContain('muted')
+      expect(button.querySelector('svg')).toBeNull()
+      expect(button.textContent).toBe('Start the lesson again')
+      const last = [...document.querySelectorAll('form')].at(-1)!
+      expect(
+        last.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy()
+      expect(button.closest('footer')).toBeTruthy()
+      expect(button.closest('section')).toBeNull()
+      // and no other button of the page is changed: each answered item keeps its two
+      expect(
+        screen.getAllByRole('button', { name: /^Start again/ }),
+      ).toHaveLength(
+        entries().filter((entry) => !(entry as { locked?: boolean }).locked)
+          .length,
+      )
+    }
+  },
+)
+
+test('[web-student-content/R9-S1] The button shows at 360 CSS px too, one per page', async () => {
+  await openLessonWith(answeredAB, {}, restartLesson, false)
+  expect(screen.getAllByRole('button', { name: lessonAction() })).toHaveLength(
+    1,
+  )
+})
+
+test('[web-student-content/R9-S1] The button is not rendered when the answers read failed or the lesson is empty', async () => {
+  // given the answers read failing
+  backend(restartLesson, { [ANSWERS]: failing })
+  const { unmount } = open()
+  await screen.findByText('Item d')
+  await act(async () => {})
+  expect(lessonButton()).toBeNull()
+  unmount()
+
+  // and an empty lesson
+  backend(() => Response.json({ ...lessonBody, parts: [] }), {
+    [ANSWERS]: () => Response.json(answeredAB()),
+  })
+  open()
+  await screen.findByText(en.studentLesson.empty)
+  await act(async () => {})
+  expect(lessonButton()).toBeNull()
+})
+
+test('[web-student-content/R9-S1] (f) The button follows the item restarts: there after the first, gone after the last', async () => {
+  // given three answered items
+  const forms = await openLessonWith(() => [
+    entryOf('a'),
+    entryOf('b'),
+    entryOf('c'),
+  ])
+  deleting(noContent)
+  const restart = async (form: HTMLElement, name: string) => {
+    fireEvent.click(startAgain(form, name))
+    fireEvent.click(
+      within(itemDialog()).getByRole('button', { name: 'Start again' }),
+    )
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  }
+  const reads = calls(ANSWERS).length
+
+  // when each is started again, with no reload
+  await restart(forms[0], 'Start again: Item a')
+  expect(lessonButton()).not.toBeNull()
+  await restart(forms[1], 'Start again: Item b')
+  expect(lessonButton()).not.toBeNull()
+  await restart(forms[2], 'Start again')
+
+  // then the button is gone after the last one
+  expect(lessonButton()).toBeNull()
+  expect(calls(ANSWERS)).toHaveLength(reads)
+})
+
+test('[web-student-content/R9-S1] (g) An empty lesson shows the button once an answer is sent, and not after its removal', async () => {
+  // given no stored answer, a send answering 200 and the answers read then holding it
+  let sent = false
+  const forms = await openLessonWith(() => (sent ? [entryOf('d')] : []), {
+    [PUT_D]: () => {
+      sent = true
+      return Response.json({ itemId: 'd', result: 'wrong' })
+    },
+  })
+  expect(lessonButton()).toBeNull()
+
+  // when the student sends the item
+  fireEvent.change(within(forms[3]).getByRole('textbox'), {
+    target: { value: 'go' },
+  })
+  fireEvent.click(within(forms[3]).getByRole('button', { name: 'Send' }))
+
+  // then the button is there with no reload of the lesson
+  await screen.findByRole('button', { name: lessonAction() })
+  expect(calls(LESSON)).toHaveLength(1)
+
+  // and gone after the removal of that answer
+  deleting(noContent)
+  fireEvent.click(startAgain(forms[3], 'Start again: Item d'))
+  fireEvent.click(
+    within(itemDialog()).getByRole('button', { name: 'Start again' }),
+  )
+  await waitFor(() => expect(lessonButton()).toBeNull())
+})
+
+test.each([
+  { name: 'on a send', how: 'send' },
+  { name: 'on a restart', how: 'restart' },
+])(
+  '[web-student-content/R9-S1] (h) A 409 $name that locks the last unlocked answer removes the button',
+  async ({ how }) => {
+    // given one unlocked and one locked answer
+    const forms = await openLessonWith(
+      () => [entryOf('a'), entryOf('e', { locked: true })],
+      { [`${LESSON}/items/a/answer`]: () => problem(409, 'HOMEWORK_LOCKED') },
+    )
+    expect(lessonButton()).not.toBeNull()
+
+    // when the 409 comes
+    if (how === 'send') {
+      fireEvent.click(within(forms[0]).getByRole('button', { name: 'Send' }))
+    } else {
+      deleting(() => problem(409, 'HOMEWORK_LOCKED'))
+      fireEvent.click(startAgain(forms[0], 'Start again: Item a'))
+      fireEvent.click(
+        within(itemDialog()).getByRole('button', { name: 'Start again' }),
+      )
+    }
+
+    // then the button is gone, no reload
+    await waitFor(() => expect(lessonButton()).toBeNull())
+    expect(within(forms[0]).getByText(en.studentLesson.locked)).toBeTruthy()
+    expect(calls(LESSON)).toHaveLength(1)
+  },
+)
+
+test('[web-student-content/R9-S2] The dialog says what is kept, and Cancel, Escape and close change nothing', async () => {
+  // given the lesson of R9-S1 (b)
+  await openLessonWith(() => [entryOf('a'), entryOf('e', { locked: true })])
+  const closers = [
+    () => fireEvent.click(screen.getByRole('button', { name: 'Cancel' })),
+    () =>
+      fireEvent(
+        screen.getByRole('dialog'),
+        new Event('cancel', { cancelable: true }),
+      ),
+    () => fireEvent.click(screen.getByRole('button', { name: 'Close dialog' })),
+  ]
+  for (const close of closers) {
+    // when the lesson button is pressed
+    const opener = lessonButton()!
+    fireEvent.click(opener)
+
+    // then the modal dialog with its text, close button, Cancel first and the danger button
+    const dialog = lessonDialog()
+    expect(dialog.textContent).toContain(en.studentLesson.restart.lesson.body)
+    expect(
+      within(dialog)
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(['', 'Cancel', 'Start the lesson again'])
+    expect(
+      within(dialog).getByRole('button', { name: lessonAction() }).className,
+    ).toContain('danger')
+    expect(
+      within(dialog).getByRole('button', { name: 'Cancel' }).className,
+    ).toContain('secondary')
+    expect(document.activeElement).toBe(
+      within(dialog).getByRole('button', { name: 'Cancel' }),
+    )
+
+    // when closed
+    close()
+
+    // then it is gone, focus is back on the lesson button, no request is sent
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitForFocus(opener)
+    expect(deletes()).toHaveLength(0)
+  }
+})
+
+test('[web-student-content/R9-S3] A 204 reads the lesson and the answers again', async () => {
+  // given the lesson of R9-S1 (b) with a typed, unsent text, the DELETE held
+  const held = pending()
+  let removed = false
+  document.cookie = 'XSRF-TOKEN=tok'
+  onTestFinished(() => {
+    document.cookie = 'XSRF-TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 GMT'
+  })
+  const forms = await openLessonWith(() =>
+    removed
+      ? [entryOf('e', { locked: true })]
+      : [entryOf('a'), entryOf('e', { locked: true })],
+  )
+  fireEvent.change(within(forms[3]).getByRole('textbox'), {
+    target: { value: 'unsent' },
+  })
+  deleting(() => {
+    removed = true
+    return held.promise as never
+  })
+  fireEvent.click(lessonButton()!)
+  const dialog = lessonDialog()
+  const confirm = within(dialog).getByRole('button', { name: lessonAction() })
+
+  // when confirmed and held, then Escape and the other closers
+  fireEvent.click(confirm)
+  await waitFor(() => expect(confirm.getAttribute('aria-busy')).toBe('true'))
+  const escape = fireEvent.keyDown(document, { key: 'Escape' })
+  fireEvent(dialog, new Event('cancel', { cancelable: true }))
+
+  // then the busy state, disabled others, one DELETE of the lesson answers
+  expect(escape).toBe(false)
+  expect(confirm.textContent).toContain('Removing…')
+  expect((confirm as HTMLButtonElement).disabled).toBe(true)
+  for (const name of ['Cancel', 'Close dialog']) {
+    expect(
+      (within(dialog).getByRole('button', { name }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true)
+  }
+  expect(screen.getByRole('dialog')).toBeTruthy()
+  expect(deletes()).toHaveLength(1)
+  expect((deletes()[0] as [string])[0]).toBe(`/api/${DELETE_ALL}`)
+  const lessonReads = calls(LESSON).length
+  const answerReads = calls(ANSWERS).length
+
+  // when the 204 comes
+  held.finish(noContent())
+
+  // then the dialog closes, one read of each, the frames from them
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  await waitFor(() => expect(calls(ANSWERS)).toHaveLength(answerReads + 1))
+  expect(calls(LESSON)).toHaveLength(lessonReads + 1)
+  const fresh = [...document.querySelectorAll('form')]
+  await waitFor(() =>
+    expect(within(fresh[0]).queryByText('Start again')).toBeNull(),
+  )
+  expect(
+    (within(fresh[0]).getByRole('textbox') as HTMLInputElement).value,
+  ).toBe('')
+  expect(within(fresh[0]).queryByText(en.studentLesson.result.wrong)).toBeNull()
+  expect(within(fresh[4]).getByText(en.studentLesson.locked)).toBeTruthy()
+  expect(
+    within(fresh[4]).getAllByText(en.studentLesson.result.wrong).length,
+  ).toBeGreaterThan(0)
+  expect(
+    (within(fresh[3]).getByRole('textbox') as HTMLInputElement).value,
+  ).toBe('')
+  // and no unlocked answer is left, so no button; focus on the h1; the page status
+  expect(lessonButton()).toBeNull()
+  await waitForFocus(lessonH1)
+  const status = screen.getByText(en.studentLesson.restart.lesson.done)
+  expect(status.getAttribute('role')).toBe('status')
+})
+
+test('[web-student-content/R9-S3] A re-read that fails after the 204 shows the failure state with focus on its retry', async () => {
+  let removed = false
+  await openLessonWith(
+    () =>
+      removed ? problem(500, 'INTERNAL_ERROR') : Response.json(answeredAB()),
+    {},
+    () => (removed ? problem(500, 'INTERNAL_ERROR') : restartLesson()),
+  )
+  deleting(() => {
+    removed = true
+    return noContent()
+  })
+  fireEvent.click(lessonButton()!)
+  fireEvent.click(
+    within(lessonDialog()).getByRole('button', { name: lessonAction() }),
+  )
+  await screen.findByText(en.studentLesson.loadFailed)
+  await waitForFocus(() => screen.getByRole('button', { name: 'Try again' }))
+})
+
+test.each([
+  { name: 'a server error', handler: failing, run: 1 },
+  {
+    name: 'a network failure',
+    handler: () => {
+      throw new TypeError('network')
+    },
+    run: 2,
+  },
+])(
+  '[web-student-content/R9-S4] A failed delete ($name) shows its error in the dialog and keeps focus there',
+  async ({ handler }) => {
+    // given
+    const [a] = await openLessonWith(answeredAB)
+    const results = within(a).getAllByText(en.studentLesson.result.wrong).length
+    deleting(handler as Handler)
+    fireEvent.click(lessonButton()!)
+    const dialog = lessonDialog()
+    const confirm = within(dialog).getByRole('button', { name: lessonAction() })
+
+    // when confirmed (a click focuses the button in a browser)
+    confirm.focus()
+    fireEvent.click(confirm)
+
+    // then its own message, between the text and the buttons, idle button with focus
+    const alert = await within(dialog).findByRole('alert')
+    expect(alert.textContent).toBe(en.studentLesson.restart.lesson.failed)
+    const text = within(dialog).getByText(en.studentLesson.restart.lesson.body)
+    expect(
+      text.compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(
+      alert.compareDocumentPosition(confirm) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    await waitFor(() =>
+      expect((confirm as HTMLButtonElement).disabled).toBe(false),
+    )
+    expect(confirm.textContent).toBe(lessonAction())
+    await waitForFocus(confirm)
+    expect(within(a).getAllByText(en.studentLesson.result.wrong)).toHaveLength(
+      results,
+    )
+
+    // and a second press sends the request again
+    deleting(noContent)
+    fireEvent.click(confirm)
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(deletes()).toHaveLength(2)
+  },
+)
+
+test.each([
+  { name: 'the lesson is gone', status: 404, first: 'gone' },
+  { name: 'the lesson is there', status: 200, first: 'there' },
+  { name: 'the re-read fails', status: 500, first: 'failed' },
+])(
+  '[web-student-content/R9-S4] A 404 on the delete is read again ($name)',
+  async ({ status, first }) => {
+    // given the DELETE answering 404 and the lesson read then answering $status
+    let removed = false
+    await openLessonWith(
+      () => Response.json(answeredAB()),
+      {},
+      () =>
+        removed && status !== 200
+          ? new Response(null, { status })
+          : restartLesson(),
+    )
+    deleting(() => {
+      removed = true
+      return problem(404, 'NOT_FOUND')
+    })
+    const reads = calls(ANSWERS).length
+    fireEvent.click(lessonButton()!)
+    const dialog = lessonDialog()
+    const confirm = within(dialog).getByRole('button', { name: lessonAction() })
+
+    // when confirmed (a click focuses the button in a browser)
+    confirm.focus()
+    fireEvent.click(confirm)
+
+    if (first === 'gone') {
+      // then the not-available state, no dialog, focus on the h1
+      await screen.findByText(en.studentLesson.notFound)
+      expect(screen.queryByRole('dialog')).toBeNull()
+      await waitForFocus(lessonH1)
+    } else if (first === 'there') {
+      // then the dialog is gone, the page is read again, focus on the h1
+      await waitFor(() => expect(calls(ANSWERS).length).toBeGreaterThan(reads))
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      await waitForFocus(lessonH1)
+    } else {
+      // then the dialog stays open with its message and focus on the danger button
+      const alert = await within(dialog).findByRole('alert')
+      expect(alert.textContent).toBe(en.studentLesson.restart.lesson.failed)
+      await waitForFocus(confirm)
+    }
+  },
+)
+
+test('[web-student-content/R9-S5] Both restarts read in Russian', async () => {
+  // given the UI in Russian and the answered items of R9-S1 (a)
+  await setUiLanguage('ru')
+  const [a] = await openLessonWith(answeredAB)
+  const item = ru.studentLesson.restart.item
+  const lessonText = ru.studentLesson.restart.lesson
+
+  // when the item restart is opened and its DELETE fails
+  deleting(failing)
+  const itemButton = within(a).getByRole('button', {
+    name: 'Начать заново: Item a',
+  })
+  expect(itemButton.textContent).toBe('Начать заново')
+  fireEvent.click(itemButton)
+  const itemDlg = screen.getByRole('dialog', { name: item.title })
+
+  // then every text of it is Russian (copyRules.test.ts holds the U+00A0)
+  expect(itemDlg.textContent).toContain(item.body)
+  expect(
+    within(itemDlg)
+      .getAllByRole('button')
+      .map((button) => button.textContent),
+  ).toEqual(['', 'Отмена', 'Начать заново'])
+  fireEvent.click(
+    within(itemDlg).getByRole('button', { name: 'Начать заново' }),
+  )
+  expect((await within(itemDlg).findByRole('alert')).textContent).toBe(
+    item.failed,
+  )
+
+  // when it succeeds, the line is announced in Russian
+  deleting(noContent)
+  fireEvent.click(
+    within(itemDlg).getByRole('button', { name: 'Начать заново' }),
+  )
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(within(a).getByText(item.done).getAttribute('role')).toBe('status')
+
+  // when the lesson restart is opened
+  fireEvent.click(screen.getByRole('button', { name: lessonText.action }))
+  const lessonDlg = screen.getByRole('dialog', { name: lessonText.title })
+  expect(lessonDlg.textContent).toContain(lessonText.body)
+  expect(
+    within(lessonDlg)
+      .getAllByRole('button')
+      .map((button) => button.textContent),
+  ).toEqual(['', 'Отмена', 'Начать урок заново'])
+  deleting(failing)
+  fireEvent.click(
+    within(lessonDlg).getByRole('button', { name: 'Начать урок заново' }),
+  )
+  expect((await within(lessonDlg).findByRole('alert')).textContent).toBe(
+    lessonText.failed,
+  )
+
+  // then the busy label and the done text are Russian too
+  const held = pending()
+  deleting(() => held.promise as never)
+  fireEvent.click(
+    within(lessonDlg).getByRole('button', { name: 'Начать урок заново' }),
+  )
+  await waitFor(() =>
+    expect(
+      within(lessonDlg).getByRole('button', { name: /Удаление/ }),
+    ).toBeTruthy(),
+  )
+  held.finish(noContent())
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect((await screen.findByText(lessonText.done)).getAttribute('role')).toBe(
+    'status',
+  )
+  // and no text of the restarts is English
+  for (const text of [
+    en.studentLesson.restart.item.body,
+    en.studentLesson.restart.lesson.body,
+    en.studentLesson.restart.lesson.done,
+  ]) {
+    expect(document.body.textContent).not.toContain(text)
+  }
+})
+
+test('[web-student-content/R9-S5] The Russian copy has its exact text', () => {
+  const r = ru.studentLesson.restart
+  // The unit tests read U+00A0 as a space; copyRules.test.ts holds the non-breaking spaces.
+  const plain = (text: string) => text.replaceAll('\u00a0', ' ')
+  expect(plain(r.item.title)).toBe('Начать этот элемент заново?')
+  expect(plain(r.item.body)).toBe(
+    'Ваш ответ, проверка учителя и комментарий будут удалены. Это нельзя отменить. После этого вы сможете ответить на элемент снова.',
+  )
+  expect(plain(r.lesson.body)).toBe(
+    'Все ваши ответы в этом уроке, проверки и комментарии учителя будут удалены. Ответы на элементы из отправленного домашнего задания сохранятся. Это нельзя отменить.',
+  )
+  expect(plain(r.item.done)).toBe('Ответ удалён. Вы можете ответить снова.')
+  expect(plain(r.lesson.done)).toBe('Ваши ответы удалены.')
+  expect(plain(r.item.failed)).toBe(
+    'Не удалось удалить ответ. Попробуйте ещё раз.',
+  )
+  expect(plain(r.lesson.failed)).toBe(
+    'Не удалось удалить ответы. Попробуйте ещё раз.',
+  )
+  expect(r.confirming).toBe('Удаление…')
 })
