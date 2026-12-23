@@ -1,5 +1,6 @@
 package com.teachdash.imports.domain;
 
+import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -42,7 +43,7 @@ public class ImportCropService {
 	/** The page is scoped by the teacher; its stream is closed before the result is stored. */
 	private byte[] cut(UUID teacherId, UUID importId, int n, CropRect rect) {
 		ImportService.PageImage page = imports.openPage(teacherId, importId, n);
-		try (InputStream content = page.content()) {
+		try (InputStream content = sanitisedOnClose(page.content())) {
 			return cropper.crop(() -> content, rect);
 		}
 		catch (ApiException e) {
@@ -52,8 +53,25 @@ public class ImportCropService {
 			throw e;
 		}
 		catch (IOException e) {
-			// The message can hold the storage path, so only the class name reaches the 500 log.
-			throw new UncheckedIOException("import storage failed", new IOException(e.getClass().getSimpleName()));
+			throw new UncheckedIOException("import storage failed", e);
 		}
+	}
+
+	/**
+	 * The message of a failed close can hold the storage path. It is replaced by the class name in the stream itself,
+	 * because the cropper closes the stream too, and a second failure is logged as a suppressed exception.
+	 */
+	private static InputStream sanitisedOnClose(InputStream page) {
+		return new FilterInputStream(page) {
+			@Override
+			public void close() throws IOException {
+				try {
+					super.close();
+				}
+				catch (IOException e) {
+					throw new IOException("import storage close failed: " + e.getClass().getSimpleName());
+				}
+			}
+		};
 	}
 }

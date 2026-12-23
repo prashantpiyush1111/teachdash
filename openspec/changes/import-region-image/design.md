@@ -65,7 +65,7 @@ Properties (D11), validated at start: `teachdash.import.extract-max-side` (2000,
 
 ### D-4 Service flow and transaction boundary
 
-`ImportService` (or a small `ImportCropService` beside it): `openPage` (404) -> `cropper.crop(() -> page.content(), rect)` -> close the stream -> `media.storeBytes`. No `@Transactional` around it: only the lookups and the short insert of `store` use the database (D12). A delete of the import during the crop does not stop it: the page stream is already open and stays readable (R17-S8). No check of the import status (D1).
+`ImportService` (or a small `ImportCropService` beside it): `openPage` (404) -> `cropper.crop(() -> page.content(), rect)` -> close the stream -> `media.storeBytes`. No `@Transactional` around it: only the lookups and the short insert of `store` use the database (D12). A delete of the import during the crop does not stop it: the page stream is already open and stays readable (R17-S8). No check of the import status (D1). A failed close of the page stream is a 500, logged with the exception class only: the storage message can hold the path and key, and the cropper closes the stream too, so the service replaces the message in the stream it hands over.
 
 Logs (R17-S10): one info line on success (import id, page number, media id, size in bytes), one on `PAGE_UNREADABLE` (import id, page number, outcome). Never the rectangle, pixel sizes, keys, bytes or reader warnings.
 
