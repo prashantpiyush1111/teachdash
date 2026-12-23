@@ -28,6 +28,7 @@
    button is as wide as the longer label, idle and busy. */
 .labels {
   display: grid;
+  align-items: center;
   justify-items: center;
 }
 
