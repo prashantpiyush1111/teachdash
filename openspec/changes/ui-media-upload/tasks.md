@@ -11,9 +11,9 @@ This is a frontend-only change: no "Failing tests" section and no test review ta
 
 ## 2. `prepareImage` and the fixture page
 
-- [ ] 2.1 `frontend/src/media/prepareImage.ts`: the pure logic (type from the first bytes, target size, output type and fallback) and `prepareImage(file): Promise<Blob>` with `createImageBitmap` and a canvas, never a `blob:` URL; a GIF returned unchanged. Cover web-media/R4-S6, R4-S9 and the stubbed part of R4-S7 in Vitest.
-- [ ] 2.2 The fixture: `frontend/e2e/fixtures/mountMediaUpload.ts` and `mediaUpload.tsx` built like `mountDataTable.ts` (a page that exposes `prepareImage`; the control is added in group 3). Playwright `frontend/e2e/mediaPrepare.spec.ts` with generated images (a canvas-made JPEG with an EXIF block and orientation, PNG, WebP, GIF, a cut-off JPEG) in `desktop-chromium`, `phone-chrome` and `phone-safari`: web-media/R4-S1 to R4-S5 (R4-S5 on the Chromium projects only, Safari is live check LC3), R4-S7 (cut-off file) and R4-S8.
-- [ ] 2.3 Run lint, format check, unit tests, build, `scripts/check-scenario-coverage.sh` and `mediaPrepare` on `desktop-chromium`, then once on `phone-safari`.
+- [x] 2.1 `frontend/src/media/prepareImage.ts`: the pure logic (type from the first bytes, target size, output type and fallback) and `prepareImage(file): Promise<Blob>` with `createImageBitmap` and a canvas, never a `blob:` URL; a GIF returned unchanged. Cover web-media/R4-S6, R4-S9 and the stubbed part of R4-S7 in Vitest.
+- [x] 2.2 The fixture: `frontend/e2e/fixtures/mountMediaUpload.ts` and `mediaUpload.tsx` built like `mountDataTable.ts` (a page that exposes `prepareImage`; the control is added in group 3). Playwright `frontend/e2e/mediaPrepare.spec.ts` with generated images (a canvas-made JPEG with an EXIF block and orientation, PNG, WebP, GIF, a cut-off JPEG) in `desktop-chromium`, `phone-chrome` and `phone-safari`: web-media/R4-S1 to R4-S5 (R4-S5 on the Chromium projects only, Safari is live check LC3), R4-S7 (cut-off file) and R4-S8.
+- [x] 2.3 Run lint, format check, unit tests, build, `scripts/check-scenario-coverage.sh` and `mediaPrepare` on `desktop-chromium`, then once on `phone-safari`.
 
 ## 3. The control: pick, drop, paste, progress, cancel, success
 
