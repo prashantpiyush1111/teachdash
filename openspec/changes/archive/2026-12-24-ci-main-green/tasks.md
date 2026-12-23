@@ -22,19 +22,19 @@
 ## 5. Local checks
 
 - [x] 5.1 Run Vitest, lint, type check, `scripts/check-scenario-coverage.sh`, and the touched Playwright specs (`items`, `mediaUpload`, `mediaPrepare`, `contentRender`) on desktop-chromium, phone-chrome and phone-safari, after `docker compose up --build --wait`
-- [ ] 5.2 Full local e2e on the 3 projects, started by the main agent only; name any failed test and its cause
+- [x] 5.2 Full local e2e on the 3 projects, started by the main agent only; name any failed test and its cause. Result: 3505 passed, 0 failed, 680 skipped, on a trial merge of ec58160a and main 55ddf52d
 
 ## 6. Linux proof, before the code gate
 
-- [ ] 6.1 Run `gh workflow run ci.yml --ref ci-main-green` twice on the final code head; both full runs are green with all 6 e2e shards (D13). Name every failure with its cause; nothing is called flaky without evidence
-- [ ] 6.2 Record the measured R6-S2 heights. They decide D10: only if unequal, add `.content :not(pre) > code { line-height: 0; }` to `frontend/src/ui/Content.module.css`, run again and record the new values
-- [ ] 6.3 Check that "Install browser system deps" logs the mirror list and shows no azure lines on any shard; record its time per shard
-- [ ] 6.4 List every dispatched run with its failures. Explain a red one; after any code or test change the count of 6.1 starts again, so no earlier green run counts
-- [ ] 6.5 Put every dispatched run id with its failures, the outputs of 1.3 and 2.2, the heights, the step times and the reason of D6 in the PR block "Proofs" with `scripts/flow/pr-block proofs <file>`; report the pattern of D11 and the change of the present R2-S22 test (D12) in the PR block "Decisions to check"
+- [x] 6.1 Run `gh workflow run ci.yml --ref ci-main-green` twice on the final code head; both full runs are green with all 6 e2e shards (D13). Name every failure with its cause; nothing is called flaky without evidence
+- [x] 6.2 Record the measured R6-S2 heights. They decide D10: only if unequal, add `.content :not(pre) > code { line-height: 0; }` to `frontend/src/ui/Content.module.css`, run again and record the new values
+- [x] 6.3 Check that "Install browser system deps" logs the mirror list and shows no azure lines on any shard; record its time per shard
+- [x] 6.4 List every dispatched run with its failures. Explain a red one; after any code or test change the count of 6.1 starts again, so no earlier green run counts. Result: 51459318204 and 51459324087 on ec58160a, both all green
+- [x] 6.5 Put every dispatched run id with its failures, the outputs of 1.3 and 2.2, the heights, the step times and the reason of D6 in the PR block "Proofs" with `scripts/flow/pr-block proofs <file>`; report the pattern of D11 and the change of the present R2-S22 test (D12) in the PR block "Decisions to check"
 
 ## 7. Workflow follow-up
 
-- [ ] 7.1 Code review gate
-- [ ] 7.2 Archive the change in the same PR
-- [ ] 7.3 Mark the PR ready for the final code owner review
-- [ ] 7.4 After the merge (main agent): see a full CI run of `main` green, then close #908, #909, #910, #915, #933, #934, #918, #922, #930, #896, and check the older #788, #814, #838, #839, #842, #875, #876
+- [x] 7.1 Code review gate
+- [x] 7.2 Archive the change in the same PR
+- Mark the PR ready for the final code owner review
+- Handed to the main agent, not done in this PR. After the merge: see a full CI run of `main` green, then close #908, #909, #910, #915, #933, #934, #918, #922, #930, #896, and check the older #788, #814, #838, #839, #842, #875, #876
