@@ -1793,7 +1793,8 @@ test('[web-content-items/R6-S2] Code uses the code font at 0.9 of its text, keep
     'h2',
     'p',
     'a',
-    'td',
+    // the cell's text sits in the cap wrapper of design decision 3, a div inside the td
+    'div',
   ])
   for (const entry of measured) {
     expect(entry.family).toBe(code)
@@ -2363,6 +2364,58 @@ for (const viewport of [DESKTOP, PHONE]) {
       await token(page, 'background-color', '--color-surface-sunken'),
     )
     await expect(code).toHaveCSS('border-top-width', '1px')
+    await expectNoViolations(page, mounted)
+  })
+}
+
+for (const [host, hostToken, inlineToken] of [
+  ['sunken', '--color-surface-sunken', '--color-surface'],
+  ['surface', '--color-surface', '--color-surface-sunken'],
+] as const) {
+  test(`[web-content-items/R6-S10] Inline code differs from its host (${host} host)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(DESKTOP)
+    const mounted = await mountContent(page, {
+      host,
+      text: 'A paragraph with `x = y + 1` as inline code.\n\n```js\nconst a = 1\n```',
+    })
+    const hostFill = await token(page, 'background-color', hostToken)
+    const inlineFill = await token(page, 'background-color', inlineToken)
+    const sunken = await token(
+      page,
+      'background-color',
+      '--color-surface-sunken',
+    )
+    const edge = await token(page, 'color', '--color-divider')
+
+    // the host box is the one the fixture marks (or not) as sunken
+    const main = page.locator('main')
+    await expect(main).toHaveCSS('background-color', hostFill)
+    if (host === 'sunken') {
+      await expect(main).toHaveAttribute('data-surface', 'sunken')
+    } else {
+      await expect(main).not.toHaveAttribute('data-surface', /.*/)
+    }
+
+    // the inline code has the fill of the other surface, so it differs from its host, and the
+    // divider edge in both cases
+    const inline = root(page).locator('p code')
+    await expect(inline).toHaveCSS('background-color', inlineFill)
+    expect(inlineFill).not.toBe(hostFill)
+    await expect(inline).toHaveCSS('border-top-color', edge)
+    await expect(inline).toHaveCSS('border-top-width', '1px')
+
+    // the code block keeps its sunken fill on both hosts; its own code has none
+    const block = root(page).locator('pre')
+    await expect(block.locator('xpath=..')).toHaveCSS(
+      'background-color',
+      sunken,
+    )
+    await expect(block.locator('code')).toHaveCSS(
+      'background-color',
+      'rgba(0, 0, 0, 0)',
+    )
     await expectNoViolations(page, mounted)
   })
 }

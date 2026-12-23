@@ -354,6 +354,14 @@ function typed(text: string, overrides: Partial<Item> = {}, resets = 0) {
   })
 }
 
+test('[web-content-items/R6-S10] The preview box of the item editor carries the sunken host marker', () => {
+  render(<EditorPane view={typed('A paragraph with `code` in it.')} />)
+  // the box that holds the rendered text, not the pane around it
+  const box = previewBox()
+  expect(box.getAttribute('data-surface')).toBe('sunken')
+  expect(box.querySelector('code')).not.toBeNull()
+})
+
 test('[web-content-items/R8-S30] The box follows the draft after the pause, and never shows the text of the item before a switch or a reset', () => {
   vi.useFakeTimers()
   // given the pane of "Hello"

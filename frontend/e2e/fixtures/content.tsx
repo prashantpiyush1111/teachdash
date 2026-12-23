@@ -14,7 +14,8 @@ import styles from './contentFixture.module.css'
 //   sample   a name of SAMPLES below, or `text` for the text given in `text`
 //   lang     the UI language, en or ru; the page's `lang` attribute is the same
 //   content  the content language, default: the language of the sample
-//   host     `sunken` puts the page on the sunken surface
+//   host     `sunken` puts the page on the sunken surface and sets data-surface="sunken";
+//            `surface` puts it on the white reading surface
 //   width    `narrow` puts the content in a 20rem container
 //   heading  the DOM level of Markdown level 1, default 2
 // A test edits the shown text with `window.__setText(text)`, as the builder preview does.
@@ -276,9 +277,11 @@ function Fixture() {
     ;(window as unknown as { __setText: (text: string) => void }).__setText =
       setText
   }, [])
+  const host = params.get('host')
   const hostClass = [
     styles.host,
-    params.get('host') === 'sunken' && styles.sunken,
+    host === 'sunken' && styles.sunken,
+    host === 'surface' && styles.surface,
   ]
     .filter(Boolean)
     .join(' ')
@@ -292,7 +295,10 @@ function Fixture() {
     <Content text={text} lang={contentLang} headingLevel={heading} />
   )
   return (
-    <main className={hostClass}>
+    <main
+      className={hostClass}
+      data-surface={host === 'sunken' ? 'sunken' : undefined}
+    >
       <div className={columnClass} data-testid="column">
         {name === 'empty' ? (
           <div className={styles.slot} data-testid="slot">

@@ -24,8 +24,8 @@ Frontend change: no "Failing tests" section and no test review task. Each group 
 
 ## 4. Sunken host and reading-surface shots (items 5 and 6; slice 4)
 
-- [ ] 4.1 Set `data-surface="sunken"` on the preview box in `frontend/src/ui/EditorPane.tsx` and give inline code the `--color-surface` fill under it in `Content.module.css` (design decision 5); verify with the EditorPane Vitest titled `[web-content-items/R6-S10]` that the preview box carries `data-surface="sunken"`, and with 4.2.
-- [ ] 4.2 Add the `host=surface` option to `frontend/e2e/fixtures/content.tsx` (the fixture sets `data-surface="sunken"` for `host=sunken`) and add `[web-content-items/R6-S10]` to `contentRender.spec.ts` (inline code fill on both hosts, code block on the sunken host unchanged); verify with the targeted run on the three projects.
+- [x] 4.1 Set `data-surface="sunken"` on the preview box in `frontend/src/ui/EditorPane.tsx` and give inline code the `--color-surface` fill under it in `Content.module.css` (design decision 5); verify with the EditorPane Vitest titled `[web-content-items/R6-S10]` that the preview box carries `data-surface="sunken"`, and with 4.2.
+- [x] 4.2 Add the `host=surface` option to `frontend/e2e/fixtures/content.tsx` (the fixture sets `data-surface="sunken"` for `host=sunken`) and add `[web-content-items/R6-S10]` to `contentRender.spec.ts` (inline code fill on both hosts, code block on the sunken host unchanged); verify with the targeted run on the three projects.
 
 ## 5. Marker gap (item 7; slice 5)
 

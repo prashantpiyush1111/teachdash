@@ -146,6 +146,13 @@
   overflow-wrap: normal;
 }
 
+/* On the sunken host (the builder preview box, `data-surface="sunken"`, D6) the sunken fill
+   would vanish into the host, so inline code takes the surface fill (E2). The code block keeps
+   its fill (D3); `pre code` is excluded. */
+:global([data-surface='sunken']) .content :not(pre) > code {
+  background: var(--color-surface);
+}
+
 .content pre {
   box-sizing: border-box;
   inline-size: max-content;
