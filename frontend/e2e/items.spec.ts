@@ -2760,8 +2760,8 @@ test('[web-content-items/R2-S10] A press on a row closes the popover and also se
   })
   // tall enough for the panel to open below the button, off the rows above it
   // (#766, ui-item-reorder: raised from 1000 by 70, the ninth entry's 66.8 px; ui-item-sort:
-  // raised by 70 again; ui-item-word-box: the eleventh entry, raised by 70 again; ui-item-link: the thirteenth, by 70)
-  await page.setViewportSize({ width: 1280, height: 1280 })
+  // raised by 70 again; ui-item-word-box: the eleventh entry, raised by 70 again; ui-item-link: the thirteenth, by 70, and by 30 more to 1310, as in R2-S2, for Linux fonts)
+  await page.setViewportSize({ width: 1280, height: 1310 })
   await openLesson(page, [item('i1', 'Hello', 1), item('i2', 'Goodbye', 2)])
   await addOf(page).click()
   await expect(pickerList(page)).toBeVisible()
@@ -2873,8 +2873,8 @@ test('[web-content-items/R2-S22] The popover follows its button while the page s
   page,
 }) => {
   // (#766, ui-item-reorder: raised from 1000 by 70, the ninth entry's 66.8 px; ui-item-sort:
-  // raised by 70 again; ui-item-word-box: the eleventh entry, raised by 70 again; ui-item-link: the thirteenth, by 70)
-  await page.setViewportSize({ width: 1280, height: 1280 })
+  // raised by 70 again; ui-item-word-box: the eleventh entry, raised by 70 again; ui-item-link: the thirteenth, by 70, and by 30 more to 1310, as in R2-S2, for Linux fonts)
+  await page.setViewportSize({ width: 1280, height: 1310 })
   await openLesson(page, manyItems(40))
   const add = addOf(page)
   await add.evaluate((el) => el.scrollIntoView({ block: 'center' }))

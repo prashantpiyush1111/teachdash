@@ -26,7 +26,7 @@ No new dependency. No Flyway migration.
 
 The base is `main` with Video (#901). Rule: only the expected lists and counts gain "Link" (twelve entries become thirteen), the positions of picker entries after "Video" move up by one, and picker viewport heights are raised for the thirteenth entry with a margin for Linux fonts (the implementer measures the values). Every assertion on Video stays as on `main`; no assertion is dropped and no THEN weakened (D17).
 
-- Unit: `ui/ItemPicker.test.tsx` (R2-S2, R2-S20, the Russian names test, R7-S17, R12-S9), `items/registry.test.tsx` (R7-S9), `items/testOnlySetup.test.ts` (R13-S4), `pages/ItemEditor.test.tsx` (R7-S1), `ruPages.test.tsx` (web-content-items/R2-S19), `items/{free-text,true-false,reorder,sort,wordBox}/registered.test.tsx`, `items/video/entry.test.tsx` (the registry length only; Video stays at index 11). In `reorder` and `sort` the group "Material" has 3 entries.
+- Unit: `ui/ItemPicker.test.tsx` (R2-S2, R2-S20, the Russian names test, R7-S17, R12-S9), `items/registry.test.tsx` (R7-S9), `items/testOnlySetup.test.ts` (R13-S4), `pages/ItemEditor.test.tsx` (R7-S1), `ruPages.test.tsx` (web-content-items/R2-S19), `items/{free-text,true-false,reorder,sort,wordBox}/registered.test.tsx`, `items/video/entry.test.tsx` (the registry length and the "Material" list gain Link; Video stays at index 11). In `reorder` and `sort` the group "Material" has 3 entries.
 - E2E: `items.spec.ts` (R2-S2, R2-S3, R2-S9, R2-S13, R2-S20), `russianFit.spec.ts` (R2-S19), `itemWordBox.spec.ts` (R4-S1: 13 entries, "Sorting into columns" at index 12), `itemSort.spec.ts` and `itemReorder.spec.ts` (the group "Material" has 3 entries).
 - The list may be incomplete: the merge runs the specs and names any other edit under the same rule. `e2e/fixtures/typeCatalogue` and `typeCatalogueFit.spec.ts` build from the catalogue and are expected unchanged.
 
@@ -96,7 +96,7 @@ Reused: `content.opensInNewTab`, `items.editor.preview.empty`, `fieldErrors.*`, 
 
 ### Components and tokens
 
-Reused: `TextInput` (its `inputMode` union gains `'url'`, additive), `TextArea`, `PlainText`, the footer. New CSS only for the field stack and the View. **New tokens: none.**
+Reused: `TextInput` (its `inputMode` union already has `'url'` on `main`), `TextArea`, `PlainText`, the footer. New CSS only for the field stack and the View. **New tokens: none.**
 
 ### Visual plan per screen and state
 

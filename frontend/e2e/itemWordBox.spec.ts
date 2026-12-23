@@ -2136,8 +2136,8 @@ for (const lang of ['en', 'ru'] as const) {
       if (width === 1280) {
         // the panel does not scroll inside at a viewport height of 1020 (the test sets it).
         // Thirteen entries are 863 px (en) and 900 px (ru) on macOS, one adding 49 px; on Linux
-        // twelve are about 888 px and 922 px, so thirteen need about 937 (en) and 971 (ru) with
-        // the room being the height - 16
+        // twelve are about 888 px and 906 px, so thirteen are about 937 px and 955 px and need
+        // about 953 (en) and 971 (ru) with the room being the height - 16
         const inner = await picker.evaluate((el) => {
           const found: number[] = []
           for (let node = el.parentElement; node; node = node.parentElement) {
