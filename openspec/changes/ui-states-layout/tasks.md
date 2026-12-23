@@ -25,7 +25,7 @@ Frontend only: no "Failing tests" section and no test review task. Each slice wr
 
 ## 5. Data table rows and design code
 
-- [ ] 5.1 Add the untagged `content-visibility` test of design.md "Tests" (all rows and the last row's names by role included) to `e2e/dataTable.spec.ts`, see it red, then add the rule and its comment to `src/ui/DataTable.module.css` (decision 5). Verify: `dataTable`, `lessons`, `studentLessonsFit`, `courseStudentsFit`, `russianFit`, `rail` green on `desktop-chromium`; the new test also green on `phone-safari`.
+- [x] 5.1 Add the untagged `content-visibility` test of design.md "Tests" (all rows and the last row's names by role included) to `e2e/dataTable.spec.ts`, see it red, then add the rule and its comment to `src/ui/DataTable.module.css` (decision 5). Verify: `dataTable`, `lessons`, `studentLessonsFit`, `courseStudentsFit`, `russianFit`, `rail` green on `desktop-chromium`; the new test also green on `phone-safari`.
 - [ ] 5.2 Make the wording edits of decision 6 in `.agents/design/design-code.md`. Verify: `scripts/check-design-index` passes. If the permission system refuses the edit, report it and do not work around it. Commit.
 
 ## 6. Full suite, shots, live check
