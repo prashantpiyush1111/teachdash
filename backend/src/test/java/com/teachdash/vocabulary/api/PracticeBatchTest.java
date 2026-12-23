@@ -237,7 +237,8 @@ class PracticeBatchTest extends PracticeApiTest {
 				batch(client, "mode", ""),
 				batch(client, "mode", "choose"),
 				batch(client, "mode", "READ"),
-				batch(client, "size", "0", "sourceLanguage", "en"));
+				batch(client, "size", "0", "sourceLanguage", "en"),
+				batch(client, "mode", " "));
 
 		// then the first three have 10, 1 and 20 tasks
 		assertBatch(byDefault);
@@ -257,6 +258,7 @@ class PracticeBatchTest extends PracticeApiTest {
 		assertValidationFailed(bad.get(7), error("mode", "INVALID_FORMAT"));
 		assertValidationFailed(bad.get(8), error("mode", "REQUIRED"), error("size", "INVALID_FORMAT"),
 				error("translationLanguage", "INVALID_FORMAT"));
+		assertValidationFailed(bad.get(9), error("mode", "REQUIRED"));
 		// and no body contains "abc" or "READ"
 		bad.forEach(response -> assertAbsent(response, "abc", "READ"));
 	}
@@ -333,6 +335,7 @@ class PracticeBatchTest extends PracticeApiTest {
 		Response onlyTranslation = batch(client, "mode", "TYPE", "translationLanguage", "de");
 		Response blank = batch(client, "mode", "TYPE", "sourceLanguage", "en", "translationLanguage", " ");
 		Response empty = batch(client, "mode", "TYPE", "sourceLanguage", "", "translationLanguage", "");
+		Response spaces = batch(client, "mode", "TYPE", "sourceLanguage", " ", "translationLanguage", " ");
 		Response upper = batch(client, "mode", "TYPE", "sourceLanguage", "EN", "translationLanguage", "ru");
 		Response bad = batch(client, "mode", "TYPE", "sourceLanguage", "eng", "translationLanguage", "r1");
 		Response frType = batch(client, "mode", "TYPE", "sourceLanguage", "fr", "translationLanguage", "ru");
@@ -351,6 +354,10 @@ class PracticeBatchTest extends PracticeApiTest {
 		assertBatch(empty);
 		assertPair(empty, "en", "ru");
 		assertEquals(russian, entryIds(empty));
+		// and both blank gives it too
+		assertBatch(spaces);
+		assertPair(spaces, "en", "ru");
+		assertEquals(russian, entryIds(spaces));
 		// and malformed codes are named
 		assertValidationFailed(upper, error("sourceLanguage", "INVALID_FORMAT"));
 		assertValidationFailed(bad, error("sourceLanguage", "INVALID_FORMAT"),
