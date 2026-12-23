@@ -2,7 +2,7 @@
 
 ### Requirement: R7 Join page for a visitor
 
-`/join`, open to all in the public frame (web-client R43), SHALL keep the URL token in the address bar, await the session check and ask for the link's teacher (student-enrolment R9). If the token changes, the page SHALL start anew for it; a pending join holds the change until it fails. A visitor SHALL see the constant heading, the teacher's name and a form with a required native language. A join SHALL open `/student` with a one-time "You joined {teacher}." status.
+`/join`, open to all in the public frame (web-client R43), SHALL keep the URL token in the address bar, await the session check and ask for the link's teacher (student-enrolment R9). If the token changes, the page SHALL start anew for it; a sent join holds the change until it fails or its load finds no session. A visitor SHALL see the constant heading, the teacher's name and a form with a required native language. A join SHALL open `/student` with a one-time "You joined {teacher}." status.
 
 #### Scenario: web-auth/R7-S1 A visitor joins and lands in the student cabinet
 - **GIVEN** `/join#token=abc` is opened by a visitor, the preview answers 200 with the teacher name "Мария", and the join answers 201
@@ -101,6 +101,7 @@
 - **GIVEN** the form is filled, the join answers 201 and the following `/api/me` fails
 - **WHEN** the visitor submits
 - **THEN** the title and the startup error with "Try again" are shown, the join form is never shown again and no second join request is sent
+- **AND** when the startup error replaces the form, focus is on the page title
 - **AND** after the backend recovers, pressing "Try again" loads the new student and opens `/student` with the status "You joined Мария."
 
 #### Scenario: web-auth/R7-S17 The language list fails or is slow
@@ -157,7 +158,8 @@
 - **WHEN** the fragment changes to `#token=def`
 - **THEN** no preview of "def" is sent and the page stays as it is, with the busy button of R7-S13
 - **AND** when the join then answers 201, `/student` is shown with the status "You joined Мария." and "def" is never checked
-- **AND** in a second run, where the following `/api/me` fails, the startup error is shown, and "Try again" opens `/student` with the same status, again with no preview of "def"
+- **AND** in a second run, where the following `/api/me` fails, the startup error is shown, a further change of the fragment there sends no preview, and "Try again" opens `/student` with the same status, again with no preview of the new token
+- **AND** in a third run, with the failed `/api/me` and no further change, where "Try again" finds no session (401), one preview request is sent with "def", the new teacher's form is empty and focus is on the page title
 
 #### Scenario: web-auth/R7-S25 A new link is checked when the pending join fails
 - **GIVEN** the form of `/join#token=abc` is filled, submitted and the join request is held
@@ -173,9 +175,10 @@ A signed-in student SHALL see a "Join {teacher}" button on `/join` and join only
 #### Scenario: web-auth/R8-S1 A signed-in student joins only by pressing the button
 - **GIVEN** a student with no teacher, named "Anna", is signed in, `/join#token=abc` is opened, the preview answers 200 with "Мария", and the join answers 200
 - **WHEN** the page is shown, and later "Join Мария" (Russian «Присоединиться к учителю: Мария») is pressed
-- **THEN** the page shows the title, "You are signed in as Anna." and the button, no form, and no join request is sent until the press
+- **THEN** the page shows the title, "You are signed in as Anna." and the button, no visitor form, and no join request is sent until the press
 - **AND** after the press exactly one join request carries only the token, `/student` is shown for the same student and the status "You joined Мария." appears under the cabinet title
 - **AND** while the request runs the button shows "Joining…" (Russian «Присоединение…») with `aria-busy="true"` and is disabled
+- **AND** in a run where the following `/api/me` fails, the startup error replaces the button, focus is on the page title, and "Try again" opens `/student` with the same status and no second join request
 
 #### Scenario: web-auth/R8-S2 A student already with this teacher
 - **GIVEN** a signed-in student is on `/join#token=abc` and the join answers 409 `ALREADY_ENROLLED`
@@ -220,3 +223,4 @@ A signed-in student SHALL see a "Join {teacher}" button on `/join` and join only
 - **THEN** the message is gone, one preview request is sent with "def", the button "Join {new teacher}" is shown, focus is on the page title and no join request is sent until the press
 - **AND** in a run where the join request of "abc" is held while the fragment changes, no preview of "def" is sent and the page stays as it is
 - **AND** when that join works, `/student` is shown with the old link's teacher in the status and "def" is never checked; when it fails with 409 or 500, "def" is checked and the old failure is not shown
+- **AND** when it works but the following `/api/me` fails and "Try again" then finds no session, "def" is checked for a visitor

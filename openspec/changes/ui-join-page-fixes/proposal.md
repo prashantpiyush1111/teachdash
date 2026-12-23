@@ -34,11 +34,19 @@ After research:
 - **D12** Specs: web-auth R7 (S5, S9, S12, S13 and new scenarios for the link change), web-auth R8 (S5 and the held new link), web-teacher-students R4 (S10), web-admin-teachers R3 (S8, S13 or a new scenario). No ADDED requirement.
 - **D13** Shots: the three crops of the research report.
 
+After critique round 1:
+
+- **C1** The leftovers are recorded before the gate: #816 (the `Panel` sentence with its exact text, and the notes cap with its token), #567 (the 7px step, web-client R31-S11), #158 (a second link on `/set-password`). The focus after a join that worked while the session load failed is fixed here instead (C2), so nothing of #563 is left without an issue and #563 can close at the merge.
+- **C2** When a join worked and the session load then failed, the page title takes focus, for the visitor and the signed-in student: the pressed control is gone. R7-S16 is extended. It is the same defect on the same page and requirement, one effect, and smaller than a follow-up.
+- **C3** After a join that answered with success a new link stays held; "Try again" of the failed session load opens the cabinet. If that retry ends with no session (anonymous), the hold ends and the newest link is checked. This completes D3.
+- **C4** The critic's other findings are accepted as proposed: a follower box keeps the followed promise as its current press; R8-S1 says "no visitor form"; R3-S14 gives the closed box, the other link and the newer press a WHEN and an observable Then; the new and untested branches of `ui/IssuedLink.tsx` are checked by mutation.
+- **C5** The restore sentence of `design-code.md` ("in the forms that opt in") is left to #889, which rewrites it to "every form". If this PR merges first, the sentence names only the two profile forms until #889 merges; nothing else to do.
+
 ## Research
 
 One angle, `frontend-researcher-1` (the join page, the join-link panel, the issued-link box):
 
-- A new link: a keyed inner view is smaller and safer than resetting each state. The hold must be released only when the join fails, or a join that worked could lose its way to the cabinet.
+- A new link: a keyed inner view is smaller and safer than resetting each state. A join that worked must not release the hold at once, or it could lose its way to the cabinet (C3 says when it ends).
 - `EMAIL_TAKEN`: one flag drives the banner and the mark; it is cleared only on submit today.
 - Focus after a failure: the existing restore fits both the form and, with a `<Form>` around it, the signed-in button; no shared file changes.
 - Panel retry: two lines; the pending retry look already exists.
@@ -50,9 +58,10 @@ Pasting a second join link into the same tab leaves the first link on screen; af
 
 ## What Changes
 
-- `/join` follows a changed fragment: the new token is checked and nothing of the old link is left. A running join holds the change until it fails.
+- `/join` follows a changed fragment: the new token is checked and nothing of the old link is left. A running join holds the change until it fails; after a join that worked it stays held until the session load ends with no session.
 - The `EMAIL_TAKEN` banner and mark go when the person types in the email field.
 - After a failed join focus returns to the control that had it; the join form's fields are disabled while the join runs.
+- When a join worked and the session load then failed, the page title takes focus.
 - web-auth R7-S5 says the submit button is full width below `64rem`. No behaviour change.
 - The join-link panel's "Try again" keeps the alert and its focus until the answer.
 - A pending "Copy" shows its result in the moved box; the copy-by-hand text no longer says that the link is selected.
@@ -65,7 +74,7 @@ None.
 
 ### Modified Capabilities
 
-- `web-auth`: R7 (the requirement text, S5, S9, S12, S13, new S21 to S25) and R8 (S5, new S8). The R7 text gains a sentence about a changed token. To stay under 500 characters it loses the quoted heading (R7-S5 has it), "none preselected" (R7-S5), "a hint and options sorted by shown name" (R7-S5, R7-S20) and "Empty fields SHALL be marked and block sending" (R7-S18); no behaviour change.
+- `web-auth`: R7 (the requirement text, S5, S9, S12, S13, S16, new S21 to S25) and R8 (S1, S5, new S8). The R7 text gains a sentence about a changed token. To stay under 500 characters it loses the quoted heading (R7-S5 has it), "none preselected" (R7-S5), "a hint and options sorted by shown name" (R7-S5, R7-S20) and "Empty fields SHALL be marked and block sending" (R7-S18); no behaviour change.
 - `web-teacher-students`: R4, scenario R4-S10.
 - `web-admin-teachers`: R3, scenario R3-S13 and new R3-S14.
 
@@ -77,18 +86,18 @@ No ADDED requirement. The change touches `/join` and, as small follow-ups of the
 
 ## Out of scope
 
-- The `design-code.md` sentence about `Panel`, under "Components/Data table". **Engineer must look**: no agent edits `.agents/design/`. Replace the sentence that begins "Its states with no link in it (loading, load error, no link) use `Panel` in `src/ui`" with:
+- The `design-code.md` sentence about `Panel`, under "Components/Data table": recorded in #816 (https://github.com/teachdash-org/teachdash/issues/816#issuecomment-7983768285). **Engineer must look**: no agent edits `.agents/design/`. Replace the sentence that begins "Its states with no link in it (loading, load error, no link) use `Panel` in `src/ui`" with:
 
   > All its states (loading, load error, no link, the link) use one `Panel` in `src/ui`: the same box (a `<section>`, surface fill, `--color-divider` edge, `--radius`, `--space-group` padding, at most `--content-width`); the link state puts `IssuedLink` with `bare` in it, which adds no box of its own; its optional `reserve` text keeps the height of the state that follows (a hidden copy of that text plus the room of a button below it), so nothing under the panel jumps.
 
-- The 7px height step of the join panel's load-error state: it belongs to #567 (`ui/ErrorWithRetry.module.css` is shared).
-- The 75 character cap of the notes: it needs a new token. The follow-up text is in `openspec/changes/archive/2026-12-23-ui-issued-link-fixes/proposal.md`, "Out of scope".
-- The web-client R31-S11 wording cleanup: #880 modifies R31.
+- The 7px height step of the join panel's load-error state: it belongs to #567 (`ui/ErrorWithRetry.module.css` is shared), recorded there (https://github.com/teachdash-org/teachdash/issues/567#issuecomment-7983769003).
+- The 75 character cap of the notes: it needs a new token. Recorded with its token in #816 (https://github.com/teachdash-org/teachdash/issues/816#issuecomment-7983768285).
+- The web-client R31-S11 wording cleanup: #880 modifies R31. Recorded in #567 (https://github.com/teachdash-org/teachdash/issues/567#issuecomment-7983769003).
 - #892: a separate issue, not part of this scope.
-- `SetPasswordPage` also ignores a second link pasted into the same tab: it goes to #158.
-- Focus after a join that worked while the session load failed (R7-S16) probably falls to `<body>` (inferred, not a form-level failure).
+- `SetPasswordPage` also ignores a second link pasted into the same tab: recorded in #158 (https://github.com/teachdash-org/teachdash/issues/158#issuecomment-7983769789).
+- The restore sentence of `design-code.md`, "Accessibility", "Focus after actions" ("in the forms that opt in", which names the two profile forms) does not name the join form and button that this change opts in: #889 rewrites it (C5).
 
-This PR finishes the scope of #563 except the notes cap and the pointers above, which move to other issues, so #563 can close at the merge.
+This PR finishes the scope of #563 except the items above that are recorded in #816, #567 and #158, so #563 can close at the merge.
 
 ## Impact
 

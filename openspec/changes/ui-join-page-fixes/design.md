@@ -2,7 +2,7 @@
 
 ## Context
 
-`pages/JoinPage.tsx` reads the token once, so a second link pasted into the same tab changes nothing. `pages/JoinLinkPanel.tsx` clears its load error before the retry answers. `ui/IssuedLink.tsx` drops a pending copy when its box moves. The findings are in `.agents/reports/ui-join-page-fixes/frontend-researcher-1.md`; decisions D1-D13 are in the proposal.
+`pages/JoinPage.tsx` reads the token once, so a second link pasted into the same tab changes nothing. `pages/JoinLinkPanel.tsx` clears its load error before the retry answers. `ui/IssuedLink.tsx` drops a pending copy when its box moves. The findings are in `.agents/reports/ui-join-page-fixes/frontend-researcher-1.md`; decisions D1-D13 and C1-C5 are in the proposal.
 
 ## Goals / Non-Goals
 
@@ -14,23 +14,39 @@ Files edited: `pages/JoinPage.tsx`, `pages/JoinLinkPanel.tsx`, `ui/IssuedLink.ts
 
 ## Decisions
 
-### 1. An outer page owns the token, a keyed inner view owns the rest (D1-D4)
+### 1. An outer page owns the token, a keyed inner view owns the rest (D1-D4, C3)
 
 ```tsx
 // outer JoinPage
 const [latest, setLatest] = useState(readToken)          // updated by a `hashchange` listener
 const [shown, setShown] = useState({ token: latest, n: 0 })
-const [held, setHeld] = useState(false)
-if (!held && latest !== shown.token) setShown({ token: latest, n: shown.n + 1 })
-return <JoinView key={shown.n} token={shown.token} focusTitle={shown.n > 0} joinWithLink={tracked} />
+const [hold, setHold] = useState<'none' | 'running' | 'answered'>('none')
+const { state, joinWithLink } = useAuth()
+if (hold === 'answered' && state.status === 'anonymous') setHold('none')
+else if (hold === 'none' && latest !== shown.token) setShown({ token: latest, n: shown.n + 1 })
+return (
+  <JoinView key={shown.n} token={shown.token} focusTitle={shown.n > 0}
+    answered={hold === 'answered'} joinWithLink={tracked} />
+)
 ```
 
-- `tracked` wraps `joinWithLink`: `setHeld(true)`, then await; on a throw `setHeld(false)` and throw again.
-- The hold is released only on failure, never in a `finally`. `AuthProvider` applies the new user inside `joinWithLink`, and a signed-in student's `onJoined`, which leads to the navigation, runs after it. A release there could swap the key in that render, and a join that worked would show "Join {other teacher}" instead of the cabinet. A join whose session load fails resolves, so it stays held: "Try again" opens the cabinet (R7-S16).
+- `tracked` wraps `joinWithLink`: `setHold('running')`, then await; after the answer `setHold('answered')` and return the user; on a throw `setHold('none')` and throw again.
+- The hold has three states. A failed join ends it at once. A success never releases it in a `finally`: `AuthProvider` applies the new user inside `joinWithLink`, and a signed-in student's `onJoined`, which leads to the navigation, runs after it, so a release there could swap the key in that render and a join that worked would show "Join {other teacher}" instead of the cabinet.
+- After a success the hold stays while the cabinet opens or the startup error is shown, and a join whose session load fails resolves, so "Try again" opens the cabinet (R7-S16). It ends only when the session status is `anonymous` after the answer (the retried load found no session): the newest link is then checked (C3). The `answered` state is needed because a visitor's status is also `anonymous` while the join runs. `apply` runs inside `joinWithLink`, before `setHold('answered')`, so the status of before the answer never meets `answered`.
 - The key is the counter `n`, never the token. The token stays in memory and in the address bar as today: no key, storage, log or request URL holds it; the preview and join requests carry it in their bodies.
 - The key change unmounts the old view, which aborts a pending preview through the effect that exists today (O3).
 - The inner view focuses its title in a mount effect when `focusTitle` is true.
 - `useState` plus a listener, not `useSyncExternalStore(readToken)`: the latter re-reads the address on any render and could see an empty fragment while a `navigate` away is pending.
+
+When the join worked and the session load failed, the startup error replaces the form or the button, so the title takes focus (C2). An effect in the inner view does it, for the visitor and the signed-in student:
+
+```tsx
+useEffect(() => {
+  if (answered && state.status === 'error') titleRef.current?.focus()
+}, [answered, state.status])
+```
+
+The outer `answered` is used, not the view's `joined`: a signed-in student's `joined` is set only after `joinWithLink` resolves.
 
 Alternative: reset each state by hand. That is about 15 pieces of state and two hooks, and one forgotten item is a stale banner.
 
@@ -54,7 +70,7 @@ In `JoinLinkPanel.load` remove `setLoadFailed(false)`, and pass `busy={running =
 - The promise of a press covers the whole result: the clipboard write and, for a repeated press, the 100 ms wait.
 - The box keeps the promise of its current press; it is cleared when it settles and when the link or `disabled` changes.
 - The layout cleanup writes the memory when focus is inside the box **or** a press is pending. On mount, focus is restored only for `index >= 0` with focus on `<body>`, as today.
-- On mount a box with a memory of the same link that carries `pending` follows it: it takes a press number and, when the promise settles and the number is still current, shows the result through `setCopy`. For `'manual'` it selects the link (`selectFromStart`) only when `document.activeElement` is inside its own box.
+- On mount a box with a memory of the same link that carries `pending` follows it: it takes a press number, keeps that promise as its current press (so the cleanup writes it again when the box moves a second time, R3-S9, or strict mode mounts it again) and, when the promise settles and the number is still current, shows the result through `setCopy`. For `'manual'` it selects the link (`selectFromStart`) only when `document.activeElement` is inside its own box.
 - React strict mode mounts, unmounts and mounts again: the drop effect's cleanup then invalidates the press number, so the second setup must follow the promise again. The focus-memory effect stays declared before the drop effect, so its cleanup reads the pending press before it is dropped. The memory effect also re-runs when the result changes; that re-run must neither cancel a newer press nor follow the same press twice.
 - A closed box has no new box; another link does not match the memory; a newer press changes the number (R3-S11).
 - `issuedLink.copyByHand` changes its text (copy below).
@@ -65,7 +81,7 @@ No new dependency. No Flyway migration.
 
 ### 6. Proof
 
-- jsdom does not move focus off a disabled element, so a unit focus test can pass without the fix. A unit test blurs the control while the request is held, and focus after a failure (R7-S12, R8-S5) and after a link change (R7-S21) also gets an assertion in Chromium and WebKit, in `e2e/join.spec.ts` or a neighbour, run on `desktop-chromium`, `phone-chrome` and `phone-safari`. A link change is a same-document `page.goto` from `#token=abc` to `#token=def` (see `openJoin` in `e2e/joinFrame.spec.ts`).
+- jsdom does not move focus off a disabled element, so a unit focus test can pass without the fix. A unit test blurs the control while the request is held, and focus after a failure (R7-S12, R8-S5) and after a link change (R7-S21) also gets an assertion in Chromium and WebKit, in `e2e/join.spec.ts` or a neighbour, run on `desktop-chromium`, `phone-chrome` and `phone-safari`. The title focus of R7-S16 and R8-S1 needs no browser run: jsdom drops focus to `<body>` when the focused element is removed, so a unit test fails without the effect. A link change is a same-document `page.goto` from `#token=abc` to `#token=def` (see `openJoin` in `e2e/joinFrame.spec.ts`).
 - The changed Then of web-teacher-students R4-S10 ("the new Try again" becomes the same button) changes an existing test in `pages/StudentsJoinLink.test.tsx`: it asserts the same element, so it is not weaker.
 - `ui/IssuedLink.test.tsx` gets the two runs of D11: a move after a successful "Copy" with focus in the field (caret at 0, "Copied" shown), and two presses, a link change and one press whose result shows with no 100 ms wait.
 
@@ -110,6 +126,7 @@ No other string changes.
 
 - Focus order is unchanged.
 - A link change focuses the new page title (`h1`, `tabIndex={-1}`).
+- A join that worked while the session load failed focuses the page title.
 - A form-level failure returns focus to the field that submitted by Enter, else to the submit or "Join" button; a control the person moved to keeps it. `EMAIL_TAKEN` focuses the email field; a field error focuses that field.
 - Disabled fields use native `disabled`. The pending "Try again" is `aria-disabled` with no native `disabled`.
 - The `EMAIL_TAKEN` banner stays the email field's description only while it is shown.
