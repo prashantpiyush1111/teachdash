@@ -17,11 +17,11 @@
 
 ## 4. CI step
 
-- [ ] 4.1 In `.github/workflows/ci.yml`, step "Install browser system deps", add the lines of design.md decision 6 before `install-deps`; keep `timeout-minutes: 8`. Proof: task 6.3
+- [x] 4.1 In `.github/workflows/ci.yml`, step "Install browser system deps", add the lines of design.md decision 6 before `install-deps`; keep `timeout-minutes: 8`. Proof: task 6.3
 
 ## 5. Local checks
 
-- [ ] 5.1 Run Vitest, lint, type check, `scripts/check-scenario-coverage.sh`, and the touched Playwright specs (`items`, `mediaUpload`, `mediaPrepare`, `contentRender`) on desktop-chromium, phone-chrome and phone-safari, after `docker compose up --build --wait`
+- [x] 5.1 Run Vitest, lint, type check, `scripts/check-scenario-coverage.sh`, and the touched Playwright specs (`items`, `mediaUpload`, `mediaPrepare`, `contentRender`) on desktop-chromium, phone-chrome and phone-safari, after `docker compose up --build --wait`
 - [ ] 5.2 Full local e2e on the 3 projects, started by the main agent only; name any failed test and its cause
 
 ## 6. Linux proof, before the code gate
