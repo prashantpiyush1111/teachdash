@@ -2633,8 +2633,9 @@ test('[web-content-items/R2-S3] The popover flips up near the bottom edge: its b
   // the panel (nine entries: 650.5 px measured on macOS, 583.75 with eight; ten entries about
   // 70 px more) must fit the viewport with its inset, or it would scroll inside and not sit
   // level with the button (#766, ui-item-reorder: raised from 700 by 70, the ninth entry's
-  // 66.8 px; ui-item-sort: raised by 70 again; ui-item-word-box: raised by 70 again)
-  const viewportHeight = 910
+  // 66.8 px; ui-item-sort: raised by 70 again; ui-item-word-box: raised by 70 again;
+  // ui-item-link: raised by 70 again)
+  const viewportHeight = 980
   await page.setViewportSize({ width: 1280, height: viewportHeight })
   await openLesson(page, manyItems(30))
   const add = addOf(page)
@@ -2974,9 +2975,10 @@ test('[web-content-items/R2-S13] Picking Theory sends the placeholder and the pr
   await expect(entry).toContainText(en.items.adding)
   await expect(entry).toHaveAttribute('aria-busy', 'true')
   await expect(entry).toBeDisabled()
-  // every entry is disabled, "Link", "Gap fill", "Gap fill with a word box", "Multiple choice", "True or false", "Number answer", "Written answer", "Matching", "Ordering" and "Sorting into columns" too
+  // every entry is disabled, "Link", "Gap fill", "List choice", "Gap fill with a word box", "Multiple choice", "True or false", "Number answer", "Written answer", "Matching", "Ordering" and "Sorting into columns" too
   await expect(pickerEntries(page).nth(1)).toBeDisabled()
   await expect(pickerEntries(page).nth(2)).toBeDisabled()
+  await expect(pickerEntries(page).nth(3)).toBeDisabled()
   await expect(pickerEntries(page).nth(4)).toBeDisabled()
   await expect(pickerEntries(page).nth(5)).toBeDisabled()
   await expect(pickerEntries(page).nth(6)).toBeDisabled()

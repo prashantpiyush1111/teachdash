@@ -593,6 +593,7 @@ test('[web-content-items/R2-S19] The Russian picker and its limit banner fit at 
       entries.nth(8),
       entries.nth(9),
       entries.nth(10),
+      entries.nth(11),
       banner,
     ]) {
       const cut = await cell.evaluate((el) => el.scrollWidth - el.clientWidth)

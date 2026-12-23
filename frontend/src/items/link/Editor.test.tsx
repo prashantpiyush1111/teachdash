@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -129,6 +130,53 @@ const sent = (at = 0) =>
 const bundle = () => (i18next.language === 'ru' ? ru : en)
 const copy = () => bundle().items.link
 
+// The texts of the scenarios' THENs, written out: read from the bundle under test they would
+// follow a swapped or reworded string. A one-letter Russian word is followed by a plain space
+// here: the unit build does that to `ru.json` (vite.config.ts).
+const TEXTS = {
+  en: {
+    hint: 'Starts with http:// or https://',
+    url: {
+      REQUIRED: 'Enter the web address.',
+      TOO_LONG:
+        'The address is longer than 2,000 characters. Use a shorter one.',
+      noScheme: 'Start the address with http:// or https://.',
+      space:
+        'The address has a space or a hidden character. Delete it, and check the start and the end.',
+      INVALID_FORMAT:
+        'Check the address. It needs a site name, no \\ anywhere, no @ before the first /, and a port, if any, from 1 to 65535.',
+    },
+    title: {
+      REQUIRED: 'Enter the link title.',
+      TOO_LONG: 'The link title is longer than 200 characters. Shorten it.',
+    },
+    note: {
+      TOO_LONG: 'The note is longer than 1,000 characters. Shorten it.',
+    },
+  },
+  ru: {
+    hint: 'Начинается с http:// или https://',
+    url: {
+      REQUIRED: 'Введите адрес страницы.',
+      TOO_LONG:
+        'Адрес длиннее 2\u00a0000\u00a0символов. Используйте более короткий.',
+      noScheme: 'Начните адрес с http:// или https://.',
+      space:
+        'В адресе есть пробел или скрытый символ. Удалите его, проверьте начало и конец.',
+      INVALID_FORMAT:
+        'Проверьте адрес. Нужно имя сайта, без \\ в любом месте и без @ до первой /, а порт, если есть, от 1 до 65535.',
+    },
+    title: {
+      REQUIRED: 'Введите название ссылки.',
+      TOO_LONG: 'Название ссылки длиннее 200\u00a0символов. Сократите его.',
+    },
+    note: {
+      TOO_LONG: 'Примечание длиннее 1\u00a0000\u00a0символов. Сократите его.',
+    },
+  },
+}
+const texts = () => TEXTS[i18next.language === 'ru' ? 'ru' : 'en']
+
 function open(query: string) {
   render(
     <ItemTypesContext value={registry}>
@@ -223,7 +271,7 @@ test.each(['en', 'ru'])(
         .map((each) => each.textContent),
     ).toEqual([bundle().items.editor.save, bundle().items.editor.discard])
     const hint = address().getAttribute('aria-describedby')!
-    expect(document.getElementById(hint)!.textContent).toBe(copy().urlHint)
+    expect(document.getElementById(hint)!.textContent).toBe(texts().hint)
     expect(within(pane()).getByText(bundle().items.draft.preview)).toBeTruthy()
     for (const [name, value] of [
       ['type', 'text'],
@@ -385,8 +433,8 @@ test.each(['en', 'ru'])(
     save()
 
     await waitFor(() => expect(marked()).toEqual([true, true, false]))
-    expect(messageOf(address())).toBe(copy().errors.url.REQUIRED)
-    expect(messageOf(title())).toBe(copy().errors.title.REQUIRED)
+    expect(messageOf(address())).toBe(texts().url.REQUIRED)
+    expect(messageOf(title())).toBe(texts().title.REQUIRED)
     expect(messageOf(note())).toBeNull()
     expect(within(pane()).queryByRole('alert')).toBeNull()
     expect(document.activeElement).toBe(address())
@@ -417,13 +465,11 @@ async function rejects(
   for (const url of addresses) {
     type(address(), '')
     save()
-    await waitFor(() =>
-      expect(messageOf(address())).toBe(copy().errors.url.REQUIRED),
-    )
+    await waitFor(() => expect(messageOf(address())).toBe(texts().url.REQUIRED))
     type(address(), url)
     save()
     await waitFor(() =>
-      expect(messageOf(address()), url).toBe(copy().errors.url[key]),
+      expect(messageOf(address()), url).toBe(texts().url[key]),
     )
     expect(address().value).toBe(url)
   }
@@ -508,10 +554,6 @@ test.each(['en', 'ru'])(
   async (ui) => {
     await i18next.changeLanguage(ui)
     await openDraft({ [post]: () => invalid([]) })
-    const shown = (key: 'url' | 'title' | 'note', max: number) => {
-      const number = new Intl.NumberFormat(ui).format(max)
-      return copy().errors[key].TOO_LONG.replace('{{max, number}}', number)
-    }
     const valid = () => {
       type(address(), 'https://example.com')
       type(title(), 'Ok')
@@ -527,10 +569,10 @@ test.each(['en', 'ru'])(
     for (const url of ['   ', ' '.repeat(2001)]) {
       valid()
       type(address(), url)
-      await gives(address, copy().errors.url.REQUIRED)
+      await gives(address, texts().url.REQUIRED)
       valid()
       type(title(), '')
-      await gives(title, copy().errors.title.REQUIRED)
+      await gives(title, texts().title.REQUIRED)
     }
     for (const url of [
       base + 'a'.repeat(1981),
@@ -539,25 +581,25 @@ test.each(['en', 'ru'])(
     ]) {
       valid()
       type(address(), url)
-      await gives(address, shown('url', 2000))
+      await gives(address, texts().url.TOO_LONG)
     }
     for (const text of ['  ', ' '.repeat(201)]) {
       valid()
       type(address(), '')
-      await gives(address, copy().errors.url.REQUIRED)
+      await gives(address, texts().url.REQUIRED)
       valid()
       type(title(), text)
-      await gives(title, copy().errors.title.REQUIRED)
+      await gives(title, texts().title.REQUIRED)
     }
     for (const text of ['Я'.repeat(201), '😀'.repeat(101)]) {
       valid()
       type(title(), text)
-      await gives(title, shown('title', 200))
+      await gives(title, texts().title.TOO_LONG)
     }
     for (const text of ['я'.repeat(1001), '😀'.repeat(501)]) {
       valid()
       type(note(), text)
-      await gives(note, shown('note', 1000))
+      await gives(note, texts().note.TOO_LONG)
     }
     // 1001 spaces are a blank note: sent, with no `note` key and no message
     valid()
@@ -599,6 +641,20 @@ test('[web-item-link/R2-S7] Messages stay until the next Save and focus goes to 
   save()
   await waitFor(() => expect(writes()).toBe(1))
   await waitFor(() => expect(marked()).toEqual([false, false, false]))
+})
+
+test('[web-item-link/R2-S7] The message stays the one of the Save press after an edit and a language change', async () => {
+  await openDraft()
+  type(address(), ' https://example.com')
+  type(title(), 'Ok')
+  save()
+  await waitFor(() => expect(messageOf(address())).toBe(texts().url.space))
+
+  type(address(), 'ftp://x')
+  await act(() => i18next.changeLanguage('ru'))
+
+  expect(messageOf(address())).toBe(TEXTS.ru.url.space)
+  expect(writes()).toBe(0)
 })
 
 test.each([
