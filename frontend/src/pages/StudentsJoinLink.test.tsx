@@ -861,21 +861,24 @@ test.each([
 
     if (loaded === NO_LINK) {
       // when the teacher creates a link
-      fireEvent.click(
-        await screen.findByRole('button', {
-          name: en.students.joinLink.create,
-        }),
-      )
+      const press = await screen.findByRole('button', {
+        name: en.students.joinLink.create,
+      })
+      const box = panelBox()
+      fireEvent.click(press)
 
-      // then the message is a status in the box that appears, and the field has focus
+      // then the message is a status in the box that is already there, and the field has focus
       const field = await screen.findByDisplayValue(L1.link)
       const message = screen.getByText(en.students.joinLink.created)
       expect(message.closest('[role="status"]')).toBeTruthy()
       expect(field.closest('section')!.contains(message)).toBe(true)
+      expect(panelBox()).toBe(box)
+      expect(box.contains(message)).toBe(true)
       await waitForFocus(() => field)
     } else {
       // when the teacher turns the link off
       await screen.findByDisplayValue(L1.link)
+      const box = panelBox()
       fireEvent.click(
         screen.getByRole('button', { name: en.students.joinLink.turnOff }),
       )
@@ -885,13 +888,15 @@ test.each([
         }),
       )
 
-      // then the message is a status in the box that appears, and "Create link" has focus
+      // then the message is a status in the box that is already there, and "Create link" has focus
       const message = await screen.findByText(en.students.joinLink.off)
       expect(message.closest('[role="status"]')).toBeTruthy()
       const create = screen.getByRole('button', {
         name: en.students.joinLink.create,
       })
       expect(create.closest('section')!.contains(message)).toBe(true)
+      expect(panelBox()).toBe(box)
+      expect(box.contains(message)).toBe(true)
       await waitForFocus(() => create)
     }
   },
@@ -1019,7 +1024,7 @@ test('[web-teacher-students/R4-S15] One status element holds the panel messages'
   )
 })
 
-test('[web-teacher-students/R4-S15] A failed load reserves no height', async () => {
+test('[web-teacher-students/R4-S18] A failed load keeps the reserved height', async () => {
   // given: the panel is opened and the load is held
   const load = held(() => problem(500, 'INTERNAL_ERROR'))
   backend({ [GET_LINK]: load.handler })
@@ -1034,7 +1039,7 @@ test('[web-teacher-students/R4-S15] A failed load reserves no height', async () 
 
   // then
   expect(panelBox()).toBe(box)
-  expect(box.dataset.reserve).toBeUndefined()
+  expect(box.dataset.reserve).toBe(en.students.joinLink.none)
 })
 
 test.each([
