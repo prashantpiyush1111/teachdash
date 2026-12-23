@@ -1,9 +1,12 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import {
   createTeacher,
+  issueResetLink,
+  LinkNotShownError,
   listTeachers,
   listTeacherStudents,
   listTeachersPage,
+  reactivateTeacher,
 } from './adminTeachers'
 import { ApiError } from './client'
 
@@ -213,3 +216,42 @@ test('a numeric student id without active and native language is accepted', asyn
     },
   ])
 })
+
+const linkRequests = [
+  ['a reset link', () => issueResetLink('10')],
+  ['a reactivation', () => reactivateTeacher('10')],
+] as const
+
+test.each(linkRequests)(
+  '[web-admin-teachers/R5-S8] The failure of %s carries nothing of the body',
+  async (_name, request) => {
+    // given a body that is a bare token, which the parser's own message quotes
+    const token = 'tk-s3cr3t-9f'
+    expect(() => JSON.parse(token)).toThrow(token)
+    fetchMock.mockResolvedValueOnce(new Response(token, { status: 200 }))
+
+    // when
+    const failure = await request().catch((error: unknown) => error)
+
+    // then
+    expect(failure).toBeInstanceOf(LinkNotShownError)
+    const error = failure as Error
+    expect(error.message).toBe('')
+    expect('cause' in error).toBe(false)
+    for (const key of Object.getOwnPropertyNames(error)) {
+      expect(String(error[key as keyof Error])).not.toContain(token)
+    }
+  },
+)
+
+test.each(linkRequests)(
+  '[web-admin-teachers/R5-S8] A mail answer to %s is an ordinary failure',
+  async (_name, request) => {
+    fetchMock.mockResolvedValueOnce(reply({ mailedTo: 'a@example.com' }))
+
+    const failure = await request().catch((error: unknown) => error)
+
+    expect(failure).toBeInstanceOf(Error)
+    expect(failure).not.toBeInstanceOf(LinkNotShownError)
+  },
+)

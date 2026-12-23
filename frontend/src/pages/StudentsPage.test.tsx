@@ -913,6 +913,36 @@ function tableRows() {
   ) as HTMLTableRowElement[]
 }
 
+test('[web-teacher-students/R1-S10] A failed refresh of an empty list shows no empty text', async () => {
+  // given the list answered empty, and the load after an add fails
+  let list: Handler = () => jsonPage([])
+  addWorld({ [LIST]: () => list() })
+  open()
+  await screen.findByText(en.students.empty)
+  list = () => problem(500, 'INTERNAL_ERROR')
+
+  // when
+  await fillForm()
+  fireEvent.change(zoneField(), { target: { value: 'Europe/Berlin' } })
+  fireEvent.click(submitButton())
+
+  // then the link is above the list with the error, no empty text, no table, count 0
+  expect((await screen.findByRole('alert')).textContent).toBe(
+    en.students.loadFailed,
+  )
+  expect(screen.getByRole('button', { name: en.ui.tryAgain })).toBeTruthy()
+  expect(screen.getByDisplayValue(ZOE_LINK).closest('table')).toBeNull()
+  expect(screen.queryByText(en.students.empty)).toBeNull()
+  expect(screen.queryByRole('table')).toBeNull()
+  expect(pageHeader().getByText('0', { exact: true })).toBeTruthy()
+
+  // and "Try again" answered with an empty list brings the empty text back
+  list = () => jsonPage([])
+  fireEvent.click(screen.getByRole('button', { name: en.ui.tryAgain }))
+  expect(await screen.findByText(en.students.empty)).toBeTruthy()
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
 test('[web-teacher-students/R2-S1] The teacher adds a student', async () => {
   // given
   addWorld()

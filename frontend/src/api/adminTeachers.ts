@@ -32,12 +32,22 @@ function stringField(body: unknown, key: string): string | undefined {
   return undefined
 }
 
-function requireLink(body: unknown, key: string): string {
+// A 2xx answer to a link request whose link cannot be shown: the link exists all the same.
+// The link is a secret, so this error carries nothing of the body, and no `cause` (a
+// `SyntaxError` can quote the body).
+export class LinkNotShownError extends Error {}
+
+async function readLink(response: Response, key: string): Promise<string> {
+  const body = await readJson(response).catch(() => undefined)
   const link = stringField(body, key)
-  if (link === undefined) {
+  if (link) {
+    return link
+  }
+  // Mail mode sent the link: asking for a new one would send another mail (#489).
+  if (stringField(body, 'mailedTo') !== undefined) {
     throw new Error(`Response has no ${key}`)
   }
-  return link
+  throw new LinkNotShownError()
 }
 
 // A usable id from the backend, as the string the frontend keys on.
@@ -178,7 +188,7 @@ export async function reactivateTeacher(id: string): Promise<string | null> {
   if (response.status === 204) {
     return null
   }
-  return requireLink(await readJson(response), 'setPasswordLink')
+  return readLink(response, 'setPasswordLink')
 }
 
 export async function issueResetLink(id: string): Promise<string> {
@@ -186,7 +196,7 @@ export async function issueResetLink(id: string): Promise<string> {
     `admin/users/${encodeURIComponent(id)}/reset-link`,
     { method: 'POST' },
   )
-  return requireLink(await readJson(response), 'link')
+  return readLink(response, 'link')
 }
 
 // The teacher's students in the backend's order: a plain list, not paged. A body that is not a
