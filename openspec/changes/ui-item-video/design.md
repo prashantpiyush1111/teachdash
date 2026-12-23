@@ -195,3 +195,8 @@ Desktop 1280x800, en, player stubbed. No "before" shots (nothing changes look).
 8. Crop: empty draft editor, with the static hint and the draft's preview line. Reason: the state every new item starts in.
 9. Crop: the "Watch on YouTube" link with its focus ring. Reason: the ring spans the text only.
 10. Crop: picker with the "Video" entry. Reason: the new entry and its icon in the picker.
+
+The list was extended after review round 1 with shots 11 to 13:
+11. Crop: lesson preview item with an item title and a video title. Reason: the two near-identical titles stacked (Risks).
+12. Crop: video title field with its `TOO_LONG` message. Reason: the second field error.
+13. Crop: footer banner above "Save" (a mocked 400 that marks no field). Reason: the error that belongs to no field.
