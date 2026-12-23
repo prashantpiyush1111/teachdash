@@ -6,7 +6,7 @@ Frontend-only change: no "Failing tests" section and no test review task. In eac
 
 - [ ] 1.1 `deleteCourse` in `api/courses.ts` and `courseDeleteImpact` in `api/deleteImpact.ts` (design.md decision 1). Verify with new tests in `api/courses.test.ts` and `api/deleteImpact.test.ts`.
 - [ ] 1.2 The keys of design.md "Copy" in `en.json` and `ru.json`, as one contiguous addition under `courses`. Verify with `parity.test.ts` and `copyRules.test.ts`.
-- [ ] 1.3 The row "Delete" button, `DeleteCourseDialog` in `pages/CourseDialogs.tsx` and the page logic of design.md decisions 3-6 in `pages/CoursesPage.tsx`; `useDeleteImpact`, `DeleteImpactLine` and `DeleteDialog` unchanged. Verify with Vitest in `CoursesPage.test.tsx` for R22-S1 to R22-S4, R23-S1 to R23-S8, R24-S1 to R24-S7 and R25-S7.
+- [ ] 1.3 The row "Delete" button, `DeleteCourseDialog` in `pages/CourseDialogs.tsx` and the page logic of design.md decisions 3-6 in `pages/CoursesPage.tsx`; `useDeleteImpact`, `DeleteImpactLine` and `DeleteDialog` unchanged. Verify with Vitest in `CoursesPage.test.tsx` for R22-S1 to R22-S4, R23-S1 to R23-S8, R24-S1 to R24-S7 and R25-S7. In R24-S6 release the old held retry before pressing "Try again" again, so a newer request does not hide a missing supersede.
 - [ ] 1.4 Vitest for R25-S1 and R25-S2 in `ruPages.test.tsx`; `npm test`, `npm run lint`, `npm run format:check` and `npm run build` pass.
 
 ## 2. End-to-end, Russian fit and visual states (frontend)

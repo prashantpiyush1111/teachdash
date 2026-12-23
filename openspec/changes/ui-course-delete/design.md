@@ -72,7 +72,7 @@ All under `courses`, added as one contiguous block at its end (`errors.gone` las
 | `delete.action` | Delete | Удалить |
 | `delete.actionFor` | Delete: {{title}} | Удалить: {{title}} |
 | `delete.title` | Delete “{{title}}”? | Удалить «{{title}}»? |
-| `delete.body` | The course and everything in it are deleted, including students’ answers. Every student assigned to it loses access. This cannot be undone. | Курс и всё его содержимое будут удалены, в том числе ответы учеников. Все ученики, которым он назначен, потеряют к нему доступ. Это действие нельзя отменить. |
+| `delete.body` | The course and everything in it are deleted, including students' answers. Every student assigned to it loses access. This cannot be undone. | Курс и всё его содержимое будут удалены, в том числе ответы учеников. Все ученики, которым он назначен, потеряют к нему доступ. Это действие нельзя отменить. |
 | `delete.cancel` | Keep course | Оставить курс |
 | `delete.confirm` | Delete course | Удалить курс |
 | `delete.confirming` | Deleting… | Удаление… |

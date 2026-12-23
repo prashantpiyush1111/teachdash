@@ -15,7 +15,7 @@ Each row of the course list (R1) SHALL have a "Delete" action after "Rename". It
 #### Scenario: web-content-structure/R22-S2 The dialog states what is lost and puts the safe choice first
 - **GIVEN** the list holds "English B1"
 - **WHEN** the teacher presses "Delete" of "English B1"
-- **THEN** a dialog titled "Delete “English B1”?" opens with the text "The course and everything in it are deleted, including students’ answers. Every student assigned to it loses access. This cannot be undone.", the count line of R23, and the buttons "Keep course" (secondary) and then "Delete course" (danger)
+- **THEN** a dialog titled "Delete “English B1”?" opens with the text "The course and everything in it are deleted, including students' answers. Every student assigned to it loses access. This cannot be undone.", the count line of R23, and the buttons "Keep course" (secondary) and then "Delete course" (danger)
 - **AND** focus is on "Keep course", "Delete course" is the only danger-coloured element of the dialog, and no `DELETE` is sent
 
 #### Scenario: web-content-structure/R22-S3 Keeping the course closes the dialog without a request
