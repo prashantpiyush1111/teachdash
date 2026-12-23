@@ -4,10 +4,10 @@ Test titles start with "[<scenario ID>]". Frontend-only change: no "Failing test
 
 ## 1. Data, copy and the tree line (frontend)
 
-- [ ] 1.1 `api/lessons.ts`: `ListedLesson` and the lenient count guard for the list (design.md decision 1). Verify with a Vitest unit test of missing, negative, non-integer and non-number values.
-- [ ] 1.2 `tree.partCount` (value with `{{count, number}}`) and `tree.counts` in `en` and `ru`. Verify with the i18n parity test.
-- [ ] 1.3 `ui/LessonTree.tsx` and its CSS module: the count line (design.md "UI design"). `LessonPage`: merge on rename, 0 and 0 on create. Vitest for R21-S1, R21-S2, R21-S8 (with the load that started before the create and answers after it) and R21-S10.
-- [ ] 1.4 Rewrite the "no count" block of the R9-S8 test in `pages/LessonPage.test.tsx`; `npm test` passes.
+- [x] 1.1 `api/lessons.ts`: `ListedLesson` and the lenient count guard for the list (design.md decision 1). Verify with a Vitest unit test of missing, negative, non-integer and non-number values.
+- [x] 1.2 `tree.partCount` (value with `{{count, number}}`) in `en` and `ru`; `tree.counts` not needed: web-client R15-S5 requires a Cyrillic letter in every `ru` value, so `LessonTree` joins the two strings with ", ". Verify with the i18n parity and copy-rules tests.
+- [x] 1.3 `ui/LessonTree.tsx` and its CSS module: the count line (design.md "UI design"). `LessonPage`: merge on rename, 0 and 0 on create. Vitest for R21-S1, R21-S2, R21-S8 (with the load that started before the create and answers after it) and R21-S10.
+- [x] 1.4 Rewrite the "no count" block of the R9-S8 test in `pages/LessonPage.test.tsx`; `npm test` passes.
 
 ## 2. The open lesson's counts and end-to-end (frontend)
 

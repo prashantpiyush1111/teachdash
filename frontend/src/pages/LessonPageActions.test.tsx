@@ -1572,6 +1572,79 @@ test('[web-content-structure/R20-S29] A lesson created during a held retry stays
   expect(renameButton().textContent).toBe(en.lessons.rename.action)
 })
 
+test('[web-content-structure/R21-S8] A rename keeps the line and a lesson added from the tree shows zeros', async () => {
+  // given "Greetings" with 2 parts and 3 items, as its parts and items agree
+  const counted = [
+    { ...lessonList[0], partCount: 2, itemCount: 3 },
+    lessonList[1],
+  ]
+  const numbers = row('l3', 'Numbers', 3)
+  const agreeing: Record<string, Route> = {
+    [`GET ${LESSONS}`]: () => json(counted),
+    [`GET ${PARTS}/p2/items`]: () => json([itemsOf.p2[0]]),
+    [`POST ${LESSONS}`]: () => json(numbers, 201),
+    [`PATCH ${LESSONS}/l1`]: renamedTo('Hello and goodbye'),
+  }
+  const line = (title: string) =>
+    within(tree())
+      .getByRole('link', { name: title })
+      .closest('li')!
+      .querySelector(':scope > p')?.textContent
+  async function addNumbers() {
+    fireEvent.click(addLessonIn(tree()))
+    await screen.findByRole('dialog', { name: en.lessons.create.title })
+    type('Numbers')
+    press(en.lessons.create.submit)
+    await closed()
+  }
+  backend(agreeing)
+  open()
+  await settled()
+  expect(line('Greetings')).toBe('2\u00a0parts, 3\u00a0items')
+
+  // when the teacher renames it from the head and then adds "Numbers" from the tree
+  fireEvent.click(renameButton())
+  await screen.findByRole('dialog', { name: en.lessons.rename.title })
+  typeRename('Hello and goodbye')
+  pressRename(en.lessons.rename.submit)
+  await renameClosed()
+  await addNumbers()
+
+  // then the renamed row keeps its line and the new row shows zeros
+  expect(line('Hello and goodbye')).toBe('2\u00a0parts, 3\u00a0items')
+  expect(line('Numbers')).toBe('0\u00a0parts, 0\u00a0items')
+  cleanup()
+
+  // and, in a second run, the parts failed and "Try again" holds an older lessons answer
+  let partsFail = true
+  let lessonsCalls = 0
+  const older = held(() => json(counted))
+  backend({
+    ...agreeing,
+    [`GET ${PARTS}`]: () =>
+      partsFail ? problem(500, 'INTERNAL_ERROR') : json(partList),
+    [`GET ${LESSONS}`]: () =>
+      ++lessonsCalls === 1 ? json(counted) : older.route({}),
+  })
+  open()
+  const retry = await waitFor(() =>
+    within(screen.getByRole('main')).getByRole('button', {
+      name: en.ui.tryAgain,
+    }),
+  )
+  partsFail = false
+  fireEvent.click(retry)
+  await waitFor(() => expect(lessonsCalls).toBe(2))
+  await addNumbers()
+
+  // when the held lessons request answers without "Numbers"
+  older.release()
+  await settled()
+
+  // then the row is still there with its zeros
+  expect(line('Numbers')).toBe('0\u00a0parts, 0\u00a0items')
+})
+
 // Lets a released answer run through the page before a check that nothing changed.
 async function drained() {
   for (let tick = 0; tick < 5; tick++) {

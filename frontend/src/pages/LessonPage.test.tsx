@@ -171,6 +171,15 @@ const partsOfL1 = [
   row('p3', 'Quiz', 3),
 ]
 
+// A lesson of the list with its counts.
+function counted(
+  lesson: ReturnType<typeof row>,
+  partCount: number,
+  itemCount: number,
+) {
+  return { ...lesson, partCount, itemCount }
+}
+
 type Route = () => Response | Promise<Response>
 
 // Answers by "GET path"; the default is the happy path of the lesson "Greetings".
@@ -279,6 +288,13 @@ const tree = () => screen.getByRole('navigation', { name: en.tree.label })
 const h1 = () => screen.getByRole('heading', { level: 1 })
 const treeButton = (name: string) =>
   within(tree()).getByRole('button', { name })
+// The tree's lesson rows (not the part rows), and the count line of each.
+const lessonItems = () =>
+  within(tree())
+    .getAllByRole('listitem')
+    .filter((item) => item.querySelector(':scope > div > button'))
+const countLines = (items: HTMLElement[]) =>
+  items.map((item) => item.querySelector(':scope > p')?.textContent)
 
 test('[web-content-structure/R9-S1] A lesson title on the course page opens the lesson page', async () => {
   // given the course page at 64rem and wider
@@ -556,9 +572,17 @@ test('[web-content-structure/R9-S6] An unknown or foreign lesson is not found', 
 })
 
 test('[web-content-structure/R9-S8] The tree at 80rem and wider lists the lessons and expands them', async () => {
-  // given the market's parts are held
+  // given the lessons answer counts and the market's parts are held
   const market = held(() => json([row('p9', 'Prices', 1)]))
-  backend({ 'teacher/courses/c1/lessons/l2/parts': market.route })
+  backend({
+    'teacher/courses/c1/lessons': () =>
+      json([
+        counted(lessonList[0], 3, 0),
+        counted(lessonList[1], 1, 1),
+        counted(lessonList[2], 0, 0),
+      ]),
+    'teacher/courses/c1/lessons/l2/parts': market.route,
+  })
 
   // when the teacher opens the lesson page at 80rem
   open(lessonPath, linkState)
@@ -601,8 +625,13 @@ test('[web-content-structure/R9-S8] The tree at 80rem and wider lists the lesson
   fireEvent.click(chevron('At the market'))
   expect(chevron('At the market').getAttribute('aria-expanded')).toBe('false')
   expect(panel.hidden).toBe(true)
-  // and there is no count: each lesson row holds only its chevron and its link, and its text
-  // is the lesson title only
+  // and each lesson row has its count line under it (R21)
+  expect(countLines(items)).toEqual([
+    '3\u00a0parts, 0\u00a0items',
+    '1\u00a0part, 1\u00a0item',
+    '0\u00a0parts, 0\u00a0items',
+  ])
+  // and the row itself still holds only its chevron and its link, and its text is the title
   const lessonRows = items.map((item) => item.querySelector(':scope > div')!)
   expect(
     lessonRows.map((lessonRow) =>
@@ -617,6 +646,152 @@ test('[web-content-structure/R9-S8] The tree at 80rem and wider lists the lesson
     'Greetings',
     'At the market',
     'Past simple',
+  ])
+})
+
+// The items routes of the parts of "Greetings", with `counts[i]` theory items in part i + 1.
+const itemsInParts = (counts: number[]): Record<string, Route> =>
+  Object.fromEntries(
+    counts.map((count, part) => [
+      `teacher/courses/c1/lessons/l1/parts/p${part + 1}/items`,
+      () =>
+        json(
+          Array.from({ length: count }, (_, index) =>
+            theory(`i${part + 1}-${index}`, 'Hello', index + 1),
+          ),
+        ),
+    ]),
+  )
+
+test('[web-content-structure/R21-S1] Every lesson row shows its counts from the lessons list', async () => {
+  // given the lessons answer counts that agree with the loaded parts and items of "Greetings"
+  backend({
+    'teacher/courses/c1/lessons': () =>
+      json([
+        counted(lessonList[0], 3, 12),
+        counted(lessonList[1], 1, 1),
+        counted(lessonList[2], 0, 0),
+      ]),
+    ...itemsInParts([4, 4, 4]),
+  })
+
+  // when the teacher opens the lesson page at 80rem
+  open(lessonPath, linkState)
+  await screen.findByRole('list', { name: en.parts.listLabel })
+  await within(tree()).findByRole('link', { name: 'Quiz' })
+
+  const expected = [
+    '3\u00a0parts, 12\u00a0items',
+    '1\u00a0part, 1\u00a0item',
+    '0\u00a0parts, 0\u00a0items',
+  ]
+  // then every row has its line, the current and the others, collapsed or expanded
+  expect(countLines(lessonItems())).toEqual(expected)
+  fireEvent.click(treeButton('Show parts: At the market'))
+  await within(tree()).findByRole('link', { name: 'Prices' })
+  fireEvent.click(treeButton('Show parts: Greetings'))
+  expect(
+    treeButton('Show parts: Greetings').getAttribute('aria-expanded'),
+  ).toBe('false')
+  expect(countLines(lessonItems())).toEqual(expected)
+
+  // and the list was requested once, and nothing of another lesson for a count
+  const urls = fetchMock.mock.calls.map(([url]) => String(url))
+  expect(
+    urls.filter((url) => url === '/api/teacher/courses/c1/lessons'),
+  ).toHaveLength(1)
+  expect(urls.filter((url) => /\/lessons\/l[23]\/parts/.test(url))).toEqual([
+    '/api/teacher/courses/c1/lessons/l2/parts',
+  ])
+})
+
+test('[web-content-structure/R21-S2] Russian counts use the Russian plural forms', async () => {
+  // given the UI in Russian and four lessons, the first one open with one part and one item
+  await i18next.changeLanguage('ru')
+  backend({
+    'teacher/courses/c1/lessons': () =>
+      json([
+        counted(lessonList[0], 1, 1),
+        counted(lessonList[1], 2, 3),
+        counted(lessonList[2], 5, 11),
+        counted(row('l4', 'Numbers', 4), 21, 22),
+      ]),
+    'teacher/courses/c1/lessons/l1/parts': () => json([partsOfL1[0]]),
+    ...itemsInParts([1]),
+  })
+
+  // when the tree is shown
+  open(lessonPath, linkState)
+  await screen.findByRole('list', { name: ru.parts.listLabel })
+  const pane = within(screen.getByRole('navigation', { name: ru.tree.label }))
+
+  // then each line has its plural forms, a non-breaking space before each word
+  const items = pane
+    .getAllByRole('listitem')
+    .filter((item) => item.querySelector(':scope > div > button'))
+  expect(countLines(items)).toEqual([
+    '1\u00a0часть, 1\u00a0элемент',
+    '2\u00a0части, 3\u00a0элемента',
+    '5\u00a0частей, 11\u00a0элементов',
+    '21\u00a0часть, 22\u00a0элемента',
+  ])
+  await i18next.changeLanguage('en')
+})
+
+test('[web-content-structure/R21-S10] The count is plain text and names of controls do not change', async () => {
+  // given the row "Greetings" shows "3 parts, 12 items"
+  backend({
+    'teacher/courses/c1/lessons': () =>
+      json([counted(lessonList[0], 3, 12), ...lessonList.slice(1)]),
+    ...itemsInParts([4, 4, 4]),
+  })
+  open(lessonPath, linkState)
+  await screen.findByRole('list', { name: en.parts.listLabel })
+  const pane = within(tree())
+  await pane.findByRole('link', { name: 'Quiz' })
+
+  // then the link and the chevron keep their names and have no description
+  const link = pane.getByRole('link', { name: 'Greetings' })
+  const chevron = pane.getByRole('button', { name: 'Show parts: Greetings' })
+  for (const control of [link, chevron]) {
+    expect(control.getAttribute('aria-describedby')).toBeNull()
+    expect(control.getAttribute('aria-description')).toBeNull()
+  }
+
+  // and the count is plain text in the lesson's list item, after the link
+  const count = pane.getByText('3\u00a0parts, 12\u00a0items', {
+    normalizer: (text) => text,
+  })
+  expect(count.tagName).toBe('P')
+  expect(count.parentElement).toBe(link.closest('li'))
+  expect(
+    link.compareDocumentPosition(count) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy()
+  // not hidden, not a live region, not a control
+  expect(count.closest('[aria-hidden], [hidden], [aria-live]')).toBeNull()
+  expect(count.getAttribute('role')).toBeNull()
+  expect(count.getAttribute('tabindex')).toBeNull()
+  expect(count.closest('a, button')).toBeNull()
+
+  // and the tab order is the controls in their old order
+  expect(
+    Array.from(
+      tree().querySelectorAll('a, button, [tabindex]'),
+      (control) => control.getAttribute('aria-label') ?? control.textContent,
+    ),
+  ).toEqual([
+    en.tree.hide,
+    'Show parts: Greetings',
+    'Greetings',
+    // a part link of the current lesson has its title and a hidden copy without text
+    'Vocabulary',
+    'Dialogues',
+    'Quiz',
+    'Show parts: At the market',
+    'At the market',
+    'Show parts: Past simple',
+    'Past simple',
+    en.lessons.add,
   ])
 })
 
