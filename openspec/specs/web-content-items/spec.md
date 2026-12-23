@@ -56,9 +56,11 @@ The shared content renderer SHALL turn a teacher's Markdown text into safe HTML:
 
 #### Scenario: web-content-items/R4-S8 An image is shown as its alt text
 - **GIVEN** the renderer
-- **WHEN** it renders `![a cat on a mat](https://example.com/cat.png)`, `![](https://example.com/empty.png)`, `![x](data:image/png;base64,AAAA)`, `![a *b* [l](javascript:x) c](https://example.com/u.png)`, `![Tom &amp; Jerry](https://example.com/t.png)` and `![costs \$5](https://example.com/c.png)`
+- **WHEN** it renders `![a cat on a mat](https://example.com/cat.png)`, `![](https://example.com/empty.png)`, `![x](data:image/png;base64,AAAA)`, `![a *b* [l](javascript:x) c](https://example.com/u.png)`, `![Tom &amp; Jerry](https://example.com/t.png)`, `![costs \$5](https://example.com/c.png)`, `![area $x^2$](i.png)`, `![$x$](i.png)`, `![$$a$$](i.png)` and the three lines `![see`, `$$a$$`, `](i.png)`
 - **THEN** the root shows "a cat on a mat", "x", "a b l c", "Tom & Jerry" and "costs $5" as plain text (not `![x](...)` and not the address) and shows nothing for the empty alt text
-- **AND** the root contains no `img`, `em` or `a` element and makes no request for any of the six addresses
+- **AND** a formula in an image alt on one line is left out of the shown text: `![area $x^2$](i.png)` shows "area ", and `![$x$](i.png)` and `![$$a$$](i.png)` show nothing, with no formula drawn and no dollar sign
+- **AND** a `$$` line inside an alt wins as a block, as R4-S16 and R5-S27 say for links and emphasis: the three lines give the text `![see`, a display formula group with the source `a` and the text `](i.png)`
+- **AND** the root contains no `img`, `em` or `a` element and makes no request for any of the image addresses
 
 #### Scenario: web-content-items/R4-S9 Heading levels follow the level given by the caller
 - **GIVEN** the renderer with a heading level of 3
@@ -216,18 +218,20 @@ The shared content renderer SHALL render `$...$` inline and `$$...$$` display fo
 
 #### Scenario: web-content-items/R5-S14 A display formula may span lines, interrupt a paragraph and hold lines that look like block syntax
 - **GIVEN** the renderer, in a browser at 1280 px for the gaps
-- **WHEN** it renders the five lines `before`, `$$`, `E = mc^2`, `$$` and `after` with no blank line between them; in a second run the six lines `$$`, `- a`, `+ b`, `> c`, `x`, `$$`; in a third run the four lines `$$`, `# d`, `x`, `$$`; in a fourth run the lines `$$`, a blank line, `E = mc^2`, a blank line and `$$`; in a fifth run the six lines `before`, `$$\begin{aligned}`, `a &= b \\`, `- c &= d`, `\end{aligned}$$` and `after` with no blank line between them; and in a sixth run the three lines `$$a +`, `+ b`, `$$`, and as another text the three lines `$$`, `> a +`, `b$$`
+- **WHEN** it renders the five lines `before`, `$$`, `E = mc^2`, `$$` and `after` with no blank line between them; in a second run the six lines `$$`, `- a`, `+ b`, `> c`, `x`, `$$`; in a third run the four lines `$$`, `# d`, `x`, `$$`; in a fourth run the lines `$$`, a blank line, `E = mc^2`, a blank line and `$$`; in a fifth run the six lines `before`, `$$\begin{aligned}`, `a &= b \\`, `- c &= d`, `\end{aligned}$$` and `after` with no blank line between them; and in a sixth run the three lines `$$a +`, `+ b`, `$$`, and as another text the three lines `$$`, `> a +`, `b$$`; and in a seventh run the three lines `$$`, `a` and `b $$c$$`
 - **THEN** the first run gives the paragraph "before", one display formula drawn from `E = mc^2` in its own group, and the paragraph "after", with the reference gap of R5-S2 between the group and each paragraph, and no dollar sign is shown
 - **AND** the second run gives one display formula in its own group whose TeX source is the four lines `- a`, `+ b`, `> c` and `x`, and the root holds no list and no block quote
 - **AND** the third run gives one display formula group whose TeX source is `# d` and `x` (KaTeX refuses a bare `#`, so the group holds the error node of R5-S9 with that source), and the root holds no heading
 - **AND** in the fourth run no formula is drawn and the dollar signs show as text, and an inline `$...$` formula still does not cross a line break (R5-S4)
-- **AND** the fifth run gives the paragraph "before", one display formula in its own group whose TeX source is the four lines `\begin{aligned}`, `a &= b \\`, `- c &= d` and `\end{aligned}`, and the paragraph "after", with the reference gap of R5-S2 between the group and each paragraph; the root holds no list and no dollar sign is shown (a `$$` line may hold source: the opening `$$` starts its line and the closing `$$` ends its line)
+- **AND** the fifth run gives the paragraph "before", one display formula in its own group whose TeX source is the four lines `\begin{aligned}`, `a &= b \\`, `- c &= d` and `\end{aligned}`, and the paragraph "after", with the reference gap of R5-S2 between the group and each paragraph; the root holds no list and no dollar sign is shown (a `$$` line may hold source: the opening `$$` starts its line and the closing `$$` ends its line. A `$$` counts as a delimiter only with an even number of backslashes, none included, right before it. A later line that starts with `$$` closes the block only when it holds nothing but `$$` and trailing spaces or tabs, and any other such line stops the search with no block (R5-S31); a later line that does not start with `$$` closes the block when it ends with a counting `$$`, and is formula text otherwise)
 - **AND** each text of the sixth run gives one display formula in its own group, whose TeX source is the lines `a +` and `+ b`, and the lines `> a +` and `b`, and the root holds no list and no block quote
+- **AND** the seventh run gives one display formula group whose TeX source is `a` and `b $$c` (the last line does not start with `$$`, so it closes the block; KaTeX refuses the `$$` inside, so the group holds the error node of R5-S9)
 
 #### Scenario: web-content-items/R5-S15 A formula over the length cap stays text
 - **GIVEN** the renderer
-- **WHEN** it renders an inline formula `$...$` whose TeX source is exactly 2000 characters and one of 2001 characters, each in a sentence; a display formula `$$...$$` of each length on a line of its own between blank lines; and a `$$...$$` formula of each length in a sentence
-- **THEN** the formulas of 2000 characters are drawn: the one on its own line as a display formula in its group, the two in sentences inline
+- **WHEN** it renders an inline formula `$...$` whose TeX source is exactly 2000 characters and one of 2001 characters, each in a sentence; a display formula `$$...$$` of each length on a line of its own between blank lines; a `$$...$$` formula of each length in a sentence; and, padded with white space, `$$ <source> $$` on a line of its own, `a $$ <source> $$ b`, the three lines `$$`, `<source>`, `$$`, and `a $$`, `<source>`, `$$ b` on three lines, each with a source of 2000 and of 2001 characters
+- **THEN** the length is that of the TeX source with the white space around it removed, the same on a line of its own and in a sentence
+- **AND** the formulas of 2000 characters are drawn: those on lines of their own as display formulas in their groups, those in sentences inline
 - **AND** the 2001-character sources show as text with their dollar signs, with no formula and no group
 - **AND** the text around them renders normally, and each text returns without throwing and within one second
 - **AND** the Markdown step (the text to the HTML string, without drawing the formulas), run in Node, returns for a text of 100000 characters made of `$1` repeated within 300 ms (the best of three runs after a warm-up), with no formula placeholder
@@ -323,11 +327,14 @@ The shared content renderer SHALL render `$...$` inline and `$$...$$` display fo
 
 #### Scenario: web-content-items/R5-S31 A `$$` that does not make a formula stays text
 - **GIVEN** the renderer
-- **WHEN** it renders `$$\frac{a}{b}`, `gypsy jug`, a blank line, `Ёлка Йод`, a blank line and `$$c$$` (an unclosed `$$`, then a formula); the text `$$ $$`; the two lines `$$` and `$$`; the line `    $$a$$` (indented four spaces); and the lines `$$\begin{aligned}`, `a &= b`, a blank line and `\end{aligned}$$` (source on both `$$` lines, a blank line inside)
+- **WHEN** it renders `$$\frac{a}{b}`, `gypsy jug`, a blank line, `Ёлка Йод`, a blank line and `$$c$$` (an unclosed `$$`, then a formula); the text `$$ $$`; the two lines `$$` and `$$`; the line `    $$a$$` (indented four spaces); and the lines `$$\begin{aligned}`, `a &= b`, a blank line and `\end{aligned}$$` (source on both `$$` lines, a blank line inside); and, each as a whole text, the lines `$$`, `a`, `$$b$$`; the lines `$$a`, `b`, `$$c$$`; the lines `$$`, `a`, `$$$`; the lines `$$`, `a`, `$$$$`; the lines `$$`, `a`, `$$ $$`; and the lines `- $$x`, `- y$$`, `- z`
 - **THEN** in the first text one paragraph shows `$$\frac{a}{b}` and `gypsy jug` as text, the dollar signs included, "Ёлка Йод" is a paragraph of its own, and `$$c$$` is a display formula in its own group: the unclosed `$$` takes no following text
-- **AND** in the last text the blank line ends the search: two paragraphs show `$$\begin{aligned}` with `a &= b`, and `\end{aligned}$$`, as text with their dollar signs, with no formula and no element with `role="group"`
+- **AND** in the text with the blank line inside, the blank line ends the search: two paragraphs show `$$\begin{aligned}` with `a &= b`, and `\end{aligned}$$`, as text with their dollar signs, with no formula and no element with `role="group"`
 - **AND** `$$ $$` and the two `$$` lines show their dollar signs as text, with no formula and no element with `role="group"` (no empty tab stop)
 - **AND** the indented line is a code block that shows `$$a$$` as code, with no formula
+- **AND** the lines `$$`, `a`, `$$b$$` show `$$` and `a` as text in a paragraph, followed by one display formula group with the source `b`; the lines `$$a`, `b`, `$$c$$` show `$$a` and `b` as text, followed by one display formula group with the source `c`
+- **AND** a later line that starts with `$$` and holds more than `$$` opens no block from the first line: the texts ending in `$$$`, `$$$$` and `$$ $$` are each one paragraph with `a` drawn as an inline formula and then `$`, `$$` and `$$` as text, with no element with `role="group"`
+- **AND** `- $$x`, `- y$$`, `- z` is a list of three items that show `$$x`, `y$$` and `z` as text, with no formula
 
 #### Scenario: web-content-items/R5-S32 Parsing `$$` stays linear in the length of the text
 - **GIVEN** the renderer's Markdown step (the text to the HTML string, without drawing the formulas), run in Node
@@ -341,6 +348,27 @@ The shared content renderer SHALL render `$...$` inline and `$$...$$` display fo
 - **THEN** the formula is a display formula in its own group in the first `li`, after the nested list and not inside the nested item, and "three" is the second item
 - **AND** the gap from the box of the nested item "Ёлка Йод" to the group's box is the reference gap of R5-S2 within 1 px (the nested list's own zero bottom margin does not lower it), and the gap from the group to the item "three" is the reference gap too
 - **AND** with the group focused its ring lies at least `--space-block` minus (`--focus-offset` plus `--border-width-strong`) from those boxes, so it touches no descender and no mark over Ё or Й
+
+#### Scenario: web-content-items/R5-S34 A backslash before `$$`
+- **GIVEN** the renderer
+- **WHEN** it renders, each as a whole text, the one-line texts `$$x = 5\$$$`, `$$\$$$`, `$$a\\$$` and `$$a\$$`; the sentences `x $$x = 5\$$$ y`, `x $$a\\$$ y` and `x $$a\$$ y`; `$a\$$` and `$x = 5\$$`; the two lines `$$`, `a\$$`; the lines `$$`, `a\\$$`; the lines `$$`, `a\$$$`; the lines `$$`, `x = \$$`, `$$`; the lines `$$`, `a`, `$$b\$$`; and the lines `$$a\$$`, `b$$`
+- **THEN** a `$$` with an odd number of backslashes before it closes nothing: `$$x = 5\$$$`, `$$\$$$` and `$$a\\$$` are each one display formula group with the sources `x = 5\$`, `\$` and `a\\`, while `$$a\$$` is a paragraph that shows `$$a$$` as text with no formula
+- **AND** in the sentences, `x $$x = 5\$$$ y` and `x $$a\\$$ y` hold one inline formula with the sources `x = 5\$` and `a\\`, `x $$a\$$ y` shows `x $$a$$ y` as text, and `$a\$$` and `$x = 5\$$` are inline formulas with the sources `a\$` and `x = 5\$`
+- **AND** the lines `$$`, `a\$$` make no formula and show their dollar signs as text; the lines `$$`, `a\\$$` give a display group with the source `a\\`, and `$$`, `a\$$$` one with the source `a\$`
+- **AND** `$$`, `x = \$$`, `$$` is one display group with the source `x = \$$` (it holds the error node of R5-S9) and no paragraph after it; `$$a\$$`, `b$$` is one display group with the source `a\$$`, `b` on two lines (also the error node); `$$`, `a`, `$$b\$$` is one paragraph with `a` drawn inline followed by the text `b$$`, with no group
+
+#### Scenario: web-content-items/R5-S35 A display-only source drawn inline shows the error node
+- **GIVEN** the renderer with the UI language `en`
+- **WHEN** it renders the sources `\tag{1}x`, `\begin{align}a\end{align}`, `\begin{gather}a\end{gather}` and `\begin{equation}a\end{equation}`, each once inside a sentence as `a $$<source>$$ b` and once as `$$<source>$$` on a line of its own
+- **THEN** in the sentence each formula is the error node of R5-S9 holding its TeX source, inline, with "a" and "b" shown around it and no element with `role="group"`
+- **AND** on a line of its own each is drawn as a display formula in its group, with no error node
+
+#### Scenario: web-content-items/R5-S36 An outdented `$$` line after a list item
+- **GIVEN** the renderer
+- **WHEN** it renders, with no blank line, `10.  Solve:` followed by `    $$x^2 = 4$$` (indented four spaces); the same with `100. Solve:`; `-    c` followed by `    $$x^2 = 4$$`; the block quote `> 10.  Solve:`, `>     $$x^2 = 4$$`; the five lines `- a`, `   - b`, ` $$`, `x`, `$$` (the opening line indented one space); the three lines `- a`, `   - b`, ` $$x$$`; the four lines `- a`, ` $$`, `x`, `$$`; and the five lines `- a`, `   - b`, `  $$`, `x`, `$$` (the opening line indented two spaces)
+- **THEN** in the first four texts the list item holds its own text and then the formula `x^2 = 4` drawn inline, the list inside the `blockquote` in the fourth, with no `pre` or `code` element, no dollar sign and no element with `role="group"`
+- **AND** in each of the fifth, sixth and seventh texts the list is followed by one display formula group, outside the list, with the source `x`: the multi-line form gives the same result as the one-line form
+- **AND** in the last text `x` is drawn inline inside the nested item "b" and is not moved out of it (there the one-line `  $$x$$` is a display formula group in item "a", so the two forms agree for the line indented one space only)
 
 ### Requirement: R6 Reading layout and overflow
 
