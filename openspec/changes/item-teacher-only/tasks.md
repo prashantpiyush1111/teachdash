@@ -33,7 +33,7 @@ One test per new scenario; update existing tests only as design D8 says. Real ty
 ## 5. Live (backend)
 
 - [ ] 5.1 Follow refusal, drafts (their own filtered query; adjust the `LiveDraftServiceRaceTest` mocks), draft drop and `answer-updated` filter; verified by `live-lesson/R7-S14`..`R7-S16`, `R12-S10`, `R13-S9`, `R14-S12`, `api-errors/R2-S8`
-- [ ] 5.2 Cross-cutting check; verified by `items/R9-S1`, `R9-S2`
+- [x] 5.2 Cross-cutting check; verified by `items/R9-S1`, `R9-S2`
 - [ ] 5.3 Mutation checks: each mutation below is made alone in the working tree, the named test is run and must fail at its THEN, then the mutation is reverted and never committed. The report gives the command, the failing assertion and a green run after the revert. A mutation that stays green means the test is fixed (a new tests gate request), not the check dropped
   - setter without its teacher and course locks: `items/R8-S11` (both orders)
   - setter without `lockItem`: `answers/R2-S18`
