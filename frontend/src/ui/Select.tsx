@@ -4,6 +4,7 @@ import { FieldError } from './FieldError'
 import { ChevDownIcon, icons, type IconName } from './icons'
 
 export function Select({
+  id: givenId,
   label,
   value,
   onChange,
@@ -23,6 +24,8 @@ export function Select({
   hintId,
   describedBy,
 }: {
+  // Lets another control point at the select (`aria-controls`).
+  id?: string
   label: string
   value: string
   onChange: (value: string) => void
@@ -53,7 +56,8 @@ export function Select({
   // The id of a hint shown elsewhere that also describes this select.
   describedBy?: string
 }) {
-  const id = useId()
+  const generatedId = useId()
+  const id = givenId ?? generatedId
   const Icon = icon ? icons[icon] : null
   const errorId = `${id}-error`
   const ownHintId = hintId ?? `${id}-hint`

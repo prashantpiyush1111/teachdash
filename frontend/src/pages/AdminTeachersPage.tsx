@@ -39,7 +39,8 @@ import { Page, PageContent } from '../ui/Page'
 import { PageHeader } from '../ui/PageHeader'
 import { Pager } from '../ui/Pager'
 import { SearchField } from '../ui/SearchField'
-import { Select } from '../ui/Select'
+import { TimeZoneCell } from '../ui/TimeZoneCell'
+import { TimeZoneSelect } from '../ui/TimeZoneSelect'
 import { StatusBadge } from '../ui/StatusBadge'
 import { StatusMessage, type StatusTone } from '../ui/StatusMessage'
 import { Text } from '../ui/Text'
@@ -207,7 +208,7 @@ function TeacherRow({
         <StatusBadge key="status" {...badges[status]} wrapLabelOnNarrow>
           {t(`adminTeachers.status.${status}`)}
         </StatusBadge>,
-        teacher.timeZone,
+        <TimeZoneCell key="zone" id={teacher.timeZone} />,
         actions,
       ]}
       follow={linkBox}
@@ -356,7 +357,7 @@ function CreateDialog({
           error={errors.email}
           inputRef={emailRef}
         />
-        <Select
+        <TimeZoneSelect
           label={t('adminTeachers.create.timeZone')}
           required
           value={timeZone}
@@ -366,7 +367,7 @@ function CreateDialog({
           }}
           error={errors.timeZone}
           inputRef={timeZoneRef}
-          options={zones}
+          zones={zones}
         />
         <LanguageSelect
           label={t('adminTeachers.create.nativeLanguage')}

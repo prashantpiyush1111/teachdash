@@ -27,6 +27,7 @@ import { PageHeader } from '../ui/PageHeader'
 import { StatusMessage } from '../ui/StatusMessage'
 import { Text } from '../ui/Text'
 import { TextLink } from '../ui/TextLink'
+import { TimeZoneCell } from '../ui/TimeZoneCell'
 
 // What the teachers list says about this teacher: the title and, for an empty list, the flag.
 type Found = { name: string; active: boolean }
@@ -247,7 +248,7 @@ function TeacherView({ teacherId }: { teacherId: string }) {
                       defaultValue: student.nativeLanguage,
                     })
                   : '',
-                student.timeZone,
+                <TimeZoneCell key="zone" id={student.timeZone} />,
               ]}
             />
           ))}

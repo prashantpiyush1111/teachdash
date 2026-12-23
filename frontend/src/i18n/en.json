@@ -47,6 +47,12 @@
     "closeDialog": "Close dialog",
     "loading": "Loading…"
   },
+  "timeZone": {
+    "search": "Search zones",
+    "noMatches": "No time zones match",
+    "matches_one": "{{count, number}}\u00a0time zone",
+    "matches_other": "{{count, number}}\u00a0time zones"
+  },
   "languages": {
     "choose": "Choose a language",
     "required": "Choose a native language.",

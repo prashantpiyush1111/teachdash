@@ -8,6 +8,7 @@ import { App } from '../App'
 import { leaves, setPath } from './bundleTools'
 import en from './en.json'
 import { timeZoneOptions } from '../timeZones'
+import { zoneHint, zoneLabel, zoneOf } from '../zoneText'
 
 const fetchMock = vi.fn()
 
@@ -93,14 +94,18 @@ test('[web-client/R2-S1] Page text comes from the translation resources', async 
     // then
     expect(document.title).toBe('TEST<app.name>')
     // The user's name and the brackets around the role are data, not text.
-    // The time zone ids in the select are data too; whole ids are removed, longest first.
+    // The zones in the select and its hint are data too (names and offsets from `Intl`, and
+    // ids); each whole text is removed, longest first.
     let shown = (view.container.textContent ?? '').replace(
       /Anna Smith|[()]/g,
       '',
     )
-    for (const zone of timeZoneOptions('UTC').sort(
-      (a, b) => b.length - a.length,
-    )) {
+    const zoneTexts = timeZoneOptions('UTC').flatMap((id) => {
+      const zone = zoneOf(id, 'en')
+      // without its brackets, which were removed above
+      return [zoneLabel(zone).replace(/[()]/g, ''), zoneHint(zone), id]
+    })
+    for (const zone of zoneTexts.sort((a, b) => b.length - a.length)) {
       shown = shown.replaceAll(zone, '')
     }
     expect(shown).toMatch(/TEST<[\w.]+>/)
