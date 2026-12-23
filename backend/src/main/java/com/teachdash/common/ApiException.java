@@ -113,6 +113,11 @@ public class ApiException extends RuntimeException {
 		return new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "UNSUPPORTED_FILE_TYPE");
 	}
 
+	/** A stored page whose image cannot be decoded. */
+	public static ApiException pageUnreadable() {
+		return new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "PAGE_UNREADABLE");
+	}
+
 	public static ApiException conflict(String code) {
 		return new ApiException(HttpStatus.CONFLICT, code);
 	}
