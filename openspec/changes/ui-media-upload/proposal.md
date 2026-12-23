@@ -59,6 +59,22 @@ All decided by the main agent on the engineer's delegation (clarify.md "Critique
 - **D33 (F7) "Upload canceled." is a neutral `StatusMessage`** (icon and word, `role="status"`), per `design-code.md#Direction`.
 - **D34 (F8) Accepted risk: a WebP re-encoded to PNG in Safari may pass 10 MB** and be refused with "The file is larger than 10 MB" (design Risks); a follow-up issue.
 
+#### Code phase (decided by the orchestrator on the engineer's delegation, unattended run)
+
+- **D35 `prepareImage` removes any APP1 `Exif` segment from the JPEG it produced (`stripExif`),** because WebKit's JPEG encoder writes its own small Exif block (size, colour space) and R4-S1, R4-S2 say "no `Exif` marker" in all three projects; the scenarios are kept as written. Undo: drop the helper and reword the scenarios for Safari. Report `.agents/reports/ui-media-upload/frontend-implementer-2.md`.
+- **D36 R4-S3 uses one embedded 3000 by 1000 px lossless WebP** (170 bytes, made with `cwebp -lossless`) in all three projects, since Safari cannot encode WebP to build the input. Undo: build the input per browser.
+- **D37 `formatBytes` puts U+00A0 between number and unit itself in every language** (ICU gives a plain space before "МБ"), with `useGrouping: false` ("1023 MB", R3-S6); below 1 MB it shows ICU's "kB". Undo: plain `Intl.NumberFormat` output.
+- **D38 No `formatsOnly` key:** the ru text "{{formats}}." has no Cyrillic and fails the existing `copyRules` test, which is not changed; the full stop is added in code. Undo: the key plus a `copyRules` exception.
+- **D39 After success the file row is hidden;** the success line holds the name and size. Undo: keep the row.
+- **D40 The fixture's idle screen shows a library line on both teacher controls** (each host shows its own). Undo: show it on the image control only.
+- **D41 No new token:** the hint's wrap basis reuses `--form-width` and the bar's minimum width reuses `--name-min-width`. Undo: role-named tokens (C3).
+- **D42 The fixture bundle swaps `src/i18n` for its own instance** (the real module has a top-level await a script bundle cannot hold) and is served from the stack origin so the limits request can be routed. Undo: none needed outside tests.
+- **D43 The R3-S2 "still over the limit after resizing" test uses a 50 kB image limit** (a resized JPEG over 10 MB cannot be built in a test); the 15 MB case is a padded JPEG. Undo: a larger fixture.
+- **D44 A non-API failure while preparing shows the generic error with "Try again",** which prepares again (no Blob exists yet). Undo: the unsupported-type message.
+- **D45 A teacher 409 without `limitBytes` shows `errorQuotaUnknown`** ("Your library is full."). Undo: a new key.
+- **D46 Paste runs in all three projects:** WebKit accepts the synthetic `ClipboardEvent`, so the D6 Chromium-only fallback was not needed.
+- Follow-ups filed: D31's `design-code.md` Components entry as a comment on #816; D34's Safari JPEG fallback as #917.
+
 ## Research
 
 - researcher-1 (the contract on main): endpoints, codes and `limitBytes`, the limits JSON, Caddy's `@upload` 32MB for both media POSTs, CSP (no `connect-src`; `blob:` allowed for `img-src`, not needed), `client.ts` and the `web-client` spec, test infrastructure. `web-client` R8 is stale against the CSP of #546 (checked by the main agent, O2: R8-S1 and R8-S2 do not contradict it; this change does not touch R8).

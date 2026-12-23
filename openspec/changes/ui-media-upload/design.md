@@ -26,7 +26,7 @@ See proposal.md for the decisions (E1-E5 the engineer's, D1-D34 decided by the m
 - **Drop and paste edges (D30).** The zone default-prevents every `dragover` and `drop` (a dropped link or text would otherwise navigate away and lose the unsaved item); a drop with no file is ignored. A paste with no image file is ignored and not prevented. A dropped non-image file in the image zone goes to `prepareImage`, which refuses it; a GIF on the student endpoint is refused before it (D26).
 - **Tests.** Vitest (jsdom): `client` parser and `limitBytes` (web-client R5-S7, R5-S8), `uploadMedia` with a hand-written fake `XMLHttpRequest` installed by `vi.stubGlobal` (web-media R2-S1 to R2-S6), the pure logic of `prepareImage` with stubs (R4-S6, R4-S9, the stubbed part of R4-S7), the formats text and the label (R1-S9, R1-S10). Playwright on the fixture page (`frontend/e2e/fixtures/mountMediaUpload.ts` and `mediaUpload.tsx`, built like `mountDataTable.ts`, with the real css and tokens, en and ru i18n and a fake XHR and fake limits route injected by `page.addInitScript`/`page.route` so a test can hold 42%, fail or answer 413, 409, 415): every `web-media` scenario that says "a browser test", R4-S1 to R4-S5, R4-S7 (cut-off JPEG), R4-S8 and R4-S10 on a real canvas in the three projects. Drop uses `locator.drop`, pick uses `setInputFiles`, paste is a synthetic `ClipboardEvent` (D6); the three-project run is the `test-runner`'s. Every test title starts with `[web-media/R<n>-S<m>]` or `[web-client/R5-S<m>]`. No existing test changes except where `client.test.ts` gains cases.
 - **Dependencies.** None (C16). Alternatives rejected: a drop-zone library, `browser-image-compression` or `blueimp-load-image` (all do what a canvas and `createImageBitmap` do here).
-- **Copy through `i18n`.** Keys under `media.upload.*`, no hard-coded language (constitution section 9); sizes through `Intl.NumberFormat` with `style: unit` in binary MB/GB (bytes divided by 1048576, as the backend limits are), at most one decimal, GB from 1 GB, so "до 10 МБ" gets its no-break space for free.
+- **Copy through `i18n`.** Keys under `media.upload.*`, no hard-coded language (constitution section 9); sizes through `Intl.NumberFormat` with `style: unit` in binary MB/GB (bytes divided by 1048576, as the backend limits are), at most one decimal, GB from 1 GB, with the no-break space put in by `formatBytes` itself (D37).
 - **Flyway migrations:** none.
 
 ## Risks / Trade-offs
@@ -82,7 +82,7 @@ At 360 px the control is full width, the hint wraps under the button, "Cancel" d
 - **Limits loading or failed:** formats only, no size, no library line, no banner (D17).
 - **Drag-over:** the border goes from 1 px dashed to 2 px solid `--color-accent`, fill `--color-accent-subtle`, the padding is reduced by one border width so nothing moves; only for a drag that holds files.
 - **Preparing and uploading (disabled):** the zone is unchanged, "Choose file" is dimmed (`--opacity-disabled`, native `disabled`; focus moved to "Cancel" when it was on it, D31); the file name (wraps), its size ("1.2 MB after resizing" for an image), a row with the bar, the percent and "Cancel" (quiet); preparing shows the bar at 0% and "Preparing photo.png…".
-- **Success:** the bar row is gone; a success `StatusMessage` "Uploaded: photo.png, 1.2 MB." under the file row, the library line refreshed, "Choose file" enabled.
+- **Success:** the bar row and the file row are gone (D39); a success `StatusMessage` "Uploaded: photo.png, 1.2 MB.", the library line refreshed, "Choose file" enabled.
 - **One-file notice:** a neutral `StatusMessage` under the file row in its own always-rendered status region, until the next pick.
 - **Canceled:** the bar and file rows are gone; a neutral `StatusMessage` "Upload canceled." (icon and word, `role="status"`, D33).
 - **Errors 415, 413, 409:** the file row is gone; a danger `StatusMessage` (alert icon and text) under the zone; no border on the zone.
@@ -99,7 +99,7 @@ At 360 px the control is full width, the hint wraps under the button, "Cancel" d
 | `hintImage` | or drop an image here, or paste it (Ctrl+V or Cmd+V) | или перетащите изображение сюда, или вставьте его (Ctrl+V или Cmd+V) |
 | `hintAudio` | or drop an audio file here | или перетащите аудиофайл сюда |
 | `formatsImage` / `formatsAudio` | JPEG, PNG, WebP or GIF / MP3 or M4A | JPEG, PNG, WebP или GIF / MP3 или M4A |
-| `formatsWithLimit` / `formatsOnly` | {{formats}}, up to {{size}}. / {{formats}}. | {{formats}}, до {{size}}. / {{formats}}. |
+| `formatsWithLimit` ("{{formats}}." alone is built in code, D38) | {{formats}}, up to {{size}}. | {{formats}}, до {{size}}. |
 | `progressName` | Upload progress: {{name}} | Ход загрузки: {{name}} |
 | `preparing` / `uploading` | Preparing {{name}}… / Uploading {{name}}… | Подготовка {{name}}… / Загружается {{name}}… |
 | `resizedSize` | {{size}} after resizing | {{size}} после уменьшения |
