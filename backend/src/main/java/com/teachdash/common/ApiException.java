@@ -117,6 +117,12 @@ public class ApiException extends RuntimeException {
 				HttpStatus.TOO_MANY_REQUESTS, "LLM_LIMIT_REACHED", List.of(), null, retryAfterSeconds);
 	}
 
+	/** The caller used up their translations of the day. */
+	public static ApiException translationLimitReached(long retryAfterSeconds) {
+		return new ApiException(
+				HttpStatus.TOO_MANY_REQUESTS, "TRANSLATION_LIMIT_REACHED", List.of(), null, retryAfterSeconds);
+	}
+
 	/** All users together used up the daily LLM tokens; no retry time is promised. */
 	public static ApiException llmBudgetExhausted() {
 		return new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "LLM_BUDGET_EXHAUSTED");
