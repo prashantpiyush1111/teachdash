@@ -23,6 +23,9 @@ Issue #440. The run is unattended; every gate and question is delegated to the m
 17. **No migration.** (decided by the main agent on the engineer's delegation)
 18. **The mechanism for types with answers** is tested through a test-only item type and extractor, so #441 can add real ones with no clash; no scenario pins the full list of types. (decided by the main agent on the engineer's delegation)
 19. **Unknown keys** in the model's envelope or `item` are ignored. (decided by the main agent on the engineer's delegation)
+20. **Bounds of the answer read** (found in pass 2): over 1,000,000 characters, nesting deeper than 50 or a number longer than 1000 characters is a rejected answer; of duplicate keys the last wins. (decided by the main agent on the engineer's delegation)
+21. **Tests added after pass 2:** the slice reviews asked for tests of the guards on keys, nested values and size of an answer (R7-S7) and of the `toString` methods that leave content out (R8-S7). They only add tests; no approved test method is changed or weakened. (decided by the main agent on the engineer's delegation)
+22. **An `Error`** (not a `RuntimeException`) keeps its own message in the log of the 500, as design D-6 replaces only `RuntimeException`; the permits are freed and the INFO line says `INTERNAL_ERROR`. (decided by the main agent on the engineer's delegation)
 
 Research (three angles, decided by the main agent on the engineer's delegation):
 
