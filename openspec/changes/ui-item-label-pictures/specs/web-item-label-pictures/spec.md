@@ -40,6 +40,7 @@ The client SHALL register the type `label-pictures` (14th entry, group "Order an
 - **WHEN** the teacher opens it
 - **THEN** each row shows its thumbnail, "Replace picture", its label and its alt text, no upload control is rendered and no limits request is sent
 - **AND** the footer reads "Saved": opening changes nothing
+- **AND** in further runs stored items with `extraLabels: []`, one in "drag" and one in "type", open the same way: the rows are rendered once, "Saved" is read, and typing in a label keeps the input mounted and the caret in it
 
 #### Scenario: web-item-label-pictures/R1-S7 "Replace picture" opens the control and "Keep the current picture" closes it
 - **GIVEN** the stored item of R1-S6, UI language `en`, and in a second run `ru`
@@ -52,6 +53,7 @@ The client SHALL register the type `label-pictures` (14th entry, group "Order an
 - **WHEN** another image is uploaded with the id F9, and "Save" is pressed
 - **THEN** the control closes, the thumbnail shows `/api/media/<F9>`, "Picture 2 uploaded." is announced, the label and the alt text of the row are unchanged
 - **AND** the `PATCH` payload has `mediaId` F9 for the second picture and the other pictures as stored
+- **AND** a second replacement of the same picture announces "Picture 2 uploaded." again: the status text changes although the words are the same
 
 #### Scenario: web-item-label-pictures/R1-S9 "Add picture" adds a row up to 12
 - **GIVEN** an editor with 11 rows
@@ -94,7 +96,7 @@ The client SHALL register the type `label-pictures` (14th entry, group "Order an
 
 ### Requirement: R2 The mode, the extra labels, uploads and Save
 
-The Editor SHALL offer the modes type, pick and drag, and up to 5 extra labels in pick and drag. The type mode drops them from the payload and says so. Save is disabled while any upload runs. On Save the client SHALL check files, unfinished replacements, blank and repeated labels, sending nothing on a failure. The payload omits a blank alt and empty `extraLabels`. Server errors show at their control, else in the banner.
+The Editor SHALL offer the modes type, pick and drag, with up to 5 extra labels in the last two; the type mode drops them and says so. A running upload disables Save. On Save the client SHALL check files, unfinished replacements and blank or repeated labels, sending nothing on a failure. A blank alt and empty `extraLabels` are omitted. Server errors show at their control, else in the banner. A file message goes on a new file or "Keep the current picture"; others on the next Save.
 
 #### Scenario: web-item-label-pictures/R2-S1 The mode group and its hint
 - **GIVEN** a picture labels editor, UI language `en`, and in a second run `ru`
@@ -125,7 +127,7 @@ The Editor SHALL offer the modes type, pick and drag, and up to 5 extra labels i
 - **WHEN** the teacher presses "Save", and after it succeeded switches to "Pick from a list"; in a second run the teacher instead saves, changes a label, confirms "Discard changes" and switches to "Pick from a list"; in a third the "Discard" is confirmed right after the switch to "type"
 - **THEN** the `PATCH` payload has `mode` "type" and no `extraLabels` key
 - **AND** in the first run both kept labels return and the item is unsaved
-- **AND** in the second run no extra label returns: a "Discard changes" or "Load saved version" that gives the Editor another payload drops the kept labels
+- **AND** in the second run no extra label returns: every confirmed "Discard changes" or "Load saved version" starts the Editor again and drops the kept labels
 - **AND** in the third run the stored "pick" mode and its two extra labels are shown
 
 #### Scenario: web-item-label-pictures/R2-S6 The payload omits a blank alt and empty extra labels
@@ -138,7 +140,8 @@ The Editor SHALL offer the modes type, pick and drag, and up to 5 extra labels i
 - **GIVEN** an untouched draft, UI language `en`, and in a second run `ru`
 - **WHEN** the teacher presses "Save"
 - **THEN** nothing is sent; each row shows "Enter the label." («Введите подпись.») under "Label" and "Upload a picture." («Загрузите картинку.») under its upload control, both marked invalid
-- **AND** focus is on the "Label" of picture 1; with the label of picture 1 filled in, the next Save puts focus on the upload area of picture 1, which is a group with `aria-invalid="true"` described by the message
+- **AND** focus is on the "Label" of picture 1; with the label of picture 1 filled in, the next Save puts focus on the upload area of picture 1, which is a group named "Picture 1 Picture file" («Картинка 1 Файл картинки»), with `aria-invalid="true"` and described by the message
+- **AND** a successful upload in picture 2 removes its "Upload a picture." and the mark of its upload area at once, while its "Enter the label." stays
 
 #### Scenario: web-item-label-pictures/R2-S8 Blank and repeated labels are found at the later one, by exact match
 - **GIVEN** the client check (a unit test) and an editor in "pick" with files in every row
@@ -146,10 +149,11 @@ The Editor SHALL offer the modes type, pick and drag, and up to 5 extra labels i
 - **THEN** the first run sends nothing and shows "This label repeats an earlier one. Each label must differ." under pictures 2 and 3, "This label is already used. Extra labels must differ from all labels." under extra labels 2 and 3, and "Enter the label or remove it." under extra label 4
 - **AND** the second run sends the request; a label over 100 characters is not compared for repeats, and the check gives no length message; fewer than 2 pictures give the list message "Add at least 2 pictures."
 
-#### Scenario: web-item-label-pictures/R2-S9 Messages stay with their rows until the next Save
+#### Scenario: web-item-label-pictures/R2-S9 Messages stay with their rows, and a file message goes with a new file
 - **GIVEN** the messages of R2-S7 on a draft with three rows
-- **WHEN** the teacher types in a marked field, moves a row, removes another and presses "Save" again
-- **THEN** until that press each message and mark stays, moves with its row and leaves with a removed row
+- **WHEN** the teacher types in a marked field, moves a row, removes another, uploads an image in a remaining row and presses "Save" again
+- **THEN** until that press each text field's message and mark stays, moves with its row and leaves with a removed row
+- **AND** each file message and mark does the same, except that the row that got a file loses its own at once
 - **AND** at that press the messages are built anew; "Discard changes" and "Load saved version" remove them
 
 #### Scenario: web-item-label-pictures/R2-S10 A running upload holds Save
@@ -169,9 +173,10 @@ The Editor SHALL offer the modes type, pick and drag, and up to 5 extra labels i
 - **THEN** the request is aborted, "Save" is enabled at once, and the late result changes no row, the payload or the status text
 
 #### Scenario: web-item-label-pictures/R2-S13 Rows replaced by Discard or "Load saved version" during an upload
-- **GIVEN** a stored item with a changed label and an upload held in the open replacement of picture 1; in a second run a Save was answered 409 and the upload was started after it
+- **GIVEN** a stored item with a changed label and an upload held in the open replacement of picture 1; in a second run a Save was answered 409 and the upload was started after it; in a third run only the Title is changed, no label
 - **WHEN** the teacher confirms "Discard changes", or presses "Load saved version", and the held request then ends with 201
 - **THEN** the request is aborted, the control is closed, "Save" is not held by the upload, and the rows and the payload hold the saved pictures, not the new id
+- **AND** in the third run the Title field reads the saved title and the footer reads "Saved"
 
 #### Scenario: web-item-label-pictures/R2-S14 An upload follows its row through "Up" and "Down"
 - **GIVEN** an upload held in picture 1 of three, labelled "cat"
@@ -183,12 +188,13 @@ The Editor SHALL offer the modes type, pick and drag, and up to 5 extra labels i
 - **WHEN** the upload ends, and the teacher presses "Save"
 - **THEN** the control shows its own error or "Upload canceled.", the row keeps no file, and "Save" is enabled
 - **AND** the press sends nothing and shows "Upload a picture." at that row
+- **AND** a successful upload in that row then removes the message and the `aria-invalid` of its upload area, before any further press
 
 #### Scenario: web-item-label-pictures/R2-S16 A replacement that fails or is canceled blocks Save while it is open
 - **GIVEN** a stored item with the replacement control of picture 2 open, in one run an upload that fails and in another one canceled with "Cancel", UI language `en`, and in a second run `ru`
 - **WHEN** the teacher presses "Save"; then, in one run presses "Keep the current picture" and "Save", and in another uploads successfully and presses "Save"
 - **THEN** the old thumbnail and file stay, and the first press sends nothing and shows "The new picture was not uploaded. Upload it or keep the current one." («Новая картинка не загружена. Загрузите её или оставьте текущую.») at the upload area of picture 2, which takes the focus
-- **AND** the next press is sent, with the old file in the first run and the new one in the second
+- **AND** "Keep the current picture", and in the other run the new file, removes that message and `aria-invalid` at once; the next press is sent, with the old file in the first run and the new one in the second
 - **AND** a replacement control opened with no upload tried does not block Save
 
 #### Scenario: web-item-label-pictures/R2-S17 "Keep the current picture" during an upload
@@ -198,9 +204,10 @@ The Editor SHALL offer the modes type, pick and drag, and up to 5 extra labels i
 
 #### Scenario: web-item-label-pictures/R2-S18 A refused file is named at its picture
 - **GIVEN** a stored item, the `PATCH` answered 400 `VALIDATION_FAILED` with `errors` `[{"field": "payload.pictures[1].mediaId", "code": "INVALID_FORMAT"}]` (a mocked answer), UI language `en`, and in a second run `ru`
-- **WHEN** the teacher presses "Save", then replaces the picture successfully, then presses "Save" again with the answer 200
+- **WHEN** the teacher presses "Save", then replaces the picture successfully; in another run instead presses "Replace picture" and then "Keep the current picture"; in a third replaces it successfully and then tries a further replacement that fails
 - **THEN** "Upload this picture again." («Загрузите эту картинку ещё раз.») stands at the upload area of picture 2, which is marked invalid and takes the focus, with no banner
-- **AND** the message stays after the new upload and goes at the next Save press (also on "Discard changes", "Load saved version" or removal of the row)
+- **AND** the message and the `aria-invalid` go as soon as the new file is in, or "Keep the current picture" is pressed, and a UI language switch does not bring them back (they also go on "Discard changes", "Load saved version" or removal of the row)
+- **AND** in the third run the failed replacement shows only the control's own error, with no message of the Editor until the next Save press
 
 #### Scenario: web-item-label-pictures/R2-S19 Other server errors show at their controls or in the banner
 - **GIVEN** an editor whose Save is answered 400 (mocked), in separate runs with a code at `payload.pictures[0].label` (`REQUIRED`, `TOO_LONG`, `INVALID_FORMAT`), `payload.pictures[0].alt` (`TOO_LONG`), `payload.pictures[1].mediaId` (`REQUIRED`), `payload.extraLabels[0]` (`REQUIRED`, `TOO_LONG`, `INVALID_FORMAT`), `payload.extraLabels` (`TOO_LONG`), `payload.pictures` (`TOO_SHORT`, `TOO_LONG`), `payload.mode` (`REQUIRED`, `INVALID_FORMAT`) and at an unknown path
@@ -239,6 +246,7 @@ The Editor SHALL offer the modes type, pick and drag, and up to 5 extra labels i
 - **WHEN** the labels are picked: the same one for two pictures, then "Choose" again for one of them
 - **THEN** each picture has a select labelled "Label for picture n", with the first option "Choose" («Выберите») and then the four shuffled labels with the content `lang`
 - **AND** any label can be picked for any number of pictures, "Choose" can be picked again, and nothing is sent
+- **AND** although the box has the course's `lang`, "Choose", "Label for picture n" and the image name "Picture n" are under `lang="en"`, and the labels and an alt text under the course's
 
 #### Scenario: web-item-label-pictures/R3-S4 No accessible name gives a label away
 - **GIVEN** the view in each of the three modes, one picture with an alt text and one without
@@ -250,12 +258,14 @@ The Editor SHALL offer the modes type, pick and drag, and up to 5 extra labels i
 - **WHEN** the preview updates
 - **THEN** the row without a file gives no picture, its label is still in the label list, a blank label is in no list, and the pictures are numbered as shown
 - **AND** with no picture the box shows the muted line "The pictures appear here as students will see them." («Здесь появятся картинки, как их увидят ученики.»)
+- **AND** in a Russian course with the UI language `en` that line is under `lang="en"`
 
 #### Scenario: web-item-label-pictures/R3-S6 The picture frame while loading and on a failure
 - **GIVEN** the view with one picture's request held and another's failing
 - **WHEN** it is shown, and the held request then succeeds
 - **THEN** each picture stands in a 4:3 frame, uncropped; until loaded the frame shows the muted picture icon, then the image, with no change of the frame's size
 - **AND** the failed frame shows the icon and "The picture could not be loaded.", with no retry, and its input or select still works; the images have `loading="lazy"`
+- **AND** in a Russian course with the UI language `en` that text is under `lang="en"`
 
 #### Scenario: web-item-label-pictures/R3-S7 The local state resets when the content changes
 - **GIVEN** the preview with answers typed or picked
@@ -283,9 +293,10 @@ The Editor SHALL offer the modes type, pick and drag, and up to 5 extra labels i
 In drag mode the view SHALL show the labels as buttons in a list "Labels" and one button under each picture. A press selects a label, a press on a picture's button puts it there; a label is used once. Pressing a filled button returns its label and keeps a selected one. "Start again" returns all. Every action works by click, tap, Enter and Space, is announced, and leaves focus on a named control.
 
 #### Scenario: web-item-label-pictures/R4-S1 The starting view
-- **GIVEN** a saved "drag" item with three pictures and one extra label, UI language `en`, and in a second run `ru`
+- **GIVEN** a saved "drag" item with three pictures and one extra label in a Russian course, UI language `en`, and in a second run `ru`
 - **WHEN** the view is shown
 - **THEN** it shows the hint "Select a label, then a picture. Select a placed label to take it back.", the list "Labels" («Подписи») of four native buttons with the content `lang`, under each picture a disabled button "Put here" named "Put here: picture n" («Положить сюда: картинка n»), and a disabled quiet button "Start again" («Начать заново»)
+- **AND** in the `en` run the hint, "Labels", "Put here", "Start again", the image name "Picture n" and the status region are under `lang="en"`, and the label texts under `lang="ru"`
 
 #### Scenario: web-item-label-pictures/R4-S2 Selecting, moving and dropping a selection
 - **GIVEN** the view of R4-S1

@@ -2,7 +2,7 @@
 
 ## Clarifications
 
-Unattended run (orchestrator mode). The issue's Scope, Contract and Decisions (#473) are the engineer's own; no other question was put to the engineer. Each point below is **decided by the main agent on the engineer's delegation** (unattended run). D-numbers are those of the decision log; where one differs from the research report, the decision wins (D1, D4, D5, D13).
+Unattended run (orchestrator mode). The issue's Scope, Contract and Decisions (#473) are the engineer's own; apart from point 26 no other question was put to the engineer. Points 1 to 25 are **decided by the main agent on the engineer's delegation** (unattended run); point 26 is the engineer's own decision. D-numbers are those of the decision log; where one differs from the research report, the decision wins (D1, D4, D5, D13).
 
 1. **D1 Upload control per row.** Decided by the main agent on the engineer's delegation. MediaUpload is not changed. A row without a file shows the control. A row with a file shows the thumbnail and a quiet button "Replace picture"; pressing it shows the control and a quiet button "Keep the current picture", which closes it (aborting a running upload). A successful upload closes the control; the Editor announces "Picture n uploaded." and, if focus was in the control or on `<body>`, moves it to "Replace picture". Reason: 12 repeated hint and library blocks (and 12 limits requests) in a filled list; and D5 needs a way out of a failed replacement. Undo: show the control always.
 2. **D2 Row layout.** Decided by the main agent on the engineer's delegation. Thumbnail 4:3 `contain` beside Label and Alt text, the control below; stacked at 360 px.
@@ -24,6 +24,19 @@ Unattended run (orchestrator mode). The issue's Scope, Contract and Decisions (#
 18. MODIFIED deltas of `web-content-items` (and any other spec whose scenarios list the picker entries) and the listed registry, picker and e2e tests of other types are in scope: only lists and counts gain the new entry; no assertion is weakened. Decided by the main agent on the engineer's delegation.
 19. One new token `--thumbnail-width` (10rem): no existing token names a thumbnail width. Decided by the main agent on the engineer's delegation.
 20. All points the research report marks "decided by sources" and "Behaviour to pin" are confirmed; a removed or replaced row must clear its own busy mark. Decided by the main agent on the engineer's delegation.
+21. A picture's file message ("Upload a picture.", "Upload this picture again.", "The new picture was not uploaded...") goes away when that picture gets a new file or "Keep the current picture" is pressed; it does not stay until the next Save, because it would ask for what was just done. Text field messages keep the matching convention. Decided by the main agent on the engineer's delegation.
+22. Accepted as drafted: focus on "Replace picture" and "Keep the current picture", the thumbnail's name, kept extra labels dropped on "Discard" and "Load saved version", blank extra rows counting for the notice, the `removeFor` keys, and the token row in `design-code.md` (`tokens.test.ts` needs it). Decided by the main agent on the engineer's delegation.
+23. **Critique F2.** The Editor is keyed by the pane's existing `resets` counter (as the preview already is), so every confirmed Discard and "Load saved version" remounts it: rows, open replacements, uploads and kept extra labels start again, and `ItemForm`'s busy mark and messages clear. This touches the shared `ui/EditorPane.tsx`; the behaviour of other editors is unchanged for the teacher, their Discard tests are run again and not changed. Undo: drop the key. Decided by the main agent on the engineer's delegation.
+24. **Critique F8.** No change of the shared `useRowFocus.ts`. Decided by the main agent on the engineer's delegation.
+25. **Critique F3.** Decision 21 is applied; text field messages stay until the next Save. Decided by the main agent on the engineer's delegation.
+26. **PR #925 modifies the same requirements.** Decided by the engineer (2026-12-23), written by the engineer. PR #925 (`ui-item-embed`, #547) MODIFIES the same `web-content-items` R2, R7, R12 and R13 as this change; a MODIFIED delta replaces the whole requirement at archive, so archiving this one as it is after #925 would drop the Embed entries. Therefore:
+    - The slices of PR #932 go on now. No code gate request and no archive while PR #925 is open.
+    - When #925 is merged: merge `origin/main` into the branch with a plain merge commit (never a rebase, never a force-push). Then, through the spec-writer, copy R2, R7, R12 and R13 again from main's `openspec/specs/web-content-items/spec.md` and add only the Picture labels entries; new scenario IDs continue after the last `S<n>` on main. The same check applies to every other MODIFIED requirement (`web-item-sort` R4, `web-item-word-box` R4): if main changed it since it was copied, copy it again and re-apply the edit.
+    - Code and tests follow the merged lists: registry, catalogue, i18n, `FRONTEND_CAPABILITIES` and every test that names the full list of types hold both Embed and Picture labels. Keep both sides; drop no assertion.
+    - This is the spec gate requested again: `frontend-spec-critic` on the new deltas, gate request "spec", GATE spec; go on only after it is approved. Then the full run, the shots, the PR-level reviews and the code gate as usual, on the merged head.
+    - If #932 is ready before #925 is merged: finish everything up to the code gate request, then the issue is parked with the reason "waits for PR #925 (same requirements)" and the engineer is told.
+    - From now on, before a proposal, compare the requirements a change will MODIFY with the deltas of every open PR; an overlap means the issue is skipped until that PR is merged; shared lines in code files are not an overlap.
+    - Logged in Clarifications and in the PR block "Decisions to check", "Engineer must look".
 
 ## Research
 
@@ -59,7 +72,7 @@ The backend type `label-pictures` (#231) and the upload control (#476) are done 
 Frontend only, no backend, API, migration or dependency change.
 
 - New: `frontend/src/items/labelPictures/` with its tests, `frontend/e2e/itemLabelPictures.spec.ts`.
-- Changed: `items/registry.ts`, `items/rowList/useRowFocus.ts` (design.md decision 8), the `en` and `ru` bundles, `styles/tokens.css`, the token row in `.agents/design/design-code.md`, `scripts/check-scenario-coverage.sh`.
+- Changed: `items/registry.ts`, `ui/EditorPane.tsx` (design.md decisions 2 and 3), the `en` and `ru` bundles, `styles/tokens.css`, the token row in `.agents/design/design-code.md`, `scripts/check-scenario-coverage.sh`.
 - Existing test files that change (design.md "Existing tests this change edits"): `ui/ItemPicker.test.tsx`, `items/registry.test.tsx`, `items/testOnlySetup.test.ts`, `items/{free-text,true-false,reorder,sort,wordBox}/registered.test.tsx`, `items/video/entry.test.tsx`, `items/link/entry.test.tsx`, `pages/ItemEditor.test.tsx`, `ruPages.test.tsx`, `styles/tokens.test.ts`, `e2e/items.spec.ts`, `e2e/russianFit.spec.ts`, `e2e/itemWordBox.spec.ts`, `e2e/itemSort.spec.ts`.
 
 ## Out of scope
