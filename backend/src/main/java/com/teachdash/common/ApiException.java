@@ -10,6 +10,8 @@ import tools.jackson.core.JacksonException;
 
 public class ApiException extends RuntimeException {
 
+	public static final String PAGE_UNREADABLE = "PAGE_UNREADABLE";
+
 	private final HttpStatus status;
 	private final String code;
 	private final List<FieldErrorDetail> errors;
@@ -111,6 +113,11 @@ public class ApiException extends RuntimeException {
 
 	public static ApiException unsupportedFileType() {
 		return new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "UNSUPPORTED_FILE_TYPE");
+	}
+
+	/** A stored page whose image cannot be decoded. */
+	public static ApiException pageUnreadable() {
+		return new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, PAGE_UNREADABLE);
 	}
 
 	public static ApiException conflict(String code) {
