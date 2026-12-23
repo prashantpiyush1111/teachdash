@@ -689,7 +689,7 @@ test.each([
 
     await waitFor(() => expect(messageOf(address())).toBe(messages[0]))
     expect([address(), title(), note()].map(messageOf)).toEqual(messages)
-    expect(document.activeElement).toBe(address())
+    await waitFor(() => expect(document.activeElement).toBe(address()))
     expect(within(pane()).queryByRole('alert')).toBeNull()
     expect(values()).toEqual([stored.url, 'New', stored.note])
   },
