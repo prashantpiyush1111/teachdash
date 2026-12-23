@@ -7,6 +7,7 @@ import {
   type DragEvent,
 } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ApiError } from '../api/client'
 import { getMediaLimits, uploadMedia, type MediaLimits } from '../api/media'
 import type { UploadedMedia } from '../api/media'
 import { formatBytes } from '../media/formatBytes'
@@ -16,6 +17,7 @@ import {
   UnsupportedImageError,
 } from '../media/prepareImage'
 import { Button } from './Button'
+import { ErrorWithRetry } from './ErrorWithRetry'
 import { LiveStatus } from './LiveStatus'
 import styles from './MediaUpload.module.css'
 import { ProgressBar } from './ProgressBar'
@@ -64,6 +66,15 @@ type View =
   | { tag: 'success'; name: string; sizeBytes: number }
   | { tag: 'canceled' }
   | { tag: 'error'; message: string }
+  // A failure that keeps the file for "Try again": the prepared Blob when there is one.
+  | {
+      tag: 'retry'
+      message: string
+      file: File
+      blob?: Blob
+      sizeBytes: number
+      resized: boolean
+    }
 
 type Attempt = { controller: AbortController }
 
@@ -145,6 +156,7 @@ export function MediaUpload({
   const latest = useRef({
     onUploaded,
     onBusyChange,
+    limits: undefined as MediaLimits | undefined,
     paste: (() => undefined) as (event: Event) => void,
   })
 
@@ -175,7 +187,10 @@ export function MediaUpload({
       cancelRef.current?.focus()
     }
     const ended =
-      view.tag === 'success' || view.tag === 'canceled' || view.tag === 'error'
+      view.tag === 'success' ||
+      view.tag === 'canceled' ||
+      view.tag === 'error' ||
+      view.tag === 'retry'
     if (ended && focusRef.current === 'choose') {
       const active = document.activeElement
       if (
@@ -189,14 +204,41 @@ export function MediaUpload({
     focusRef.current = null
   }, [view.tag, busy])
 
-  function failureMessage(error: unknown) {
-    if (error instanceof UnsupportedImageError) {
-      return t(
-        `media.upload.errorUnsupported${kind === 'image' ? 'Image' : 'Audio'}${student ? 'Student' : ''}`,
+  function unsupportedMessage() {
+    return t(
+      `media.upload.errorUnsupported${kind === 'image' ? 'Image' : 'Audio'}${student ? 'Student' : ''}`,
+    )
+  }
+
+  function tooLargeMessage(limitBytes: number | undefined) {
+    return limitBytes === undefined
+      ? t('media.upload.errorTooLargeUnknown')
+      : t('media.upload.errorTooLarge', {
+          limit: formatBytes(limitBytes, language),
+        })
+  }
+
+  // The refusal of the server, in words; a failure to retry has no message here.
+  function refusalMessage(error: unknown) {
+    if (error instanceof UnsupportedImageError) return unsupportedMessage()
+    if (!(error instanceof ApiError)) return undefined
+    if (error.status === 415) return unsupportedMessage()
+    if (error.status === 413) {
+      return tooLargeMessage(
+        error.limitBytes ?? latest.current.limits?.[kind].maxBytes,
       )
     }
-    // The mapping of the API errors (413, 409, network) goes here.
-    return t('media.upload.errorGeneric')
+    if (error.status === 409) {
+      if (student) return t('media.upload.errorQuotaStudent')
+      const known = latest.current.limits
+      return error.limitBytes !== undefined && known
+        ? t('media.upload.errorQuota', {
+            used: formatBytes(known.usedBytes, language),
+            quota: formatBytes(error.limitBytes, language),
+          })
+        : t('media.upload.errorQuotaUnknown')
+    }
+    return undefined
   }
 
   async function toUploadBlob(file: File): Promise<Blob> {
@@ -209,7 +251,7 @@ export function MediaUpload({
     return prepareImage(file)
   }
 
-  async function start(file: File, several: boolean) {
+  async function start(file: File, several: boolean, prepared?: Blob) {
     if (attemptRef.current) return
     const attempt: Attempt = { controller: new AbortController() }
     attemptRef.current = attempt
@@ -219,13 +261,13 @@ export function MediaUpload({
     setOneFile(several)
     setAnnouncement(t('media.upload.uploading', { name: file.name }))
     setView(
-      kind === 'image'
+      kind === 'image' && !prepared
         ? { tag: 'preparing', name: file.name }
         : {
             tag: 'uploading',
             name: file.name,
-            sizeBytes: file.size,
-            resized: false,
+            sizeBytes: (prepared ?? file).size,
+            resized: prepared !== undefined && prepared !== file,
             percent: 0,
           },
     )
@@ -237,9 +279,17 @@ export function MediaUpload({
       setView(next)
       latest.current.onBusyChange?.(false)
     }
+    let blob: Blob | undefined = prepared
     try {
-      const blob = await toUploadBlob(file)
+      blob ??= await toUploadBlob(file)
       if (!current()) return
+      const maxBytes = student
+        ? undefined
+        : latest.current.limits?.[kind].maxBytes
+      if (maxBytes !== undefined && blob.size > maxBytes) {
+        end({ tag: 'error', message: tooLargeMessage(maxBytes) })
+        return
+      }
       setView({
         tag: 'uploading',
         name: file.name,
@@ -267,7 +317,22 @@ export function MediaUpload({
       refreshLimits()
     } catch (error) {
       if (!current()) return
-      end({ tag: 'error', message: failureMessage(error) })
+      const message = refusalMessage(error)
+      if (message !== undefined) {
+        end({ tag: 'error', message })
+        return
+      }
+      const network = error instanceof ApiError && error.status === undefined
+      end({
+        tag: 'retry',
+        message: t(
+          network ? 'media.upload.errorNetwork' : 'media.upload.errorGeneric',
+        ),
+        file,
+        blob,
+        sizeBytes: (blob ?? file).size,
+        resized: blob !== undefined && blob !== file,
+      })
     }
   }
 
@@ -314,6 +379,7 @@ export function MediaUpload({
     latest.current = {
       onUploaded,
       onBusyChange,
+      limits,
       paste: (event: Event) => {
         paste(event, false)
       },
@@ -423,6 +489,18 @@ export function MediaUpload({
           </p>
         </div>
       )}
+      {view.tag === 'retry' && (
+        <div className={styles.file}>
+          <p className={styles.fileName}>{view.file.name}</p>
+          <p className={styles.fileSize}>
+            {view.resized
+              ? t('media.upload.resizedSize', {
+                  size: formatBytes(view.sizeBytes, language),
+                })
+              : formatBytes(view.sizeBytes, language)}
+          </p>
+        </div>
+      )}
       {view.tag === 'uploading' && (
         <div className={styles.file}>
           <p className={styles.fileName}>{view.name}</p>
@@ -461,6 +539,15 @@ export function MediaUpload({
       <StatusMessage tone="danger">
         {view.tag === 'error' ? view.message : undefined}
       </StatusMessage>
+      {view.tag === 'retry' && (
+        <ErrorWithRetry
+          message={view.message}
+          retryVariant="secondary"
+          onRetry={() => {
+            void start(view.file, false, view.blob)
+          }}
+        />
+      )}
       <LiveStatus message={announcement} />
       {showLimits && (
         <p className={styles.library}>

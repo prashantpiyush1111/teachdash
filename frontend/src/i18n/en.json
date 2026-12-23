@@ -72,6 +72,12 @@
       "errorUnsupportedAudio": "Use MP3 or M4A",
       "errorUnsupportedImageStudent": "Use JPEG, PNG or WebP",
       "errorUnsupportedAudioStudent": "Use WebM or MP4",
+      "errorTooLarge": "The file is larger than {{limit}}",
+      "errorTooLargeUnknown": "The file is too large",
+      "errorQuota": "Your library is full: {{used}} of {{quota}}. New files cannot be added.",
+      "errorQuotaUnknown": "Your library is full.",
+      "errorQuotaStudent": "There is no space left for answer files",
+      "errorNetwork": "The connection was lost. The file was not uploaded.",
       "errorGeneric": "The file could not be uploaded. Try again."
     }
   },

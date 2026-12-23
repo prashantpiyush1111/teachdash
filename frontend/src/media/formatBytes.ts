@@ -20,6 +20,7 @@ export function formatBytes(bytes: number, language: string): string {
     style: 'unit',
     unit,
     maximumFractionDigits: unit === 'kilobyte' ? 0 : 1,
+    useGrouping: false,
   })
     .format(value)
     .replace(/\s/g, '\u00a0')

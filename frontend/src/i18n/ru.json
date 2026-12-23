@@ -72,6 +72,12 @@
       "errorUnsupportedAudio": "Выберите MP3 или M4A",
       "errorUnsupportedImageStudent": "Выберите JPEG, PNG или WebP",
       "errorUnsupportedAudioStudent": "Выберите WebM или MP4",
+      "errorTooLarge": "Файл больше {{limit}}",
+      "errorTooLargeUnknown": "Файл слишком большой",
+      "errorQuota": "Библиотека заполнена: {{used}} из {{quota}}. Новые файлы добавить нельзя.",
+      "errorQuotaUnknown": "Библиотека заполнена.",
+      "errorQuotaStudent": "Для файлов ответов не осталось места",
+      "errorNetwork": "Соединение потеряно. Файл не загружен.",
       "errorGeneric": "Не удалось загрузить файл. Попробуйте ещё раз."
     }
   },
