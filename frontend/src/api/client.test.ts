@@ -2,7 +2,12 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import en from '../i18n/en.json'
 import ru from '../i18n/ru.json'
 import i18n from '../i18n'
-import { ApiError, apiRequest, setUnauthorizedHandler } from './client'
+import {
+  ApiError,
+  apiRequest,
+  errorMessage,
+  setUnauthorizedHandler,
+} from './client'
 
 function problem(
   code: unknown,
@@ -438,7 +443,26 @@ test('onUnauthorized is called on a 401 from an ordinary request', async () => {
   expect(handler).toHaveBeenCalledWith({ pathname: '/', search: '' })
 })
 
-test('onUnauthorized is not called for login, logout, me and password links', async () => {
+test('onUnauthorized is not called on a request with sessionCheck: false', async () => {
+  // given
+  const handler = vi.fn()
+  setUnauthorizedHandler(handler)
+  fetchMock.mockImplementation(() =>
+    Promise.resolve(problem('UNAUTHENTICATED')),
+  )
+
+  // when
+  for (const path of ['auth/login', 'auth/logout', 'password-links']) {
+    await failureOf(apiRequest(path, { method: 'POST', sessionCheck: false }))
+  }
+  await failureOf(apiRequest('me', { sessionCheck: false }))
+
+  // then
+  setUnauthorizedHandler(undefined)
+  expect(handler).not.toHaveBeenCalled()
+})
+
+test('onUnauthorized is called on a 401 from any path without sessionCheck: false', async () => {
   // given
   const handler = vi.fn()
   setUnauthorizedHandler(handler)
@@ -454,7 +478,7 @@ test('onUnauthorized is not called for login, logout, me and password links', as
 
   // then
   setUnauthorizedHandler(undefined)
-  expect(handler).not.toHaveBeenCalled()
+  expect(handler).toHaveBeenCalledTimes(4)
 })
 
 test('onUnauthorized is called on a 401 from PATCH me', async () => {
@@ -471,14 +495,14 @@ test('onUnauthorized is called on a 401 from PATCH me', async () => {
   expect(handler).toHaveBeenCalledTimes(1)
 })
 
-test('onUnauthorized is not called on a 401 from GET me', async () => {
+test('onUnauthorized is not called on a 401 from GET me with sessionCheck: false', async () => {
   // given
   const handler = vi.fn()
   setUnauthorizedHandler(handler)
   fetchMock.mockResolvedValue(problem('UNAUTHENTICATED'))
 
   // when
-  await failureOf(apiRequest('me'))
+  await failureOf(apiRequest('me', { sessionCheck: false }))
 
   // then
   setUnauthorizedHandler(undefined)
@@ -590,4 +614,11 @@ test('[web-client/R2-S5] Deactivated target account has its Russian message', as
   } finally {
     await i18n.changeLanguage('en')
   }
+})
+
+test('errorMessage gives the message of an ApiError and the generic text otherwise', () => {
+  expect(errorMessage(new ApiError({ message: 'Refused' }), i18n.t)).toBe(
+    'Refused',
+  )
+  expect(errorMessage(new TypeError('boom'), i18n.t)).toBe(en.errors.generic)
 })

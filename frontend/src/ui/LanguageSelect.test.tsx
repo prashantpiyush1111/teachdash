@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -7,7 +8,7 @@ import {
 } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import '../i18n'
+import i18n from '../i18n'
 import en from '../i18n/en.json'
 import { useLanguages } from '../api/useLanguages'
 import { LanguageSelect, LanguagesError } from './LanguageSelect'
@@ -44,7 +45,7 @@ test('shows names and starts empty with a placeholder', async () => {
   fetchMock.mockResolvedValue(list(['de', 'en', 'ru']))
   render(<Harness initial="" />)
   await screen.findByRole('option', { name: 'German' })
-  expect(optionTexts()).toEqual(['German', 'English', 'Russian'])
+  expect(optionTexts()).toEqual(['English', 'German', 'Russian'])
   expect((screen.getByLabelText('Language') as HTMLSelectElement).value).toBe(
     '',
   )
@@ -54,6 +55,34 @@ test('shows names and starts empty with a placeholder', async () => {
   expect(placeholder?.textContent).toBe(en.languages.choose)
   expect(placeholder?.hidden).toBe(true)
   expect(placeholder?.disabled).toBe(true)
+})
+
+test('options follow the shown names in en and ru, and a switch keeps the choice', async () => {
+  fetchMock.mockResolvedValue(list(['de', 'en', 'es', 'fr', 'ru']))
+  render(<Harness initial="fr" />)
+  await screen.findByRole('option', { name: 'German' })
+  const select = screen.getByLabelText('Language') as HTMLSelectElement
+  expect(optionTexts()).toEqual([
+    'English',
+    'French',
+    'German',
+    'Russian',
+    'Spanish',
+  ])
+  fireEvent.change(select, { target: { value: 'de' } })
+  try {
+    await act(() => i18n.changeLanguage('ru'))
+    expect(optionTexts()).toEqual([
+      'Английский',
+      'Испанский',
+      'Немецкий',
+      'Русский',
+      'Французский',
+    ])
+    expect(select.value).toBe('de')
+  } finally {
+    await act(() => i18n.changeLanguage('en'))
+  }
 })
 
 test('a code with no name shows the code, and the stored value is kept', async () => {
@@ -70,7 +99,7 @@ test('a stored value missing from the list is added', async () => {
   fetchMock.mockResolvedValue(list(['de', 'en']))
   render(<Harness initial="ru" />)
   await screen.findByRole('option', { name: 'English' })
-  expect(optionTexts()).toEqual(['German', 'English', 'Russian'])
+  expect(optionTexts()).toEqual(['English', 'German', 'Russian'])
 })
 
 test('a failed load shows an error and only the stored value; retry loads', async () => {
@@ -84,7 +113,7 @@ test('a failed load shows an error and only the stored value; retry loads', asyn
     expect(screen.queryByText(en.languages.loadFailed)).toBeNull(),
   )
   await screen.findByRole('option', { name: 'German' })
-  expect(optionTexts()).toEqual(['German', 'English', 'Russian'])
+  expect(optionTexts()).toEqual(['English', 'German', 'Russian'])
   expect((screen.getByLabelText('Language') as HTMLSelectElement).value).toBe(
     'ru',
   )

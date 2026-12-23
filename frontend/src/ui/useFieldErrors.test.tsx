@@ -161,7 +161,7 @@ test('a rejected place keeps earlier errors but cancels the pending focus', () =
   expect(h.place(problem(['name', 'WEIRD']))).toBe(false)
   h.update({ disabled: false })
   // Forms call clearAll at the start of a submit, so stale errors do not linger.
-  expect(h.shown()).toEqual({ email: 'Please fill this in.' })
+  expect(h.shown()).toEqual({ email: 'Fill this in.' })
   expect(document.activeElement).toBe(document.body)
 })
 

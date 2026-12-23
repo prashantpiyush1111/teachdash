@@ -10,9 +10,10 @@ import {
 } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import '../i18n'
+import { setUiLanguage } from '../i18n'
 import { App } from '../App'
 import en from '../i18n/en.json'
+import ru from '../i18n/ru.json'
 
 const fetchMock = vi.fn()
 
@@ -65,6 +66,11 @@ function open(hash: string, strict = false) {
     </MemoryRouter>
   )
   return render(strict ? <StrictMode>{app}</StrictMode> : app)
+}
+
+function description(field: HTMLElement) {
+  return document.getElementById(field.getAttribute('aria-describedby') ?? '')
+    ?.textContent
 }
 
 async function submit(first: string, second = first) {
@@ -491,3 +497,97 @@ test.each(['a network error', 'a 500', 'no answer in 10 seconds'])(
     expect(sentToken()).toBe('abc')
   },
 )
+
+test('[web-auth/R5-S13] An empty submit marks both fields', async () => {
+  for (const [language, text] of [
+    ['en', en],
+    ['ru', ru],
+  ] as const) {
+    // given
+    await setUiLanguage(language)
+    backend(teacher)
+    open('#token=abc')
+    const password = await screen.findByLabelText<HTMLInputElement>(
+      text.setPassword.password,
+    )
+    const confirm = screen.getByLabelText<HTMLInputElement>(
+      text.setPassword.confirm,
+    )
+    const button = screen.getByRole<HTMLButtonElement>('button', {
+      name: text.setPassword.submit,
+    })
+
+    // when
+    fireEvent.click(button)
+
+    // then
+    await waitFor(() => expect(document.activeElement).toBe(password))
+    for (const field of [password, confirm]) {
+      expect(field.required).toBe(true)
+      expect(field.getAttribute('aria-invalid')).toBe('true')
+      expect(description(field)).toBe(text.fieldErrors.REQUIRED)
+    }
+    expect(password.closest('form')!.noValidate).toBe(true)
+    expect(linkCalls()).toHaveLength(0)
+    expect(screen.queryByText(text.password.tooShort)).toBeNull()
+    expect(screen.queryByText(text.password.mismatch)).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(button.disabled).toBe(false)
+
+    // and typing removes that field's message
+    fireEvent.change(confirm, { target: { value: 'x' } })
+    expect(description(confirm)).toBe(text.password.mismatch)
+    fireEvent.change(confirm, { target: { value: '' } })
+    expect(confirm.hasAttribute('aria-invalid')).toBe(false)
+    fireEvent.change(password, { target: { value: 'long-enough-1' } })
+    expect(password.hasAttribute('aria-invalid')).toBe(false)
+    cleanup()
+    fetchMock.mockReset()
+  }
+  await setUiLanguage('en')
+})
+
+test('[web-auth/R5-S14] The empty check comes before the password rules', async () => {
+  const runs = [
+    {
+      typed: ['long-enough-1', ''],
+      focus: 1,
+      shown: [undefined, en.fieldErrors.REQUIRED],
+    },
+    {
+      typed: ['abc', ''],
+      focus: 0,
+      shown: [en.password.tooShort, en.fieldErrors.REQUIRED],
+    },
+    {
+      typed: ['', 'long-enough-1'],
+      focus: 0,
+      shown: [en.fieldErrors.REQUIRED, en.password.mismatch],
+    },
+  ]
+  for (const run of runs) {
+    // given
+    backend(teacher)
+    open('#token=abc')
+
+    // when
+    await submit(run.typed[0], run.typed[1])
+
+    // then
+    const fields = [en.setPassword.password, en.setPassword.confirm].map(
+      (label) => screen.getByLabelText<HTMLInputElement>(label),
+    )
+    await waitFor(() => expect(document.activeElement).toBe(fields[run.focus]))
+    fields.forEach((field, index) => {
+      expect(field.getAttribute('aria-invalid')).toBe(
+        run.shown[index] === undefined ? null : 'true',
+      )
+      if (run.shown[index] !== undefined) {
+        expect(description(field)).toBe(run.shown[index])
+      }
+    })
+    expect(linkCalls()).toHaveLength(0)
+    cleanup()
+    fetchMock.mockReset()
+  }
+})
