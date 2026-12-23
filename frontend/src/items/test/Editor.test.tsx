@@ -1037,7 +1037,7 @@ test.each([
   {
     ui: 'en' as const,
     title: 'Remove question 2?',
-    body: 'The question and its options are removed. This cannot be undone.',
+    body: 'Question 2 and its options are removed from the editor. The item changes when you save.',
     keep: 'Keep question',
     remove: 'Remove question',
     close: 'Close dialog',
@@ -1045,7 +1045,7 @@ test.each([
   {
     ui: 'ru' as const,
     title: 'Удалить вопрос 2?',
-    body: 'Вопрос и его варианты будут удалены. Это действие нельзя отменить.',
+    body: 'Вопрос 2 и\u00a0его варианты удаляются из редактора. Задание изменится, когда вы сохраните.',
     keep: 'Оставить вопрос',
     remove: 'Удалить вопрос',
     close: ru.ui.closeDialog,
@@ -1091,7 +1091,9 @@ test.each([
     expect(
       within(dialog()).getByRole('heading', { name: dialogTitle }),
     ).toBeTruthy()
-    expect(within(dialog()).getByText(body)).toBeTruthy()
+    expect(
+      within(dialog()).getByText(body, { normalizer: (s) => s }),
+    ).toBeTruthy()
     const names = within(dialog())
       .getAllByRole('button')
       .map((each) => each.textContent || each.getAttribute('aria-label'))

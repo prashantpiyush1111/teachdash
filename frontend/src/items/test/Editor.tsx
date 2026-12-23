@@ -366,7 +366,9 @@ export function TestEditor({
           title: t('items.test.removeDialog.title', {
             number: format.format(index + 1),
           }),
-          body: t('items.test.removeDialog.body'),
+          body: t('items.test.removeDialog.body', {
+            number: format.format(index + 1),
+          }),
           cancel: t('items.test.removeDialog.cancel'),
           confirm: t('items.test.removeDialog.confirm'),
         }),
