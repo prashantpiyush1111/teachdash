@@ -32,7 +32,7 @@ Alternatives: a region outside the box changes the look and breaks R31-S11; a hi
 - On mount (`focusOnMount`) and on focus restore into the field: `setSelectionRange(0, 0)`, `focus()`, `scrollLeft = 0`.
 - After a failed copy: `focus()`, `select()`, `setSelectionRange(0, link.length)`, `scrollLeft = 0`.
 
-A focus restore into the field after a failed copy selects the whole link instead, as the copy-by-hand message says (R3-S13); every other restore puts the caret at the start.
+A focus restore into the field while the copy-by-hand message is shown (`result === 'manual'`) selects the whole link instead, as the copy-by-hand message says (R3-S13); every other restore puts the caret at the start.
 
 "Replace link" keeps the element and leaves focus on the button, so it needs nothing.
 
@@ -50,7 +50,7 @@ No production code. The test of R36-S27 in `frame.test.tsx` is extended over `/j
 
 ### 5. Proof of the scroll position
 
-jsdom has no layout and its `scrollLeft` reads 0 on a new field, so reading it proves nothing: Vitest checks `selectionStart`, `selectionEnd` and, with a spy on the `scrollLeft` setter (the moved field is a new element, so presetting a value is not enough), that 0 is set; `e2e/studentsJoinLink.spec.ts` checks a long link on `desktop-chromium`, `phone-chrome` and `phone-safari` (`[selectionStart, selectionEnd, scrollLeft]` is `[0, 0, 0]`, `scrollWidth > clientWidth`; with `writeText` rejecting `[0, length, 0]`). The box is shared, so this browser proof of the failed copy also holds for R3-S12; R3-S13 is proven in Vitest. jsdom's `select()` already selects all, so the unit test of R3-S12 makes `field.select` a no-op (the iOS shape).
+jsdom has no layout and its `scrollLeft` reads 0 on a new field, so reading it proves nothing: Vitest checks `selectionStart`, `selectionEnd` and, with a spy on the `scrollLeft` setter (the moved field is a new element, so presetting a value is not enough), that 0 is set; `e2e/studentsJoinLink.spec.ts` checks a long link on `desktop-chromium`, `phone-chrome` and `phone-safari` (`[selectionStart, selectionEnd, scrollLeft]` is `[0, 0, 0]`, `scrollWidth > clientWidth`; with `writeText` rejecting `[0, length, 0]`). The box is shared, so this browser proof of the failed copy also holds for R3-S12; R3-S13 is proven in Vitest. jsdom's `select()` already selects all, so the unit test of R3-S12 makes `field.select` a no-op (the iOS shape); the second run of R3-S13 stubs `HTMLInputElement.prototype.select` the same way, as the moved field is a new element.
 
 No new dependency. No Flyway migration.
 
@@ -86,7 +86,7 @@ No new or changed key or text.
 
 ### A11y (focus order, keyboard, aria-*)
 
-Focus order, keyboard and focus targets are unchanged. The focused field has its caret at position 0, except after a failed copy, also when the box then moves: the whole link is selected. The join panel has one `role="status"` element for its messages in every state, plus the copy region in the link state; errors are `role="alert"`.
+Focus order, keyboard and focus targets are unchanged. The focused field has its caret at position 0, except after a failed copy, and on a focus restore while the copy-by-hand message is shown (`result === 'manual'`): then the whole link is selected. The join panel has one `role="status"` element for its messages in every state, plus the copy region in the link state; errors are `role="alert"`.
 
 ### Components and tokens
 

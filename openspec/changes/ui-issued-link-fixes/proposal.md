@@ -34,6 +34,7 @@ Decisions after code review round 1 (`code-gate-reviewer-1.md`, `visual-reviewer
 - **V1** `code-gate-reviewer` F1 is fixed in this PR: web-admin-teachers R3-S13 gets a second run, where a box that moves after a failed copy keeps the whole link selected. No new scenario and no change of the requirement text. Reason: otherwise the persisting message says the link is selected while nothing is. An approved spec changed, so the spec gate is asked again.
 - **V2** `visual-reviewer` F1: the shot `students-join-link-create-failed-en` is added.
 - **V3** `code-gate-reviewer` F3 and `visual-reviewer` F2 and F3 are outside this PR and go to a follow-up: the `design-code.md` sentence about `Panel`, and the 7px height and alert width of the load-error state, which existed before this change.
+- **V4** `frontend-spec-critic-3` F10 is outside this PR (already on `main`) and goes to a follow-up: a Copy still pending when the box moves to its row is dropped, with no feedback, although web-admin-teachers R3-S8 says Copy feedback persists.
 
 ## Research
 
@@ -52,8 +53,8 @@ The issued-link box shows the end of a focused link, a pending copy can mark ano
 
 ## What Changes
 
-- The focused link field starts at the beginning of the link, after "Create link", after a retried load and when the box moves (except after a failed copy, see the next point).
-- After a failed copy the whole link is selected, also on iOS Safari, and its start is visible; a box that then moves keeps it selected.
+- The focused link field starts at the beginning of the link, after "Create link", after a retried load and when the box moves (not while the copy-by-hand message is shown (`result === 'manual'`), see the next point).
+- After a failed copy the whole link is selected, also on iOS Safari, and its start is visible; a box that moves while the copy-by-hand message is shown (`result === 'manual'`) keeps it selected.
 - A clipboard write started for one link never shows its result on another link's box.
 - The join-link panel keeps one box and one message status element in all its states. No visible change.
 - web-client R36-S27 names `/join`. No behaviour change.

@@ -58,7 +58,7 @@ Process rules for every Playwright or stack run: wait for a free Playwright queu
 
 ## 5. Fix round 1
 
-- [ ] 5.1 `ui/IssuedLink.tsx`: a focus restore into the field after a failed copy selects the whole link and shows its start (decision 2, code-gate F1). Test `[web-admin-teachers/R3-S13]` in `ui/IssuedLink.test.tsx` gets the second run, after a failed "Copy"; the first run stays as it is.
+- [ ] 5.1 `ui/IssuedLink.tsx`: a focus restore into the field while the copy-by-hand message is shown (`result === 'manual'`) selects the whole link and shows its start (decision 2, code-gate F1). Test `[web-admin-teachers/R3-S13]` in `ui/IssuedLink.test.tsx` gets the second run, after a failed "Copy", with `HTMLInputElement.prototype.select` stubbed as a no-op, like R3-S12; the first run stays as it is.
 - [ ] 5.2 Code-gate F2: `[web-teacher-students/R4-S15]` in `pages/StudentsJoinLink.test.tsx` also asserts that the panel's box reserves the height while loading and no longer after the load, also after a failed load.
 - [ ] 5.3 `reviewer` F1: a regression test `[web-admin-teachers/R3-S11]` in `ui/IssuedLink.test.tsx` that tells the layout-effect cleanup from a passive one (it fails with `useEffect`). `reviewer` F2: the `/join` check of `[web-client/R36-S27]` in `frame.test.tsx` fails when the page has a title bar, also one without a Back button.
 - [ ] 5.4 Take the new shot `students-join-link-create-failed-en` and the retakes `.agents/zshots.md` asks for (the fix of 5.1 is in `src/ui`, so every shot of the agreed set), keeping `before/`.
