@@ -52,7 +52,7 @@ A parent deleted between the checks and the insert gives 404, as in `insertCheck
 
 ### D-8 Logging
 
-One line per import: student id, `addedBy`, counts of added, skipped and rejected, outcome. No text, translation or line content in logs, span attributes or metric tags; exceptions that could quote a row are not logged with their cause.
+One line per import: student id, `addedBy`, counts of added, skipped and rejected, outcome. A refusal by the cap logs `added=0` and the rejected count, without a skipped count: the batch step returns only "over the cap" then (D-6). No text, translation or line content in logs, span attributes or metric tags; exceptions that could quote a row are not logged with their cause.
 
 ### D-9 Test notes
 
