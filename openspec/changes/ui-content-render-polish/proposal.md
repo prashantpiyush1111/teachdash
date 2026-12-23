@@ -6,7 +6,7 @@ Issue #573 collects the visual and keyboard leftovers of the content renderer (f
 
 ## Clarifications
 
-Items E1 to E5 are the engineer's own answers of 2026-12-22 to the main agent's stop-list batch ("По рекомендациям", as recommended). Items D1 to D13 were decided by the main agent on the engineer's delegation, in an unattended run; D1 to D4 are marked for the engineer to look at. Reasons and undo notes are in design.md "Decisions".
+Items E1 to E5 are the engineer's own answers of 2026-12-22 to the main agent's stop-list batch ("По рекомендациям", as recommended). Items D1 to D13 were decided by the main agent on the engineer's delegation, in an unattended run; D1 to D4 are marked for the engineer to look at. D14 to D18 were decided by the main agent on the engineer's delegation after spec critique round 1. Reasons and undo notes are in design.md "Decisions".
 
 - E1. **Code font tokens.** Add `--font-code` (a system monospace stack only, nothing loaded) and `--text-code` (0.9em) to `frontend/src/styles/tokens.css`, used for inline code and code blocks. Added tokens only: no existing token, radius or shadow is deleted or changed.
 - E2. **Inline code on the sunken host.** Inline code on the `--color-surface-sunken` host gets the `--color-surface` fill; existing tokens only.
@@ -20,12 +20,18 @@ Items E1 to E5 are the engineer's own answers of 2026-12-22 to the main agent's 
 - D5. **Scroll cue paint.** `--color-tree-guide` to transparent over `--space-section`, scroll-attached background layers under the content, switched by a state from a ResizeObserver and scroll tracker; confirmed in the shots.
 - D6. **Sunken-host signal.** `data-surface="sunken"` on the host box (the preview box in `EditorPane.tsx`; the fixture sets it for `host=sunken`), read by `Content.module.css`; no `Content` prop or context.
 - D7. **Marker gap.** `ol > li { padding-inline-start: var(--space-adjacent) }`, ordered lists only (5.5 px clear).
-- D8. **Default of the inline wrapper.** It keeps `tabindex="-1"` until measured; the tracker sets `tabindex="0"`, `role="group"` and the `content.scroll.formula` name only while it overflows and is outside a link. R5 stays out of the delta.
+- D8. **Default of the inline wrapper.** It keeps `tabindex="-1"` until measured; the tracker sets `tabindex="0"`, `role="group"` and the `content.scroll.formula` name only while it overflows and is outside a link. R5 is in the delta only for the wording of D14.
 - D9. **R6-S2 title.** It becomes "Code uses the code font". openspec 1.15.0 cannot rename a scenario inside a MODIFIED delta, so the delta keeps the old title and the main spec is renamed at archive (an archive task). R6-S3 keeps its title.
-- D10. **Scenario set.** New R4-S19 and R6-S7 to R6-S11; R4-S16, R6-S2 and R6-S3 changed. The R6-S3 Playwright test is rewritten for the new tab order (its inline formula sample becomes the first tab stop); a fresh `reviewer` checks that test diff in the code phase.
+- D10. **Scenario set.** New R4-S19 and R6-S7 to R6-S12; R4-S16, R5-S26 to R5-S30 (wording), R6-S2, R6-S3, R6-S8, R6-S9 and R6-S10 changed. The R6-S3 Playwright test is rewritten for the new tab order (its inline formula sample becomes the first tab stop); a fresh `reviewer` checks that test diff in the code phase.
 - D11. **One PR** for all items (about 190 production lines); the E5 cut is not needed.
 - D12. **Timing of the design-code.md edit.** It is a code-phase task together with the tokens.
 - D13. **Left on #573** (out of E4): regions that do not overflow are still tab stops; the accessible name of a link that holds a formula; the 0 px gap of a code block after text in a tight item.
+
+- D14. **R5 in the delta (decided by the main agent on the engineer's delegation).** R5 is MODIFIED, copied whole from the main spec (R5-S1 to R5-S36), and R5-S26 to R5-S30 say the inline wrapper has `tabindex="-1"`, no `role` and no tab stop only while the formula fits its line, pointing to R6-S8 for a wider one. No R5 scenario is added and the R5 titles stay (openspec 1.15.0 cannot rename a title in a MODIFIED delta). Reason: after this change a wide inline formula outside a link is `role="group"` with `tabindex="0"`, so the old wording would be false for it.
+- D15. **Restore of a focused wrapper (decided by the main agent on the engineer's delegation).** A wrapper that stops overflowing returns to `tabindex="-1"` without `role` and `aria-label`, but not while it has focus; the restore happens when it loses focus (R6-S8, design decision 4, Risks, task 3.2).
+- D16. **Re-render after an edit (decided by the main agent on the engineer's delegation).** New R6-S12: after a text edit in the builder preview no stale cue, `tabindex="0"`, `role` or `aria-label` is left.
+- D17. **Builder preview box (decided by the main agent on the engineer's delegation).** R6-S10 also says the real preview box (`EditorPane.tsx`) carries `data-surface="sunken"`; its Vitest is titled R6-S10.
+- D18. **Live checks and long words (decided by the main agent on the engineer's delegation).** Each live-check item names route, account and state; R6-S9 says a word longer than the 30ch cap (a URL) stays whole, widens its cell, and the table scrolls.
 
 ### Research angles and conclusions
 
@@ -36,10 +42,10 @@ Items E1 to E5 are the engineer's own answers of 2026-12-22 to the main agent's 
 - Inline code and code blocks use `--font-code` at `--text-code`; the two tokens are added, and `design-code.md` records the exception (R6-S2).
 - A scroll region with more content on a side (table, code block, display formula, over-wide inline formula) shows an edge fade on that side (R6-S7).
 - Table cells size to their content with a 100% minimum and a per-cell cap of 30ch (R6-S9).
-- An inline formula wider than its line, outside a link, becomes a named focusable scroll region while it overflows (R6-S8, R6-S3); inside a link no element gets a `tabindex` (R4-S19, R4-S16).
-- Inline code on a sunken host gets the surface fill (R6-S10); the fixture gains `host=surface` for the shots.
+- An inline formula wider than its line, outside a link, becomes a named focusable scroll region while it overflows (R6-S8, R6-S3), and follows a text edit (R6-S12); inside a link no element gets a `tabindex` (R4-S19, R4-S16).
+- Inline code on a sunken host gets the surface fill, also in the real builder preview box (R6-S10); the fixture gains `host=surface` for the shots.
 - Ordered list items get an inline-start padding so the focus ring is at least 2 px from the marker (R6-S11).
-- The requirement texts of R4 and R6 change; R4 and R6 are the only requirements modified. No requirement is added and R5 is not in the delta.
+- The requirement texts of R4 and R6 change. R4, R5 and R6 are modified; R5 only in the wording of R5-S26 to R5-S30 (D14). No requirement is added.
 
 ## Out of Scope
 
@@ -56,7 +62,7 @@ None.
 
 ### Modified Capabilities
 
-- `web-content-items`: R4 (requirement text and R4-S16 changed, new R4-S19) and R6 (requirement text, R6-S2 and R6-S3 changed, new R6-S7 to R6-S11).
+- `web-content-items`: R4 (requirement text and R4-S16 changed, new R4-S19), R5 (copied whole; R5-S26 to R5-S30 limited to a formula that fits its line) and R6 (requirement text, R6-S2, R6-S3, R6-S8, R6-S9 and R6-S10 changed, new R6-S7 to R6-S12).
 
 ## Impact
 
