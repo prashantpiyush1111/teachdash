@@ -533,11 +533,17 @@ test('[web-item-embed/R1-S6] A Save keeps the typed spaces, the caret and the fo
 })
 
 test('[web-item-embed/R1-S6] "Load saved version" after a 409 shows the saved values', async () => {
+  let loads = 0
   await openSaved(SAVED, {
     [patch]: () => problem(409, 'VERSION_CONFLICT'),
     [`GET ${itemsPath}`]: () =>
-      json([itemOf({ url: WORDWALL, title: 'Theirs' }, 4)]),
+      json([
+        loads++ === 0
+          ? itemOf(SAVED)
+          : itemOf({ url: WORDWALL, title: 'Theirs' }, 4),
+      ]),
   })
+  expect(address().value).toBe(APPS)
   type(activityTitle(), 'Mine')
   press()
   fireEvent.click(

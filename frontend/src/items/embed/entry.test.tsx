@@ -324,7 +324,10 @@ test('[web-item-embed/R4-S5] The outline row', async () => {
   cleanup()
   openPage([
     // the item's own title is not read
-    { ...itemOf('v1', { url: WORDWALL, title: 'Past simple' }), title: null },
+    {
+      ...itemOf('v1', { url: WORDWALL, title: 'Past simple' }),
+      title: 'Own title',
+    },
     itemOf('v2', { url: APPS, title: '' }, 2),
     itemOf('v3', { url: 'https://miro.com/1', title: 'A board' }, 3),
     itemOf('v4', { url: '', title: '' }, 4),

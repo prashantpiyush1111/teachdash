@@ -213,3 +213,4 @@ Desktop 1280x800, en, providers stubbed. No "before" shots (no existing look cha
 10. Crop: link with focus ring. Reason: ring spans the text only.
 11. Crop: outline rows "Title (Wordwall)" and "LearningApps". Reason: row forms.
 12. Crop: picker "Material" group. Reason: the new entry.
+13. Crop: preview box of a saved item with the activity title cleared. Reason: a separate state of the view (no title paragraph), reachable while editing.
