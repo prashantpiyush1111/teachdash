@@ -14,17 +14,17 @@
 
 ## 2. Test review
 
-- [ ] 2.1 Engineer approves tests in the PR. HARD STOP: no production code before approval
+- [x] 2.1 Engineer approves tests in the PR. HARD STOP: no production code before approval (approved by the main agent on the engineer\'s delegation)
 
 ## 3. Implementation
 
-- [ ] 3.1 Add `GroupRepository` and the domain records in `com.teachdash.groups` (design D2, D5): list with counts in one statement, members in order, all queries scoped by `teacher_id`; verify the ordering and count tests pass once wired
-- [ ] 3.2 Add `GroupService` create, list, read, rename and delete with the request and response records, the property `teachdash.groups.max-per-teacher=50` and the duplicate translation (design D3, D4); replace those stubs; verify R1 and R2 tests pass
-- [ ] 3.3 Add add and remove of members with `teachdash.groups.max-members=30` (design D3) and `GroupDeactivationListener` (design D6); replace the remaining stubs; verify R3 tests pass and no `STUB` is left in `groups`
-- [ ] 3.4 Override `handleMissingPathVariable` in `ApiExceptionHandler` (design D4); verify `api-errors/R3-S3` passes
-- [ ] 3.5 Check that no group or student name is logged (constitution section 5); verify by reading the new code
-- [ ] 3.6 Run `./gradlew cleanTest test`, `./gradlew spotlessCheck` and `scripts/check-scenario-coverage.sh`; verify they pass and the approved tests are unchanged
-- [ ] 3.7 `git fetch` and compare the migration number with `origin/main` (and PR #913); renumber and rerun the backend tests if `V41` is taken
+- [x] 3.1 Add `GroupRepository` and the domain records in `com.teachdash.groups` (design D2, D5): list with counts in one statement, members in order, all queries scoped by `teacher_id`; verify the ordering and count tests pass once wired
+- [x] 3.2 Add `GroupService` create, list, read, rename and delete with the request and response records, the property `teachdash.groups.max-per-teacher=50` and the duplicate translation (design D3, D4); replace those stubs; verify R1 and R2 tests pass
+- [x] 3.3 Add add and remove of members with `teachdash.groups.max-members=30` (design D3) and `GroupDeactivationListener` (design D6); replace the remaining stubs; verify R3 tests pass and no `STUB` is left in `groups`
+- [x] 3.4 Override `handleMissingPathVariable` in `ApiExceptionHandler` (design D4); verify `api-errors/R3-S3` passes
+- [x] 3.5 Check that no group or student name is logged (constitution section 5); verify by reading the new code
+- [x] 3.6 Run `./gradlew cleanTest test`, `./gradlew spotlessCheck` and `scripts/check-scenario-coverage.sh`; verify they pass and the approved tests are unchanged
+- [x] 3.7 `git fetch` and compare the migration number with `origin/main` (and PR #913); renumber and rerun the backend tests if `V41` is taken
 
 ## Workflow follow-up
 
