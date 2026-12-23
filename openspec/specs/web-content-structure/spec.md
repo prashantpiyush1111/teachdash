@@ -7,7 +7,7 @@ The teacher's content structure screens in the web client: the Courses page, the
 
 ### Requirement: R1 Course list
 
-The teacher's page `/teacher` SHALL be the Courses page: the `h1` "Courses", the primary "Add course" in the page header and the teacher's own courses from `GET /api/teacher/courses` in a named table (Title, Language, Actions), newest first, each title a link to the course page `/teacher/courses/{id}`, with a "Rename" row action. The page SHALL load the courses with `?page=&size=100` page by page until it holds as many courses as the response's `total` and show them all in the order received; a failed request or a response that is not a page `{items, total}` SHALL show the error state, never an empty list. It SHALL show loading, empty and error states, fit a phone without horizontal scroll, wrap long titles, and take its text from the translation resources in `en` and `ru`.
+The teacher's page `/teacher` SHALL be the Courses page: the `h1` "Courses", the primary "Add course" in the header and the teacher's own courses from `GET /api/teacher/courses` in a named table (Title, Language, Actions), newest first, each title a link to the course page, with a "Rename" row action. It SHALL show all the courses, and loading, empty and error states; a failed load SHALL never show an empty list. It SHALL fit a phone and take its text from the `en` and `ru` resources.
 
 #### Scenario: web-content-structure/R1-S1 Each course is shown with its title and language
 - **GIVEN** the backend returns, newest first, the course "English B1" (instruction language `en`, no target language) and the course "Russian for beginners" (instruction language `en`, target language `ru`)
@@ -34,6 +34,10 @@ The teacher's page `/teacher` SHALL be the Courses page: the `h1` "Courses", the
 - **WHEN** the teacher opens `/teacher`
 - **THEN** while it is held, the body shows the plain text "Loading…" under the header, which already holds the h1 and "Add course", and no skeleton or spinner
 - **AND** in the second run the body shows an alert "The courses could not be loaded." with a separate secondary "Try again" button, the header action stays, and pressing "Try again" loads the list and shows the courses
+- **AND** while that retry is pending the alert and the "Try again" button stay, and the button is marked `aria-disabled="true"` (not natively disabled), keeps focus and ignores presses
+- **AND** a retry that fails too keeps the alert and the button, with focus still on "Try again"
+- **AND** after a successful retry focus is on the h1, not on `<body>`, unless the teacher moved focus to another control meanwhile
+- **AND** the courses are loaded with `?page=&size=100`, page by page until there are as many as the response's `total`, and shown in the order received; a response that is not a page `{items, total}` is a failed load
 
 #### Scenario: web-content-structure/R1-S5 The session ends during a request
 - **GIVEN** a logged-in teacher on `/teacher`
@@ -45,6 +49,7 @@ The teacher's page `/teacher` SHALL be the Courses page: the `h1` "Courses", the
 - **WHEN** the teacher opens `/teacher` at 360 CSS px
 - **THEN** the page has no horizontal scroll, the long title wraps and is never truncated, and each row's "Rename" button is on its own line below the title and language
 - **AND** the title bar holds the h1 and the "Add course" button sits under it, and the last row is not hidden by the fixed tab bar
+- **AND** long titles wrap and the page has no horizontal scroll
 
 #### Scenario: web-content-structure/R1-S7 Russian actions drop under the title on a narrow main area
 - **GIVEN** the UI language is `ru` and the backend returns a course
@@ -232,6 +237,10 @@ With the UI language `ru` the Courses page and its dialogs SHALL show Russian te
 - **AND** in the second run the `h1` reads "English B1" when opened by the link and "Course" when typed
 - **AND** in both runs an alert "The lessons could not be loaded." with a separate secondary "Try again" button is shown under the header, and there is no "Add lesson" button and no table
 - **AND** after the backend recovers, pressing "Try again" loads the course and the lessons, shows the table and the "Add lesson" button
+- **AND** while that retry is pending the alert and the "Try again" button stay, and the button is marked `aria-disabled="true"` (not natively disabled), keeps focus and ignores presses
+- **AND** a retry that fails too keeps the alert and the button, with focus still on "Try again"
+- **AND** after a successful retry focus is on "Add lesson", not on `<body>`, unless the teacher moved focus to another control meanwhile
+- **AND** when the reload after a lesson move or delete fails, and a lesson is created or renamed while its retry is pending, the late answer of that retry is ignored, the alert and the "Try again" button stay, the button is not marked `aria-disabled`, and pressing it sends the requests
 
 #### Scenario: web-content-structure/R5-S6 An unknown or foreign course is not found
 - **GIVEN** the backend answers `GET /api/teacher/courses/{id}` and the lesson request with 404 `NOT_FOUND` for the id of another teacher's course, in a second run for the id `not-a-uuid`, in a third run only the course request with 404 and the lesson request with 200, and in a fourth run only the lesson request with 404 and the course request with 200
@@ -433,6 +442,9 @@ With the UI language `ru` the Courses page and its dialogs SHALL show Russian te
 - **AND** after the move focus is on the pressed row's "Down" button, or on its "Up" button when "Down" is disabled
 - **AND** after the delete focus is on the "Rename" button of the lesson that was next, else the previous one, else "Add lesson", chosen on the local list, and never on `<body>`
 - **AND** pressing "Try again" loads the list and replaces the rows
+- **AND** while that retry is pending the alert and the "Try again" button stay, and the button is marked `aria-disabled="true"` (not natively disabled), keeps focus and ignores presses
+- **AND** a retry that fails too keeps the alert and the button, with focus still on "Try again"
+- **AND** after a successful retry focus is on "Add lesson", not on `<body>`, unless the teacher moved focus to another control meanwhile
 
 ### Requirement: R8 The course page in Russian, on phones and by keyboard
 

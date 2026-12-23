@@ -33,11 +33,16 @@ and phones, and by keyboard.
 - **WHEN** the teacher opens `/teacher/students`
 - **THEN** the heading has no count, "Add student" remains available, and the list area shows the translated "The students could not be loaded." alert with a separate secondary "Try again" button
 - **AND** pressing it loads the list again and shows the students
+- **AND** while that retry is pending the alert and the "Try again" button stay, and the button is marked `aria-disabled="true"` (not natively disabled), keeps focus and ignores presses
+- **AND** a retry that fails too keeps the alert and the button, with focus still on "Try again"
+- **AND** after a successful retry focus is on the h1, not on `<body>`, unless the teacher moved focus to another control meanwhile
 
 #### Scenario: web-teacher-students/R1-S5 A failed refresh keeps the last list and count
 - **GIVEN** the list and its count are shown and the teacher issues a link for a student, triggering a refresh
 - **WHEN** the refresh fails
 - **THEN** the last successful list and its count stay visible with an error alert and "Try again" in the list area, and the issued link row stays after its student and is not counted
+- **AND** pressing that "Try again" keeps the alert, the button and focus on it while pending and after a repeated failure, and after success focus is on the h1, as in R1-S4
+- **AND** when a student is added while that retry is pending, the old alert goes at once, and if the new load fails the alert returns with a "Try again" that is not marked `aria-disabled` and sends a request when pressed
 
 #### Scenario: web-teacher-students/R1-S6 A student without a language
 - **GIVEN** the backend returns a student without `nativeLanguage` and another with the code "sv", which the translation resources do not name

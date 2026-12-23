@@ -9,7 +9,7 @@ links.
 
 ### Requirement: R1 Teacher list
 
-The admin page SHALL show one localized Teachers heading, the count from the last successful teacher list response, the search field (R6), the pager (R6) and a named table listing the teachers of the current page with name, email, time zone and status. The page SHALL load them from `GET /api/admin/teachers?page=&size=20&q=`, one page per request and never the whole list, with `page` 0-based and `q` and the page taken from the URL (R6), and the count SHALL be the response's `total` for the current search, not the number of rows; a failed request or a malformed answer (not a page `{items, total}`, or with a malformed item, R1-S13) SHALL show the load-error state, never an empty list or a row with a missing value. Every later load of the list (after a row action, after create, on Try again) SHALL use the `q` and page in the URL at the moment the request is sent, not those of the moment the action started (R1-S12). Each teacher's name SHALL be a link to that teacher's page (R7), with the name as its accessible name, before the row's badges and actions in the tab order, and the rest of the row unchanged. UI text SHALL come from translation resources. Status badges SHALL pair text with decorative icons. The page SHALL fit a phone screen without horizontal scrolling. A 401 on any of its requests SHALL go through the session-ended flow (web-auth R6). Loading SHALL show plain localized text.
+The admin page SHALL show one localized Teachers heading, the count of the last successful list response (its `total`), the search field and pager (R6) and a named table of the current page's teachers with name, email, time zone and status. It SHALL load one page per request from `GET /api/admin/teachers?page=&size=20&q=`. A failed or malformed answer SHALL show the load-error state, never an empty list. Each name SHALL link to the teacher's page (R7). The page SHALL fit a phone.
 
 #### Scenario: web-admin-teachers/R1-S1 Each teacher is shown with their status
 - **GIVEN** the backend returns an active teacher with a password, an active teacher without a password and a deactivated teacher
@@ -17,8 +17,9 @@ The admin page SHALL show one localized Teachers heading, the count from the las
 - **THEN** there is one main heading, "Teachers", with count 3, and a table named "Teachers" with Name, Status, Time zone and Actions column headers
 - **AND** each teacher has a table row with their name, email and time zone
 - **AND** their statuses read "Active", "Waiting for password" and "Deactivated"
-- **AND** Active has the success tone and right icon, Waiting for password has the neutral tone and clock icon, and Deactivated has the neutral tone and ban icon
+- **AND** Active has the success tone and right icon, Waiting for password has the neutral tone and clock icon, and Deactivated has the neutral tone and ban icon, each icon decorative (hidden from assistive technology) beside its text
 - **AND** each teacher's name is a link to `/admin/teachers/<id>` in accent text, whose accessible name is the teacher's name
+- **AND** the name link comes before the row's badges and actions in the tab order, the rest of the row is unchanged, and the UI text comes from the translation resources
 
 #### Scenario: web-admin-teachers/R1-S2 No teachers yet
 - **GIVEN** the backend returns a page with no items and `total` 0
@@ -29,7 +30,9 @@ The admin page SHALL show one localized Teachers heading, the count from the las
 - **GIVEN** loading the list fails with a server error
 - **WHEN** the admin opens `/admin`
 - **THEN** the heading has no count yet, "Add teacher" remains available, and the list area shows a translated error alert with a separate secondary "Try again" button, and the search field is shown
-- **AND** pressing it loads the list again and shows the teachers, and focus is on the search field, not on `<body>`
+- **AND** pressing it loads the list again and shows the teachers, and focus is on the search field, not on `<body>`, unless the admin moved focus to another control meanwhile
+- **AND** while that retry is pending the alert and that same button stay, the button is marked `aria-disabled="true"` (not natively disabled), keeps focus and ignores presses
+- **AND** a retry that fails too keeps the alert and the button, with focus still on "Try again"
 
 #### Scenario: web-admin-teachers/R1-S4 The page fits a phone screen
 - **GIVEN** a teacher with a long email exists and a link has just been issued for them
@@ -42,6 +45,7 @@ The admin page SHALL show one localized Teachers heading, the count from the las
 - **WHEN** the admin presses "Deactivate" on a row, confirms, and the request gets 401
 - **THEN** the login page is shown with the translated "your session has ended" message
 - **AND** after logging in again `/admin` is shown without the old link
+- **AND** a 401 on any other request of the page goes through the same session-ended flow (web-auth R6)
 
 #### Scenario: web-admin-teachers/R1-S6 Loading the teacher list
 - **GIVEN** the first teacher list response is held
@@ -74,6 +78,7 @@ The admin page SHALL show one localized Teachers heading, the count from the las
 - **WHEN** the admin opens `/admin`
 - **THEN** exactly one list request is sent, with `page=0`, `size=20` and no `q`
 - **AND** the table has 20 rows and the heading's count is 25
+- **AND** the page never loads the whole list at once
 
 #### Scenario: web-admin-teachers/R1-S11 A reload keeps the current search and page
 - **GIVEN** `/admin?q=an&page=2` is shown, so the last list request had `q=an` and `page=1`
@@ -92,6 +97,7 @@ The admin page SHALL show one localized Teachers heading, the count from the las
 - **THEN** the list area shows a translated generic error alert with "Try again", with no table row and no "No teachers yet" message
 - **AND** pressing "Try again", answered with a well-formed page, shows the list
 - **AND** a list whose item has no `role` is shown with its row
+- **AND** no run shows a row with a missing value
 
 ### Requirement: R2 Create a teacher
 
@@ -125,11 +131,13 @@ An "Add teacher" button at the top of the page SHALL open a modal dialog with na
 - **WHEN** the admin presses the same submit button again (found, while the request runs, by its busy label, `adminTeachers.create.submitting`, web-client R29)
 - **THEN** no second request is sent
 - **AND** that button and "Cancel" are disabled, and the submit button has `aria-busy="true"`
+- **AND** the name, email, time zone and native language fields are disabled while the request runs
 
 #### Scenario: web-admin-teachers/R2-S6 Network failure on create
 - **GIVEN** the create request fails without reaching the backend
 - **WHEN** the admin submits the dialog
 - **THEN** the dialog stays open with the translated generic error, the entered values stay and the submit button works again
+- **AND** focus is on the control that had it when the request started, else on "Create teacher" (web-client/R29-S9)
 
 #### Scenario: web-admin-teachers/R2-S7 Cancelling the dialog
 - **GIVEN** the admin opened the "Add teacher" dialog and typed a name
@@ -171,6 +179,10 @@ An "Add teacher" button at the top of the page SHALL open a modal dialog with na
 - **GIVEN** loading the languages fails with a server error, and then succeeds
 - **WHEN** the admin opens the "Add teacher" dialog, fills in the other fields and submits, and then presses "Try again"
 - **THEN** a translated error with a "Try again" button is shown and no request is sent on submit, and after "Try again" the error is gone, the other values stay and the select offers the languages
+- **AND** while the retry is pending the alert and the "Try again" button stay, and the button is marked `aria-disabled="true"` (not natively disabled), keeps focus and ignores presses
+- **AND** a retry that fails too keeps the alert and the button, with focus still on "Try again", not on `<body>`
+- **AND** after a successful retry focus is on the language select, unless the person moved focus to another control meanwhile, which then keeps it
+- **AND** the language list of "Add student", the course dialogs, the profile form and the join page behaves alike while pending, on a repeated failure and on success; where two selects share one load, focus goes to the instruction language select
 
 #### Scenario: web-admin-teachers/R2-S14 A language with no name shows its code
 - **GIVEN** the backend lists the languages "de" and "sv", and the translation resources have no name for "sv"
@@ -555,7 +567,10 @@ The page SHALL show a labelled search field with `q` in the URL (a search replac
 - **GIVEN** the admin is on page 1 and the request for page 2 fails with a server error
 - **WHEN** the admin presses Next with the keyboard
 - **THEN** the rows and the count are gone, the translated error alert with a secondary "Try again" button is shown, the search field is unchanged, and focus is on "Try again"
-- **AND** pressing "Try again" loads page 2, and when it succeeds focus is on the search field, not on `<body>`
+- **AND** pressing "Try again" loads page 2, and when it succeeds focus is on the search field, not on `<body>`, unless the admin moved focus to another control meanwhile
+- **AND** while that retry is pending the alert and that same button stay, marked `aria-disabled="true"` (not natively disabled), with focus kept and presses ignored
+- **AND** a retry that fails too leaves focus on that same button
+- **AND** a search, a page change or any other reload started while the alert is shown removes it at once: only a "Try again" press keeps it
 
 #### Scenario: web-admin-teachers/R6-S24 The pager fits a phone screen
 - **GIVEN** the backend has 45 teachers and `/admin` is shown 360 pixels wide, in English and in Russian
