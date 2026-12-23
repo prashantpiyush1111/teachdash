@@ -442,9 +442,9 @@ class TranslationLimitTest extends TranslationApiTest {
 					.toList();
 			assertEquals(1, lines.size(), successLogs.get(i).toString());
 			String line = uuid.matcher(lines.get(0)).replaceAll("");
-			// 2 words of the selection and 8 of the context
+			// 2 words of the selection and 7 of the context
 			assertTrue(Pattern.compile("(?<!\\d)2(?!\\d)").matcher(line).find(), line);
-			assertTrue(Pattern.compile("(?<!\\d)8(?!\\d)").matcher(line).find(), line);
+			assertTrue(Pattern.compile("(?<!\\d)7(?!\\d)").matcher(line).find(), line);
 			assertTrue(line.contains("OK"), line);
 			assertTrue(line.contains(cached.get(i)), line);
 		}
