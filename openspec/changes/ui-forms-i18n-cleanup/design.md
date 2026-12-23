@@ -23,8 +23,8 @@ The choices and their reasons are D1-D20 in `proposal.md`. The shapes below foll
 
 `frontend/src/userRules.ts`, beside `passwordRules.ts`, holds the user field names and one
 `missingFields` helper: text values are empty when `trim() === ''`, passwords and selects when
-`=== ''`. The caller supplies the message (`fieldErrors.REQUIRED`; `languages.required` for the
-native language). Add teacher, Add student, Profile and join use it for the user fields; login, set
+`=== ''`. The helper takes `t` and gives each empty field its message: `languages.required` for
+`nativeLanguage`, `fieldErrors.REQUIRED` for the rest. Add teacher, Add student, Profile and join use it for the user fields; login, set
 password, join and the password form use the generic part. `items/isBlank.ts` copies Java whitespace
 for item text and is not used here.
 
@@ -174,8 +174,8 @@ Reused: `Form` (always `noValidate`), `TextInput`, `PasswordInput`, `Select`, `L
 ### Visual plan
 
 `/login` (empty submit)
-- Hierarchy: h1, then fields with their messages, then the full-width primary button. Banners stay as
-  today.
+- Hierarchy: h1, then fields with their messages, then the primary button (full width on phones only).
+  Banners stay as today.
 - Tokens/components: existing `TextInput`/`PasswordInput` error (2px danger border, alert icon,
   `--text-small`). No new token.
 - Layout/density: `--form-width`, `--space-block` between fields; the form grows downward only; same
@@ -231,6 +231,8 @@ Loading, success, disabled states: unchanged.
 3. Full: `/set-password#token=`, `en`, empty submit. Third converted form.
 4. Crop: Add student dialog, teacher, empty submit. Changed component state (all at once).
 5. Crop: `/join` Email field with a mocked backend `INVALID_FORMAT`. The reworded text.
+6. Crop: `/join` repeat field with the submit button, empty submit. The end of the form, below the
+   fold in shot 1.
 
 No "before" shots: idle looks do not change and the native bubble is not captured by Playwright
 screenshots. No shot of the sorted list (native popup); unit tests prove order.
