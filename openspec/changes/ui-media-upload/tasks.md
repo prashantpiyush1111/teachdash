@@ -4,10 +4,10 @@ This is a frontend-only change: no "Failing tests" section and no test review ta
 
 ## 1. The client refactor and `uploadMedia`
 
-- [ ] 1.1 Add `web-media` to `FRONTEND_CAPABILITIES` in `scripts/check-scenario-coverage.sh` and verify `scripts/check-scenario-coverage.sh` lists the `web-media` scenarios as PENDING or covered, not MISSING (open PRs #901 and #902 edit the same line: a text conflict at merge only).
-- [ ] 1.2 `frontend/src/api/client.ts`: export `readCookie` and one problem parser (status, Content-Type, body text) that `toApiError` calls; `ApiError` gets an optional `limitBytes` (a non-negative whole number, else left out); a response that is not a problem response has none. Cover web-client/R5-S7 and R5-S8 (the `apiRequest` part) in `client.test.ts`; every existing `client` test passes unchanged.
-- [ ] 1.3 `frontend/src/api/media.ts`: `uploadMedia` (XHR, multipart part `file`, `X-XSRF-TOKEN`, the `Accept` of `headers.ts`, progress callback, abort signal, shared `ApiError`, the 401 handler, the awaited 403 `FORBIDDEN` handler with the same epoch and `CSRF_INVALID` rules as `apiRequest`, status 0) and the limits request. A hand-written fake XHR through `vi.stubGlobal` in `media.test.ts`. Cover web-media/R2-S1 to R2-S6 and web-client/R5-S8 (the `uploadMedia` part).
-- [ ] 1.4 Run lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh`.
+- [x] 1.1 Add `web-media` to `FRONTEND_CAPABILITIES` in `scripts/check-scenario-coverage.sh` and verify `scripts/check-scenario-coverage.sh` lists the `web-media` scenarios as PENDING or covered, not MISSING (open PRs #901 and #902 edit the same line: a text conflict at merge only).
+- [x] 1.2 `frontend/src/api/client.ts`: export `readCookie` and one problem parser (status, Content-Type, body text) that `toApiError` calls; `ApiError` gets an optional `limitBytes` (a non-negative whole number, else left out); a response that is not a problem response has none. Cover web-client/R5-S7 and R5-S8 (the `apiRequest` part) in `client.test.ts`; every existing `client` test passes unchanged.
+- [x] 1.3 `frontend/src/api/media.ts`: `uploadMedia` (XHR, multipart part `file`, `X-XSRF-TOKEN`, the `Accept` of `headers.ts`, progress callback, abort signal, shared `ApiError`, the 401 handler, the awaited 403 `FORBIDDEN` handler with the same epoch and `CSRF_INVALID` rules as `apiRequest`, status 0) and the limits request. A hand-written fake XHR through `vi.stubGlobal` in `media.test.ts`. Cover web-media/R2-S1 to R2-S6 and web-client/R5-S8 (the `uploadMedia` part).
+- [x] 1.4 Run lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh`.
 
 ## 2. `prepareImage` and the fixture page
 
