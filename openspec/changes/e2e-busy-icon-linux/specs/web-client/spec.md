@@ -52,9 +52,11 @@ request SHALL announce nothing.
 - **THEN** no element with `role="status"` or `role="alert"` and no live region appears while the request runs, and `document.activeElement` is the same element before the press and while the request runs when the form was submitted from a field (not moved by the busy state)
 - **AND** when the request fails with field errors, the focus goes to the topmost invalid field as web-client R17 says, and when it fails without them the button is enabled again with its idle label
 
-#### Scenario: web-client/R29-S8 A row action's icon stays centred on its label at every width
-- **GIVEN** `Button.module.css`, read as text, and a teacher's row on the admin page at 360 pixels in `ru`, its "Password reset link" button set to each of a range of widths, idle and then busy with the request held
-- **WHEN** the centre of the icon and the centre of the visible label are measured at each width
-- **THEN** at every tested width the icon is within 2 CSS px of the centre of the visible label, idle and busy
-- **AND** the tested widths include one where the label wraps and one where the visible label has fewer lines than the hidden one
+#### Scenario: web-client/R29-S8 The shown label and its icon stay centred in the button at every width
+- **GIVEN** `Button.module.css`, read as text, and the admin page at 360 pixels in `ru`: a teacher row's "Password reset link" button, idle and then busy, and the "Add teacher" dialog's submit, busy, whose busy label is shorter than its idle one, each request held
+- **WHEN** each button is set to each of a range of widths and its visible label, its box and its icon are measured
+- **THEN** at every tested width the centre of the visible label, idle or busy, is within 2 CSS px of the button's vertical centre, also when the hidden label takes more lines
+- **AND** the row button's icon is within 2 CSS px of the centre of the visible label
+- **AND** the row button's tested widths include, idle, one where the label wraps and one where the visible label has fewer lines than the hidden one
+- **AND** the submit's tested widths include one where the visible busy label has fewer lines than the hidden idle label
 - **AND** the shared label grid rule centres its labels (`align-items: center`)

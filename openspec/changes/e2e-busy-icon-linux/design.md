@@ -13,15 +13,18 @@
 ## Decisions
 
 - **`align-items: center` on the shared `.labels` rule.** Alternatives: only `.rowAction > .labels` (same baseline residual, and submit and dialog buttons stay top-aligned); also `.inactive { order: 1 }` to move the baseline to the shown label (a second rule for a state not seen at real widths, worse in some 3/4 and 4/7 line cases).
-- **The e2e test steps over widths.** Only the last step of the test at `busyButton.spec.ts:329` changes. At 360 in `ru` it sets the button's width through the CSSOM, for example 120 to 320 px in steps of 10, and expects centring within 2 px at each width, idle and then busy with the request held. After the sweep it expects that it met a wrapped label and a label with fewer lines than the hidden one. The "label wraps" check therefore applies to the sweep, not to one width: with other fonts the visible label may have one line at 180 px. All other assertions stay (idle and busy within 1 px at 1280, the baselines).
-- **The hidden label's lines come from its own content.** The reserve is `::before` text, so a Range cannot read it, and before the fix its box is stretched to the cell. While measuring, the test sets `align-self: start` on the hidden span through the CSSOM, divides its height by its line height and then removes the override.
-- **The CSS rule also has a unit check** in `Button.test.tsx`, next to the R29-S2 one: it covers non-row buttons, which the e2e test does not measure.
+- **The e2e test steps over widths.** Only the last step of the test at `busyButton.spec.ts:329` changes. At 360 in `ru` it sets a button's width through the CSSOM, 120 to 320 px in steps of 10, and expects at each width the visible label's centre within 2 px of the button's vertical centre, and on the row button the icon within 2 px of the label's centre. Two buttons:
+  - the "Password reset link" row button, idle and then busy with the request held. Idle, the sweep must meet a wrapped label and a label with fewer lines than the hidden one; busy, it only has to be centred. The "label wraps" check therefore applies to the sweep, not to one width: with other fonts the visible label may have one line at 180 px.
+  - the "Add teacher" dialog's submit, busy with the request held (as in the R29-S3 step of the same file), because its busy label «Создание…» is shorter than «Создать учителя». The sweep must meet "the visible busy label has fewer lines than the hidden idle label" (macOS fonts: 120-150 px, about 10 px off the centre without the fix, under 1 px with it).
+
+  All other assertions stay (idle and busy within 1 px at 1280, the baselines). The sweeps' centring checks are `expect.soft`, so one run on the unfixed code reports both buttons.
+- **The hidden label's lines come from its own content.** The idle row button's reserve is `::before` text, so a Range cannot read it, and before the fix its box is stretched to the cell. While measuring, the test sets `align-self: start` on the hidden span through the CSSOM, divides its height by its line height and then removes the override. Busy, the hidden label is a real span, whose lines a Range reads.
+- **The CSS rule also has a unit check** in `Button.test.tsx`, next to the R29-S2 one: it covers every button that uses the rule, of which the e2e test measures two.
 
 ## Risks / Trade-offs
 
 - [A future narrow actions column at 64rem or wider makes a busy row button wrap, and the busy text sits 7.8 px off the row's name] → accepted (proposal, decision 7); not seen at 768-1920.
-- [Linux fonts move the width bands] → the sweep is wide and the test fails if it meets neither case.
-- [The busy sweep covers only a busy label longer than the idle one] → the busy-shorter case uses the same rule and is a live-check item.
+- [Linux fonts move the width bands] → the sweeps are wide and the test fails if a sweep does not meet its case.
 
 ## UI design
 
@@ -69,6 +72,7 @@ Profile and dialog submit buttons with busy labels, large text on narrow screens
 - `/admin`, admin, `ru`, 320 px, browser text 20px: idle "Ссылка для сброса пароля" has its icon on the label's centre. Not a full shot: needs a browser setting (Chromium: settings or CDP `Page.setFontSizes`).
 - `/teacher/students`, teacher, `ru`, 360 px, text 24px: press the reset link; busy «Создание ссылки…» is centred with its icon. Busy-shorter case, no test or shot.
 - `/admin` "Add teacher" dialog, admin, `ru`, 320 px, text 24px: "Создать учителя" idle and busy are centred in the button. Non-row case.
+- `/admin`, admin, `en`, 360 px, text 32px: idle "New invite link" has its icon on the label's centre.
 - `/admin`, admin, `en` and `ru`, 1280 px, default text: rows look as before, name and action on one baseline, idle and busy.
 
 ### Design rules in play
@@ -88,7 +92,9 @@ Valid for this change only; on a conflict `design-code.md` wins.
 
 ### Shot list
 
-Departs from "desktop 1280x800" and "3-5 full screens": nothing changes there at any size measured, so those shots would be identical. No full screens. Capture with CDP `Page.setFontSizes` (`standard: 20`), Chromium only.
+Departs from "desktop 1280x800" and "3-5 full screens": nothing changes there at any size measured, so those shots would be identical. No full screens. Capture with CDP `Page.setFontSizes` (`standard`: 20 for shots 1-2, 24 for shots 3-4), Chromium only.
 
 1. Before (crop): `/admin`, `ru`, 320 px wide, text 20px, the "Ссылка для сброса пароля" row button, keyboard focused so its box shows. Reason: the reported look.
 2. After (crop): the same. Reason: the fix.
+3. Before (crop): `/admin`, `ru`, 320 px wide, text 24px, the "Add teacher" dialog's submit, busy with the request held («Создание…»). Reason: the changed state with a shorter busy label, on a non-row button.
+4. After (crop): the same. Reason: the fix.
