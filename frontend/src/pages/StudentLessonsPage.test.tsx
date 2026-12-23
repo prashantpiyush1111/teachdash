@@ -1241,8 +1241,8 @@ test('[web-client/R49-S4] "Results" writes the user id, and the results page is 
   expect(screen.getByRole('link', { name: 'Back: Anna Smith' })).toBeTruthy()
   cleanup()
 
-  // and so after a reload, and after the same user has logged out and in again
-  for (const run of ['reload', 'login again']) {
+  // and so on two remounts of the written state, as after a reload
+  for (const run of ['reload', 'second remount']) {
     backend(results)
     const view = open(written, `${PATH}/lessons/l1`)
     await heading('Results: Greetings')

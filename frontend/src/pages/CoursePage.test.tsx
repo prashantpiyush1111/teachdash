@@ -2536,7 +2536,7 @@ test("[web-client/R49-S4] The student's name link writes the user id, and the le
   expect(calls('GET', 'teacher/courses/c1/students')).toHaveLength(1)
   cleanup()
 
-  // and so after a reload, and after the same user has logged out and in again, with no
+  // and so on two remounts of the written state, as after a reload, with no
   // students request
   for (let run = 0; run < 2; run++) {
     fetchMock.mockReset()

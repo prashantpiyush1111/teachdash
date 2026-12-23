@@ -434,7 +434,7 @@ test("[web-client/R49-S4] The course link of the student's home writes the user 
   expect(calls('student/courses')).toHaveLength(1)
   cleanup()
 
-  // and so after a reload, and after the same user has logged out and in again
+  // and so on two remounts of the written state, as after a reload
   for (let run = 0; run < 2; run++) {
     fetchMock.mockReset()
     backend(three, held)

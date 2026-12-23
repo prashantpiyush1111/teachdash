@@ -50,6 +50,38 @@ async function holdTeacherRequests(page: Page) {
   return release
 }
 
+// From the course page by the real links to the results page, then Courses and Log out.
+async function openResultsThenLogOut(
+  page: Page,
+  seed: Awaited<ReturnType<typeof seedStudent>>,
+) {
+  await page.goto(`/teacher/courses/${seed.courseId}`)
+  await page
+    .getByRole('table', { name: en.courseStudents.tableLabel })
+    .getByRole('link', { name: 'Anna Smith' })
+    .click()
+  await page.getByRole('link', { name: 'Results: Greetings' }).click()
+  await expect(h1(page)).toHaveText('Results: Greetings')
+  await page
+    .getByRole('navigation', { name: en.rail.label })
+    .getByRole('link', { name: en.rail.courses })
+    .click()
+  await expect(h1(page)).toHaveText(en.rail.courses)
+  await logOut(page)
+}
+
+// On the login page a logout left, so the history stays.
+async function logInHere(
+  page: Page,
+  user: { email: string; password: string },
+) {
+  await expect(h1(page)).toHaveText(en.login.title)
+  await fillLoginForm(page, user.email, user.password)
+  await page.getByRole('button', { name: en.login.submit }).click()
+  await expect(page).toHaveURL(/\/teacher$/)
+  await expect(h1(page)).toHaveText(en.rail.courses)
+}
+
 for (const wide of [true, false]) {
   const label = wide ? '64rem and wider' : '360 CSS px'
   test(`[web-client/R49-S1] Back after another teacher logs in shows nothing of the first teacher, at ${label}`, async ({
@@ -67,27 +99,10 @@ for (const wide of [true, false]) {
     await page.context().clearCookies()
     await loginInUi(page, seed.teacher, /\/teacher$/)
 
-    // teacher A: the course page, the student's name, "Results: Greetings", Courses, Log out
-    await page.goto(`/teacher/courses/${seed.courseId}`)
-    await page
-      .getByRole('table', { name: en.courseStudents.tableLabel })
-      .getByRole('link', { name: 'Anna Smith' })
-      .click()
-    await page.getByRole('link', { name: 'Results: Greetings' }).click()
-    await expect(h1(page)).toHaveText('Results: Greetings')
-    await page
-      .getByRole('navigation', { name: en.rail.label })
-      .getByRole('link', { name: en.rail.courses })
-      .click()
-    await expect(h1(page)).toHaveText(en.rail.courses)
-    await logOut(page)
+    await openResultsThenLogOut(page, seed)
 
-    // teacher B logs in on the login page that shows, so the history stays
-    await expect(h1(page)).toHaveText(en.login.title)
-    await fillLoginForm(page, other.email, other.password)
-    await page.getByRole('button', { name: en.login.submit }).click()
-    await expect(page).toHaveURL(/\/teacher$/)
-    await expect(h1(page)).toHaveText(en.rail.courses)
+    // teacher B logs in on the login page that shows
+    await logInHere(page, other)
 
     const studentPath = `/teacher/courses/${seed.courseId}/students/${seed.studentId}`
     const courseHref = `/teacher/courses/${seed.courseId}`
@@ -143,3 +158,37 @@ for (const wide of [true, false]) {
     await lessons('the lessons page, answered')
   })
 }
+
+test('[web-client/R49-S4] Back after the same teacher logs in again still names the results page', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  const seed = await seedStudent(page, playwright, baseURL, [greetings], {
+    studentName: 'Anna Smith',
+  })
+  await page.setViewportSize({ width: 360, height: 800 })
+  await page.context().clearCookies()
+  await loginInUi(page, seed.teacher, /\/teacher$/)
+  await openResultsThenLogOut(page, seed)
+  await logInHere(page, seed.teacher)
+
+  // the results page has no name lookup: held, only the link state can name it
+  const release = await holdTeacherRequests(page)
+  await page.goBack()
+  await expect(page).toHaveURL(
+    `/teacher/courses/${seed.courseId}/students/${seed.studentId}/lessons/${seed.lessons[0].id}`,
+  )
+  const expectNamed = async () => {
+    await expect(h1(page)).toHaveText('Results: Greetings')
+    await expect(parentLine(page)).toHaveText('Anna Smith')
+    await expect(backButton(page, 'Anna Smith')).toBeVisible()
+  }
+  const loading = page.getByText(en.ui.loading)
+  await expect(loading).toBeVisible()
+  await expectNamed()
+  release()
+  await expect(loading).toHaveCount(0)
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await expectNamed()
+})

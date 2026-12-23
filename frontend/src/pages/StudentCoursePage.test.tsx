@@ -723,7 +723,7 @@ test('[web-client/R49-S4] A lesson link writes the user id, and the lesson page 
   expectNamed()
   cleanup()
 
-  // and so after a reload, and after the same user has logged out and in again
+  // and so on two remounts of the written state, as after a reload
   for (let run = 0; run < 2; run++) {
     backend(lessons, lesson)
     const view = open(
