@@ -32,8 +32,8 @@ This is a frontend-only change: no "Failing tests" section and no test review ta
 
 ## 5. Shots and live check
 
-- [ ] 5.1 Capture the shot list of design.md "UI design" in `frontend/screenshots/ui-media-upload/` by `.agents/zshots.md`.
-- [ ] 5.2 Write the live-check content LC1 to LC10 of design.md for the PR "Live check" block (not carried out in an unattended run), including that the hand checks of the issue (a real paste and a real drag in Chrome and Safari) are for the engineer and not Proofs.
+- [x] 5.1 Capture the shot list of design.md "UI design" in `frontend/screenshots/ui-media-upload/` by `.agents/zshots.md`.
+- [x] 5.2 Write the live-check content LC1 to LC10 of design.md for the PR "Live check" block (not carried out in an unattended run), including that the hand checks of the issue (a real paste and a real drag in Chrome and Safari) are for the engineer and not Proofs.
 
 ## Workflow follow-up
 
