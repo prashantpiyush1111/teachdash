@@ -6,7 +6,7 @@
 
 ## Goals / Non-Goals
 
-**Goals:** one reading of a `$$` delimiter on the block, one-line and inline paths; one way of counting the cap; no `$$` line turned into code by an item of a list that is not nested (nested case: Risks).
+**Goals:** one reading of a `$$` delimiter on the block, one-line and inline paths; one way of counting the cap; no `$$` line turned into code by an item, ending in a paragraph, of a list that is not nested (other cases: Risks).
 
 **Non-Goals:** the single `$` rule, `altText`, any CSS, component or copy; see "Out of Scope" in the proposal.
 
@@ -23,6 +23,8 @@
 ### 2. Cap (`mathRule`)
 
 In the `$$` branch drop the loop bound of `MAX_FORMULA_LENGTH` (the single `$` keeps it; it cannot be padded) and refuse when `content.trim().length` is over the cap. The block path already counts the trimmed source. Rejected: raw everywhere (a `$$` + newline layout at the limit would turn into text); keeping both.
+
+KaTeX gets the string that was counted, the trimmed one, with one exception: when the trimmed source ends in an odd number of backslashes, one space is kept after it (a plain trim would turn the working `x $$a\ $$ y` into an error node). Reason: the counted and the drawn string must be the same. `trim()` also removes white space such as U+00A0, which KaTeX draws, so 90000 of them around `x` would pass the cap and one call would take about 8 s. Rejected: count only the space, tab and newline padding that KaTeX ignores (a second definition of white space beside the block path's `trim()`).
 
 ### 3. Linear time
 
@@ -131,6 +133,6 @@ No full screens: no screen, component or CSS changes (a departure from the 3-5 f
 ## Risks / Trade-offs
 
 - [Stored text with `$$ … $$b$$` or `a\$$` renders differently] → the old output was mostly an error node; no data changes.
-- [Condition 1 is exact for one list level] → reproduced and left as is: in `10.  a` / `     - b` / `    $$x$$` (also the multi-line form) the line is still code with its dollar signs, as today.
+- [Condition 1 is exact only for one list level and an item whose last block is a paragraph] → reproduced and left as is: in `10.  a` / `     - b` / `    $$x$$` (also the multi-line form) the line is still code with its dollar signs, as today. The same holds with no paragraph to continue: `10.  $$a$$` / `    $$b$$`, `10.  # h` / `    $$x$$` and the same after a fenced block show the `$$` line as code, unchanged from `main`.
 - [The unbounded `$$` scan could turn quadratic after a later change] → the timing cases of R5-S32, R4-S15 and R5-S15.
 - [Out of scope, unchanged] → the block path trims `$$x\ $$` to `x\` and shows an error node; a `$$` line indented 4 or more columns after a blank line stays a code block, as CommonMark says.
