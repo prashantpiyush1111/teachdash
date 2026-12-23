@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: R1 A student adds an entry
-A student SHALL add an entry with `POST /api/student/vocabulary`: `courseId`, `text` (1-200), `translation` (1-500), optional `context` (up to 1000), `lessonId`, `itemId` (needs `lessonId`); 201. Unassigned course or teacher-only item: 404. The pair (course target, student native language) is fixed at create; none or equal is 409 `TRANSLATION_NOT_APPLICABLE`. A duplicate (same pair, `text` equal ignoring case, ё=е) is 409 `DUPLICATE_ENTRY`; over 2000 is 409 `VOCABULARY_LIMIT_REACHED`.
+A student SHALL add entries with `POST /api/student/vocabulary`: `courseId`, `text` (1-200), `translation` (1-500), optional `context` (max 1000), `lessonId`, `itemId` (needs `lessonId`): 201, texts as sent. The course must be assigned; teacher-only item: 404. The pair (course target, student native language) is set at create; none/equal is 409 `TRANSLATION_NOT_APPLICABLE`. Duplicate (same pair, `text` equal ignoring case, ё=е): 409 `DUPLICATE_ENTRY`; over 2000: 409 `VOCABULARY_LIMIT_REACHED`.
 
 #### Scenario: vocabulary/R1-S1 An entry is added with the exact properties, texts as sent and a blank context as null
 - **GIVEN** a student with native language `ru` and a course with target language `en` of teacher A assigned to the student, and a second assigned course with target language `ru` for a student with native language `en` (a second student)
@@ -11,7 +11,6 @@ A student SHALL add an entry with `POST /api/student/vocabulary`: `courseId`, `t
 - **THEN** the first response is 201 with `Cache-Control` containing `no-store` and exactly the properties `id`, `text`, `translation`, `context`, `sourceLanguage`, `translationLanguage`, `course`, `lesson`, `itemId`, `addedBy`, `createdAt` and `updatedAt`, with `text` "  apple " as sent, `sourceLanguage` "en", `translationLanguage` "ru", `course` the course's `id` and `title`, `lesson` null, `itemId` null, `addedBy` "STUDENT" and `updatedAt` equal to `createdAt`
 - **AND** the stored row has the student as owner and teacher A as `teacher_id`
 - **AND** the second student's responses are 201, "Ёлка" keeps its ё with `sourceLanguage` "ru" and `translationLanguage` "en", and both have `context` null
-- **AND** the texts are returned as sent
 
 #### Scenario: vocabulary/R1-S2 An entry can name the lesson and the item it came from
 - **GIVEN** a student, an assigned course with target language `en`, a lesson of that course open for the student with an item in one of its parts, and a second item in another lesson of the course
@@ -77,7 +76,7 @@ A student SHALL add an entry with `POST /api/student/vocabulary`: `courseId`, `t
 - **THEN** the first add is 404 `NOT_FOUND` and stores nothing; with the flag first the add is 404; with the add first it is 201, the flag `PUT` is 200 and the student's list gives that entry `itemId` null
 
 ### Requirement: R2 A student lists their own entries
-`GET /api/student/vocabulary` SHALL list the student's own entries: `{items, total}`, `no-store`. `page`, `size` and `q` follow list-paging R1; `courseId` and `lessonId` filter on the stored ids. Entries of one lesson stay together (lessons by newest entry first), then those with no lesson; ties by `id`. `course` and `lesson` are `{id, title}`, null when the source is deleted or the course unassigned; `itemId` is null when `lesson` is null and, for the student, when the item is teacher-only.
+A student SHALL list their own entries with `GET /api/student/vocabulary`: `{items, total}`, `Cache-Control: no-store`. `page`, `size`, `q` follow list-paging R1; `courseId`, `lessonId` filter on stored ids. A lesson's entries stay together (lessons by newest entry first), then those with none; ties by `id`. `course` and `lesson` are `{id, title}`, null when the source is deleted or the course no longer assigned; `itemId` is null if `lesson` is, or, for the student, the item is teacher-only.
 
 #### Scenario: vocabulary/R2-S1 The list has the exact properties and the total
 - **GIVEN** a student with a course entry, a lesson entry with an item, and an entry in Cyrillic ("Ёлка", `ru` course)

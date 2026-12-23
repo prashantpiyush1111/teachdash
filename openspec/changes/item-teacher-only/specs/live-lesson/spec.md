@@ -3,13 +3,12 @@
 ## MODIFIED Requirements
 
 ### Requirement: R7 The teacher sets and clears the shared follow state
-`PUT /api/teacher/live-sessions/{id}/state` with both `partId` and `itemId` (uuid or null) SHALL set the state, 204. Check order: session 404, ended or expired 409 `LIVE_SESSION_ENDED`, body 400, `itemId` without `partId` 400, part or item outside the lesson 404, item of another part 400, teacher-only 409 `ITEM_TEACHER_ONLY`. `updatedAt` changes only on a change. A change, or deleting or hiding what is focused, sends `state-changed` to all streams after commit. Roles: `course-assignment` R1.
+`PUT /api/teacher/live-sessions/{id}/state` with `partId` and `itemId` (both, uuid or null) SHALL set the state, 204. Order: session 404, ended/expired 409 `LIVE_SESSION_ENDED`, body 400, `itemId` but no `partId` 400, part/item outside the lesson 404, item of another part 400, teacher-only 409 `ITEM_TEACHER_ONLY`. `updatedAt` changes only on change. A change, delete or hiding of the focus sends all streams `state-changed` after commit; quick changes may coalesce. Roles as `course-assignment` R1.
 
 #### Scenario: live-lesson/R7-S1 The teacher sets a part and an item and every stream of the session is told
 - **GIVEN** a logged-in teacher A with the course "English B1", its lesson "Past simple" with the part "Reading" and its item "Exercise 2", an active session with the student "Anna", two open teacher streams of teacher A (two tabs) and one open stream of "Anna", the clock fixed, and a teacher B with an active session and an open stream
 - **WHEN** teacher A sends `PUT /api/teacher/live-sessions/{id}/state` with the ids of "Reading" and "Exercise 2"
 - **THEN** the response is 204 with no body, each of the three streams receives `state-changed` whose data is exactly `partId` and `itemId` with those ids, sent by the PUT and not by a heartbeat (the tick sends only `:keepalive`), teacher B's stream is read until the second keepalive after the response and holds no `state-changed`, and the stored state is that part and item with `updatedAt` equal to the fixed clock value
-- **AND** quick changes may coalesce into one `state-changed`
 
 #### Scenario: live-lesson/R7-S2 The teacher sets a part without an item, replaces it and clears it, with Cyrillic data
 - **GIVEN** the teacher "Мария Петрова" with the course "Литература 9 класс", the lesson "Падежи и склонения" with the parts "Именительный падеж" and "Родительный падеж", the item "Задание 1" in the second part, an active session with the student "Анна Иванова", and an open stream of "Анна Иванова"
@@ -87,7 +86,7 @@
 - **THEN** with the flag first the follow is 409 `ITEM_TEACHER_ONLY`; with the follow first it is 204 and the hide then clears `itemId`; the stored `itemId` is null in both
 
 ### Requirement: R12 A teacher's change to an answer is announced to the student and to the teacher's streams after commit
-A teacher's verdict or comment set or removed, or reset (`answers` R10, R12, R16), SHALL after commit send `answer-updated` `{itemId}` to every stream of the student, one per change or deleted answer, only if the student takes part in an active session on that lesson and the item is not teacher-only; a verdict or comment also sends `answer-saved` to the teacher's streams (reset: R11). Other streams get nothing. An empty clear still announces; a refused or rolled-back change sends nothing.
+A teacher's verdict/comment set or removed, or reset (`answers` R10, R12, R16) SHALL after commit send `answer-updated` with only `{itemId}` to all the student's streams, one per change or deletion, only if the student is in an active session on the lesson and the item is not teacher-only; a verdict/comment also sends `answer-saved` to the teacher (reset: R11). No other stream gets any. An empty clear still announces; a refused (e.g. 409 `ANSWER_CHANGED`) or rolled-back change sends nothing.
 
 #### Scenario: live-lesson/R12-S1 A verdict set reaches the student and the teacher's streams
 - **GIVEN** an active session of teacher A on the lesson "Greetings" with the students "Anna" and "Boris", open streams of teacher A (two tabs), "Anna" (two tabs) and "Boris", and a voice-recording item answered by both
@@ -128,7 +127,6 @@ A teacher's verdict or comment set or removed, or reset (`answers` R10, R12, R16
 - **GIVEN** an active session of teacher A with the student "Anna", open streams of teacher A and "Anna", an answered item and a gap-fill item whose answer is checked by the system
 - **WHEN** teacher A sets a verdict on the auto-checked answer, sends a verdict with a `submittedAt` older than the answer's last change (409 `ANSWER_CHANGED`), and the comment of an answer runs inside a transaction that is rolled back after it returned
 - **THEN** the responses are 409 `ANSWER_AUTO_CHECKED` and 409 `ANSWER_CHANGED`, the rolled-back comment is not stored, and neither stream receives `answer-updated` or `answer-saved` for any of them, only keepalive comments
-- **AND** a refusal is, for example, 409 `ANSWER_CHANGED`
 
 #### Scenario: live-lesson/R12-S9 A verdict clear and a comment clear with nothing set are still announced
 - **GIVEN** an active session of teacher A with the student "Anna", open streams of teacher A and "Anna" and an answer with no verdict and no comment
@@ -136,12 +134,12 @@ A teacher's verdict or comment set or removed, or reset (`answers` R10, R12, R16
 - **THEN** both calls answer 204 and the student's stream receives two `answer-updated` and the teacher's stream two `answer-saved`, one for each call
 
 #### Scenario: live-lesson/R12-S10 A change to an answer of a teacher-only item is not announced to the student
-- **GIVEN** a student in an active session with answers to two hidden items
-- **WHEN** the teacher sets a verdict and a comment on one answer and resets the other
-- **THEN** the teacher's streams get `answer-saved` for each, and the student's streams get no `answer-updated`
+- **GIVEN** a student in an active session on a lesson, with open streams of the student and the teacher, and answers to two hidden `free-text` items and one visible `free-text` item
+- **WHEN** the teacher sets a verdict and a comment on the answer of the first hidden item (`answers` R10, R12), then resets the lesson (R16)
+- **THEN** all three answers are deleted; the teacher's streams get `answer-saved` for the verdict, for the comment and one per deleted answer; the student's streams get exactly one `answer-updated`, for the visible item
 
 ### Requirement: R13 A student sends the draft of an unsent answer
-`PUT /api/student/live-session/drafts/{itemId}` with `{"answer": <any JSON>}` SHALL keep the draft of an answerable item, not teacher-only, of the lesson of the caller's active session, in memory only (R13-S2), and return 204. Checks in order: body over 8 KiB 413, session, participant or item 404 (one identical), more than 60 requests a minute 429, not a JSON object 400. At most 50 drafts per student; a new item beyond that replaces the oldest.
+`PUT /api/student/live-session/drafts/{itemId}` with `{"answer": <any JSON>}` SHALL keep the draft of an answerable, not teacher-only item of the lesson of the caller's active session in memory only (never in the database, logs, traces or metrics; a restart loses it) and return 204. Checks in order: body over 8 KiB 413, session, participant or item 404 (one identical), over 60 requests a minute 429, not a JSON object 400. At most 50 drafts per student; a further item replaces the oldest.
 
 #### Scenario: live-lesson/R13-S1 A draft is kept as sent, with Cyrillic text, and a newer one replaces it
 - **GIVEN** an active session of the teacher "Мария Петрова" on the lesson "Падежи и склонения" with the student "Анна Иванова", a text item and a gap-fill item of the lesson, and the clock fixed
@@ -152,7 +150,6 @@ A teacher's verdict or comment set or removed, or reset (`answers` R10, R12, R16
 - **GIVEN** an active session of teacher A with the student "Анна Иванова" and a text item, and the application log captured
 - **WHEN** "Анна Иванова" sends the draft `{"answer": "секретный черновик"}`, then a refused one with that text (an oversized body, an unknown item and a body that is not an object)
 - **THEN** the sends answer 204, 413, 404 and 400, no row of any table (including `answers`) and no column holds "секретный черновик", and the captured log contains neither "секретный черновик" nor the student's name
-- **AND** a draft is never in the database, logs, traces or metrics, and a restart loses it
 
 #### Scenario: live-lesson/R13-S3 Every miss is one identical 404
 - **GIVEN** a student "Boris" with an active session on the lesson "Past simple" holding a gap-fill item, a theory item, and a second lesson of the same teacher with a gap-fill item; a student "Anna" with a session of another teacher; a student "Вера" in no session; and a student "Глеб" with a session on a lesson holding the item "Ended", which session is then ended
@@ -190,7 +187,7 @@ A teacher's verdict or comment set or removed, or reset (`answers` R10, R12, R16
 - **THEN** both are the identical 404 `NOT_FOUND`, and the teacher reads no draft
 
 ### Requirement: R14 The teacher reads drafts, and a change is announced, throttled and dropped by rule
-`GET /api/teacher/live-sessions/{id}/drafts?studentId=` SHALL return 200 `[{itemId, answer, updatedAt}]` for a participant of the teacher's session. A change sends `draft-changed {studentId, itemId}` to the teacher's streams at most once per student and item per second, a drop at once. A draft is dropped, with `draft-changed`, on submit, a restart or reset that deleted an answer, the delete or hiding of its item, the delete of its part, removal and 30 min idle; silently at end or expiry.
+`GET /api/teacher/live-sessions/{id}/drafts?studentId=` SHALL return 200 `[{itemId, answer, updatedAt}]` for a participant of own session. A change sends `draft-changed {studentId, itemId}` to the teacher's streams at most once a second per student and item, a drop at once. A draft is dropped, with `draft-changed`, on submit, a restart or reset that deleted an answer, delete or hiding of its item, delete of its part, removal and 30 min idle; silently at end or expiry. Students never get drafts.
 
 #### Scenario: live-lesson/R14-S1 The teacher reads the drafts of one student, newest first, and an empty list
 - **GIVEN** an active session of the teacher "Мария Петрова" with the students "Анна Иванова" and "Boris", three text items, drafts of "Анна Иванова" for the first item (sent at 10:00:00), the second and the third (both sent at 10:00:05) with the text "дательный падеж" in the third, and no draft of "Boris"
@@ -211,7 +208,6 @@ A teacher's verdict or comment set or removed, or reset (`answers` R10, R12, R16
 - **GIVEN** an active session of teacher "Мария Петрова" with the students "Анна Иванова" and "Boris", open streams of the teacher (two tabs), "Анна Иванова" and "Boris", a teacher B with an active session and a stream, a student "Вера" of teacher B with a stream, and an admin whose stream request is refused
 - **WHEN** "Анна Иванова" sends the draft "дательный падеж" for a text item
 - **THEN** both streams of the teacher receive one `draft-changed` whose data is exactly `studentId` of "Анна Иванова" and `itemId`, the whole event text contains neither the draft text nor the name, and the streams of "Анна Иванова", "Boris", teacher B and "Вера" receive nothing, only keepalive comments
-- **AND** students never get drafts
 
 #### Scenario: live-lesson/R14-S5 Changes inside one second are sent once, at the end of it
 - **GIVEN** an active session of teacher A with the students "Anna" and "Boris" and two text items, an open stream of teacher A, the clock fixed, and the first send of "Anna" for the first item already announced
@@ -252,3 +248,36 @@ A teacher's verdict or comment set or removed, or reset (`answers` R10, R12, R16
 - **GIVEN** a student's drafts for two items in an active session
 - **WHEN** the teacher hides one item
 - **THEN** the teacher's streams get `draft-changed` for it, and the draft read holds only the other draft
+
+### Requirement: R15 A student's own submit or restart is announced to the student's own streams after commit
+A student's own submit (R5) and item or lesson restart (`answers` R15) SHALL, after commit, send `answer-updated` `{itemId}` (ids only) to every open stream of that student on the lesson's active session, the calling tab included, one per stored or deleted answer; one for an item hidden just after the commit may still arrive. Other students and every teacher get no `answer-updated`. A refused or rolled-back call, a restart that deletes nothing and a student with no session send nothing.
+
+#### Scenario: live-lesson/R15-S1 A submit reaches every tab of the student and nobody else
+- **GIVEN** an active session of teacher A on the lesson "Past simple" with the students "Anna" and "Boris", two open streams of "Anna", one of "Boris" and one of teacher A, and a gap-fill item "I ___ to school yesterday."
+- **WHEN** "Anna" submits the answer "went" to the item
+- **THEN** both streams of "Anna" receive one `answer-updated` whose data is exactly `itemId` and no `answer-saved`, when it arrives the stored answer is already readable by "Anna" through `answers` R8, the stream of "Boris" receives nothing, and the teacher's stream receives `answer-saved` as R5 says and no `answer-updated`
+
+#### Scenario: live-lesson/R15-S2 A restart of an item reaches every tab of the student
+- **GIVEN** an active session of teacher A on the lesson "Past simple" with the students "Anna" and "Boris", two open streams of "Anna", one of "Boris" and an item that "Anna" has answered
+- **WHEN** "Anna" restarts the item through `answers` R15
+- **THEN** both streams of "Anna" receive one `answer-updated` with exactly `itemId`, the answer is already gone when it arrives, and the stream of "Boris" receives nothing
+
+#### Scenario: live-lesson/R15-S3 A restart of a lesson sends one event per deleted answer, with Cyrillic data
+- **GIVEN** an active session of teacher "Мария Петрова" on the lesson "Падежи и склонения" with the student "Анна Иванова" and an open stream of hers, three text items of which "Анна Иванова" answered two with "родительный" and "дательный", and a fourth answered item locked by homework
+- **WHEN** "Анна Иванова" restarts the lesson through `answers` R15
+- **THEN** her stream receives exactly two `answer-updated`, one for each deleted answer, none for the unanswered item and none for the locked one that was kept, and the whole text of the events contains neither "Анна Иванова" nor "родительный"
+
+#### Scenario: live-lesson/R15-S4 A rejected, rolled-back or empty call sends nothing
+- **GIVEN** an active session of teacher A with the student "Anna", an open stream of hers, a text item that is answered, a text item locked by homework that she has answered, and an unanswered text item
+- **WHEN** "Anna" restarts the locked item, restarts an unknown item, submits an invalid body to the answered text item through the `answers` R2 submit, restarts the unanswered item and the restart of the answered text item runs inside a transaction that is rolled back after it returned
+- **THEN** the responses are 409 `HOMEWORK_LOCKED`, 404 `NOT_FOUND`, 400 `VALIDATION_FAILED` and 204, the rolled-back restart leaves the answer stored, and her stream receives no `answer-updated`, only keepalive comments
+
+#### Scenario: live-lesson/R15-S5 A student with no active session on the lesson gets nothing
+- **GIVEN** teacher A with the students "Anna" (in the active session), "Вера" (not in the session) and "Boris" (in the session, a second lesson of the course is open for him), and an open stream of "Anna" and of "Boris"
+- **WHEN** "Вера" submits an answer, "Boris" submits an answer to an item of the second lesson, the session is ended and "Anna" submits and restarts an answer, and in a new session the clock then passes the maximum duration and "Anna" submits again
+- **THEN** all calls succeed, the answers are stored or deleted, and no stream receives `answer-updated`
+
+#### Scenario: live-lesson/R15-S6 Another student and the owning teacher never get the student's event
+- **GIVEN** an active session of teacher A with the students "Anna" and "Boris", and open streams of "Anna", "Boris", teacher A and a teacher B with an active session on another course
+- **WHEN** "Anna" submits an answer and restarts it
+- **THEN** only the streams of "Anna" receive `answer-updated` and no `answer-saved`, the streams of "Boris" and teacher B receive nothing, and the stream of teacher A receives no `answer-updated`

@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: R3 The owner teacher or an entitled student reads a file, with Range
-`GET /api/media/{id}` SHALL serve a library file to its teacher, to an admin, to a student through an open lesson and to a teacher through a previewed share link, the last two only through items that are not teacher-only; an answer file only to its student and that student's current teacher. Anyone else, bad ids and missing bytes get one identical 404 `NOT_FOUND`, no session 401. Each rule, with Range, headers and `ETag`, is in the scenarios.
+`GET /api/media/{id}` SHALL serve a library file to its teacher, and to a student when an item that is not teacher-only, in a lesson open to them, references it and it belongs to that course's teacher; an answer file only to its student and to the teacher it belongs to, while the student is still theirs. A signed-in teacher who has previewed a valid share link of a course or lesson (content-sharing R4-R6, in the same session) also reads the image and audio files of the items that are not teacher-only in the shared lesson, or in the lessons of the shared course, owned by the link's teacher and never an answer file; the link is checked again on every request, so a regenerated, disabled or deleted link, a deactivated owner or a new session ends the access at once. An admin reads a library file that an item of a lesson of the file's own teacher references, teacher-only or not, also when that teacher is deactivated (admin-content R1-R3); an answer file and a file no item references stay 404 to the admin. The session keeps at most 20 link hashes (a repeated preview of a link moves its hash to the newest position, the oldest is dropped) and never the token. Anyone else, bad ids and missing bytes get one identical 404 `NOT_FOUND`, no session 401. Range, headers, `ETag` and the access check before `If-Match` and `If-None-Match` are in the scenarios.
 
 #### Scenario: media-files/R3-S1 The owner reads the whole file with the safe headers
 - **GIVEN** a logged-in teacher A who owns a stored MP3 of 5000 bytes
@@ -59,7 +59,6 @@
 - **GIVEN** a logged-in teacher A who owns a stored MP3 of 5000 bytes and the quoted `ETag` of its first response
 - **WHEN** teacher A requests the file with `If-Match` of another quoted value, with the weak `If-Match: W/"<etag>"`, with `If-Match: *`, with `If-Match` equal to that `ETag`, with a non-matching `If-Match` together with an `If-None-Match` equal to that `ETag`, and with a non-matching `If-Match` together with `Range: bytes=0-99`
 - **THEN** the first and the second (strong comparison) responses are 412 with an empty body and no `Content-Range`, the third and the fourth are 200 with the full body and the safe headers of R3-S1, the fifth is 412 (not 304) and the sixth is 412 (not 206)
-- **AND** the access check comes before `If-Match` and `If-None-Match`
 
 #### Scenario: media-files/R3-S12 A row whose bytes are missing from the storage is a 404
 - **GIVEN** a logged-in teacher A who owns a `media_files` row whose bytes are missing from the storage (for example after a restore of the database without the media volume)
@@ -70,7 +69,6 @@
 - **GIVEN** an image F1 of 3000 bytes of teacher A, an image item for F1 in a lesson open for the logged-in student Anna of teacher A
 - **WHEN** Anna requests `GET /api/media/{F1}` with `Accept-Encoding: gzip`, with `Range: bytes=100-199`, with `If-None-Match` equal to its `ETag`, and with a non-matching `If-Match`
 - **THEN** the first response is 200 with a body equal to the stored bytes and the same headers as R3-S1 (`Content-Type` "image/png", `nosniff`, the sandbox CSP, `Cache-Control` "private, no-cache", the quoted sha256 `ETag`, `Accept-Ranges`, no `Content-Encoding`), the second is 206 with the bytes 100 to 199 and `Content-Range` "bytes 100-199/3000", the third is 304 with an empty body and the same `ETag`, and the fourth is 412 with an empty body
-- **AND** in general a student reads a library file only when an item that is not teacher-only, in a lesson open to them, references it and the file belongs to that course's teacher
 
 #### Scenario: media-files/R3-S14 The student loses access when the lesson is closed or the item no longer uses the file
 - **GIVEN** an image F1 of teacher A used by an image item in a lesson open for the logged-in student Anna, whose first request returned 200 and the `ETag`, and a second student Boris of teacher A to whom the lesson is closed
@@ -81,7 +79,6 @@
 - **GIVEN** a logged-in student Anna of teacher A with an answer file F of 3000 bytes (WebM, uploaded through R4) linked to her answer or not linked yet
 - **WHEN** Anna requests `GET /api/media/{F}` with `Accept-Encoding: gzip`, with `Range: bytes=100-199`, with `If-None-Match` equal to its `ETag`, and with a non-matching `If-Match`
 - **THEN** the first response is 200 with a body equal to the stored bytes and the same headers as R3-S1 (`Content-Type` "audio/webm", `nosniff`, the sandbox CSP, `Cache-Control` "private, no-cache", the quoted sha256 `ETag`, `Accept-Ranges`, no `Content-Encoding`, no file name), the second is 206 with the bytes 100 to 199 and `Content-Range` "bytes 100-199/3000", the third is 304 with an empty body and the same `ETag`, and the fourth is 412 with an empty body
-- **AND** in general an answer file is served only to its student and to the teacher it belongs to, while the student is still theirs
 
 #### Scenario: media-files/R3-S16 The teacher of the student listens, and loses access when the student is no longer theirs
 - **GIVEN** a logged-in teacher A with the students Anna and Борис, an answer file F of Anna (WebM) and a second answer file G of Борис (MP4), the `ETag` of F from Anna's first response
@@ -107,7 +104,6 @@
 - **GIVEN** teacher A with the course "English B1" with the lesson "Greetings" (an image item for an image F1 of 3000 bytes and an audio item for an MP3 F2 of 5000 bytes) and a course link, the lesson "Басни Крылова" in the course "Литература 9 класс" with an image item for F3 and a lesson link, and a logged-in teacher B who previewed both links (the lesson through the course link)
 - **WHEN** teacher B requests `GET /api/media/{id}` of F1 with `Accept-Encoding: gzip` and with `If-None-Match` equal to its `ETag`, of F2 with `Range: bytes=100-199`, and of F3
 - **THEN** F1's first response is 200 with a body equal to the stored bytes and the headers of R3-S1 (`Content-Type` "image/png", `nosniff`, the sandbox CSP, `Cache-Control` "private, no-cache", the quoted sha256 `ETag`, no `Content-Encoding`), the second is 304 with an empty body, F2's is 206 with the bytes 100 to 199 and `Content-Range` "bytes 100-199/5000", and F3's is 200
-- **AND** in general a signed-in teacher who has previewed a valid share link (content-sharing R4-R6) reads, in the same session, the image and audio files of the items that are not teacher-only in the shared lesson, or in the lessons of the shared course, owned by the link's teacher and never an answer file; the link is checked again on every request, so a regenerated, disabled or deleted link, a deactivated owner or a new session ends the access at once
 
 #### Scenario: media-files/R3-S21 A file outside the shared target, an answer file and an unreferenced file are not found
 - **GIVEN** teacher A with a course link for "English B1" with the lesson "Greetings" and a lesson link for "Басни Крылова" in the course "Литература 9 класс", which also has the lesson "Загадки"; an image F1 used by "Greetings"; an image F4 used only by "Загадки" (a sibling of the linked lesson); an image F5 used only by a lesson of the course "Maths" of teacher A (no link); an unreferenced library file F6 of teacher A; an answer file F7 of a student of teacher A linked by an `item_media` row (written directly) to an image item of "Greetings"; a file F8 of a third teacher C linked by an `item_media` row (written directly, since item-image R2 refuses it) to another image item of "Greetings"; and a logged-in teacher B who previewed the two links
@@ -133,13 +129,11 @@
 - **GIVEN** teacher A with 21 course links L1 to L21, each for a course with an image item for its own file F1 to F21, and a logged-in teacher B
 - **WHEN** teacher B previews L1 to L21 in this order, and then requests F1 to F21; then, in a new session, teacher B previews L1 to L20, previews L1 again, previews L21, and requests F1 to F21
 - **THEN** in the first session F1 is 404 `NOT_FOUND` and F2 to F21 are 200, and in the second session `shareGrants` holds 20 distinct hashes, F2 is 404, and F1 and F3 to F21 are 200
-- **AND** the session keeps at most 20 link hashes (a repeated preview moves a hash to the newest position, the oldest is dropped) and never the token
 
 #### Scenario: media-files/R3-S26 An admin reads a library file that an item uses, with Range and ETag
 - **GIVEN** teacher A with the course "English B1" with the lesson "Greetings" with an image item for a PNG F1 of 3000 bytes and an audio item for an MP3 F2 of 5000 bytes, a library file F3 of teacher B used by an item of teacher B's lesson "Падежи", and a logged-in admin
 - **WHEN** the admin requests `GET /api/media/{id}` of F1 with `If-None-Match` equal to its `ETag`, of F1 without it, of F2 with `Range: bytes=100-199` and of F3
 - **THEN** the first response is 304 with the `ETag` of F1 and `Cache-Control` "private, no-cache"; the second is 200 with a body equal to the stored bytes and the headers of R3-S1 (`Content-Type` "image/png", `nosniff`, the sandbox CSP, `Cache-Control` "private, no-cache", the quoted sha256 `ETag`, `Content-Disposition` "inline"); the third is 206 with the bytes 100 to 199, `Content-Range` "bytes 100-199/5000" and the safe headers; the fourth is 200 with the bytes of F3
-- **AND** in general an admin reads a library file that an item of a lesson of the file's own teacher references, teacher-only or not, also when that teacher is deactivated (admin-content R1-R3); an answer file and a file no item references stay 404 to the admin
 
 #### Scenario: media-files/R3-S27 An admin does not read an answer file, an unused file or a file used only by another teacher's lesson
 - **GIVEN** teacher A with a library file F4 that no item references (an upload), a student answer file F5 of a student of teacher A linked to an item, a library file F6 of teacher A that is referenced only by an item of teacher B's lesson "Падежи" (written directly to the database, since item-image R2 refuses it), a logged-in admin and a client with no session

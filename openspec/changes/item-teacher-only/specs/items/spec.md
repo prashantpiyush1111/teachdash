@@ -76,10 +76,10 @@
 - **THEN** the log holds no title or payload text
 
 ### Requirement: R9 A teacher-only item is kept from students and share visitors only
-A teacher-only item SHALL NOT be sent or announced to a student or a share visitor, and they SHALL NOT answer or act on it, as each owning capability states. The teacher's and the admin's endpoints keep it, and it counts toward the 50 items of a part. Stored answers, vocabulary entries and completed homework rows are kept, and clearing the flag shows them again. A read begun before the change committed may still return it; a media stream already open is not cut.
+A teacher-only item SHALL NOT be sent, announced or open to any action by a student or share visitor, as each capability states. Teacher and admin endpoints keep it; it counts toward a part's 50 items. Stored answers, vocabulary entries and completed homework rows are kept and show again once cleared. A read begun before the hide may still return it, an open media stream is not cut, and `answer-updated` for an own submit or restart committed just before may still arrive (`live-lesson` R15).
 
 #### Scenario: items/R9-S1 Clearing the flag brings back everything kept
-- **GIVEN** a student of teacher A with an open Russian lesson, an answered gap-fill item with a teacher comment and a verdict, a `completed` homework holding it, and a vocabulary entry added from it
+- **GIVEN** teacher A with the course "Русский язык для начинающих" (instruction "en", target "ru"), a student of teacher A with the native language "en" for whom a lesson of the course is open, an answered `free-text` item with a teacher comment and a verdict, a `completed` homework holding it, and a vocabulary entry added from it
 - **WHEN** teacher A hides the item, then clears the flag, and the student reads the lesson, their answers, progress, the homework and their vocabulary after each step
 - **THEN** while hidden the item, its answer and its `itemId` are absent from all five reads; after clearing all five equal what they were before, with the same answer, verdict and comment
 
@@ -336,7 +336,7 @@ A teacher-only item SHALL NOT be sent or announced to a student or a share visit
 - **THEN** every response is 200, and the part has exactly 10 items with the positions 1 to 10 without gaps and without duplicates, and the final order is a permutation of the original ids
 
 ### Requirement: R10 A teacher moves an item to another part, lesson or course
-`POST .../items/{itemId}/move` with `{targetCourseId, targetLessonId, targetPartId, position?}` SHALL move the item to an own target part and return 200 with the item as R1; `id`, `version`, `teacherOnly`, media and `createdAt` stay, `updatedAt` is now. `position` is absent, null (the end) or an R6 integer, clamped. Checks in order: 403, 401, bad id 404, input 400, unknown or foreign 404, same part 400 (`INVALID_FORMAT` at `targetPartId`), `LANGUAGE_PAIR_MISMATCH` 409, `ITEM_LIMIT_REACHED` 409.
+`POST .../items/{itemId}/move` with `{targetCourseId, targetLessonId, targetPartId, position?}` SHALL move the item to an own target part, 200 with the item as R1; `id`, `version`, `teacherOnly`, media, `createdAt` stay, `updatedAt` is now. `position` is absent, null (the end) or an R6 integer, clamped to the target. Checks in order: 403, 401, bad id 404, input 400, unknown or foreign 404, same part 400 (`INVALID_FORMAT` at `targetPartId`), `LANGUAGE_PAIR_MISMATCH` 409, `ITEM_LIMIT_REACHED` 409.
 
 #### Scenario: items/R10-S1 Move an item to another part of the same lesson, an English and a Russian item
 - **GIVEN** a logged-in teacher A with the course "English B1" (instruction "en", target "en") with the lesson "Present Simple" that has the parts "Warm-up" (items "One", "Two", "Three" of the type `test-note`, "Two" with the title "Second" and a media link) and "Reading" (items "Four" and "Five"), and the course "Литература 9 класс" (instruction "ru", no target) with the lesson "Падежи" that has the parts "Разминка" (items "Один" and "Два") and "Итоги" (the item "Три"), all items created at a time T with `version` 1, a teacher B with a part with two items created at T, and the clock advanced by one hour

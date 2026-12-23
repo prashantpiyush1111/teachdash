@@ -2,7 +2,7 @@
 
 ## 1. Failing tests
 
-One test per new scenario; update existing tests only as design D8 says. Real types for answerable items. No test that only proves the migration ran.
+One test per new scenario; update existing tests only as design D8 says. Real types for answerable items. No test that only proves the migration ran. Where a hidden item is a precondition, test setup sets the flag directly in the database, not through the stubbed endpoints (constitution §2).
 
 - [ ] 1.1 Add `V44__item_teacher_only.sql` (design D1) and `STUB` handlers (501) for `PUT` and `DELETE .../teacher-only`; verify the backend test sources compile
 - [ ] 1.2 Items: `items/R8-S1`..`R8-S14`, `items/R9-S1`, `R9-S2`; add `teacherOnly` to the property sets for `items/R1-S1`, `R3-S1`, `R4-S1`, `R6-S1`, `R10-S1` and the admin content test
@@ -19,20 +19,20 @@ One test per new scenario; update existing tests only as design D8 says. Real ty
 
 ## 3. Flag, setter and responses (backend)
 
-- [ ] 3.1 Add the column to the item record, responses and column lists, `copyForLesson` included (design D1); verified by `items/R1-S1`, `R3-S1`, `R4-S1`, `R6-S1`, `R10-S1`, `content-copy/R1-S7`, `content-sharing/R7-S10`
-- [ ] 3.2 Replace the stubs with the setter, locks, homework check, focus clear and event (design D2, D4); verified by `items/R8-S1`..`R8-S10`, `R8-S12`..`R8-S14`
+- [ ] 3.1 Add the column to the item record, responses and column lists, `copyForLesson` included (design D1); verified by `items/R1-S1`, `R3-S1`, `R4-S1`, `R6-S1`, `R10-S1`, `content-sharing/R7-S10`
+- [ ] 3.2 Replace the stubs with the setter, locks, homework check, focus clear and event (design D2, D4); verified by `items/R8-S1`..`R8-S10`, `R8-S12`..`R8-S14`, `content-copy/R1-S7`
 - [ ] 3.3 Homework refusal and student homework reads (design D3); verified by `items/R8-S11`, `homework/R3-S10`, `R4-S6`, `api-errors/R2-S8` (the follow part is green after 5.1)
 
 ## 4. Student reads and writes (backend)
 
 - [ ] 4.1 Lesson read, share preview and translate filters; verified by `student-content/R3-S6`, `R3-S7`, `translation/R1-S13`
-- [ ] 4.2 Submit and restarts; verified by `answers/R2-S17`, `R2-S18`, `R15-S13`, `R15-S14`
+- [ ] 4.2 Submit (the pre-check stays unfiltered) and restarts (the lesson reset stays unfiltered, design D3); verified by `answers/R2-S17`, `R2-S18`, `R15-S13`, `R15-S14` and the deletions of `live-lesson/R12-S10` (its events are green after 5.1)
 - [ ] 4.3 Answer reads, progress and `teacherOnly` on the teacher entry; verified by `answers/R8-S17`, `R9-S11`, `R14-S7`, `R17-S11`, `R18-S9`, `homework/R7-S10`
 - [ ] 4.4 Media and vocabulary filters; verified by `media-files/R3-S29`..`R3-S31`, `vocabulary/R1-S13`, `R2-S9`, `item-wordlist/R3-S14`
 
 ## 5. Live (backend)
 
-- [ ] 5.1 Follow refusal, drafts, draft drop and `answer-updated` filter; verified by `live-lesson/R7-S14`..`R7-S16`, `R12-S10`, `R13-S9`, `R14-S12`, `api-errors/R2-S8`
+- [ ] 5.1 Follow refusal, drafts (their own filtered query; adjust the `LiveDraftServiceRaceTest` mocks), draft drop and `answer-updated` filter; verified by `live-lesson/R7-S14`..`R7-S16`, `R12-S10`, `R13-S9`, `R14-S12`, `api-errors/R2-S8`
 - [ ] 5.2 Cross-cutting check; verified by `items/R9-S1`, `R9-S2`
 
 ## 6. Full suite and archive

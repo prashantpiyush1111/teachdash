@@ -14,6 +14,15 @@ The engineer delegated all gates and questions of the run (unattended). Every an
 8. Student restarts? A lesson restart skips hidden items and keeps their answers; an item restart is 404; the teacher's reset works on hidden items as before. Reason: the issue keeps existing answers.
 9. Reads and streams already under way? A read that started before the `PUT` committed may still return the item (no lock on reads); media URLs or streams already opened are not cut. Reason: simplicity.
 10. Size: the PR exceeds the ~1000-line target because of the extra leak paths; ADDED requirements stay at 2.
+11. Does a teacher's lesson reset delete the answers of hidden items? Yes, as before, with `answer-saved` and the draft drop; only the student's restart skips them.
+12. Which lookups filter for submit and drafts? The submit pre-check stays unfiltered (it decides locks), the locking select filters, and drafts get their own filtered query.
+13. An `answer-updated` for the student's own submit or restart that committed just before the hide? It may still arrive (it carries only the id of an item the student just acted on).
+14. A `returned` homework can keep an item from being hidden with no way out short of unassigning? Not fixed here; a follow-up issue is filed.
+15. Where is `teacherOnly` on the answer reads? On the teacher answer entry, not in the snapshot `item`.
+16. Where does the follow 409 come in the order? After the other-part 400.
+17. Does the homework 409 `ITEM_TEACHER_ONLY` carry `errors`? Yes, one entry at `itemIds[i]`.
+18. `content-sharing` R4, R5 and R9 are not modified, a deviation from the issue's wording: they hold by reference to `student-content` R3 and `content-sharing` R7.
+19. Where are the homework 409s? In `homework` R3, not R1 and R2.
 
 Research angles (agreed under the delegation):
 
@@ -46,7 +55,7 @@ None.
 - `homework`: R3, R4, R7
 - `content-copy`: R1
 - `content-sharing`: R7
-- `live-lesson`: R7, R12, R13, R14
+- `live-lesson`: R7, R12, R13, R14, R15
 - `media-files`: R3
 - `vocabulary`: R1, R2
 - `item-wordlist`: R3
@@ -56,7 +65,7 @@ Candidates left unchanged because their text stays true by reference:
 
 - `content-sharing` R4 and R5: they return "the student projection (`student-content` R3)"; the preview scenario is `student-content/R3-S6`. The issue lists them as modified; this is a deviation in the artifacts only, not in behaviour.
 - `content-sharing` R9: the same deep copy of items; `content-sharing/R7-S10` covers the course copy.
-- `live-lesson` R8 and R15: the state read returns the current state, which never holds a hidden item; a hidden item cannot be submitted or restarted.
+- `live-lesson` R8: the state read returns the current state, which never holds a hidden item.
 - `admin-content` R3: "the fields of `items` R1" includes `teacherOnly`.
 - `homework` R1, R2, R5, R6, R8, R9: a homework that is not completed cannot hold a hidden item, and a completed one cannot be changed.
 

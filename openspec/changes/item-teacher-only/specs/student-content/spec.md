@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: R3 A student reads an open lesson
-`GET /api/student/courses/{courseId}/lessons/{lessonId}` SHALL return 200 for a lesson open for the logged-in student: `{id, title, parts}`, parts `{id, title, items}`, items `{id, type, title, content}`, in position order, nothing else. `content` is the type's student view, never answers. Teacher-only items are left out; their part stays. `Cache-Control` has `no-store`. An item that cannot be projected makes it 500 `INTERNAL_ERROR`, no stored value in body or log.
+`GET /api/student/courses/{courseId}/lessons/{lessonId}` SHALL return 200 for a lesson open for the student: `{id, title, parts}`, parts `{id, title, items}`, items `{id, type, title, content}`, in position order, nothing else; no teacher-only item, its part stays. `content` SHALL be the type's student view, so answers are never sent. The response SHALL have `no-store` in `Cache-Control`. An item that cannot be projected makes it 500 `INTERNAL_ERROR` with no stored value in body or log.
 
 #### Scenario: student-content/R3-S1 An English lesson is returned in position order with the exact properties
 - **GIVEN** a logged-in student "Anna Smith" assigned to the course "English B1" (instruction "en", target "en") of teacher A, the lesson "Greetings" open for her, with the parts "Hello" (position 1) and "Goodbye" (position 2) created in the order "Goodbye", "Hello" and then "Hello" moved to position 1, "Hello" holding a theory item "Rule" and a link item without a title, "Goodbye" holding one item, and another lesson "Food" of the course that is closed

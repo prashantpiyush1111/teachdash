@@ -24,9 +24,10 @@ A filter goes into the `JOIN ... ON` where a parent row must survive, never `WHE
 |---|---|
 | `StudentContentRepository.LESSON_PARTS` (lesson read, share preview) | `ON` of `items`; a part with only hidden items stays with `[]` |
 | `StudentContentRepository.findOpenItem` (translate) | `WHERE`; `findOwnItem` unchanged |
-| `AnswerRepository.findItemTypeUnlocked` (submit pre-check, drafts) | `WHERE` |
-| `AnswerRepository.findItemInLesson` (submit, restart, **teacher reset**) | shared: the student callers filter, the reset must not. Submit's flag test stays inside the locking select |
-| `AnswerRepository.findAnsweredItemIdsOfLesson` (lesson restart) | skip hidden |
+| `AnswerRepository.findItemTypeUnlocked` (submit pre-check) | no filter: it decides the teacher and student locks for items that link files, and the type is immutable. A filtered pre-check could skip those locks if the flag were cleared before the locked select |
+| Draft lookup (`LiveDraftService`, the first check and the re-check) | its own query in `AnswerRepository` with `not teacher_only` |
+| `AnswerRepository.findItemInLesson` (submit, restart, **teacher reset**) | shared: submit and item restart filter, the reset must not. Submit's flag test is inside the locking select |
+| `AnswerRepository.findAnsweredItemIdsOfLesson` (lesson restart **and teacher lesson reset**) | shared: the student restart skips hidden items (its own query or a parameter); `AnswerResetService.resetLesson` stays unfiltered, so hidden answers are deleted with their `answer-saved` and draft drop |
 | `AnswerReadRepository.findForStudent` | the `TREE` fragment is shared with the teacher read: give the student its own `ON` filter. In `WHERE` it would turn an all-hidden lesson into 404 |
 | `AnswerReadRepository.findForTeacher` / `findForItems` | no filter; select `teacher_only` for the teacher entry |
 | `AnswerReadRepository.countByLesson` | `ON` of `items` |
@@ -38,7 +39,7 @@ A filter goes into the `JOIN ... ON` where a parent row must survive, never `WHE
 | `VocabularyRepository.VIEW_COLUMNS` | `item_id` null when the item is hidden and the view is the student's (`teacherId` null); the view is shared with the teacher |
 | `LiveSessionRepository.lockItemPartInLesson` (follow) | also return the flag; 409 after the existing checks |
 | `LiveSessionRepository.findItemIdsOfLesson` (draft drop) | leave hidden ids out |
-| `InProcessLiveEventHub.answerUpdated` | no `answer-updated` to the student for a hidden item; `answer-saved` to the teacher unchanged |
+| `InProcessLiveEventHub.answerUpdated` | no `answer-updated` to the student for a hidden item; `answer-saved` to the teacher unchanged. `answerSaved` (the student's own submit or restart) is not filtered, see Risks |
 
 The teacher answer entry (`TeacherAnswer`, so also homework R7) gains `teacherOnly`, the item's current flag, next to `itemChanged`; it is not part of the snapshot `item`. An unanswered hidden item of a completed homework has `answer` null and so no mark.
 
@@ -57,7 +58,7 @@ Each race has a test that starts from a held row lock (`answers/support/HeldLock
 | Race | Covered by | Test, red without it |
 |---|---|---|
 | set vs homework create, add item (both orders) | teacher row lock (course lock behind it) | `items/R8-S11`: red without the setter's teacher and course locks |
-| set vs submit (both orders) | setter's item `FOR UPDATE` vs submit's `FOR KEY SHARE`, flag re-read in that select | `answers/R2-S18` with gap-fill (a type that links no files, so no teacher lock hides it): red without `lockItem` |
+| set vs submit (both orders) | setter's item `FOR UPDATE` vs submit's `FOR KEY SHARE`, flag re-read in that select | `answers/R2-S18` with gap-fill (a type that links no files, so no teacher lock hides it). The setter is blocked after its update, on a `live_sessions` row focused on the item that `liveFocus.clear` must update; then the submit is sent: red without `lockItem` (the submit returns 200 while the `PUT` is pending) |
 | set vs item and lesson restart | restart's teacher `FOR SHARE` | `answers/R15-S14`: red without the setter's teacher lock |
 | set vs vocabulary add, wordlist add | their teacher `FOR SHARE` and item `FOR KEY SHARE` | `vocabulary/R1-S13`, `item-wordlist/R3-S14`: red without both the teacher and item locks |
 | set vs follow (both orders) | lesson `FOR UPDATE` vs follow's `FOR KEY SHARE` | `live-lesson/R7-S16`: red without the lesson and item locks |
@@ -89,8 +90,9 @@ No change: the frontend picks the fields it uses from item and answer responses 
 ## Risks / Trade-offs
 
 - [A new student-facing item query forgets the filter] -> `items` R9 states the rule for every endpoint; `items/R9-S1` checks five reads together.
-- [A read or event under way still carries the item] -> accepted (Clarification 9). A submit committed just before the hide may still be announced to the student as `answer-updated` with its id only.
+- [A read or event under way still carries the item] -> accepted (Clarification 9). A submit or restart committed just before the hide may still be announced to the student as `answer-updated` with its id only (`items` R9, `live-lesson` R15).
 - [PR larger than the size target] -> accepted (Clarification 10).
+- [A `returned` homework that the student never sends again, or of a deactivated student, keeps its items from being hidden short of unassigning, and the 409 names no student or homework] -> not fixed here; a follow-up issue is filed.
 
 ## Migration Plan
 

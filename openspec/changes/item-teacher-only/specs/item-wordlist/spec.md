@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: R3 A student adds the words of a wordlist item to their dictionary
-`POST /api/student/courses/{courseId}/lessons/{lessonId}/items/{itemId}/vocabulary` with `{words: [1-50 stored words]}` or `{all: true}` SHALL add them atomically as entries of the pair (course target, the item's `translationLanguage`; unlike vocabulary R1): 200 `{added, skipped: [{word, reason: DUPLICATE}]}` in request or item order. Order: 404 access (student-content R4; also teacher-only), 400 body, 409 `TRANSLATION_NOT_APPLICABLE`, 409 `VOCABULARY_LIMIT_REACHED`; a 409 adds nothing.
+`POST /api/student/courses/{courseId}/lessons/{lessonId}/items/{itemId}/vocabulary` with `{words: [1-50 stored words]}` or `{all: true}` SHALL add them atomically as entries of the pair (course target, item's `translationLanguage`; unlike vocabulary R1): 200 `{added, skipped: [{word, reason: DUPLICATE}]}` in request/item order. Order: 404 access (student-content R4; teacher-only too), 400 body (read after it), 409 `TRANSLATION_NOT_APPLICABLE`, 409 `VOCABULARY_LIMIT_REACHED`; a 409 adds nothing.
 
 #### Scenario: item-wordlist/R3-S1 The selected words are added with the item's own pair, even when the student's native language differs
 - **GIVEN** a student "Anna Smith" with native language "uk" assigned to the course "English B1" (instruction "en", target "en") of teacher A, with a lesson open for her holding the `wordlist` item "Fruit words" (`translationLanguage` "de") with the rows ("apple", "Apfel"), ("pear", "Birne") and ("plum", "Pflaume"), and no entries
