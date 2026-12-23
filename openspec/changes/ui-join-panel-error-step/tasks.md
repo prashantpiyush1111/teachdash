@@ -9,7 +9,7 @@ Frontend-only change: no "Failing tests" section and no test review task. One sm
 - [ ] 1.3 In `frontend/src/pages/JoinLinkPanel.tsx` pass `reserve` whenever `link === undefined`. Done when the 1.2 test passes on `phone-safari` first, then `desktop-chromium` and `phone-chrome`.
 - [ ] 1.4 Edit the two tests of `frontend/src/pages/StudentsJoinLink.test.tsx` as design.md "Existing tests this change edits" says. Done when the file's tests pass.
 - [ ] 1.5 Run lint, the format check, the unit tests, the build and `scripts/check-scenario-coverage.sh --strict`. Then run `studentsJoinLink`, `errorBanner` and `statusRegions` with `--grep-invert zshots` on `phone-safari` first, then `desktop-chromium` and `phone-chrome`. Done when all pass.
-- [ ] 1.6 Take the after shots (design.md "Shot list", shots 1 and 3 to 5) by `.agents/zshots.md` and carry out live-check items 1 to 4. Done when the five PNGs exist and each item's result is recorded.
+- [ ] 1.6 Take the after shots (design.md "Shot list", shots 1 and 3 to 6) by `.agents/zshots.md` and carry out live-check items 1 to 4. Done when the six PNGs exist and each item's result is recorded.
 
 ## Workflow follow-up
 

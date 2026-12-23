@@ -22,7 +22,7 @@ Measured panel heights on main (px, loading / load error): 1280 `en` and `ru` 14
 
 ## Risks / Trade-offs
 
-- [A later, longer `loadFailed` text that needs more lines than the no-link text and its button room would grow the error state again] → the R4-S18 e2e catches it in `en` and `ru`.
+- [The `loadFailed` text must take at least one line fewer than the no-link text, or the error state grows past the reserve and the step comes back] → true at every width measured; the R4-S18 e2e catches a longer text in `en` and `ru`, at 1280 and 360 only.
 - [In the error state the `ErrorWithRetry` box now fills the grid cell] → it has no background, so nothing shows; "Try again" is pressed with a real click in R4-S18, and web-client R31-S12 (`errorBanner`) covers the banner and button place.
 - [Blank space under "Try again"] → accepted (proposal D2).
 
@@ -75,6 +75,8 @@ Reused unchanged: `Panel`, `ErrorWithRetry`. Existing tokens only (`--space-grou
 
 ### Live-check items
 
+Every item needs a teacher with at least one student, so that the table is under the panel.
+
 1. `/teacher/students`, teacher, `en`, 360px: open "Join link" with the join-link request blocked; load error, then "Try again": the table does not move. Not a shot: phone width.
 2. Same, `ru`, 360px: banner on two lines, table still. Not a shot: phone width and locale.
 3. Same, `ru`, 1280px. Not a shot: other locale.
@@ -104,3 +106,4 @@ Desktop 1280x800, `en`. Folder `frontend/screenshots/ui-join-panel-error-step/`.
 3. Crop, after: the same in the load error. Reason: the changed state.
 4. Crop, after: loading with the table header. Reason: shows the equal height.
 5. Crop, after: no link with the table header. Reason: shows the equal height.
+6. Crop, after: retry pending with the table header. Reason: the other changed state (dimmed "Try again").

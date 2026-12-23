@@ -36,7 +36,7 @@ None.
 
 ### Modified Capabilities
 
-- `web-teacher-students`: R4 gets the new scenario R4-S18 (equal panel height); R4-S1 to R4-S17 are unchanged.
+- `web-teacher-students`: R4 gets one sentence on the equal panel height and the new scenario R4-S18; R4-S1 to R4-S17 are unchanged.
 - `web-client`: R31, wording of scenario R31-S11 only (its first and last THEN lines).
 
 ## Impact

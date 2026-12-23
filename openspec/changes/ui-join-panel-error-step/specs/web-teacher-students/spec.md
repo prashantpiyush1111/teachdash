@@ -2,7 +2,7 @@
 
 ### Requirement: R4 Join link
 
-`/teacher/students` SHALL have a quiet "Join link" button in the page header that opens and closes an inline panel, closed on arrival, which loads the teacher's link (student-enrolment R8) at each opening. The panel SHALL show the link with its expiry, "Copy", "Replace link" and "Turn off", or "Create link" when there is no link (an expired link counts as none). "Replace link" SHALL need no confirmation, "Turn off" SHALL be confirmed in a dialog.
+`/teacher/students` SHALL have a quiet "Join link" button in the page header that opens and closes an inline panel, closed on arrival, which loads the teacher's link (student-enrolment R8) at each opening. The panel SHALL show the link with its expiry, "Copy", "Replace link" and "Turn off", or "Create link" when there is no link (an expired link counts as none). "Replace link" SHALL need no confirmation, "Turn off" SHALL be confirmed in a dialog. Until a create, replace or turn off, the panel SHALL have the same height while it loads, on a load error, during a retry and with no link.
 
 #### Scenario: web-teacher-students/R4-S1 The header button opens and closes the panel
 - **GIVEN** a teacher opens `/teacher/students`, in `en` and in `ru`
