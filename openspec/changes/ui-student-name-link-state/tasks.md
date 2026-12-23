@@ -17,9 +17,10 @@ Test titles start with the scenario ID. Frontend-only change: no "Failing tests"
 - [x] 2.2 `e2e/studentResultsRow.spec.ts`: the exact `history.state.usr` gets `userId` (R5-S1). `e2e/studentResults.spec.ts`: the R5-S7 not-found check also asserts "Back: Lessons", and a new 360 CSS px run reached from the "Results" link (student unassigned) asserts the parent line "Lessons" and the back button "Back: Lessons".
 - [x] 2.3 Shots 1 and 2 of design.md "Shot list", before and after.
 - [x] 2.4 `npm run lint`, `npm run format:check`, `npm run build`, `npm test`, `scripts/check-scenario-coverage.sh`, and targeted Playwright (`--project=desktop-chromium --grep-invert zshots`): `linkStateUsers`, `studentResults`, `studentResultsRow`, `studentLessonsFit`, `lessonPreview`, `studentLesson`, `studentCourses`. The full suite on all 3 projects is the test-runner's.
+- [x] 2.5 Full Playwright suite on all 3 projects, local, 2026-12-23, on the trial merge of ad38bb06 with origin/main ab69f6d2: 3143 passed, 0 failed, 0 flaky, 670 skipped, 17.1 min.
 
 ## Workflow follow-up
 
-- [ ] Code review gate.
-- [ ] Archive the change in the same PR.
-- [ ] Mark the PR ready for the final code owner review.
+- [x] Code review gate.
+- [x] Archive the change in the same PR.
+- [x] Mark the PR ready for the final code owner review.
