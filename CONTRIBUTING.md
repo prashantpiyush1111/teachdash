@@ -87,7 +87,8 @@ tests phase of a backend change (tests fail by design); in a frontend change
 tests (a frontend change has no tests phase). A format failure (the `format` job)
 is not expected red. A PR runs the whole backend suite, in three shards (`backend (1)`, `backend (2)`, `backend (3)`): each runs the classes whose hashed name falls in its shard (`-PtestShard=<i>/<n>`; leave it out locally to run everything), plus frontend, coverage and format. Pull requests run no Playwright tests, so `ci-ok` on a PR does
 not include e2e. After a merge, `main` runs the e2e suite on all 3 projects (desktop
-Chromium, phone Chrome, phone Safari), and `ci-ok` on `main` needs it. A red `main`
+Chromium, phone Chrome, phone Safari), and `ci-ok` on `main` needs it. Each project
+runs there in two shards, split by file (`e2e (phone-safari, 1)`, `e2e (phone-safari, 2)`). A red `main`
 opens an issue titled `main red: <name>`, one per failed test or step; fix it
 at once. Run the Playwright tests of a frontend change locally.
 
