@@ -80,7 +80,7 @@ web-client R31-S11 ("the message is a status inside the box that appears") stays
 
 ## Impact
 
-- `frontend/src/ui/IssuedLink.tsx`, `frontend/src/pages/JoinLinkPanel.tsx` and their tests, `frontend/src/frame.test.tsx`, `frontend/e2e/studentsJoinLink.spec.ts`. `ui/Panel.tsx` is used as it is.
+- `frontend/src/ui/IssuedLink.tsx`, `frontend/src/pages/JoinLinkPanel.tsx` and their tests, `frontend/src/frame.test.tsx`, `frontend/e2e/studentsJoinLink.spec.ts`. In `ui/Panel.tsx` only the comment changes.
 - `JoinLinkPanel.tsx` is edited only in its render part: #878 edits its two error-text lines.
 - No API, backend, migration, token or dependency change.
 - This PR does not finish #563. The issue stays open for PR 2. The flow scripts write `Closes #563` into the PR, so the issue must be kept open, or reopened, at the merge.
