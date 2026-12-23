@@ -21,7 +21,7 @@ Process rules for every Playwright or stack run: wait for a free Playwright queu
 
 ## 3. `/join` without signed-in navigation
 
-- [ ] 3.1 Extend the `[web-client/R36-S27]` test in `frame.test.tsx` over `/join` for anonymous, student, teacher and admin at both widths: no rail, title bar, tab bar or Profile menu; the band language select is present (decision 4). Commit.
+- [x] 3.1 Extend the `[web-client/R36-S27]` test in `frame.test.tsx` over `/join` for anonymous, student, teacher and admin at both widths: no rail, title bar, tab bar or Profile menu; the band language select is present (decision 4). Commit.
 
 ## 4. Checks
 

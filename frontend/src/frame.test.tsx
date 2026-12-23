@@ -1102,6 +1102,46 @@ test('[web-client/R36-S27] Public and unresolved pages omit signed-in navigation
   ).toBeTruthy()
   signedIn.unmount()
 
+  // the join page, for every visitor at both widths, has only its band
+  for (const wide of [false, true]) {
+    for (const role of [undefined, 'STUDENT', 'TEACHER', 'ADMIN']) {
+      backend(role ?? '', {
+        ...(role ? {} : { me: () => problem(401, 'UNAUTHENTICATED') }),
+        'join-links/preview': () => Response.json({ teacherName: 'Мария' }),
+      })
+      window.history.replaceState(null, '', '/join#token=abc')
+      const join = open('/join', wide)
+      const run = `${role ?? 'anonymous'}, wide: ${wide}`
+      // the text of this visitor's view, so the session is resolved
+      const view = {
+        anonymous: en.join.intro.replace('{{teacher}}', 'Мария'),
+        STUDENT: en.join.signedInAs.replace('{{name}}', 'Anna Smith'),
+        TEACHER: en.join.staff,
+        ADMIN: en.join.staff,
+      }[role ?? 'anonymous']!
+      expect(await screen.findByText(view), run).toBeTruthy()
+
+      // no rail or tab bar, no title bar (the band is the only one), no Profile menu
+      expect(
+        screen.queryByRole('navigation', { name: en.rail.label }),
+        run,
+      ).toBeNull()
+      expect(screen.queryByRole('button', { name: /^Back:/ }), run).toBeNull()
+      expect(
+        screen.queryByRole('button', { name: en.header.profile }),
+        run,
+      ).toBeNull()
+      expect(
+        screen
+          .getByRole('combobox', { name: en.uiLanguage.label })
+          .closest('header'),
+        run,
+      ).toBe(screen.getByRole('banner'))
+      join.unmount()
+    }
+  }
+  window.history.replaceState(null, '', '/')
+
   fetchMock.mockReturnValue(new Promise(() => undefined))
   const loading = open('/teacher')
   expect(screen.getByText(en.ui.loading)).toBeTruthy()
