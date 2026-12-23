@@ -16,15 +16,15 @@ Process rules for every Playwright or stack run: work only in this clone; never 
 
 ## 2. The join-link panel and the issued-link box
 
-- [ ] 2.1 `pages/JoinLinkPanel.tsx`: the pending retry (decision 4). Change the existing `[web-teacher-students/R4-S10]` load test in `pages/StudentsJoinLink.test.tsx`: hold the retry, the alert and the same button stay, `aria-disabled`, focused, no "Loading…", a second press sends nothing; after a new failure the same element keeps focus.
-- [ ] 2.2 `ui/IssuedLink.tsx`: the pending copy moves with `focusMemoryRef` (decision 5). Tests in `ui/IssuedLink.test.tsx`: `[web-admin-teachers/R3-S14]` (success and failure; focus inside and outside the box; a repeated press in its 100 ms wait; a second move before the write settles; in the moved box, "Close", another link and a newer press while the write is pending; one run under `StrictMode`).
-- [ ] 2.3 The new copy-by-hand text in `i18n/en.json` and `i18n/ru.json` (design.md "Copy"); `[web-admin-teachers/R3-S14]` checks it in `en` and `ru`.
-- [ ] 2.4 The mutant runs (decision 6): `[web-admin-teachers/R3-S13]` moves the box after a successful "Copy" (fails with `result !== undefined`); a `[web-admin-teachers/R3-S11]` run that fails without `repeatWaiting.current = false` in the drop effect. Then break each new and each untested branch of `ui/IssuedLink.tsx` by mutation, also these two, the focus-inside check before selecting, `index >= 0`, following only once when the memory effect re-runs and the same-link match; run `ui/IssuedLink.test.tsx` for each, add a run where none fails, restore the code and record each mutation and its result in the implementer's report.
-- [ ] 2.5 Commit.
+- [x] 2.1 `pages/JoinLinkPanel.tsx`: the pending retry (decision 4). Change the existing `[web-teacher-students/R4-S10]` load test in `pages/StudentsJoinLink.test.tsx`: hold the retry, the alert and the same button stay, `aria-disabled`, focused, no "Loading…", a second press sends nothing; after a new failure the same element keeps focus.
+- [x] 2.2 `ui/IssuedLink.tsx`: the pending copy moves with `focusMemoryRef` (decision 5). Tests in `ui/IssuedLink.test.tsx`: `[web-admin-teachers/R3-S14]` (success and failure; focus inside and outside the box; a repeated press in its 100 ms wait; a second move before the write settles; in the moved box, "Close", another link and a newer press while the write is pending; one run under `StrictMode`).
+- [x] 2.3 The new copy-by-hand text in `i18n/en.json` and `i18n/ru.json` (design.md "Copy"); `[web-admin-teachers/R3-S14]` checks it in `en` and `ru`.
+- [x] 2.4 The mutant runs (decision 6): `[web-admin-teachers/R3-S13]` moves the box after a successful "Copy" (fails with `result !== undefined`); a `[web-admin-teachers/R3-S11]` run that fails without `repeatWaiting.current = false` in the drop effect. Then break each new and each untested branch of `ui/IssuedLink.tsx` by mutation, also these two, the focus-inside check before selecting, `index >= 0`, following only once when the memory effect re-runs and the same-link match; run `ui/IssuedLink.test.tsx` for each, add a run where none fails, restore the code and record each mutation and its result in the implementer's report.
+- [x] 2.5 Commit.
 
 ## 3. Checks
 
-- [ ] 3.1 `npm --prefix frontend run lint`, the unit tests, the build and `scripts/check-scenario-coverage.sh` pass.
+- [x] 3.1 `npm --prefix frontend run lint`, the unit tests, the build and `scripts/check-scenario-coverage.sh` pass.
 - [ ] 3.2 The test-runner runs the full local Playwright suite on all 3 projects.
 - [ ] 3.3 Take the final shots of design.md "Shot list" per `.agents/zshots.md` into `frontend/screenshots/ui-join-page-fixes/`, keeping `before/`.
 - [ ] 3.4 Publish the "Live check" block (`scripts/flow/pr-block live-check <file>`) with the items of design.md "Live-check items". The checks are a person's.

@@ -18,8 +18,8 @@ import { Text } from '../ui/Text'
 type Request = 'load' | 'create' | 'replace' | 'off'
 type Message = { tone: 'success' | 'neutral' | 'danger'; text: string }
 // The control that takes focus when the running request ends (the pressed button, which was
-// disabled meanwhile, or the one that replaces it). `loaded` is set by "Try again", which gives
-// way to "Loading…": the first control of the state that follows takes focus.
+// disabled meanwhile, or the one that replaces it). `loaded` is set by "Try again", which stays
+// until the answer: then `retry` again, or the first control of the state that follows.
 type FocusTarget = 'create' | 'replace' | 'off' | 'retry' | 'loaded'
 
 // The teacher's join link, in the panel under the page header. It mounts when the panel
@@ -59,7 +59,6 @@ export function JoinLinkPanel({
   async function load(signal?: AbortSignal) {
     busyRef.current = true
     setRunning('load')
-    setLoadFailed(false)
     try {
       const loaded = await getJoinLink(signal)
       if (mounted.current && !signal?.aborted) {
@@ -107,7 +106,7 @@ export function JoinLinkPanel({
         : target === 'replace'
           ? replaceButton.current
           : target === 'retry'
-            ? // the new "Try again", the only button of the load error
+            ? // "Try again", the only button of the load error
               root.current?.querySelector('button')
             : offDialogButton.current
     control?.focus()
@@ -201,6 +200,7 @@ export function JoinLinkPanel({
       <ErrorWithRetry
         message={t('students.joinLink.loadFailed')}
         retryVariant="secondary"
+        busy={running === 'load'}
         onRetry={() => {
           focusTarget.current = 'loaded'
           void load()

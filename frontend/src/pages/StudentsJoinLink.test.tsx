@@ -519,13 +519,38 @@ test('[web-teacher-students/R4-S10] A failed load shows an alert and a retry', a
   const retry = screen.getByRole('button', { name: en.ui.tryAgain })
   expect(/secondary/.test(retry.className)).toBe(true)
 
-  // when Try again is pressed and the load fails again
+  // when Try again is pressed and the retry is held
+  let release: (answer: Response) => void = () => undefined
+  answers[0] = () => new Promise<Response>((done) => (release = done))
+  const alert = screen.getByRole('alert')
+  retry.focus()
   fireEvent.click(retry)
 
-  // then the new Try again has focus
-  await waitFor(() => expect(calls(GET_LINK)).toHaveLength(2))
-  const second = await screen.findByRole('button', { name: en.ui.tryAgain })
-  await waitFor(() => expect(document.activeElement).toBe(second))
+  // then the alert and the same focused button stay, and no "Loading…"
+  expect(calls(GET_LINK)).toHaveLength(2)
+  expect(screen.getByRole('alert')).toBe(alert)
+  expect(alert.textContent).toContain(en.students.joinLink.loadFailed)
+  expect(screen.getByRole('button', { name: en.ui.tryAgain })).toBe(retry)
+  expect(retry.getAttribute('aria-disabled')).toBe('true')
+  expect(retry.hasAttribute('disabled')).toBe(false)
+  expect(document.activeElement).toBe(retry)
+  expect(screen.queryByText(en.ui.loading)).toBeNull()
+
+  // when it is pressed again
+  fireEvent.click(retry)
+
+  // then no request is sent
+  expect(calls(GET_LINK)).toHaveLength(2)
+
+  // when the retry fails, with focus lost meanwhile (as after a mouse press in Safari)
+  retry.blur()
+  release(problem(500, 'INTERNAL_ERROR'))
+
+  // then the same Try again has focus and takes presses again
+  await waitFor(() => expect(document.activeElement).toBe(retry))
+  expect(screen.getByRole('button', { name: en.ui.tryAgain })).toBe(retry)
+  expect(retry.hasAttribute('aria-disabled')).toBe(false)
+  const second = retry
 
   // when it is pressed and the link loads
   fireEvent.click(second)
@@ -533,6 +558,7 @@ test('[web-teacher-students/R4-S10] A failed load shows an alert and a retry', a
   // then the link field has focus
   const field = await screen.findByDisplayValue(L1.link)
   expect(calls(GET_LINK)).toHaveLength(3)
+  expect(screen.queryByRole('alert')).toBeNull()
   await waitFor(() => expect(document.activeElement).toBe(field))
 
   // given the panel reopened, a failed load, then no link
