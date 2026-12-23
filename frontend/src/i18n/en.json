@@ -241,6 +241,7 @@
     },
     "empty": "No teachers yet. Use the button above to add the first one.",
     "refreshFailed": "The list of teachers could not be refreshed.",
+    "linkNotShown": "{{name}}: a link was created, but it could not be shown. Earlier links no longer work. To create a new one, use “{{action}}”.",
     "status": {
       "ACTIVE": "Active",
       "WAITING": "Waiting for password",

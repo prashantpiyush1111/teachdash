@@ -14,6 +14,7 @@ import {
   createTeacher,
   deactivateTeacher,
   issueResetLink,
+  LinkNotShownError,
   listTeachersPage,
   reactivateTeacher,
   teacherStatus,
@@ -448,7 +449,12 @@ export function AdminTeachersPage() {
     name: string
     opener: HTMLElement
   }>()
-  const [actionError, setActionError] = useState<string>()
+  // The page's message above the list. An instruction says what to do next, so it outlives
+  // the view; a failure message is dropped with it.
+  const [actionError, setActionError] = useState<{
+    text: string
+    instruction?: boolean
+  }>()
   const [refocusId, setRefocusId] = useState<string>()
   const [linkCopy, setLinkCopy] = useState<CopyStatus>('idle')
   const addTeacher = useRef<HTMLButtonElement>(null)
@@ -472,6 +478,8 @@ export function AdminTeachersPage() {
   // The next location change is this page's own (a search commit, the past-the-end replace):
   // the draft and the typing timer are left alone.
   const ownChange = useRef(false)
+  // The view a past-the-end replace goes to: it is part of a reload, so it drops no message.
+  const replacedView = useRef<{ q: string; page: number }>(undefined)
   // The next response is the answer to a search: it is announced (not a first load, a row
   // action or a retry).
   const announce = useRef<'search' | 'page' | false>(false)
@@ -489,6 +497,12 @@ export function AdminTeachersPage() {
   // The pager button that has focus now, if any; kept when a press disables it, so the
   // focus rule can move on from it.
   const pagerFocus = useRef<RefObject<HTMLButtonElement | null> | null>(null)
+
+  // Drops a failure message and keeps an instruction.
+  const dropFailure = useCallback(
+    () => setActionError((error) => (error?.instruction ? error : undefined)),
+    [],
+  )
 
   useEffect(() => {
     viewRef.current = { q, page }
@@ -619,6 +633,7 @@ export function AdminTeachersPage() {
           const last = Math.ceil(result.total / PAGE_SIZE)
           setLoaded(undefined)
           ownChange.current = true
+          replacedView.current = { q: view.q, page: Math.max(last, 1) }
           setParamsRef.current(
             (previous) => {
               const next = new URLSearchParams(previous)
@@ -717,6 +732,16 @@ export function AdminTeachersPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch for the URL's view
     void load()
   }, [load, q, page])
+
+  // A search, the pager, Back or Forward drop a failure message. Not the past-the-end
+  // replace, unless another navigation overtook it.
+  useEffect(() => {
+    const replaced = replacedView.current
+    replacedView.current = undefined
+    if (replaced?.q !== q || replaced.page !== page) {
+      dropFailure()
+    }
+  }, [q, page, dropFailure])
 
   // An invalid `page`, a blank or over-long `q` in the URL is rewritten (replace).
   useEffect(() => {
@@ -881,14 +906,31 @@ export function AdminTeachersPage() {
     setShownLink(next)
   }
 
+  // Removes this teacher's link box: the link in it no longer works.
+  function dropLink(id: string) {
+    setShownLink((current) => (current?.id === id ? undefined : current))
+  }
+
+  // The ref stops a second press before the next render; the state draws the busy row.
+  function setBusy(id: string, action: RowAction | undefined) {
+    if (action) {
+      busyRef.current.set(id, action)
+    } else {
+      busyRef.current.delete(id)
+    }
+    if (mounted.current) {
+      setBusyActions(Object.fromEntries(busyRef.current))
+    }
+  }
+
   const clearRefocus = useCallback(() => setRefocusId(undefined), [])
 
   useLayoutEffect(() => {
     const button = refusedIssuer.current
     if (button && !button.disabled) {
       refusedIssuer.current = undefined
-      // Only when disabling the button took focus away, not when the admin has moved on.
-      if (document.activeElement === document.body) {
+      // Not when the admin has moved on. Safari leaves a tap's focus on <main>.
+      if (focusUnmoved(button)) {
         button.focus()
       }
     }
@@ -905,8 +947,7 @@ export function AdminTeachersPage() {
     if (busyRef.current.has(teacher.id)) {
       return false
     }
-    busyRef.current.set(teacher.id, pressed)
-    setBusyActions(Object.fromEntries(busyRef.current))
+    setBusy(teacher.id, pressed)
     setActionError(undefined)
     setRefocusId(undefined)
     let succeeded = false
@@ -920,19 +961,33 @@ export function AdminTeachersPage() {
     } catch (failure) {
       // Only the link actions pass their button.
       keepList = issuer !== undefined && isForbidden(failure)
-      if (keepList) {
+      const notShown = failure instanceof LinkNotShownError
+      if (issuer && (keepList || notShown)) {
         refusedIssuer.current = issuer
       }
       if (mounted.current) {
-        setActionError(errorMessage(failure, t))
+        if (notShown) {
+          // The new link replaced the earlier ones, also the one still shown.
+          dropLink(teacher.id)
+          setActionError({
+            text: t('adminTeachers.linkNotShown', {
+              name: teacher.name,
+              action: t(
+                pressed === 'reset'
+                  ? 'adminTeachers.actions.resetLink'
+                  : 'adminTeachers.actions.inviteLink',
+              ),
+            }),
+            instruction: true,
+          })
+        } else {
+          setActionError({ text: errorMessage(failure, t) })
+        }
       }
     } finally {
-      busyRef.current.delete(teacher.id)
-      if (mounted.current) {
-        setBusyActions(Object.fromEntries(busyRef.current))
-        if (!keepList) {
-          void load()
-        }
+      setBusy(teacher.id, undefined)
+      if (mounted.current && !keepList) {
+        void load()
       }
     }
     return succeeded
@@ -950,6 +1005,8 @@ export function AdminTeachersPage() {
       setConfirming(undefined)
       // The reload swaps Deactivate for Reactivate; focus follows it.
       if (done) {
+        // The backend voids the links of a deactivated account.
+        dropLink(target.id)
         setRefocusId(target.id)
       }
     }
@@ -971,8 +1028,12 @@ export function AdminTeachersPage() {
         link: created.link,
         issuer,
       })
+      setActionError(undefined)
     } else {
-      setActionError(t('adminTeachers.create.noLink', { email }))
+      setActionError({
+        text: t('adminTeachers.create.noLink', { email }),
+        instruction: true,
+      })
     }
     setCreating(undefined)
     // An earlier pin ends with the new create; the lookup below may pin the new teacher.
@@ -986,6 +1047,7 @@ export function AdminTeachersPage() {
 
   function closeLink(issuer?: HTMLButtonElement) {
     setShownLink(undefined)
+    dropFailure()
     if (issuer?.isConnected && !issuer.disabled) {
       issuer.focus()
     } else {
@@ -1055,7 +1117,7 @@ export function AdminTeachersPage() {
         <FrameBanner />
         {!linkRowShown ? linkBox : null}
         {actionError ? (
-          <StatusMessage tone="danger">{actionError}</StatusMessage>
+          <StatusMessage tone="danger">{actionError.text}</StatusMessage>
         ) : null}
       </PageContent>
       <Toolbar>
@@ -1096,6 +1158,7 @@ export function AdminTeachersPage() {
               busy={retrying}
               retryRef={retryButton}
               onRetry={() => {
+                dropFailure()
                 retryPressed.current = true
                 void load(true)
               }}

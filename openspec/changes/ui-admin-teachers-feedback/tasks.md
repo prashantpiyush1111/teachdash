@@ -13,12 +13,12 @@ A frontend-only change: no "Failing tests" section and no test review task. Desi
 
 ## 2. Row actions and their messages
 
-- [ ] 2.1 Two kinds of message and their clearing (decision 5). Verify: Vitest passes for web-admin-teachers/R4-S10; the tests of R2-S24, R4-S6, R4-S7, R5-S5, R5-S7 and web-client/R32-S6 pass unchanged.
-- [ ] 2.2 The link box goes with a successful deactivation (decision 6); change the R2-S22 assertion (design.md table). Verify: Vitest passes for web-admin-teachers/R3-S15 and the changed R2-S22.
-- [ ] 2.3 `LinkNotShownError` in `api/adminTeachers.ts`, the page's message, its focus and `adminTeachers.linkNotShown` in `en` and `ru` (decision 7). Verify: Vitest passes for web-admin-teachers/R5-S8 in `AdminTeachersPage.test.tsx` (messages, box, `mailedTo`, network and non-2xx controls, token in no page text, console output or storage) and in `api/adminTeachers.test.ts` (the error: no token in `message`, no `cause`; the control that `JSON.parse`'s message quotes the body).
-- [ ] 2.4 Playwright in `frontend/e2e/adminTeachers.spec.ts` for web-admin-teachers/R5-S8: with a stubbed unreadable reset answer the pressed button has focus again, and in a second run focus stays on a control the admin moved to while the answer was held. Verify: it passes on `desktop-chromium`, and once on `phone-chrome` and `phone-safari`.
-- [ ] 2.5 `setBusy` (decision 8) and the retitle of the R29-S4 test (design.md table). Verify: the tests of web-admin-teachers/R4-S2, R5-S4 and web-client/R29-S4 pass with no assertion change.
-- [ ] 2.6 Verify: lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh --strict` pass, and `adminTeachers.spec.ts` and `adminDialogs.spec.ts` pass on `desktop-chromium`.
+- [x] 2.1 Two kinds of message and their clearing (decision 5). Verify: Vitest passes for web-admin-teachers/R4-S10; the tests of R2-S24, R4-S6, R4-S7, R5-S5, R5-S7 and web-client/R32-S6 pass unchanged.
+- [x] 2.2 The link box goes with a successful deactivation (decision 6); change the R2-S22 assertion (design.md table). Verify: Vitest passes for web-admin-teachers/R3-S15 and the changed R2-S22.
+- [x] 2.3 `LinkNotShownError` in `api/adminTeachers.ts`, the page's message, its focus and `adminTeachers.linkNotShown` in `en` and `ru` (decision 7). Verify: Vitest passes for web-admin-teachers/R5-S8 in `AdminTeachersPage.test.tsx` (messages, box, `mailedTo`, network and non-2xx controls, token in no page text, console output or storage) and in `api/adminTeachers.test.ts` (the error: no token in `message`, no `cause`; the control that `JSON.parse`'s message quotes the body).
+- [x] 2.4 Playwright in `frontend/e2e/adminTeachers.spec.ts` for web-admin-teachers/R5-S8: with a stubbed unreadable reset answer the pressed button has focus again, and in a second run focus stays on a control the admin moved to while the answer was held. Verify: it passes on `desktop-chromium`, and once on `phone-chrome` and `phone-safari`.
+- [x] 2.5 `setBusy` (decision 8) and the retitle of the R29-S4 test (design.md table). Verify: the tests of web-admin-teachers/R4-S2, R5-S4 and web-client/R29-S4 pass with no assertion change.
+- [x] 2.6 Verify: lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh --strict` pass, and `adminTeachers.spec.ts` and `adminDialogs.spec.ts` pass on `desktop-chromium`.
 
 ## 3. Checks, shots and live check
 

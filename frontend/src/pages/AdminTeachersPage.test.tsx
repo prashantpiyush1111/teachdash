@@ -2507,7 +2507,7 @@ test('[web-client/R29-S4] Reactivate shows its busy label and the other row butt
   ).toHaveLength(1)
 })
 
-test('[web-client/R29-S4] Confirm shows its busy label, Cancel keeps its label and is disabled, and the row Deactivate is not busy', async () => {
+test('[web-client/R29-S4] Deactivate shows its busy label, Keep active keeps its label and is disabled, and the row Deactivate is not busy', async () => {
   // given the deactivate dialog and a request that is held
   world([teacher()], { [DEACTIVATE]: () => new Promise<Response>(() => {}) })
   open()
@@ -4549,8 +4549,8 @@ test.each([
     )
     expect(screen.queryByRole('alert')).toBeNull()
     expect(document.activeElement).toBe(await addButton())
-    // R3-S9: her link is above the list
-    expect(screen.getByDisplayValue(ZOE_LINK).closest('table')).toBeNull()
+    // R3-S15: her link is gone with the deactivation
+    expect(screen.queryByDisplayValue(ZOE_LINK)).toBeNull()
   },
 )
 
@@ -5140,3 +5140,817 @@ test('[web-admin-teachers/R2-S13] A language retry with focus left on the dialog
 
   await waitForFocus(languageSelect)
 })
+
+// ---- A stale row action error is cleared (R4-S10) ----
+
+type AlertKind = 'failure' | 'noLink' | 'linkNotShown'
+
+function notShown(name: string, action: string) {
+  return `${name}: a link was created, but it could not be shown. Earlier links no longer work. To create a new one, use “${action}”.`
+}
+
+function noLinkText(email: string) {
+  return en.adminTeachers.create.noLink.replace('{{email}}', email)
+}
+
+const ALERTS: Record<AlertKind, string> = {
+  failure: en.errors.NOT_FOUND,
+  noLink: noLinkText('nolink@example.com'),
+  linkNotShown: notShown('Person 01', en.adminTeachers.actions.resetLink),
+}
+
+const KINDS = ['failure', 'noLink', 'linkNotShown'] as const
+
+// 45 teachers where an action of `kind` on the current page leaves its alert. `state.next`
+// answers the next load of the view; `state.third` holds Person 03's link request.
+function staleBackend(kind: AlertKind, failing = '100') {
+  const answer = searchable(people(45))
+  const third = heldAnswer()
+  const state = {
+    next: undefined as (() => Response | Promise<Response>) | undefined,
+    third,
+    created: [] as unknown[],
+  }
+  state.created =
+    kind === 'noLink'
+      ? [{ id: ZOE_ID }]
+      : [{ id: ZOE_ID, setPasswordLink: 'x' }]
+  listBackend(
+    (params) => {
+      const next = state.next
+      if (params.get('size') !== '100' && next) {
+        state.next = undefined
+        return next()
+      }
+      return answer(params)
+    },
+    {
+      [`POST admin/users/${failing}/reset-link`]: () =>
+        kind === 'linkNotShown' ? json({}, 201) : problem(404, 'NOT_FOUND'),
+      'POST admin/users/101/reset-link': () =>
+        json({ link: 'https://x.test/set#token=p2' }, 201),
+      'POST admin/users/102/reset-link': () => third.answer,
+      'POST admin/teachers': () => json(state.created.shift(), 201),
+    },
+  )
+  return state
+}
+
+async function settled(loads: number) {
+  await waitFor(() => expect(viewRequests().length).toBeGreaterThan(loads))
+  await act(async () => {})
+}
+
+// Makes the alert of `kind` with a row action (or a create) and waits for its reload.
+async function raise(kind: AlertKind, name = 'Person 01') {
+  const loads = viewRequests().length
+  if (kind === 'noLink') {
+    await createZoe('nolink@example.com')
+  } else {
+    fireEvent.click(
+      (await rowOf(name)).getByRole('button', {
+        name: en.adminTeachers.actions.resetLink,
+      }),
+    )
+  }
+  const text =
+    kind === 'linkNotShown'
+      ? notShown(name, en.adminTeachers.actions.resetLink)
+      : ALERTS[kind]
+  await screen.findByText(text)
+  await settled(loads)
+  return text
+}
+
+type Trigger = {
+  // An instruction alert stays after it.
+  keepsInstruction: boolean
+  link?: boolean
+  reloadFails?: boolean
+  run: (state: ReturnType<typeof staleBackend>) => Promise<void>
+}
+
+async function loadAfter(action: () => unknown) {
+  const loads = viewRequests().length
+  await action()
+  await settled(loads)
+}
+
+const TRIGGERS: Record<string, Trigger> = {
+  Close: {
+    keepsInstruction: true,
+    link: true,
+    run: async () => {
+      fireEvent.click(screen.getByRole('button', { name: en.issuedLink.close }))
+    },
+  },
+  'Try again': {
+    keepsInstruction: true,
+    reloadFails: true,
+    run: () =>
+      loadAfter(() =>
+        fireEvent.click(screen.getByRole('button', { name: en.ui.tryAgain })),
+      ),
+  },
+  'a search': {
+    keepsInstruction: true,
+    run: () =>
+      loadAfter(() => {
+        type('person 3')
+        enter()
+      }),
+  },
+  Next: {
+    keepsInstruction: true,
+    run: () => loadAfter(() => press(pagerButton(0, 'next'))),
+  },
+  Back: { keepsInstruction: true, run: () => loadAfter(() => go(-1)) },
+  Forward: { keepsInstruction: true, run: () => loadAfter(() => go(1)) },
+  'another row action': {
+    keepsInstruction: false,
+    run: async (state) => {
+      // gone as soon as the action starts, its request still held
+      fireEvent.click(
+        (await rowOf('Person 03')).getByRole('button', {
+          name: en.adminTeachers.actions.resetLink,
+        }),
+      )
+      await act(async () => {})
+      expect(screen.queryByRole('alert')).toBeNull()
+      await state.third.release(json({ link: 'https://x.test/set#p3' }, 201))
+    },
+  },
+  'a create': {
+    keepsInstruction: false,
+    run: async (state) => {
+      state.created = [{ id: ZOE_ID, setPasswordLink: ZOE_LINK }]
+      await loadAfter(() => createZoe())
+      await screen.findByDisplayValue(ZOE_LINK)
+    },
+  },
+  'a create without a link': {
+    keepsInstruction: false,
+    run: async (state) => {
+      state.created = [{ id: ZOE_ID }]
+      await loadAfter(() => createZoe('second@example.com'))
+      await screen.findByText(noLinkText('second@example.com'))
+    },
+  },
+}
+
+test.each(
+  KINDS.flatMap((kind) =>
+    Object.keys(TRIGGERS).map((name) => [kind, name] as const),
+  ),
+)(
+  '[web-admin-teachers/R4-S10] An old action error is cleared (%s, then %s)',
+  async (kind, name) => {
+    // given a row action failed and the list has loaded again
+    const trigger = TRIGGERS[name]
+    const state = staleBackend(kind)
+    openAt(['/admin?page=2', '/admin', '/admin?page=3'], 1)
+    await screen.findByText('Person 01')
+    if (trigger.link) {
+      fireEvent.click(
+        (await rowOf('Person 02')).getByRole('button', {
+          name: en.adminTeachers.actions.resetLink,
+        }),
+      )
+      await screen.findByDisplayValue('https://x.test/set#token=p2')
+      await act(async () => {})
+    }
+    if (trigger.reloadFails) {
+      state.next = () => problem(500, 'INTERNAL_ERROR')
+    }
+    const text = await raise(kind)
+
+    // when
+    await trigger.run(state)
+
+    // then a failure is gone, an instruction stays unless a row action or a create came
+    if (kind !== 'failure' && trigger.keepsInstruction) {
+      expect(screen.getByText(text)).toBeTruthy()
+    } else {
+      expect(screen.queryByText(text)).toBeNull()
+      expect(screen.queryAllByRole('alert')).toHaveLength(
+        name === 'a create without a link' ? 1 : 0,
+      )
+    }
+  },
+)
+
+test.each(KINDS)(
+  '[web-admin-teachers/R4-S10] The alert stays when its own reload is past the end (%s)',
+  async (kind) => {
+    // given page 3, where the reload after the action answers past the end
+    const state = staleBackend(kind, '140')
+    openAt(['/admin', '/admin?page=3'])
+    await screen.findByText('Person 41')
+    state.next = () => json({ items: [], total: 40 })
+
+    // when
+    const text = await raise(kind, 'Person 41')
+
+    // then the page is replaced by the last one and the alert stays
+    await screen.findByText('Person 21')
+    expect(here()).toBe('/admin?page=2|REPLACE')
+    expect(screen.getByText(text)).toBeTruthy()
+
+    // and a later view change treats it as usual
+    await loadAfter(() => press(pagerButton(0, 'previous')))
+    expect(screen.queryByText(text) === null).toBe(kind === 'failure')
+  },
+)
+
+test('[web-admin-teachers/R4-S10] After a past-the-end replace a later visit to that page clears again', async () => {
+  // given the error kept across the replace to page 2, then page 1
+  const state = staleBackend('failure', '140')
+  const original = fetchMock.getMockImplementation()!
+  fetchMock.mockImplementation((url: string, init?: RequestInit) =>
+    url.endsWith('/admin/users/100/reset-link')
+      ? Promise.resolve(problem(404, 'NOT_FOUND'))
+      : original(url, init),
+  )
+  openAt(['/admin?page=3'])
+  await screen.findByText('Person 41')
+  state.next = () => json({ items: [], total: 40 })
+  await raise('failure', 'Person 41')
+  await screen.findByText('Person 21')
+  await loadAfter(() => press(pagerButton(0, 'previous')))
+  await raise('failure', 'Person 01')
+
+  // when the admin goes to page 2 again
+  await loadAfter(() => press(pagerButton(0, 'next')))
+
+  // then
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+test('[web-admin-teachers/R4-S10] A Back that overtakes the past-the-end replace clears the error', async () => {
+  // given the reload of page 3 is held, to answer past the end
+  const state = staleBackend('failure', '140')
+  const reload = heldAnswer()
+  openAt(['/admin', '/admin?page=3'])
+  await screen.findByText('Person 41')
+  state.next = () => reload.answer
+  await raise('failure', 'Person 41')
+
+  // when Back comes before the replaced page is rendered
+  await act(async () => {
+    void reload.release(json({ items: [], total: 40 }))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    void navigateTo(-1)
+  })
+
+  // then
+  await screen.findByText('Person 01')
+  expect(here()).toBe('/admin|POP')
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+test('[web-admin-teachers/R4-S10] A language switch leaves the action error', async () => {
+  // given
+  staleBackend('failure')
+  openAt(['/admin'])
+  await screen.findByText('Person 01')
+  const text = await raise('failure')
+
+  try {
+    // when
+    await loadAfter(() => act(() => i18n.changeLanguage('ru')))
+
+    // then
+    expect(screen.getByText(text)).toBeTruthy()
+  } finally {
+    await act(() => i18n.changeLanguage('en'))
+  }
+})
+
+// ---- The link goes with a deactivation (R3-S15) ----
+
+const ANNA_LINK = 'https://x.test/set#token=anna'
+
+async function confirmDeactivation(row: ReturnType<typeof within>) {
+  fireEvent.click(deactivateButton(row))
+  fireEvent.click(
+    within(await screen.findByRole('dialog')).getByRole('button', {
+      name: en.adminTeachers.deactivate.confirm,
+    }),
+  )
+}
+
+// Anna and Bob, where a deactivation marks the teacher deactivated, or answers `answer`.
+function annaAndBob(answer?: () => Response | Promise<Response>) {
+  const state = {
+    teachers: [
+      teacher(),
+      teacher({ id: '11', name: 'Bob Brown', email: 'bob@example.com' }),
+    ],
+  }
+  const deactivate = (id: string) => () => {
+    if (answer) return answer()
+    state.teachers = state.teachers.map((item) =>
+      item.id === id ? { ...item, active: false } : item,
+    )
+    return new Response(null, { status: 204 })
+  }
+  world([], {
+    'GET admin/teachers': () => jsonPage(state.teachers),
+    [RESET]: () => json({ link: ANNA_LINK }, 201),
+    [DEACTIVATE]: deactivate('10'),
+    'POST admin/teachers/11/deactivate': deactivate('11'),
+  })
+}
+
+async function annaWithLink() {
+  open()
+  fireEvent.click(
+    (await rowOf('Anna Smith')).getByRole('button', {
+      name: en.adminTeachers.actions.resetLink,
+    }),
+  )
+  await screen.findByDisplayValue(ANNA_LINK)
+  await waitFor(() => expect(listCalls()).toBe(2))
+  await act(async () => {})
+}
+
+function expectNoLink(link: string) {
+  expect(screen.queryByDisplayValue(link)).toBeNull()
+  expect(screen.queryByRole('button', { name: en.issuedLink.close })).toBeNull()
+}
+
+test('[web-admin-teachers/R3-S15] Deactivating the teacher removes the link', async () => {
+  // given Anna's link after her row, with "Copied"
+  vi.stubGlobal('navigator', {
+    clipboard: { writeText: vi.fn(async () => {}) },
+  })
+  annaAndBob()
+  await annaWithLink()
+  fireEvent.click(screen.getByRole('button', { name: en.issuedLink.copy }))
+  await screen.findByText(en.issuedLink.copied)
+
+  // when
+  await confirmDeactivation(await rowOf('Anna Smith'))
+
+  // then the box and its row are gone, also after the reload, and focus is on Reactivate
+  const reactivate = await (
+    await rowOf('Anna Smith')
+  ).findByRole('button', { name: en.adminTeachers.actions.reactivate })
+  expectNoLink(ANNA_LINK)
+  await waitFor(() => expect(document.activeElement).toBe(reactivate))
+  expect(listCalls()).toBe(3)
+  expect(teacherRowFor('Anna Smith').nextElementSibling).toBe(
+    teacherRowFor('Bob Brown'),
+  )
+})
+
+test.each([
+  ['a failed deactivation', 'Anna Smith'],
+  ['a deactivation of another teacher', 'Bob Brown'],
+])(
+  '[web-admin-teachers/R3-S15] The link stays through %s',
+  async (run, name) => {
+    // given
+    annaAndBob(
+      run === 'a failed deactivation'
+        ? () => problem(500, 'INTERNAL_ERROR')
+        : undefined,
+    )
+    await annaWithLink()
+
+    // when
+    await confirmDeactivation(await rowOf(name))
+    await waitFor(() => expect(listCalls()).toBe(3))
+    await act(async () => {})
+
+    // then
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(
+      followAfter(teacherRowFor('Anna Smith')).getByDisplayValue(ANNA_LINK),
+    ).toBeTruthy()
+  },
+)
+
+test('[web-admin-teachers/R3-S15] Deactivating a pinned new teacher removes her link', async () => {
+  // given Zoe just created, pinned, with her link
+  let zoe = ZOE()
+  pinBackend(() => people(3), {
+    lookup: () => jsonPage([zoe]),
+  })
+  alsoAnswer(
+    (url) => url.endsWith(`/admin/teachers/${ZOE_ID}/deactivate`),
+    () => {
+      zoe = { ...zoe, active: false }
+      return new Response(null, { status: 204 })
+    },
+  )
+  openAt(['/admin'])
+  await screen.findByText('Person 01')
+  await createZoe()
+  await zoeFirst()
+  expect(screen.getByDisplayValue(ZOE_LINK)).toBeTruthy()
+
+  // when
+  await confirmDeactivation(within(teacherRows()[0]))
+
+  // then
+  const reactivate = await within(teacherRows()[0]).findByRole('button', {
+    name: en.adminTeachers.actions.reactivate,
+  })
+  expectNoLink(ZOE_LINK)
+  await waitFor(() => expect(document.activeElement).toBe(reactivate))
+})
+
+test.each([true, false])(
+  '[web-admin-teachers/R3-S15] A held deactivation from a view left behind (link shown above the list: %s)',
+  async (linked) => {
+    // given a held deactivation and Back to a view without her, with her link or without
+    const gate = heldAnswer()
+    const answer = searchable(people(45))
+    listBackend(answer, {
+      'POST admin/users/120/reset-link': () => json({ link: ANNA_LINK }, 201),
+      'POST admin/teachers/120/deactivate': () => gate.answer,
+    })
+    openAt(['/admin', '/admin?page=2'])
+    if (linked) {
+      fireEvent.click(
+        (await rowOf('Person 21')).getByRole('button', {
+          name: en.adminTeachers.actions.resetLink,
+        }),
+      )
+      await screen.findByDisplayValue(ANNA_LINK)
+      await waitFor(() => expect(listRequests()).toHaveLength(2))
+    }
+    await confirmDeactivation(await rowOf('Person 21'))
+    await go(-1)
+    await screen.findByText('Person 01')
+    if (linked) {
+      expect(screen.getByDisplayValue(ANNA_LINK).closest('table')).toBeNull()
+    }
+    const loads = listRequests().length
+
+    // when the request succeeds
+    await gate.release(new Response(null, { status: 204 }))
+
+    // then the box is gone, and focus goes where it goes without one
+    await waitFor(() => expect(listRequests()).toHaveLength(loads + 1))
+    await act(async () => {})
+    expectNoLink(ANNA_LINK)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(document.body)
+  },
+)
+
+test('[web-admin-teachers/R3-S15] A link without a usable id stays through a deactivation', async () => {
+  // given a link created without an id
+  listBackend(searchable(people(3)), {
+    'POST admin/teachers': () => json({ setPasswordLink: ZOE_LINK }, 201),
+    'POST admin/teachers/100/deactivate': () =>
+      new Response(null, { status: 204 }),
+  })
+  openAt(['/admin'])
+  await screen.findByText('Person 01')
+  await createZoe()
+  await screen.findByDisplayValue(ZOE_LINK)
+  await waitFor(() => expect(listRequests()).toHaveLength(2))
+
+  // when
+  await confirmDeactivation(await rowOf('Person 01'))
+  await waitFor(() => expect(listRequests()).toHaveLength(3))
+  await act(async () => {})
+
+  // then
+  expect(screen.getByDisplayValue(ZOE_LINK)).toBeTruthy()
+})
+
+// ---- A link that cannot be shown (R5-S8) ----
+
+const BOB_LINK = 'https://x.test/set#token=bob'
+
+// An answer whose body stream fails before its end.
+function cutBody() {
+  return new Response(
+    new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('{"li'))
+        controller.error(new TypeError('network lost'))
+      },
+    }),
+    { status: 200 },
+  )
+}
+
+const unreadable: [string, (key: string) => Response][] = [
+  ['not JSON', () => new Response('<html></html>', { status: 200 })],
+  ['cut before its end', () => cutBody()],
+  ['without the link', () => json({ id: '10' })],
+  ['with a link that is not a string', (key) => json({ [key]: 5 })],
+  ['with an empty link', (key) => json({ [key]: '' })],
+]
+
+// Anna (and Bob): the first link request of `owner` answers a good link, `answer` is what
+// the request under test gets. `deactivated` then makes Anna deactivated in the list.
+function linkWorld(options: {
+  hasPassword?: boolean
+  answer: () => Response | Promise<Response>
+  owner?: 'anna' | 'bob'
+  deactivated?: boolean
+}) {
+  const state = {
+    anna: teacher({ hasPassword: options.hasPassword ?? true }),
+  }
+  const bob = teacher({ id: '11', name: 'Bob Brown', email: 'bob@x.test' })
+  let issued = false
+  const first = () => {
+    issued = true
+    if (options.deactivated) state.anna = { ...state.anna, active: false }
+    return json({ link: options.owner === 'bob' ? BOB_LINK : ANNA_LINK }, 201)
+  }
+  world([], {
+    'GET admin/teachers': () => jsonPage([state.anna, bob]),
+    [RESET]: () =>
+      !issued && options.owner !== 'bob' ? first() : options.answer(),
+    'POST admin/users/11/reset-link': first,
+    [REACTIVATE]: options.answer,
+  })
+}
+
+function rowButton(row: Awaited<ReturnType<typeof rowOf>>, key: ActionKey) {
+  return row.getByRole<HTMLButtonElement>('button', {
+    name: en.adminTeachers.actions[key],
+  })
+}
+
+type ActionKey = 'resetLink' | 'inviteLink' | 'reactivate'
+
+// Shows an earlier link, then presses Anna's `key` button and returns it.
+async function pressAfterEarlierLink(
+  key: ActionKey,
+  owner: 'anna' | 'bob' = 'anna',
+  first: ActionKey = key === 'reactivate' ? 'resetLink' : key,
+) {
+  open()
+  const name = owner === 'bob' ? 'Bob Brown' : 'Anna Smith'
+  fireEvent.click(
+    rowButton(await rowOf(name), owner === 'bob' ? 'resetLink' : first),
+  )
+  await screen.findByDisplayValue(owner === 'bob' ? BOB_LINK : ANNA_LINK)
+  await waitFor(() => expect(listCalls()).toBe(2))
+  await act(async () => {})
+  const anna = await rowOf('Anna Smith')
+  const button = rowButton(anna, key)
+  await waitFor(() => expect(button.disabled).toBe(false))
+  button.focus()
+  fireEvent.click(button)
+  return button
+}
+
+// jsdom keeps focus on a button that becomes disabled, a browser drops it to the body.
+function loseFocus() {
+  const elsewhere = document.createElement('button')
+  document.body.append(elsewhere)
+  elsewhere.focus()
+  elsewhere.blur()
+  elsewhere.remove()
+  expect(document.activeElement).toBe(document.body)
+}
+
+async function reloaded() {
+  await waitFor(() => expect(listCalls()).toBe(3))
+  await act(async () => {})
+}
+
+async function expectNotShown(text: string) {
+  await reloaded()
+  expect(
+    screen.getAllByRole('alert').map((alert) => alert.textContent),
+  ).toEqual([text])
+  expect(screen.queryByDisplayValue(ANNA_LINK)).toBeNull()
+  const anna = within(teacherRowFor('Anna Smith'))
+  for (const button of anna.getAllByRole<HTMLButtonElement>('button')) {
+    expect(button.disabled).toBe(false)
+  }
+}
+
+test.each(
+  unreadable.flatMap(([body, answer]) =>
+    (['resetLink', 'inviteLink'] as const).map(
+      (key) => [key, body, answer] as const,
+    ),
+  ),
+)(
+  '[web-admin-teachers/R5-S8] A link that cannot be shown is reported (%s, %s)',
+  async (key, _body, answer) => {
+    // given Anna's earlier link and an unreadable answer, held
+    const gate = held()
+    linkWorld({
+      hasPassword: key === 'resetLink',
+      answer: () => gate.promise.then(() => answer('link')),
+    })
+    const button = await pressAfterEarlierLink(key)
+    loseFocus()
+
+    // when
+    await act(async () => gate.release())
+
+    // then one alert, her earlier link gone, the list reloaded, focus on the pressed button
+    await expectNotShown(notShown('Anna Smith', en.adminTeachers.actions[key]))
+    expect(document.activeElement).toBe(button)
+  },
+)
+
+test('[web-admin-teachers/R5-S8] The focus Safari leaves on the page area goes back to the button', async () => {
+  // given a tap that focused <main>, not the button
+  const gate = held()
+  linkWorld({ answer: () => gate.promise.then(() => json({})) })
+  const button = await pressAfterEarlierLink('resetLink')
+  screen.getByRole('main').focus()
+  expect(document.activeElement).toBe(screen.getByRole('main'))
+
+  // when
+  await act(async () => gate.release())
+
+  // then
+  await expectNotShown(
+    notShown('Anna Smith', en.adminTeachers.actions.resetLink),
+  )
+  expect(document.activeElement).toBe(button)
+})
+
+test('[web-admin-teachers/R5-S8] Focus the admin moved is left alone', async () => {
+  // given a held request and focus moved to the search field
+  const gate = held()
+  linkWorld({ answer: () => gate.promise.then(() => json({})) })
+  await pressAfterEarlierLink('resetLink')
+  searchBox().focus()
+
+  // when
+  await act(async () => gate.release())
+
+  // then
+  await expectNotShown(
+    notShown('Anna Smith', en.adminTeachers.actions.resetLink),
+  )
+  expect(document.activeElement).toBe(searchBox())
+})
+
+test.each(unreadable)(
+  '[web-admin-teachers/R5-S8] A reactivation whose link cannot be shown is reported (%s)',
+  async (_body, answer) => {
+    // given a deactivated Anna whose older link box is shown
+    linkWorld({
+      deactivated: true,
+      answer: () => answer('setPasswordLink'),
+    })
+
+    // when
+    await pressAfterEarlierLink('reactivate')
+
+    // then
+    await expectNotShown(
+      notShown('Anna Smith', en.adminTeachers.actions.inviteLink),
+    )
+  },
+)
+
+test.each(['resetLink', 'reactivate'] as const)(
+  "[web-admin-teachers/R5-S8] Another teacher's link box stays (%s)",
+  async (key) => {
+    // given Bob's link is shown
+    linkWorld({ owner: 'bob', answer: () => json({}) })
+    if (key === 'reactivate') {
+      world([], {
+        'GET admin/teachers': () =>
+          jsonPage([
+            teacher({ active: false }),
+            teacher({ id: '11', name: 'Bob Brown', email: 'bob@x.test' }),
+          ]),
+        'POST admin/users/11/reset-link': () => json({ link: BOB_LINK }, 201),
+        [REACTIVATE]: () => json({}),
+      })
+    }
+
+    // when
+    await pressAfterEarlierLink(key, 'bob')
+
+    // then
+    await reloaded()
+    expect(screen.getByRole('alert').textContent).toContain(
+      'Anna Smith: a link was created',
+    )
+    expect(screen.getByDisplayValue(BOB_LINK)).toBeTruthy()
+  },
+)
+
+test('[web-admin-teachers/R5-S8] The alert in Russian', async () => {
+  // given
+  await act(() => i18n.changeLanguage('ru'))
+  try {
+    linkWorld({ answer: () => json({}) })
+    open()
+    const name = ru.adminTeachers.actions.resetLink
+    const press = async () =>
+      fireEvent.click((await rowOf('Anna Smith')).getByRole('button', { name }))
+    await press()
+    await screen.findByDisplayValue(ANNA_LINK)
+    await waitFor(() => expect(listCalls()).toBe(2))
+    await act(async () => {})
+
+    // when
+    await press()
+
+    // then
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Anna Smith: ссылка создана, но показать её не удалось. Прежние ссылки больше не работают. Чтобы создать новую, нажмите «Ссылка для сброса пароля».',
+    )
+  } finally {
+    await act(() => i18n.changeLanguage('en'))
+  }
+})
+
+const ordinary: [string, () => Response | Promise<Response>, string][] = [
+  [
+    'a network failure',
+    () => Promise.reject(new TypeError('Failed to fetch')),
+    en.errors.generic,
+  ],
+  [
+    'a server error',
+    () => problem(500, 'INTERNAL_ERROR'),
+    en.errors.INTERNAL_ERROR,
+  ],
+  [
+    'mail mode',
+    () => json({ mailedTo: 'anna@example.com' }, 202),
+    en.errors.generic,
+  ],
+]
+
+test.each(
+  ordinary.flatMap(([name, answer, text]) =>
+    (['resetLink', 'reactivate'] as const).map(
+      (key) => [key, name, answer, text] as const,
+    ),
+  ),
+)(
+  '[web-admin-teachers/R5-S8] The ordinary error and the earlier link stay (%s, %s)',
+  async (key, _name, answer, text) => {
+    // given her earlier link
+    linkWorld({ deactivated: key === 'reactivate', answer })
+
+    // when
+    await pressAfterEarlierLink(key)
+
+    // then
+    await reloaded()
+    expect(screen.getByRole('alert').textContent).toBe(text)
+    expect(screen.getByDisplayValue(ANNA_LINK)).toBeTruthy()
+  },
+)
+
+test.each(['resetLink', 'reactivate'] as const)(
+  '[web-admin-teachers/R5-S8] A token in an unreadable body is shown and kept nowhere (%s)',
+  async (key) => {
+    // given a body that is a bare token, which the parser's own message quotes
+    const token = 'tk-s3cr3t-9f'
+    expect(() => JSON.parse(token)).toThrow(token)
+    const output: unknown[][] = []
+    for (const method of Object.keys(console) as (keyof Console)[]) {
+      if (typeof console[method] === 'function') {
+        vi.spyOn(console, method as 'log').mockImplementation((...args) => {
+          output.push(args)
+        })
+      }
+    }
+    linkWorld({
+      deactivated: key === 'reactivate',
+      answer: () => new Response(token, { status: 200 }),
+    })
+
+    // when
+    await pressAfterEarlierLink(key)
+    await reloaded()
+
+    // then
+    expect(screen.getByRole('alert').textContent).toContain(
+      'a link was created',
+    )
+    expect(document.documentElement.outerHTML).not.toContain(token)
+    for (const control of document.querySelectorAll<HTMLInputElement>(
+      'input, textarea, select',
+    )) {
+      expect(control.value).not.toContain(token)
+    }
+    const printed = output
+      .flat()
+      .map((value) =>
+        value instanceof Error
+          ? `${value.message} ${value.stack} ${String(value.cause)}`
+          : `${String(value)} ${JSON.stringify(value)}`,
+      )
+    expect(printed.join(' ')).not.toContain(token)
+    for (const storage of [localStorage, sessionStorage]) {
+      expect(JSON.stringify({ ...storage })).not.toContain(token)
+    }
+  },
+)
