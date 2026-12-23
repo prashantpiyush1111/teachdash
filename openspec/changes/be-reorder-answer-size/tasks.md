@@ -7,7 +7,7 @@
 
 ## 2. Test review
 
-- [ ] 2.1 Engineer approves tests in the PR. HARD STOP: no production code before approval
+- [x] 2.1 Engineer approves tests in the PR. HARD STOP: no production code before approval
 
 ## 3. Implementation (backend)
 
@@ -16,4 +16,4 @@
 
 ## 4. Review
 
-- [ ] 4.1 Slice review and whole-PR review as `openspec/workflow.md` says; fix findings; final run of the full suite
+- [x] 4.1 Slice review and whole-PR review as `openspec/workflow.md` says; fix findings; final run of the full suite
