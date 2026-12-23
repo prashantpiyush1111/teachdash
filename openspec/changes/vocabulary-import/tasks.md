@@ -9,12 +9,12 @@
 
 ## 2. Test review
 
-- [ ] 2.1 Engineer approves tests in the PR. HARD STOP: no production code before approval
+- [x] 2.1 Engineer approves tests in the PR. HARD STOP: no production code before approval
 
 ## 3. Shared code, no behaviour change (backend)
 
-- [ ] 3.1 Move the access checks and locks of `VocabularyService.create` and `createByTeacher` into the shared component (design D-5); verify the existing tests of vocabulary R1, R3, R5 and `TeacherCreateServiceTest` pass unchanged
-- [ ] 3.2 Move the batch step of `WordlistAddService` into the shared component, with `addedBy`, lesson and item as parameters of `insertAll` and skipped positions in the result (design D-6); verify every item-wordlist test passes unchanged
+- [x] 3.1 Move the access checks and locks of `VocabularyService.create` and `createByTeacher` into the shared component (design D-5); verify the existing tests of vocabulary R1, R3, R5 and `TeacherCreateServiceTest` pass unchanged
+- [x] 3.2 Move the batch step of `WordlistAddService` into the shared component, with `addedBy`, lesson and item as parameters of `insertAll` and skipped positions in the result (design D-6); verify every item-wordlist test passes unchanged
 
 ## 4. Import (backend)
 
