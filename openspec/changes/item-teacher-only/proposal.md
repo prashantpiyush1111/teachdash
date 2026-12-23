@@ -23,6 +23,7 @@ The engineer delegated all gates and questions of the run (unattended). Every an
 17. Does the homework 409 `ITEM_TEACHER_ONLY` carry `errors`? Yes, one entry at `itemIds[i]`.
 18. `content-sharing` R4, R5 and R9 are not modified, a deviation from the issue's wording: they hold by reference to `student-content` R3 and `content-sharing` R7.
 19. Where are the homework 409s? In `homework` R3, not R1 and R2.
+20. Which existing tests change in pass 1? Only additively: the exact property sets and values gain `teacherOnly` in `AddItemTest`, `ListItemsTest`, `EditItemTest`, `MoveItemTest`, `MoveItemToPartTest`, `AdminContentApiTest`, `AnswersReadApiTest`, `ChoiceAnswersApiTest` and `TeacherAnswersTest` (R9-S1 also asserts false). 26 existing test methods that use these sets are red until the property exists. The helpers `ApiTest` and `TestClient` gain methods only. In pass 2 the mocks of `LiveDraftServiceRaceTest` follow the new draft query (task 5.1).
 
 Research angles (agreed under the delegation):
 
