@@ -3,6 +3,7 @@ package com.teachdash.translation.api;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.not;
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
@@ -240,6 +241,9 @@ class TranslationSelectionTest extends TranslationApiTest {
 		Response missingAndTooShort = translate(student, path, null, "?!");
 		Response tooShortAndMissing = student.post(path, Map.of("selection", "?!"));
 		Response blankAndTooLong = translate(student, path, " ", numbered(121));
+		// a red heart with its variation selector, and marks that show nothing
+		Response selectionOfEmoji = translate(student, path, "\u2764\uFE0F", "n1 n2");
+		Response selectionOfInvisible = translate(student, path, "\u034F\u180B\u180F\uDB40\uDD00", "n1 n2");
 		int callsOfRefused = llm.requests().size() - callsBeforeRefusals;
 
 		// then
@@ -256,6 +260,9 @@ class TranslationSelectionTest extends TranslationApiTest {
 		assertInvalid(longRunContext, error("context", "TOO_LONG"));
 		assertInvalid(selectionOfPunctuation, error("selection", "TOO_SHORT"));
 		assertInvalid(contextOfPunctuation, error("context", "TOO_SHORT"));
+		assertAll(
+				() -> assertInvalid(selectionOfEmoji, error("selection", "TOO_SHORT")),
+				() -> assertInvalid(selectionOfInvisible, error("selection", "TOO_SHORT")));
 		assertInvalid(hundredOneUnitsAsSent, error("selection", "TOO_LONG"));
 		assertInvalid(sixHundredOneUnitsAsSent, error("context", "TOO_LONG"));
 		assertInvalid(longPunctuation, error("selection", "TOO_LONG"));
@@ -283,6 +290,10 @@ class TranslationSelectionTest extends TranslationApiTest {
 		willAnswer(13);
 		// a format character between a letter and its mark: composed only if NFC is applied after it is removed
 		String split = "e\u00AD\u0301";
+		// invisible marks inside words: U+034F, U+FE0F, U+180B and U+E0100
+		Item marked = sibling(scene.item(), "theory", null,
+				theory("gar\u034Fden wal\uFE0Fnut li\u180Bly ro\uDB40\uDD00se"));
+		String plain = "garden walnut lily rose";
 
 		// when
 		List<Response> accepted = List.of(
@@ -300,6 +311,12 @@ class TranslationSelectionTest extends TranslationApiTest {
 				translate(student, first, "caf" + split, english),
 				translate(student, first, "caf\u00E9", english.replace("\u00E9", split)),
 				translate(student, second.studentPath(), "fianc\u00E9", "fianc\u00E9"));
+		willAnswer(4);
+		List<Response> withoutTheMarks = List.of(
+				translate(student, marked.studentPath(), "garden", plain),
+				translate(student, marked.studentPath(), "walnut", plain),
+				translate(student, marked.studentPath(), "lily", plain),
+				translate(student, marked.studentPath(), "rose", plain));
 		int callsBeforeRefusals = llm.requests().size();
 		Response don = translate(student, first, "don", english);
 		Response mother = translate(student, first, "mother", english);
@@ -309,6 +326,7 @@ class TranslationSelectionTest extends TranslationApiTest {
 
 		// then
 		accepted.forEach(TranslationSelectionTest::assertTranslated);
+		withoutTheMarks.forEach(TranslationSelectionTest::assertTranslated);
 		assertInvalid(don, error("selection", "NOT_IN_ITEM"));
 		assertInvalid(mother, error("selection", "NOT_IN_ITEM"));
 		assertInvalid(noStress, error("selection", "NOT_IN_ITEM"));

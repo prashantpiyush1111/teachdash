@@ -1,5 +1,6 @@
 package com.teachdash.translation.domain;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.time.Duration;
@@ -14,6 +15,9 @@ import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.core.env.Environment;
 
 import io.restassured.response.Response;
+
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import com.teachdash.translation.support.RestartedApplication;
 import com.teachdash.translation.support.TranslationApiTest;
@@ -36,6 +40,16 @@ class TranslationStartTest extends TranslationApiTest {
 		}
 	}
 
+	/** Read from the JSON tree of the properties, so that a missing setting is a value and not an exception. */
+	private String boundOfTheUnchangedStart() {
+		try (ConfigurableApplicationContext app = restarted.start(Map.of())) {
+			JsonNode bound = app.getBean(ObjectMapper.class)
+					.valueToTree(app.getBean(TranslationProperties.class))
+					.path("maxConcurrentCalls");
+			return bound.isMissingNode() ? "missing" : bound.toString();
+		}
+	}
+
 	@Test
 	@DisplayName("[translation/R2-S9] A missing language name or a bad setting stops the start")
 	void aMissingLanguageNameOrABadSettingStopsTheStart() {
@@ -55,7 +69,9 @@ class TranslationStartTest extends TranslationApiTest {
 		actual.put("daily limit -1", starts(Map.of("teachdash.translation.daily-limit", "-1")));
 		actual.put("cache ttl 0", starts(Map.of("teachdash.translation.cache-ttl", "0s")));
 		actual.put("max output tokens 0", starts(Map.of("teachdash.translation.max-output-tokens", "0")));
+		actual.put("concurrent calls 0", starts(Map.of("teachdash.translation.max-concurrent-calls", "0")));
 		actual.put("name for an unknown code", starts(Map.of("teachdash.translation.languages.zz.name", "Zed")));
+		String unchangedBound = boundOfTheUnchangedStart();
 
 		// then
 		Map<String, Boolean> expected = new LinkedHashMap<>();
@@ -65,8 +81,11 @@ class TranslationStartTest extends TranslationApiTest {
 		expected.put("daily limit -1", false);
 		expected.put("cache ttl 0", false);
 		expected.put("max output tokens 0", false);
+		expected.put("concurrent calls 0", false);
 		expected.put("name for an unknown code", true);
-		assertEquals(expected, actual);
+		assertAll(
+				() -> assertEquals(expected, actual),
+				() -> assertEquals("20", unchangedBound, "bound of concurrent calls of the unchanged start"));
 	}
 
 	@Test
