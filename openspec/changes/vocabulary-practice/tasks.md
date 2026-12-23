@@ -21,8 +21,8 @@ Scenario IDs below are of `specs/vocabulary/spec.md`. Spec first: a behaviour th
 
 ## 4. Batch (backend)
 
-- [ ] 4.1 Add the ordered read, the pair choice and the distractor class (design D-4, D-5); verify by compiling
-- [ ] 4.2 Replace the batch stub with the endpoint, its parameter checks and records (design D-2); verify R7-S1 to R7-S11 and R6-S10 pass
+- [x] 4.1 Add the ordered read, the pair choice and the distractor class (design D-4, D-5); verify by compiling
+- [x] 4.2 Replace the batch stub with the endpoint, its parameter checks and records (design D-2); verify R7-S1 to R7-S11 and R6-S10 pass
 
 ## 5. Lists (backend)
 
