@@ -1,0 +1,27 @@
+# Tasks
+
+## 1. Failing tests
+
+- [ ] 1.1 Write one backend test per scenario of `schedule` R1 (R1-S1 to R1-S10) in `ClassCreateApiTest`, R2 (R2-S1 to R2-S7) in `TeacherClassListApiTest` and R3 (R3-S1 to R3-S5) in `StudentClassListApiTest`, all in `com.teachdash.schedule.api`, JUnit 5 with Testcontainers and RestAssured, `@DisplayName` starting with the scenario ID, `// given`, `// when`, `// then`; set classes up by SQL, never through the create endpoint except where the scenario WHEN is that endpoint (R1-S3 also reads through the list); parallel calls with `com.teachdash.support.Parallel`; stubs only for the new controllers and records, marked `STUB` and answering 501. Done when the tests compile.
+- [ ] 1.2 Add `V41__classes.sql` (design decision 2) as the pass-1 schema migration; run the new test classes and `scripts/check-scenario-coverage.sh`, confirm each test fails at its THEN step, not in setup (report any that passes, such as a 401 or 403 given by the security chain alone), and list the stubs and the migration in `.agents/reports/class-create/stubs.md`.
+
+## 2. Test review
+
+- [ ] 2.1 Engineer approves tests in the PR. HARD STOP: no production code before approval
+
+## 3. Backend
+
+- [ ] 3.1 `CreateClassRequest`, the strict instant parser and its constraint, `ScheduledClassRepository`, `ScheduleService` and the create endpoint (design decisions 3 to 6). Done when the R1 scenarios pass, R1-S3 after 3.2.
+- [ ] 3.2 The teacher list with the range rules and the student list (design decisions 7 and 8). Done when the R1, R2 and R3 scenarios pass.
+- [ ] 3.3 Run `./gradlew spotlessApply`, the full backend suite and `scripts/check-scenario-coverage.sh`: all green, approved tests unchanged, no URL or comment in any log call. Recheck that V41 is still free on `origin/main`.
+
+## 4. Review
+
+- [ ] 4.1 Slice review and whole-PR review as `openspec/workflow.md` says; fix findings; final run of the full suite
+
+## Workflow follow-up
+
+- Code review gate.
+- Archive in the same PR (a new `openspec/specs/schedule/spec.md` from the delta, with a Purpose line).
+- Open the follow-up frontend issue for the removal and deactivation texts.
+- Mark the PR ready for the final code owner review.
