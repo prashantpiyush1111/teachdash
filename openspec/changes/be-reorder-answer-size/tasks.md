@@ -2,8 +2,8 @@
 
 ## 1. Failing tests
 
-- [ ] 1.1 In `ReorderPayloadTest` (and the existing reorder answer and student view tests for R2-S15 and R2-S16), write tests for item-reorder R2-S12 to R2-S16 with the scenario ID in `@DisplayName` and `// given`, `// when`, `// then`; R2-S13, R2-S14 and the PATCH half of R2-S16 must fail against the current code (the total is not checked), R2-S12, R2-S15 and the reads of R2-S16 pass already and guard the boundary
-- [ ] 1.2 Run `./gradlew test` and `scripts/check-scenario-coverage.sh`; report any new test that passes anyway or fails in setup; the existing R2 tests are unchanged
+- [x] 1.1 In `ReorderPayloadTest` (and the existing reorder answer and student view tests for R2-S15 and R2-S16), write tests for item-reorder R2-S12 to R2-S16 with the scenario ID in `@DisplayName` and `// given`, `// when`, `// then`; R2-S13, R2-S14 and the PATCH half of R2-S16 must fail against the current code (the total is not checked), R2-S12, R2-S15 and the reads of R2-S16 pass already and guard the boundary
+- [x] 1.2 Run `./gradlew test` and `scripts/check-scenario-coverage.sh`; report any new test that passes anyway or fails in setup; the existing R2 tests are unchanged
 
 ## 2. Test review
 
