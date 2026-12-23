@@ -4,7 +4,7 @@
 
 Issue #448 (`class-create`). The issue text is the agreed scope. Unattended run: the engineer delegated all gates and questions to the main agent. Every item below is "decided by the main agent on the engineer's delegation".
 
-Adds to or narrows the issue: D1, D2, D3, D4, D5 and D8.
+Adds to or narrows the issue: D1, D2 (year limits), D3, D4, D5, D8 and D10 (ids).
 
 1. Scope: the issue text; backend only; new capability `schedule`, R1 to R3. Reason: the issue reserves them. [decided by the main agent on the engineer's delegation]
 2. Migration: `classes` in the next free Flyway number (V41 now), with `status`, `rescheduled` and `original_starts_at`; `seriesId` is answered as null with no column. Reason: #449 fills the columns, #450 adds the series. [decided by the main agent on the engineer's delegation]
@@ -13,14 +13,15 @@ Adds to or narrows the issue: D1, D2, D3, D4, D5 and D8.
 5. Questions left to the spec (instant parsing, the 62-day check, characters in comment and URLs, size of one answer, the student's status, removal or deactivation during create, a student who changes teacher) are answered by the decisions below. [decided by the main agent on the engineer's delegation]
 6. An open question takes the option easiest to undo and is logged here. Cascade deletion of classes with the student is an owner decision, already in the issue. [decided by the main agent on the engineer's delegation]
 - D1: instants end in `Z`; offsets are refused. Reason: the issue says "UTC, `Z`"; accepting offsets later breaks nobody; no `+` decoding in queries. [decided by the main agent on the engineer's delegation]
-- D2: years 0001 to 9999; year 0000 is `INVALID_FORMAT`; both ends are read back exactly. Reason: the issue says any time is allowed. [decided by the main agent on the engineer's delegation]
+- D2: `startsAt` takes years 0001 to 9998, `from` and `to` 0001 to 9999; other years, 0000 included, are `INVALID_FORMAT`; both ends of `startsAt` are read back exactly. Reason: `to` is exclusive, so a class at the last instant of year 9999 could never be listed; the last accepted one is listed with `to` "9999-01-01T00:00:00Z". This narrows the issue's "any time". [decided by the main agent on the engineer's delegation]
 - D3: seconds are required, a fraction of 1 to 9 digits is optional, cut to milliseconds before every check, store and query. Reason: the API answers milliseconds. [decided by the main agent on the engineer's delegation]
-- D4: range errors (`to <= from`, over 62 x 24 hours) are `INVALID_FORMAT` at `to`; exactly 62 days is accepted; each bad parameter is reported; blank or missing is `REQUIRED`; repeated is `INVALID_FORMAT`. Reason: the existing field codes are enough. [decided by the main agent on the engineer's delegation]
+- D4: range errors (`to <= from`, over 62 x 24 hours) are `INVALID_FORMAT` at `to`; exactly 62 days is accepted; each bad parameter is reported; blank or missing is `REQUIRED`; a parameter given more than once is always `INVALID_FORMAT`, also when both values are blank. Reason: the existing field codes are enough. [decided by the main agent on the engineer's delegation]
 - D5: a blank URL or comment becomes null first; any other value is stored as sent, not trimmed. Reason: as link items. [decided by the main agent on the engineer's delegation]
 - D6: no cap on the list. Reason: the issue says unpaginated; a cap can be added later. [decided by the main agent on the engineer's delegation]
 - D7: the student's status is `SCHEDULED` for none, `HELD`, and `CANCELLED` for both cancellations. Reason: the issue hides the paid difference. [decided by the main agent on the engineer's delegation]
 - D8: all three answers are `no-store`. Reason: the issue names only the student read; homework does the same on teacher answers; additive. [decided by the main agent on the engineer's delegation]
 - D9: a moved student sees only the current teacher's classes. Reason: the old ones went with the cascade. [decided by the main agent on the engineer's delegation]
+- D10: a `studentId` of "" or of an own student's id in upper case is the same 404 as other malformed ids. Reason: easiest to undo, accepting it later breaks nobody. [decided by the main agent on the engineer's delegation]
 - An invalid body wins over a bad student (400 before 404). Reason: the platform binds and validates the body before the service runs. [decided by the main agent on the engineer's delegation]
 - A create holds the teacher's row lock. Reason: it serialises with removal and deactivation, the pattern of course assignment. [decided by the main agent on the engineer's delegation]
 - The texts of the student removal and teacher deactivation dialogs are a follow-up frontend issue. Reason: this change is backend only. [decided by the main agent on the engineer's delegation]

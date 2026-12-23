@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: R1 A teacher creates a class with one own student
-`POST /api/teacher/classes` SHALL create a class with the caller's student and return 201 with the class. Invalid input is 400 `VALIDATION_FAILED` before the student check; any `studentId` string that is not an own student's id is one 404 `NOT_FOUND`. Times may be past or future, overlaps are allowed, unknown properties are ignored. Checks run in order: CSRF (403), deactivated or no session (401), role (403), body (400), student (404).
+`POST /api/teacher/classes` SHALL answer 201 `no-store` with a new class for an own student, past or overlapping; removal and deactivation leave none. Required: `studentId`, `startsAt` (`YYYY-MM-DDThh:mm:ss[.1-9 digits]Z`, years 0001-9998, cut to ms), integer `durationMinutes` 5-480. Optional, blank is null: http(s) `meetingUrl`, `whiteboardUrl`; `comment`; max 2000 UTF-16 units each. Unknown properties are ignored. Order: CSRF 403, session 401, role 403, body 400, other `studentId` one 404.
 
 #### Scenario: schedule/R1-S1 A class is created and answered with every property, in en and ru
 - **GIVEN** a logged-in teacher A with the students "Anna Smith" and "Анна Иванова"
@@ -15,17 +15,17 @@
 
 #### Scenario: schedule/R1-S3 Accepted instants are stored exactly, cut to milliseconds
 - **GIVEN** a logged-in teacher A with a student
-- **WHEN** teacher A creates classes with `startsAt` "0001-01-01T00:00:00Z", "9999-12-31T23:59:59.999999999Z", "2026-03-01T10:00:00.1Z" and "2026-03-01T10:00:00.123999999Z", and lists a range around each
-- **THEN** every create is 201 with `startsAt` "0001-01-01T00:00:00.000Z", "9999-12-31T23:59:59.999Z", "2026-03-01T10:00:00.100Z" and "2026-03-01T10:00:00.123Z", each list returns the same string, and the stored values hold no microseconds
+- **WHEN** teacher A creates classes with `startsAt` "0001-01-01T00:00:00Z", "9998-12-31T23:59:59.999999999Z", "2026-03-01T10:00:00.1Z" and "2026-03-01T10:00:00.123999999Z", and lists a range around each, the one in year 9998 with `to` "9999-01-01T00:00:00Z"
+- **THEN** every create is 201 with `startsAt` "0001-01-01T00:00:00.000Z", "9998-12-31T23:59:59.999Z", "2026-03-01T10:00:00.100Z" and "2026-03-01T10:00:00.123Z", each list returns the same string, and the stored values hold no microseconds
 
 #### Scenario: schedule/R1-S4 Any other instant form is refused
 - **GIVEN** a logged-in teacher A with a student and an otherwise valid body
-- **WHEN** teacher A sends it with `startsAt` in turn missing, null, "", the number 1772359200, "2026-03-01T10:00:00+03:00", "2026-03-01T10:00:00+00:00", "2026-03-01T10:00:00", "2026-03-01T10:00Z", "2026-03-01t10:00:00z", "2026-03-01 10:00:00Z", " 2026-03-01T10:00:00Z", "2026-03-01", "2026-02-30T10:00:00Z", "2026-03-01T24:00:00Z", "2026-03-01T10:00:60Z", "2026-03-01T10:00:00.Z", "2026-03-01T10:00:00.1234567890Z", "0000-01-01T00:00:00Z", "-0001-01-01T00:00:00Z", "10000-01-01T00:00:00Z" and "+10000-01-01T00:00:00Z"
-- **THEN** every response is 400 `VALIDATION_FAILED` with `errors` exactly one entry at `startsAt`: `REQUIRED` for missing, null and "", `INVALID_TYPE` for the number and `INVALID_FORMAT` for the rest; no response contains the sent text and no class is stored
+- **WHEN** teacher A sends it with `startsAt` in turn missing, null, "", the number 1772359200, "2026-03-01T10:00:00+03:00", "2026-03-01T10:00:00+00:00", "2026-03-01T10:00:00", "2026-03-01T10:00Z", "2026-03-01t10:00:00z", "2026-03-01 10:00:00Z", " 2026-03-01T10:00:00Z", "2026-03-01", "2026-02-30T10:00:00Z", "2026-03-01T24:00:00Z", "2026-03-01T10:00:60Z", "2026-03-01T10:00:00.Z", "2026-03-01T10:00:00.1234567890Z", "0000-01-01T00:00:00Z", "-0001-01-01T00:00:00Z", "9999-01-01T00:00:00Z", "10000-01-01T00:00:00Z" and "+10000-01-01T00:00:00Z"
+- **THEN** every response is 400 `VALIDATION_FAILED` with `errors` exactly one entry at `startsAt`: `REQUIRED` for missing, null and "", `INVALID_TYPE` for the number and `INVALID_FORMAT` for the rest; no response contains a non-empty sent string and no class is stored
 
 #### Scenario: schedule/R1-S5 Text limits and characters of the URLs and the comment
 - **GIVEN** a logged-in teacher A with a student and an otherwise valid body
-- **WHEN** teacher A sends it with a `meetingUrl` and `whiteboardUrl` of 2000 characters and a `comment` of 2000 times "ё" with a tab and line breaks, then in turn with each URL of 2001 characters, `comment` of 2001 times "ё" and of 1001 emoji, each URL "ftp://example.com", "javascript:alert(1)", " https://example.com" and "https://user@example.com", `comment` "a\u0000b" and with a lone surrogate, and `meetingUrl` 5 and `comment` true
+- **WHEN** teacher A sends it with a `meetingUrl` and `whiteboardUrl` of 2000 characters and a 2000-character `comment` of "ё" that includes a tab and line breaks, then in turn with each URL of 2001 characters, `comment` of 2001 times "ё" and of 1001 emoji, each URL "ftp://example.com", "javascript:alert(1)", " https://example.com" and "https://user@example.com", `comment` "a\u0000b" and with a lone surrogate, and `meetingUrl` 5 and `comment` true
 - **THEN** the first is 201 with the three values as sent; the others are 400 with `errors` exactly one entry at that field: `TOO_LONG` for the long ones, `INVALID_FORMAT` for the bad URLs, the NUL and the surrogate, `INVALID_TYPE` for the number and the boolean; only the first class is stored
 
 #### Scenario: schedule/R1-S6 Wrong student id type, duration and several bad fields
@@ -35,8 +35,8 @@
 
 #### Scenario: schedule/R1-S7 Every id that is not an own student is one identical 404, and an invalid body wins
 - **GIVEN** teacher A logged in with the student "Anna", teacher B with the student "Борис", a student "Вера" with no teacher and an admin
-- **WHEN** teacher A creates a class with the `studentId` of "Борис", of "Вера", of the admin, of teacher A, of teacher B, an unknown UUID, "abc", "1-1-1-1-1" and Anna's id in upper case, and then with "Борис"'s id and `durationMinutes` 4
-- **THEN** the first nine responses are 404 `NOT_FOUND` with no `errors` property and equal bodies, none containing "Борис" or "Вера"; the last is 400 `VALIDATION_FAILED` at `durationMinutes`; no class is stored
+- **WHEN** teacher A creates a class with the `studentId` of "Борис", of "Вера", of the admin, of teacher A, of teacher B, an unknown UUID, "abc", "1-1-1-1-1", "" and Anna's id in upper case, and then with "Борис"'s id and `durationMinutes` 4
+- **THEN** the first ten responses are 404 `NOT_FOUND` with no `errors` property and equal bodies, none containing "Борис" or "Вера"; the last is 400 `VALIDATION_FAILED` at `durationMinutes`; no class is stored
 
 #### Scenario: schedule/R1-S8 Only an active teacher creates, and the check order holds
 - **GIVEN** a student of teacher A, a logged-in admin, a logged-in student, a logged-in teacher B who is then deactivated, a client with a CSRF cookie and no session, a client with neither, and teacher A logged in
@@ -54,12 +54,12 @@
 - **THEN** the deactivation succeeds, each create is 201 or 401 `UNAUTHENTICATED` and none is a 500, and no class of teacher A is stored
 
 ### Requirement: R2 A teacher lists own classes in a time range
-`GET /api/teacher/classes?from=&to=` SHALL return 200 with an unpaginated array of the caller's classes with `from <= startsAt < to`, ordered by `startsAt` then `id`. `from` and `to` are required UTC instants in the form of R1, `from < to`, at most 62 days apart, else 400 `VALIDATION_FAILED`; role and session (403, 401) come first. Classes are deleted for good when their student is removed or their teacher deactivated.
+`GET /api/teacher/classes?from=&to=` SHALL answer 200 `no-store`, unpaginated: the caller's classes with `from <= startsAt < to`, by `startsAt` then `id`. `from`, `to`: required, as `startsAt` but years 0001-9999, `from < to`, max 62x24 h apart. Else 400 `VALIDATION_FAILED`: single blank `REQUIRED`; repeated or malformed `INVALID_FORMAT`; bad range `INVALID_FORMAT` at `to`. Session 401 and role 403 come first. Removing the student or deactivating the teacher deletes classes.
 
 #### Scenario: schedule/R2-S1 The range is inclusive at from, exclusive at to, and ordered by start then id
 - **GIVEN** a logged-in teacher A with the students "Anna Smith" and "Анна Иванова", classes (inserted out of order) starting just before `from`, at `from`, two overlapping at one later instant, at `to` minus 1 ms and at `to`, and "Anna Smith" then renamed to "Anna Brown"
-- **WHEN** teacher A lists the range
-- **THEN** the response is 200 with a `Cache-Control` containing `no-store` and the classes at `from`, the two of one instant (smaller id first) and at `to` minus 1 ms, each with exactly `{id, studentId, studentName, startsAt, durationMinutes, meetingUrl, whiteboardUrl, comment, status, rescheduled, originalStartsAt, seriesId}`, the current student name, the stored URLs and comment, `.SSSZ` times and `seriesId` null
+- **WHEN** teacher A lists the range, and then again with ".000999" added to the whole-second `from` and `to`
+- **THEN** both responses are 200 with a `Cache-Control` containing `no-store` and the classes at `from`, the two of one instant (smaller id first) and at `to` minus 1 ms, each with exactly `{id, studentId, studentName, startsAt, durationMinutes, meetingUrl, whiteboardUrl, comment, status, rescheduled, originalStartsAt, seriesId}`, the current student name, the stored URLs and comment, `.SSSZ` times and `seriesId` null
 
 #### Scenario: schedule/R2-S2 Only the caller's classes are listed
 - **GIVEN** teacher A with a student and no class in March 2026, and teacher B with a student "Борис" and a class in March 2026
@@ -78,8 +78,8 @@
 
 #### Scenario: schedule/R2-S5 Missing, blank, repeated and malformed parameters are named
 - **GIVEN** a logged-in teacher A
-- **WHEN** teacher A lists with no parameters, with `from=` and `to=%20`, with each of `from` and `to` given twice, with `from` "2026-01-01T00:00:00+00:00" and `to` "1772359200000", and with a valid `from` and `to` "0000-01-01T00:00:00Z"
-- **THEN** all are 400 `VALIDATION_FAILED`: `errors` exactly `[{from, REQUIRED}, {to, REQUIRED}]` for the first two, `[{from, INVALID_FORMAT}, {to, INVALID_FORMAT}]` for the next two cases, and `[{to, INVALID_FORMAT}]` for the last
+- **WHEN** teacher A lists with no parameters, with `from=` and `to=%20`, with each of `from` and `to` given twice, with `from=&from=&to=&to=`, with `from` "2026-01-01T00:00:00+00:00" and `to` "1772359200000", and with a valid `from` and `to` "0000-01-01T00:00:00Z"
+- **THEN** all are 400 `VALIDATION_FAILED`: `errors` exactly `[{from, REQUIRED}, {to, REQUIRED}]` for the first two, `[{from, INVALID_FORMAT}, {to, INVALID_FORMAT}]` for the next three, and `[{to, INVALID_FORMAT}]` for the last
 
 #### Scenario: schedule/R2-S6 Only an active teacher lists, and role comes before the range
 - **GIVEN** a logged-in admin, a logged-in student, a logged-in teacher A who is then deactivated, and a client with no session
@@ -92,12 +92,12 @@
 - **THEN** no class of "Anna" or "Вера" is stored, teacher A's list holds only Boris's two classes, and teacher B logs in again and lists `[]`
 
 ### Requirement: R3 A student lists the classes they take part in
-`GET /api/student/classes?from=&to=` SHALL return 200 with the classes of the caller's current teacher in which the caller takes part, with the range rule and order of R2, each exactly `{id, teacherName, startsAt, durationMinutes, meetingUrl, whiteboardUrl, status, rescheduled}`. `status` is `SCHEDULED` (none stored), `HELD` or `CANCELLED`. A student with no teacher gets `[]`. Role and session (403, 401) come first.
+`GET /api/student/classes?from=&to=` SHALL answer 200 `no-store` with the classes of the caller's current teacher in which the caller takes part, with the parameters, errors and order of R2, each exactly `{id, teacherName, startsAt, durationMinutes, meetingUrl, whiteboardUrl, status, rescheduled}`. `status` is `SCHEDULED` (none stored), `HELD` or `CANCELLED`. A student with no teacher gets `[]`. Session 401 and role 403 come first.
 
 #### Scenario: schedule/R3-S1 A student reads own classes without the teacher's book-keeping
-- **GIVEN** teacher "Мария Петрова" with the students "Anna" and "Boris", classes of "Anna" at `from`, at `to` and between with URLs, the comment "Повторить падежи", `rescheduled` true and an original start, and a class of "Boris" in the range, and the teacher then renamed to "Мария Иванова"
+- **GIVEN** teacher "Мария Петрова" with the students "Anna" and "Boris", classes of "Anna" at `from`, two at one instant between (inserted larger id first) and one at `to`, with URLs, the comment "Повторить падежи", `rescheduled` true and an original start, and a class of "Boris" in the range, and the teacher then renamed to "Мария Иванова"
 - **WHEN** "Anna" lists the range
-- **THEN** the response is 200 with a `Cache-Control` containing `no-store` and her classes at `from` and between, in that order, each with exactly `{id, teacherName, startsAt, durationMinutes, meetingUrl, whiteboardUrl, status, rescheduled}`, `teacherName` "Мария Иванова", `.SSSZ` times and `rescheduled` as stored; the body contains neither the comment nor the original start
+- **THEN** the response is 200 with a `Cache-Control` containing `no-store` and her classes at `from` and the two of one instant (smaller id first), in that order, each with exactly `{id, teacherName, startsAt, durationMinutes, meetingUrl, whiteboardUrl, status, rescheduled}`, `teacherName` "Мария Иванова", `.SSSZ` times and `rescheduled` as stored; the body contains neither the comment nor the original start
 
 #### Scenario: schedule/R3-S2 The status is simplified for the student
 - **GIVEN** a student with four classes whose rows are set directly to `status` null, `HELD`, `CANCELLED_IN_ADVANCE` and `CANCELLED_PAID`

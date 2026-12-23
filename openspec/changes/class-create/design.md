@@ -44,11 +44,11 @@ Removal locks the teacher row first and deactivation updates it, so both wait fo
 
 ### 4. Body binding and validation
 
-`CreateClassRequest`: `studentId` `String` `@NotNull`; `startsAt` `String` `@NotBlank` and a constraint for the strict form; `durationMinutes` `Integer` `@NotNull @Min(5) @Max(480)`; the URLs `@HttpUrl @Size(max = 2000)`; `comment` `@Size(max = 2000)` (UTF-16 units, controls and newlines kept). The compact constructor turns a blank URL or comment (`AnswerText.isBlank`) into null. Ids stay text, as in `StartLiveSessionRequest`: after validation `CanonicalUuidValidator.parse(studentId)` gives the 404, so an id in upper case is a 404 too. `@Valid` runs before the service, hence 400 before 404. Unknown properties are ignored by default. A wrong JSON type stops reading, so only that field is listed (`api-errors` R1).
+`CreateClassRequest`: `studentId` `String` `@NotNull`; `startsAt` `String` `@NotBlank` and a constraint for the strict form; `durationMinutes` `Integer` `@NotNull @Min(5) @Max(480)`; the URLs `@HttpUrl @Size(max = 2000)`; `comment` `@Size(max = 2000)` (UTF-16 units, controls and newlines kept). The compact constructor turns a blank URL or comment (`AnswerText.isBlank`) into null. Ids stay text, as in `StartLiveSessionRequest`: after validation `CanonicalUuidValidator.parse(studentId)` gives the 404, so an id in upper case is a 404 too, and so is `""`, which passes `@NotNull` (D10). `@Valid` runs before the service, hence 400 before 404. Unknown properties are ignored by default. A wrong JSON type stops reading, so only that field is listed (`api-errors` R1).
 
 ### 5. The strict instant
 
-One small parser in `schedule.domain`, used by the body constraint and both queries: `uuuu` as exactly four digits (`appendValue(YEAR, 4)`, so no sign and no fifth digit), literal `-`, `T` and `:`, seconds required, `appendFraction(NANO_OF_SECOND, 1, 9, true)` optional, literal `Z`, case-sensitive, `ResolverStyle.STRICT` (no `24:00`, no `:60`); year 0000 is refused; the result is cut to milliseconds.
+One small parser in `schedule.domain`, used by the body constraint and both queries: `uuuu` as exactly four digits (`appendValue(YEAR, 4)`, so no sign and no fifth digit), literal `-`, `T` and `:`, seconds required, `appendFraction(NANO_OF_SECOND, 1, 9, true)` optional, literal `Z`, case-sensitive, `ResolverStyle.STRICT` (no `24:00`, no `:60`); year 0000 is refused; the body constraint also refuses year 9999, the queries accept it (D2: `to` is exclusive, so a later class could never be listed); the result is cut to milliseconds.
 
 `AnswerLookup` has a parser too, but it accepts offsets and is private to `answers`. Making it serve both would need an option for offsets and a change to approved behaviour paths, so `schedule` has its own and `answers` is not touched.
 
@@ -60,7 +60,7 @@ One small parser in `schedule.domain`, used by the body constraint and both quer
 
 ### 7. Lists
 
-The query parameters are taken as `MultiValueMap<String, String>`, so a repeated parameter is seen. Each of `from` and `to`: absent or blank is `REQUIRED`, more than one value or a failed parse is `INVALID_FORMAT`; when both parse, `to <= from` or `Duration.between(from, to).compareTo(Duration.ofDays(62)) > 0` is `INVALID_FORMAT` at `to`.
+The query parameters are taken as `MultiValueMap<String, String>`, so a repeated parameter is seen. Each of `from` and `to`: more than one value, blank ones too, is `INVALID_FORMAT`; otherwise absent or blank is `REQUIRED` and a failed parse is `INVALID_FORMAT`; when both parse, `to <= from` or `Duration.between(from, to).compareTo(Duration.ofDays(62)) > 0` is `INVALID_FORMAT` at `to`.
 
 Teacher query: `classes` joined to `users` for the student name, `where teacher_id = :caller and starts_at >= :from and starts_at < :to order by starts_at, id`. Student query: from `teacher_students` where `student_id = :caller`, joined to `classes` on both ids and to `users` for the teacher name, so it is scoped by `teacher_id` (constitution §8) and a teacherless student gets `[]`. Names are read live. The student status is mapped in the service: null `SCHEDULED`, `HELD`, both cancellations `CANCELLED`. The student record has no comment, original start or student id.
 
