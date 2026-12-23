@@ -25,8 +25,8 @@ Process rules for every Playwright or stack run: work only in this clone; never 
 ## 3. Checks
 
 - [x] 3.1 `npm --prefix frontend run lint`, the unit tests, the build and `scripts/check-scenario-coverage.sh` pass.
-- [ ] 3.2 The test-runner runs the full local Playwright suite on all 3 projects.
-- [ ] 3.3 Take the final shots of design.md "Shot list" per `.agents/zshots.md` into `frontend/screenshots/ui-join-page-fixes/`, keeping `before/`.
+- [x] 3.2 The test-runner runs the full local Playwright suite on all 3 projects.
+- [x] 3.3 Take the final shots of design.md "Shot list" per `.agents/zshots.md` into `frontend/screenshots/ui-join-page-fixes/`, keeping `before/`.
 - [ ] 3.4 Publish the "Live check" block (`scripts/flow/pr-block live-check <file>`) with the items of design.md "Live-check items". The checks are a person's.
 - [ ] 3.5 Publish the "Decisions to check" block (`scripts/flow/pr-block decisions <file>`) with the text below.
 
