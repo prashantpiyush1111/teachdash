@@ -33,7 +33,7 @@ None: deployed with the frontend. Rollback is reverting the condition.
 ## Existing tests this change edits
 
 - `frontend/src/pages/StudentsJoinLink.test.tsx`, "[web-teacher-students/R4-S15] A failed load reserves no height" (proposal D5, **engineer must look**): the last assertion is inverted (`data-reserve` equals the no-link text, not undefined), the test gets the ID R4-S18 and a title that says so. No assertion is dropped. R4-S15 keeps its other test.
-- Same file, test "[web-client/R31-S11] A join-link message arrives with its box (%s)": its two comments "box that appears" follow the new wording; the title stays, as the scenario title does. No assertion changes (proposal D6).
+- Same file, test "[web-client/R31-S11] A join-link message arrives with its box (%s)": its two comments "box that appears" follow the new wording; the title stays, as the scenario title does. Assertions are added in both runs for the box that was already there; none is dropped or changed (proposal D6).
 
 ## UI design
 

@@ -861,21 +861,24 @@ test.each([
 
     if (loaded === NO_LINK) {
       // when the teacher creates a link
-      fireEvent.click(
-        await screen.findByRole('button', {
-          name: en.students.joinLink.create,
-        }),
-      )
+      const press = await screen.findByRole('button', {
+        name: en.students.joinLink.create,
+      })
+      const box = panelBox()
+      fireEvent.click(press)
 
       // then the message is a status in the box that is already there, and the field has focus
       const field = await screen.findByDisplayValue(L1.link)
       const message = screen.getByText(en.students.joinLink.created)
       expect(message.closest('[role="status"]')).toBeTruthy()
       expect(field.closest('section')!.contains(message)).toBe(true)
+      expect(panelBox()).toBe(box)
+      expect(box.contains(message)).toBe(true)
       await waitForFocus(() => field)
     } else {
       // when the teacher turns the link off
       await screen.findByDisplayValue(L1.link)
+      const box = panelBox()
       fireEvent.click(
         screen.getByRole('button', { name: en.students.joinLink.turnOff }),
       )
@@ -892,6 +895,8 @@ test.each([
         name: en.students.joinLink.create,
       })
       expect(create.closest('section')!.contains(message)).toBe(true)
+      expect(panelBox()).toBe(box)
+      expect(box.contains(message)).toBe(true)
       await waitForFocus(() => create)
     }
   },
