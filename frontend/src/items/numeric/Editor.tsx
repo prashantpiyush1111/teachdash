@@ -1,6 +1,5 @@
 import {
   useEffect,
-  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -10,12 +9,13 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { jsonEqual } from '../../pages/useItemDraft'
-import { Button } from '../../ui/Button'
-import { FieldErrors } from '../../ui/FieldErrors'
 import { TextArea } from '../../ui/TextArea'
 import { TextInput } from '../../ui/TextInput'
 import { isBlank } from '../isBlank'
 import type { EditorProps } from '../registry'
+import { RowList } from '../rowList/RowList'
+import { focusKey, newId, type Removing } from '../rowList/rows'
+import { useRowFocus } from '../rowList/useRowFocus'
 import {
   MAX_FRACTION_DIGITS,
   MAX_INTEGER_DIGITS,
@@ -31,15 +31,9 @@ import {
   type Question,
 } from './messages'
 import { cleanNumber, toDot } from './number'
-import { RemoveQuestionDialog } from './RemoveQuestionDialog'
 import styles from './Editor.module.css'
 
 export type NumericPayload = { questions: unknown }
-
-// The ids of the questions: a counter, never sent and never in the DOM as data. Module-level,
-// so a resync during the render can make new ones.
-let lastId = 0
-const newId = () => (lastId += 1)
 
 // A question of the Editor as typed (all strings), and as it is sent.
 type Row = {
@@ -96,9 +90,6 @@ const withIds = (typed: Typed[], before: readonly Row[] = []): Row[] =>
     ...question,
   }))
 
-// The control that takes the focus after the next render, by part and id.
-const key = (part: string, id: number) => `${part}:${id}`
-
 // The numeric Editor: 1 to 25 questions of a text, a correct answer, a tolerance and an
 // optional unit (web-item-numeric R1). It holds the questions itself, each with a local id, and
 // emits `{questions}` on each change, never on mount; they are re-derived from the payload only
@@ -114,14 +105,8 @@ export function NumericEditor({
   registerCheck,
 }: EditorProps<NumericPayload>) {
   const { t, i18n } = useTranslation()
-  const base = useId()
-  const hintId = `${base}-hint`
-  const listId = `${base}-list`
   const [rows, setRows] = useState(() => withIds(typedFrom(payload)))
-  const [removing, setRemoving] = useState<{
-    id: number
-    opener: HTMLElement | null
-  } | null>(null)
+  const [removing, setRemoving] = useState<Removing>(null)
   // Resync during the render, as React advises for state derived from a prop: the questions are
   // compared with the payload by what they would send, so a trimmed number or a missing blank
   // `unit` key is no change, and a stored payload of another shape settles on its own rows.
@@ -146,26 +131,11 @@ export function NumericEditor({
     return () => registerCheck(null)
   }, [registerCheck])
 
-  // The controls by part and id, and the one that takes the focus after the next render (Add,
-  // Remove, Up, Down).
-  const controls = useRef(new Map<string, HTMLElement>())
-  const focusNext = useRef<string | null>(null)
-  useEffect(() => {
-    const target = focusNext.current
-    if (target === null) return
-    focusNext.current = null
-    controls.current.get(target)?.focus()
-  })
-  // Add focuses its new row in the commit that renders it: a passive effect can run after a
-  // later flush has moved the page on (the Remove and Move focus stays passive, a closing
-  // dialog hands focus back first).
-  const focusAdded = useRef<string | null>(null)
-  useLayoutEffect(() => {
-    const target = focusAdded.current
-    if (target === null) return
-    focusAdded.current = null
-    controls.current.get(target)?.focus()
-  })
+  // The controls by name, and the one that takes the focus after the next render (Add, Remove,
+  // Up, Down). Its effects run here, before the caret's below.
+  const focus = useRowFocus({ fallback: 'textarea' })
+  const { register, element } = focus
+
   // The caret of a number input whose comma was written back as a dot: React moves the caret
   // to the end when it writes a value, so it is set again before the paint.
   const caret = useRef<{
@@ -184,21 +154,6 @@ export function NumericEditor({
   // True while an input method composes text in a number input: the value is not rewritten
   // then, or the composition would duplicate or drop characters.
   const composing = useRef(false)
-  // Where the focus goes when the "Remove question" dialog closes over an opener that is gone or
-  // disabled (a resync shrank the list): the first question's text.
-  const listRef = useRef<HTMLOListElement>(null)
-  const fallbackFocus = useMemo(
-    () => ({
-      get current() {
-        return listRef.current?.querySelector('textarea') ?? null
-      },
-    }),
-    [],
-  )
-  const register = (name: string) => (element: HTMLElement | null) => {
-    if (element === null) controls.current.delete(name)
-    else controls.current.set(name, element)
-  }
 
   const format = new Intl.NumberFormat(i18n.language)
 
@@ -247,8 +202,8 @@ export function NumericEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [errors, i18n.language])
 
-  function change(next: Row[], focus?: string) {
-    focusNext.current = focus ?? null
+  function change(next: Row[], focusName?: string) {
+    focus.focusAfter(focusName ?? null)
     latest.current = next
     setRows(next)
     onChange({ questions: next.map(sentOf) })
@@ -272,8 +227,7 @@ export function NumericEditor({
     typed: string,
     convert: boolean,
   ) {
-    const input = controls.current.get(key(field, id)) as
-      HTMLInputElement | undefined
+    const input = element(focusKey(field, id)) as HTMLInputElement | undefined
     const value = convert ? toDot(typed) : typed
     if (value !== typed && input !== undefined) {
       caret.current = {
@@ -291,7 +245,7 @@ export function NumericEditor({
   ): { id: number; field: NumberField } | null {
     for (const row of latest.current) {
       for (const field of ['answer', 'tolerance'] as const) {
-        if (controls.current.get(key(field, row.id)) === target) {
+        if (element(focusKey(field, row.id)) === target) {
           return { id: row.id, field }
         }
       }
@@ -345,7 +299,7 @@ export function NumericEditor({
       tolerance: '0',
       unit: '',
     }
-    focusAdded.current = key('text', question.id)
+    focus.focusAdded(focusKey('text', question.id))
     change([...rows, question])
   }
 
@@ -356,210 +310,144 @@ export function NumericEditor({
     const next = rows.filter((question) => question.id !== id)
     // the question that took its place, else (the last one went) the one before it
     const target = next[at] ?? next[at - 1]
-    change(next, target === undefined ? undefined : key('text', target.id))
+    change(next, target === undefined ? undefined : focusKey('text', target.id))
   }
-
-  // Up and Down: the same button of the moved question; a question that reaches the first
-  // position gets the focus on its "Down" and one that reaches the last on its "Up", since the
-  // button just pressed is now disabled (web-content-items R3-S8 and R3-S9).
-  function move(index: number, by: -1 | 1, part: 'up' | 'down') {
-    const at = index + by
-    const next = [...rows]
-    ;[next[index], next[at]] = [next[at], next[index]]
-    const target = at === 0 ? 'down' : at === next.length - 1 ? 'up' : part
-    change(next, key(target, rows[index].id))
-  }
-
-  const removingAt =
-    removing === null
-      ? -1
-      : rows.findIndex((question) => question.id === removing.id)
 
   return (
-    <fieldset className={styles.group} aria-describedby={hintId}>
-      <legend className={styles.legend}>{t('items.numeric.label')}</legend>
-      <div className={styles.body}>
-        <p id={hintId} className={styles.hint}>
-          {t('items.numeric.hint', {
-            minQuestions: format.format(MIN_QUESTIONS),
-            maxQuestions: format.format(MAX_QUESTIONS),
-            textLength: format.format(MAX_QUESTION_LENGTH),
-            unitLength: format.format(MAX_UNIT_LENGTH),
-            integerDigits: format.format(MAX_INTEGER_DIGITS),
-            fractionDigits: format.format(MAX_FRACTION_DIGITS),
-          })}
-        </p>
-        <ol
-          ref={listRef}
-          className={styles.questions}
-          onBlur={trimOnBlur}
-          onCompositionStart={startComposition}
-          onCompositionEnd={endComposition}
-        >
-          {rows.map((question, index) => {
-            const number = format.format(index + 1)
-            const heading = t('items.numeric.questionHeading', { number })
-            const headingId = `${base}-h-${question.id}`
-            return (
-              <li key={question.id} className={styles.question}>
-                <div
-                  role="group"
-                  aria-labelledby={headingId}
-                  className={styles.block}
-                >
-                  <div className={styles.head}>
-                    <h3 id={headingId} className={styles.heading}>
-                      {heading}
-                    </h3>
-                    <div className={styles.actions}>
-                      <Button
-                        variant="muted"
-                        ref={register(key('up', question.id))}
-                        ariaLabel={t('items.move.upFor', { title: heading })}
-                        disabled={index === 0}
-                        onClick={() => move(index, -1, 'up')}
-                      >
-                        {t('items.move.up')}
-                      </Button>
-                      <Button
-                        variant="muted"
-                        ref={register(key('down', question.id))}
-                        ariaLabel={t('items.move.downFor', { title: heading })}
-                        disabled={index === rows.length - 1}
-                        onClick={() => move(index, 1, 'down')}
-                      >
-                        {t('items.move.down')}
-                      </Button>
-                      <Button
-                        variant="muted"
-                        ref={register(key('remove', question.id))}
-                        ariaLabel={t('items.numeric.removeQuestionFor', {
-                          number,
-                        })}
-                        disabled={rows.length <= MIN_QUESTIONS}
-                        onClick={(event) =>
-                          setRemoving({
-                            id: question.id,
-                            opener: event.currentTarget,
-                          })
-                        }
-                      >
-                        {t('items.numeric.removeQuestion')}
-                      </Button>
-                    </div>
-                  </div>
-                  <TextArea
-                    flush
-                    hideLabel
-                    rows={2}
-                    label={t('items.numeric.questionName', { number })}
-                    value={question.text}
-                    lang={lang}
-                    textareaRef={register(key('text', question.id))}
-                    error={shown.text.get(question.id)}
-                    onChange={(value) =>
-                      editQuestion(question.id, (each) => ({
-                        ...each,
-                        text: value,
-                      }))
-                    }
-                  />
-                  <div className={styles.fields}>
-                    <div className={styles.grid}>
-                      <TextInput
-                        flush
-                        label={t('items.numeric.answerLabel')}
-                        value={question.answer}
-                        inputMode="text"
-                        autoComplete="off"
-                        autoCapitalize="off"
-                        autoCorrect="off"
-                        spellCheck={false}
-                        inputRef={register(key('answer', question.id))}
-                        error={shown.answer.get(question.id)}
-                        onChange={(value) =>
-                          editNumber(
-                            question.id,
-                            'answer',
-                            value,
-                            !composing.current,
-                          )
-                        }
-                      />
-                      <TextInput
-                        flush
-                        label={t('items.numeric.toleranceLabel')}
-                        hint={t('items.numeric.toleranceHint')}
-                        value={question.tolerance}
-                        inputMode="decimal"
-                        autoComplete="off"
-                        autoCapitalize="off"
-                        autoCorrect="off"
-                        spellCheck={false}
-                        inputRef={register(key('tolerance', question.id))}
-                        error={shown.tolerance.get(question.id)}
-                        onChange={(value) =>
-                          editNumber(
-                            question.id,
-                            'tolerance',
-                            value,
-                            !composing.current,
-                          )
-                        }
-                      />
-                      <TextInput
-                        flush
-                        label={t('items.numeric.unitLabel')}
-                        value={question.unit}
-                        lang={lang}
-                        autoComplete="off"
-                        autoCapitalize="off"
-                        autoCorrect="off"
-                        inputRef={register(key('unit', question.id))}
-                        error={shown.unit.get(question.id)}
-                        onChange={(value) =>
-                          editQuestion(question.id, (each) => ({
-                            ...each,
-                            unit: value,
-                          }))
-                        }
-                      />
-                    </div>
-                  </div>
-                </div>
-              </li>
-            )
-          })}
-        </ol>
-        <div className={styles.listEnd}>
-          <div className={styles.addRow}>
-            <Button
-              variant="quiet"
-              icon="plus"
-              disabled={rows.length >= MAX_QUESTIONS}
-              onClick={addQuestion}
-            >
-              {t('items.numeric.addQuestion')}
-            </Button>
-            <span className={styles.counter}>
-              {t('items.numeric.questionCounter', {
-                count: format.format(rows.length),
-                max: format.format(MAX_QUESTIONS),
-              })}
-            </span>
-          </div>
-          <FieldErrors id={listId} messages={shown.list} />
-        </div>
-      </div>
-      {removing !== null && removingAt >= 0 ? (
-        <RemoveQuestionDialog
-          number={format.format(removingAt + 1)}
-          opener={removing.opener}
-          fallbackFocus={fallbackFocus}
-          onCancel={() => setRemoving(null)}
-          onConfirm={() => confirmRemove(removing.id)}
-        />
-      ) : null}
-    </fieldset>
+    <RowList
+      rows={rows}
+      min={MIN_QUESTIONS}
+      max={MAX_QUESTIONS}
+      focus={focus}
+      onMove={change}
+      onAdd={addQuestion}
+      onRemove={confirmRemove}
+      removing={removing}
+      setRemoving={setRemoving}
+      copy={{
+        label: t('items.numeric.label'),
+        hint: t('items.numeric.hint', {
+          minQuestions: format.format(MIN_QUESTIONS),
+          maxQuestions: format.format(MAX_QUESTIONS),
+          textLength: format.format(MAX_QUESTION_LENGTH),
+          unitLength: format.format(MAX_UNIT_LENGTH),
+          integerDigits: format.format(MAX_INTEGER_DIGITS),
+          fractionDigits: format.format(MAX_FRACTION_DIGITS),
+        }),
+        add: t('items.numeric.addQuestion'),
+        remove: t('items.numeric.removeQuestion'),
+        removeFor: (index) =>
+          t('items.numeric.removeQuestionFor', {
+            number: format.format(index + 1),
+          }),
+        heading: (index) =>
+          t('items.numeric.questionHeading', {
+            number: format.format(index + 1),
+          }),
+        dialog: (index) => ({
+          title: t('items.numeric.removeDialog.title', {
+            number: format.format(index + 1),
+          }),
+          body: t('items.numeric.removeDialog.body'),
+          cancel: t('items.numeric.removeDialog.cancel'),
+          confirm: t('items.numeric.removeDialog.confirm'),
+        }),
+      }}
+      counters={[
+        {
+          text: t('items.numeric.questionCounter', {
+            count: format.format(rows.length),
+            max: format.format(MAX_QUESTIONS),
+          }),
+        },
+      ]}
+      messages={shown.list}
+      listProps={{
+        onBlur: trimOnBlur,
+        onCompositionStart: startComposition,
+        onCompositionEnd: endComposition,
+      }}
+    >
+      {(question, index) => {
+        const number = format.format(index + 1)
+        return (
+          <>
+            <TextArea
+              flush
+              hideLabel
+              rows={2}
+              label={t('items.numeric.questionName', { number })}
+              value={question.text}
+              lang={lang}
+              textareaRef={register(focusKey('text', question.id))}
+              error={shown.text.get(question.id)}
+              onChange={(value) =>
+                editQuestion(question.id, (each) => ({
+                  ...each,
+                  text: value,
+                }))
+              }
+            />
+            <div className={styles.fields}>
+              <div className={styles.grid}>
+                <TextInput
+                  flush
+                  label={t('items.numeric.answerLabel')}
+                  value={question.answer}
+                  inputMode="text"
+                  autoComplete="off"
+                  autoCapitalize="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  inputRef={register(focusKey('answer', question.id))}
+                  error={shown.answer.get(question.id)}
+                  onChange={(value) =>
+                    editNumber(question.id, 'answer', value, !composing.current)
+                  }
+                />
+                <TextInput
+                  flush
+                  label={t('items.numeric.toleranceLabel')}
+                  hint={t('items.numeric.toleranceHint')}
+                  value={question.tolerance}
+                  inputMode="decimal"
+                  autoComplete="off"
+                  autoCapitalize="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  inputRef={register(focusKey('tolerance', question.id))}
+                  error={shown.tolerance.get(question.id)}
+                  onChange={(value) =>
+                    editNumber(
+                      question.id,
+                      'tolerance',
+                      value,
+                      !composing.current,
+                    )
+                  }
+                />
+                <TextInput
+                  flush
+                  label={t('items.numeric.unitLabel')}
+                  value={question.unit}
+                  lang={lang}
+                  autoComplete="off"
+                  autoCapitalize="off"
+                  autoCorrect="off"
+                  inputRef={register(focusKey('unit', question.id))}
+                  error={shown.unit.get(question.id)}
+                  onChange={(value) =>
+                    editQuestion(question.id, (each) => ({
+                      ...each,
+                      unit: value,
+                    }))
+                  }
+                />
+              </div>
+            </div>
+          </>
+        )
+      }}
+    </RowList>
   )
 }
