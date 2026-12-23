@@ -815,6 +815,23 @@ test.each([
   },
 )
 
+test('[web-admin-teachers/R3-S14] A pending copy of a second link in the same box element moves with the box', async () => {
+  // given: the box element gets a second link, and "Copy" is pressed for it
+  const second = `${LINK}-Bob`
+  const { writes, move } = await pendingCopy()
+  move('above', second)
+  button(en.issuedLink.copy).focus()
+  await pressCopy()
+
+  // when the box moves before the write settles
+  move('row', second)
+  await settle(writes[1].succeed)
+
+  // then
+  expect(statusTexts()).toEqual([en.issuedLink.copied])
+  expect(document.activeElement).toBe(button(en.issuedLink.copy))
+})
+
 test('[web-admin-teachers/R3-S14] A newer press in the moved box wins', async () => {
   // given
   const { writes, told, move } = await pendingCopy()
