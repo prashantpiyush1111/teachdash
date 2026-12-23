@@ -15,9 +15,9 @@ Process rules for every Playwright or stack run: wait for a free Playwright queu
 
 ## 2. The join-link panel
 
-- [ ] 2.1 `ui/IssuedLink.tsx`: add `bare`, remove `children`. `pages/JoinLinkPanel.tsx`: one `Panel` for all states with the fixed status region and the alert beside it (decision 1). Update the comment at the top of `ui/Panel.tsx`, which says the panel is only for states with no link. Keep the edit to the render part; do not touch the two error-text lines #878 edits.
-- [ ] 2.2 Tests in `pages/StudentsJoinLink.test.tsx`: `[web-teacher-students/R4-S15]` (the same status element and box from loading to "off") and `[web-teacher-students/R4-S16]` (after an error alert, both runs). The existing tests, R31-S7 and R31-S11 included, pass unchanged.
-- [ ] 2.3 Commit.
+- [x] 2.1 `ui/IssuedLink.tsx`: add `bare`, remove `children`. `pages/JoinLinkPanel.tsx`: one `Panel` for all states with the fixed status region and the alert beside it (decision 1). Update the comment at the top of `ui/Panel.tsx`, which says the panel is only for states with no link. Keep the edit to the render part; do not touch the two error-text lines #878 edits.
+- [x] 2.2 Tests in `pages/StudentsJoinLink.test.tsx`: `[web-teacher-students/R4-S15]` (the same status element and box from loading to "off") and `[web-teacher-students/R4-S16]` (after an error alert, both runs). The existing tests, R31-S7 and R31-S11 included, pass unchanged.
+- [x] 2.3 Commit.
 
 ## 3. `/join` without signed-in navigation
 

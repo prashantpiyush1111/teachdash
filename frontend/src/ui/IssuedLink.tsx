@@ -50,10 +50,10 @@ export function IssuedLink({
   actions,
   disabled,
   focusOnMount,
-  children,
   copy: givenCopy,
   onCopyChange,
   focusMemoryRef,
+  bare,
 }: {
   name?: string
   link: string
@@ -65,11 +65,12 @@ export function IssuedLink({
   disabled?: boolean
   // The field takes focus when the box appears (after the owner created the link).
   focusOnMount?: boolean
-  // Owner statuses and alerts, after the copy status.
-  children?: ReactNode
   copy?: CopyStatus
   onCopyChange?: (copy: CopyStatus) => void
   focusMemoryRef?: RefObject<IssuedLinkFocus | null>
+  // Only the box's content, for an owner that has its own box. `focusMemoryRef` does not work
+  // with it: there is no box element to read.
+  bare?: boolean
 }) {
   const { t } = useTranslation()
   const id = useId()
@@ -146,8 +147,8 @@ export function IssuedLink({
     setCopy({ link, result: outcome })
   }
 
-  return (
-    <section ref={box} className={styles.box}>
+  const content = (
+    <>
       <label htmlFor={id} className={styles.label}>
         {label ?? t('issuedLink.label', { name })}
       </label>
@@ -180,7 +181,13 @@ export function IssuedLink({
                 : 'issuedLink.copyByHand',
             )}
       </StatusMessage>
-      {children}
+    </>
+  )
+  return bare ? (
+    content
+  ) : (
+    <section ref={box} className={styles.box}>
+      {content}
     </section>
   )
 }
