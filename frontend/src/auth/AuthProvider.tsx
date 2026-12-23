@@ -83,7 +83,9 @@ async function readCurrentUser(request: AbortController): Promise<User> {
     CURRENT_USER_TIMEOUT_MS,
   )
   try {
-    return await readUser(await apiRequest('me', { signal: request.signal }))
+    return await readUser(
+      await apiRequest('me', { signal: request.signal, sessionCheck: false }),
+    )
   } finally {
     clearTimeout(timeout)
   }
@@ -215,6 +217,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const response = await apiRequest('auth/login', {
         method: 'POST',
         body: { email, password },
+        sessionCheck: false,
       })
       const user = await readUser(response)
       signedIn()
@@ -229,6 +232,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const response = await apiRequest('password-links', {
         method: 'POST',
         body: { token, password },
+        sessionCheck: false,
       })
       const user = await readUser(response)
       signedIn()
@@ -246,7 +250,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // done, so this is not a failure of the join.
       let user: User | undefined
       try {
-        user = await readUser(await apiRequest('me'))
+        user = await readUser(await apiRequest('me', { sessionCheck: false }))
       } catch {
         user = undefined
       }
@@ -280,7 +284,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // that was already replaced.
     const stale = () => signIns.current !== signInsAtPress
     try {
-      await apiRequest('auth/logout', { method: 'POST' })
+      await apiRequest('auth/logout', { method: 'POST', sessionCheck: false })
     } catch (error) {
       if (!stale() && !(error instanceof ApiError && error.status === 401)) {
         throw error

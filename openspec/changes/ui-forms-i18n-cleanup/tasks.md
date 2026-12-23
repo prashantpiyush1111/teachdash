@@ -68,11 +68,11 @@ which nobody reads).
 
 ## 4. `sessionCheck` option (item 4)
 
-- [ ] 4.1 Add the option, pass `false` at the six call sites, delete the path sets (design table).
+- [x] 4.1 Add the option, pass `false` at the six call sites, delete the path sets (design table).
   Reword the exempt-path tests of `src/api/client.test.ts` to "with `sessionCheck: false` the handler
   is not called; without it, it is, on any path". Verify: the file passes; no other assertion in it
   changes.
-- [ ] 4.2 Add the caller test (mount `AuthProvider`, spy as the session-end handler, answer 401 to
+- [x] 4.2 Add the caller test (mount `AuthProvider`, spy as the session-end handler, answer 401 to
   login, Log out, set password, startup `retry()`, the check after a 403, the `me` after a join and
   reachability on `online`; the spy is never called) and the source-count test (non-test files of
   `src` through `import.meta.glob(..., ?raw)`: `AuthProvider.tsx` 5, `useReachability.ts` 1, no other

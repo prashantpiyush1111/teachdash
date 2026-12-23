@@ -15,7 +15,11 @@ function isJson(response: Response): boolean {
 
 async function isReachable(signal: AbortSignal): Promise<boolean> {
   try {
-    const response = await apiRequest('me', { signal, credentials: 'omit' })
+    const response = await apiRequest('me', {
+      signal,
+      credentials: 'omit',
+      sessionCheck: false,
+    })
     if (!isJson(response)) {
       discardBody(response)
       return false
