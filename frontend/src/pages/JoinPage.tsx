@@ -43,12 +43,75 @@ type Check =
 // A signed-in student's press the backend refused (409): the button gives way to a message.
 type Refusal = { code: 'ALREADY_ENROLLED' | 'STUDENT_EXISTS'; teacher: string }
 
-// The public join page. It keeps the token in the address bar, so a reload asks again.
+type JoinWithLink = ReturnType<typeof useAuth>['joinWithLink']
+
+// A join that is running or has answered holds the view of its link.
+type Hold = 'none' | 'running' | 'answered'
+
+// The public join page. It keeps the token in the address bar, so a reload asks again. A
+// changed link gets a new view, so nothing of the old one is left.
 export function JoinPage() {
+  const { state, joinWithLink } = useAuth()
+  const [latest, setLatest] = useState(readToken)
+  // The link on screen, and how many links the page has shown: the view's key, so that the
+  // token is never one.
+  const [shown, setShown] = useState({ token: latest, count: 0 })
+  const [hold, setHold] = useState<Hold>('none')
+
+  useEffect(() => {
+    const onHashChange = () => setLatest(readToken())
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [])
+
+  // A join that answered keeps the hold while the cabinet opens, also through the retry of
+  // a failed session load, until that load finds no session.
+  if (hold === 'answered' && state.status === 'anonymous') {
+    setHold('none')
+  } else if (hold === 'none' && latest !== shown.token) {
+    setShown({ token: latest, count: shown.count + 1 })
+  }
+
+  const heldJoin: JoinWithLink = async (token, details) => {
+    setHold('running')
+    try {
+      const user = await joinWithLink(token, details)
+      // Not in a `finally`: a release here could swap the view before it opens the cabinet.
+      setHold('answered')
+      return user
+    } catch (failure) {
+      setHold('none')
+      throw failure
+    }
+  }
+
+  return (
+    <JoinView
+      key={shown.count}
+      token={shown.token}
+      focusTitle={shown.count > 0}
+      answered={hold === 'answered'}
+      joinWithLink={heldJoin}
+    />
+  )
+}
+
+// The page for one link.
+function JoinView({
+  token,
+  focusTitle,
+  answered,
+  joinWithLink,
+}: {
+  token: string | undefined
+  focusTitle: boolean
+  // A join of this link has answered.
+  answered: boolean
+  joinWithLink: JoinWithLink
+}) {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const { state, joinWithLink, retry } = useAuth()
-  const [token] = useState(readToken)
+  const { state, retry } = useAuth()
   const [check, setCheck] = useState<Check>({ kind: 'checking' })
   const [attempt, setAttempt] = useState(0)
   // The teacher's name once a join has started: a visitor's is set before the request is
@@ -65,6 +128,21 @@ export function JoinPage() {
   const asks =
     state.status === 'anonymous' ||
     (state.status === 'user' && role === 'STUDENT')
+
+  // The view of a changed link replaces the old one: its heading takes focus.
+  useEffect(() => {
+    if (focusTitle) {
+      titleRef.current?.focus()
+    }
+  }, [focusTitle])
+
+  // The join worked but the session load failed: the startup error replaces the pressed
+  // control, so the heading takes focus.
+  useEffect(() => {
+    if (answered && state.status === 'error') {
+      titleRef.current?.focus()
+    }
+  }, [answered, state.status])
 
   // Ask for the link's teacher once the session check is over, never again after a join
   // has started (the visitor's sign-in that follows it is not a reason to ask).
@@ -278,7 +356,7 @@ type StudentJoinProps = {
   onJoined: (teacher: string) => void
   onRefused: (code: Refusal['code']) => void
   onInvalid: () => void
-  joinWithLink: ReturnType<typeof useAuth>['joinWithLink']
+  joinWithLink: JoinWithLink
 }
 
 // A signed-in student joins only by pressing the button, never when the page opens. The
@@ -294,8 +372,12 @@ function StudentJoin({
 }: StudentJoinProps) {
   const { t } = useTranslation()
   const { error, submitting, run } = useSubmit()
+  // No fields: only the focus restore after a failure.
+  const { rememberFocus, endRequest } = useFieldErrors([])
 
-  function join() {
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    rememberFocus(event.currentTarget)
     void run(
       async () => {
         // It resolves once the join answered, also when loading the person then failed:
@@ -304,6 +386,7 @@ function StudentJoin({
         onJoined(teacher)
       },
       (failure) => {
+        endRequest()
         if (!(failure instanceof ApiError)) {
           return false
         }
@@ -326,15 +409,17 @@ function StudentJoin({
   return (
     <>
       <Text wrap>{t('join.signedInAs', { name })}</Text>
-      {error ? <StatusMessage tone="danger">{error}</StatusMessage> : null}
-      <Button
-        busy={submitting}
-        busyLabel={t('join.joining')}
-        fullWidth
-        onClick={join}
-      >
-        {t('join.joinButton', { teacher })}
-      </Button>
+      <Form onSubmit={onSubmit}>
+        {error ? <StatusMessage tone="danger">{error}</StatusMessage> : null}
+        <Button
+          type="submit"
+          busy={submitting}
+          busyLabel={t('join.joining')}
+          fullWidth
+        >
+          {t('join.joinButton', { teacher })}
+        </Button>
+      </Form>
     </>
   )
 }
@@ -344,7 +429,7 @@ type JoinFormProps = {
   teacher: string
   onJoin: (teacher: string) => void
   onInvalid: () => void
-  joinWithLink: ReturnType<typeof useAuth>['joinWithLink']
+  joinWithLink: JoinWithLink
 }
 
 function JoinForm({
@@ -392,7 +477,7 @@ function JoinForm({
     }
   }, [emailTaken, submitting])
 
-  function onSubmit(event: FormEvent) {
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (inFlight.current) {
       return
@@ -432,6 +517,7 @@ function JoinForm({
       return
     }
     onJoin(teacher)
+    fieldErrors.rememberFocus(event.currentTarget)
     void run(
       async () => {
         await joinWithLink(token, {
@@ -443,15 +529,17 @@ function JoinForm({
         })
       },
       (failure) => {
+        // Focus goes to the email field, not back to where it was.
+        if (failure instanceof ApiError && failure.code === 'EMAIL_TAKEN') {
+          setEmailTaken(true)
+          return true
+        }
+        fieldErrors.endRequest()
         if (!(failure instanceof ApiError)) {
           return false
         }
         if (failure.status === 410) {
           onInvalid()
-          return true
-        }
-        if (failure.code === 'EMAIL_TAKEN') {
-          setEmailTaken(true)
           return true
         }
         return fieldErrors.place(failure)
@@ -465,6 +553,7 @@ function JoinForm({
       <Form onSubmit={onSubmit}>
         <TextInput
           label={t('join.name')}
+          disabled={submitting}
           autoComplete="name"
           required
           inputRef={nameRef}
@@ -477,6 +566,7 @@ function JoinForm({
         />
         <TextInput
           label={t('join.email')}
+          disabled={submitting}
           type="email"
           autoComplete="email"
           spellCheck={false}
@@ -488,11 +578,14 @@ function JoinForm({
           value={email}
           onChange={(value) => {
             setEmail(value)
+            // The banner was about the email that is now being changed.
+            setEmailTaken(false)
             fieldErrors.clear('email')
           }}
         />
         <TimeZoneSelect
           label={t('join.timeZone')}
+          disabled={submitting}
           required
           value={timeZone}
           onChange={(value) => {
@@ -505,6 +598,7 @@ function JoinForm({
         />
         <LanguageSelect
           label={t('join.nativeLanguage')}
+          disabled={submitting}
           ariaRequired
           hint={t('join.languageHint')}
           value={nativeLanguage}
@@ -517,6 +611,7 @@ function JoinForm({
         />
         <PasswordInput
           label={t('join.password')}
+          disabled={submitting}
           autoComplete="new-password"
           required
           inputRef={passwordRef}
@@ -531,6 +626,7 @@ function JoinForm({
         />
         <PasswordInput
           label={t('join.confirm')}
+          disabled={submitting}
           autoComplete="new-password"
           required
           inputRef={confirmRef}

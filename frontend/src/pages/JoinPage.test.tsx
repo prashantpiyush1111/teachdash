@@ -103,7 +103,8 @@ function open(path = '/join#token=abc', strict = false) {
 }
 
 function held() {
-  let release: (response: Response) => void = () => undefined
+  let release: (response: Response | Promise<Response>) => void = () =>
+    undefined
   const gate = new Promise<Response>((resolve) => {
     release = resolve
   })
@@ -129,6 +130,15 @@ async function waitForForm(listed = true) {
       expect(form.language().options.length).toBeGreaterThan(1),
     )
   }
+}
+
+// What a browser does with the focus of a control that gets disabled: it goes to the page.
+// jsdom keeps it, and its `blur()` does nothing on a disabled control.
+function blur() {
+  const other = document.body.appendChild(document.createElement('button'))
+  other.focus()
+  other.remove()
+  expect(document.activeElement).toBe(document.body)
 }
 
 function type(field: HTMLElement, value: string) {
@@ -460,6 +470,54 @@ test('[web-auth/R7-S9] An email that has an account', async () => {
   expect(form.email().getAttribute('aria-describedby')).toBe(banner.id)
   expect((form.name() as HTMLInputElement).value).toBe('Anna Student')
   expect((form.email() as HTMLInputElement).value).toBe('Anna@Example.com')
+
+  // when the person types in the email field
+  type(form.email(), 'other@example.com')
+
+  // then the banner and the mark are gone, focus stays and the other values are kept
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(form.email().hasAttribute('aria-invalid')).toBe(false)
+  expect(form.email().hasAttribute('aria-describedby')).toBe(false)
+  expect(document.activeElement).toBe(form.email())
+  expect((form.name() as HTMLInputElement).value).toBe('Anna Student')
+  expect((form.password() as HTMLInputElement).value).toBe('student-pass-1')
+
+  // when a later submit, then a new request
+  fireEvent.click(form.submit())
+  await waitFor(() => expect(calls('join-links/join')).toHaveLength(2))
+})
+
+test('[web-auth/R7-S9] Editing another field keeps the banner, and focus goes only to the email', async () => {
+  // given a held join, with the focus lost as in a browser that disables a focused control
+  const join = held()
+  backend({ 'join-links/join': () => join.gate })
+  open()
+  await fill()
+  form.submit().focus()
+  fireEvent.click(form.submit())
+  await screen.findByRole('button', { name: en.join.submitting })
+  blur()
+  const submit = screen.getByRole('button', { name: en.join.submitting })
+  const focused: Element[] = []
+  const record = (event: Event) => focused.push(event.target as Element)
+  document.addEventListener('focusin', record)
+
+  // when the email is refused
+  join.release(problem(409, 'EMAIL_TAKEN'))
+  const banner = await screen.findByRole('alert')
+
+  // then focus goes to the email field, never back to the submit first
+  await waitFor(() => expect(document.activeElement).toBe(form.email()))
+  document.removeEventListener('focusin', record)
+  expect(focused).not.toContain(submit)
+
+  // when another field is edited
+  type(form.name(), 'Anna')
+
+  // then the banner and the mark stay
+  expect(screen.getByRole('alert')).toBe(banner)
+  expect(form.email().getAttribute('aria-invalid')).toBe('true')
+  expect(form.email().getAttribute('aria-describedby')).toBe(banner.id)
 })
 
 test('[web-auth/R7-S10] An invalid, used or replaced link', async () => {
@@ -547,6 +605,7 @@ test('[web-auth/R7-S12] A failed join keeps the entered values', async () => {
   for (const [answer, message] of [
     [() => problem(429, 'RATE_LIMITED'), en.errors.RATE_LIMITED],
     [() => problem(500, 'INTERNAL_ERROR'), en.errors.INTERNAL_ERROR],
+    [() => Promise.reject(new TypeError('Failed to fetch')), en.errors.generic],
   ] as const) {
     // given
     backend({ 'join-links/join': answer })
@@ -576,6 +635,94 @@ test('[web-auth/R7-S12] A failed join keeps the entered values', async () => {
   }
 })
 
+test('[web-auth/R7-S12] After a failed join focus returns to the control that had it', async () => {
+  const failures = [
+    () => problem(429, 'RATE_LIMITED'),
+    () => problem(500, 'INTERNAL_ERROR'),
+    () => Promise.reject(new TypeError('Failed to fetch')),
+    // a failure that is not an `ApiError` (the client wraps network ones): no response at all
+    () => undefined as unknown as Response,
+  ]
+  const presses = [
+    // a click that focuses the button (Chromium), and one that does not (WebKit, touch)
+    {
+      press: () => {
+        form.submit().focus()
+        fireEvent.click(form.submit())
+      },
+      back: () => form.submit(),
+    },
+    { press: () => fireEvent.click(form.submit()), back: () => form.submit() },
+    // Enter in a field
+    {
+      press: () => {
+        form.password().focus()
+        expect(fireEvent.submit(form.password().closest('form')!)).toBe(false)
+      },
+      back: () => form.password(),
+    },
+  ]
+  for (const fail of failures) {
+    for (const { press, back } of presses) {
+      // given a held join
+      const join = held()
+      backend({ 'join-links/join': () => join.gate })
+      const view = open()
+      await fill()
+
+      // when the form is submitted and, while the request runs, the focus is lost
+      press()
+      await screen.findByRole('button', { name: en.join.submitting })
+      blur()
+      join.release(fail())
+
+      // then
+      await screen.findByRole('alert')
+      await waitForFocus(back)
+      view.unmount()
+      fetchMock.mockReset()
+    }
+  }
+})
+
+test('[web-auth/R7-S12] A control the person moved focus to keeps it, and a second submit changes nothing', async () => {
+  // given a join submitted by Enter and held
+  const join = held()
+  backend({ 'join-links/join': () => join.gate })
+  const view = open()
+  await fill()
+  form.password().focus()
+  fireEvent.submit(form.password().closest('form')!)
+  await screen.findByRole('button', { name: en.join.submitting })
+  const link = screen.getByRole('link', { name: en.join.signIn })
+
+  // when the person moves to the link and the join fails
+  link.focus()
+  join.release(problem(429, 'RATE_LIMITED'))
+
+  // then the link keeps the focus
+  await screen.findByRole('alert')
+  expect(form.submit().hasAttribute('disabled')).toBe(false)
+  expect(document.activeElement).toBe(link)
+  view.unmount()
+
+  // given the same, and a second submit while the request runs
+  const again = held()
+  backend({ 'join-links/join': () => again.gate })
+  open()
+  await fill()
+  form.password().focus()
+  fireEvent.submit(form.password().closest('form')!)
+  await screen.findByRole('button', { name: en.join.submitting })
+  blur()
+  fireEvent.submit(form.name().closest('form')!)
+
+  // when it fails, then focus returns to the field of the request that was sent
+  again.release(problem(429, 'RATE_LIMITED'))
+  await screen.findByRole('alert')
+  await waitForFocus(() => form.password())
+})
+
 test('[web-auth/R7-S13] While the join runs', async () => {
   // given
   const join = held()
@@ -597,6 +744,45 @@ test('[web-auth/R7-S13] While the join runs', async () => {
   world.session = 'STUDENT'
   join.release(json({ id: '1' }, 201))
   await screen.findByText(en.join.joined.replace('{{teacher}}', 'Мария'))
+})
+
+test('[web-auth/R7-S13] The fields are disabled while the join runs, and enabled after a failure', async () => {
+  // given a held join
+  const join = held()
+  backend({ 'join-links/join': () => join.gate })
+  open()
+  await fill()
+  const controls = () => [
+    form.name(),
+    form.email(),
+    screen.getByLabelText(en.timeZone.search),
+    form.zone(),
+    form.language(),
+    form.password(),
+    form.confirm(),
+    ...[en.join.password, en.join.confirm].map((label) =>
+      screen.getByRole('button', {
+        name: en.ui.showPassword.replace('{{label}}', label),
+      }),
+    ),
+  ]
+  const disabled = () =>
+    controls().map((control) => (control as HTMLInputElement).disabled)
+  expect(disabled()).not.toContain(true)
+
+  // when
+  fireEvent.click(form.submit())
+  await screen.findByRole('button', { name: en.join.submitting })
+
+  // then all are disabled and keep their values
+  expect(disabled()).not.toContain(false)
+  expect((form.name() as HTMLInputElement).value).toBe('Anna Student')
+  expect((form.password() as HTMLInputElement).value).toBe('student-pass-1')
+
+  // and after the request fails they are enabled again
+  join.release(problem(429, 'RATE_LIMITED'))
+  await screen.findByRole('alert')
+  expect(disabled()).not.toContain(true)
 })
 
 test('[web-auth/R7-S14] A visitor with an account is pointed to Sign in', async () => {
@@ -634,6 +820,7 @@ test('[web-auth/R7-S15] The session check fails', async () => {
     expect(screen.queryByRole('textbox')).toBeNull()
     expect(screen.queryByText(/Мария/)).toBeNull()
     expect(calls('join-links/preview')).toHaveLength(0)
+    expect(document.activeElement).toBe(document.body)
 
     // when the backend recovers
     failing = false
@@ -677,6 +864,8 @@ test('[web-auth/R7-S16] A join that worked but the session load fails', async ()
   expect(screen.getByRole('heading', { name: en.join.title })).toBeTruthy()
   expect(screen.queryByLabelText(en.join.name)).toBeNull()
   expect(calls('join-links/join')).toHaveLength(1)
+  // the form is gone: focus is on the title
+  await waitForFocus(() => screen.getByRole('heading', { name: en.join.title }))
 
   // when the backend recovers
   meFails = false
@@ -711,6 +900,7 @@ test('[web-auth/R7-S16] The same for a signed-in student: the retry opens the ca
   // then
   expect(await screen.findByText(en.startup.error)).toBeTruthy()
   expect(screen.queryByRole('button', { name: joinButton() })).toBeNull()
+  await waitForFocus(() => screen.getByRole('heading', { name: en.join.title }))
 
   // when the backend recovers
   meFails = false
@@ -833,6 +1023,39 @@ test('[web-auth/R8-S1] A signed-in student joins only by pressing the button', a
   expect(
     await screen.findByText(ru.join.joined.replace('{{teacher}}', 'Мария')),
   ).toBeTruthy()
+  cleanup()
+  fetchMock.mockReset()
+
+  // given a session load that fails after the join
+  await setUiLanguage('en')
+  let meFails = false
+  backend(
+    {
+      me: () => (meFails ? problem(500, 'INTERNAL_ERROR') : person('STUDENT')),
+      'join-links/join': () => {
+        meFails = true
+        return json({ teacherId: '2' })
+      },
+    },
+    'STUDENT',
+  )
+  open()
+
+  // when
+  fireEvent.click(await screen.findByRole('button', { name: joinButton() }))
+
+  // then the startup error replaces the button and focus is on the title
+  await screen.findByText(en.startup.error)
+  expect(screen.queryByRole('button', { name: joinButton() })).toBeNull()
+  await waitForFocus(() => screen.getByRole('heading', { name: en.join.title }))
+
+  // and Try again opens the cabinet with the status, with no second join request
+  meFails = false
+  fireEvent.click(screen.getByRole('button', { name: en.ui.tryAgain }))
+  expect(
+    await screen.findByText(en.join.joined.replace('{{teacher}}', 'Мария')),
+  ).toBeTruthy()
+  expect(calls('join-links/join')).toHaveLength(1)
 })
 
 test('[web-auth/R8-S2] A student already with this teacher', async () => {
@@ -982,6 +1205,49 @@ test('[web-auth/R8-S5] A failed join of a signed-in student can be repeated', as
   // then the button follows, and focus is on the title
   expect(await screen.findByRole('button', { name: joinButton() })).toBeTruthy()
   await waitForFocus(() => screen.getByRole('heading', { name: en.join.title }))
+})
+
+test('[web-auth/R8-S5] After a failed join focus returns to the Join button', async () => {
+  for (const fail of [
+    () => problem(429, 'RATE_LIMITED'),
+    () => problem(500, 'INTERNAL_ERROR'),
+    // a failure that is not an `ApiError` (the client wraps network ones): no response at all
+    () => undefined as unknown as Response,
+  ]) {
+    // a click that focuses the button (Chromium), and one that does not (WebKit, touch)
+    for (const focusFirst of [true, false]) {
+      // given a held join
+      const join = held()
+      backend({ 'join-links/join': () => join.gate }, 'STUDENT')
+      const view = open()
+      const button = await screen.findByRole('button', { name: joinButton() })
+
+      // when the button is pressed and the focus is lost while the request runs
+      if (focusFirst) button.focus()
+      fireEvent.click(button)
+      await screen.findByRole('button', { name: en.join.joining })
+      blur()
+      join.release(fail())
+
+      // then
+      await screen.findByRole('alert')
+      await waitForFocus(() =>
+        screen.getByRole('button', { name: joinButton() }),
+      )
+      view.unmount()
+      fetchMock.mockReset()
+    }
+  }
+
+  // and the form's own submission never leaves the page
+  backend(
+    { 'join-links/join': () => problem(500, 'INTERNAL_ERROR') },
+    'STUDENT',
+  )
+  open()
+  const button = await screen.findByRole('button', { name: joinButton() })
+  expect(fireEvent.submit(button.closest('form')!)).toBe(false)
+  await screen.findByRole('alert')
 })
 
 test('[web-auth/R8-S6] A teacher or admin on the join page', async () => {
@@ -1265,4 +1531,487 @@ test('[web-auth/R7-S20] Native language options follow the shown names', async (
   } finally {
     await act(() => setUiLanguage('en'))
   }
+})
+
+// A changed fragment, as when a second link is pasted into the same tab.
+async function follow(hash: string) {
+  await act(async () => {
+    window.location.hash = hash
+    await new Promise((resolve) => setTimeout(resolve, 20))
+  })
+}
+
+async function goBack() {
+  await act(async () => {
+    window.history.back()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+  })
+}
+
+const title = () => screen.getByRole('heading', { name: en.join.title })
+
+const intro = (teacher: string) => en.join.intro.replace('{{teacher}}', teacher)
+
+const tokenOf = (init: RequestInit) =>
+  (JSON.parse(String(init.body)) as { token: string }).token
+
+const previewed = () =>
+  calls('join-links/preview').map((call) => bodyOf(call).token)
+
+// The link "abc" is Мария's, every other link is Ольга's.
+const byLink = (init: RequestInit) =>
+  json({ teacherName: tokenOf(init) === 'abc' ? 'Мария' : 'Ольга' })
+
+function expectEmptyForm() {
+  for (const field of [
+    form.name(),
+    form.email(),
+    form.password(),
+    form.confirm(),
+  ]) {
+    expect((field as HTMLInputElement).value).toBe('')
+    expect(field.hasAttribute('aria-invalid')).toBe(false)
+  }
+  expect(form.language().value).toBe('')
+  expect(form.zone().value).toBe(defaultTimeZone())
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(screen.queryByRole('button', { name: en.ui.tryAgain })).toBeNull()
+}
+
+test('[web-auth/R7-S21] A new link in the same tab drops the old one', async () => {
+  const runs: Array<{
+    custom: Record<string, Handler>
+    before: () => Promise<void>
+  }> = [
+    // the invalid-link banner
+    {
+      custom: {
+        'join-links/preview': (init) =>
+          tokenOf(init) === 'abc' ? problem(410, 'LINK_INVALID') : byLink(init),
+      },
+      before: async () => {
+        await screen.findByText(en.errors.LINK_INVALID)
+      },
+    },
+    // a partly filled form
+    {
+      custom: {},
+      before: async () => {
+        await waitForForm()
+        type(form.name(), 'Anna')
+        type(form.password(), 'student-pass-1')
+      },
+    },
+    // the EMAIL_TAKEN banner
+    {
+      custom: { 'join-links/join': () => problem(409, 'EMAIL_TAKEN') },
+      before: async () => {
+        await fill()
+        fireEvent.click(form.submit())
+        await screen.findByRole('alert')
+      },
+    },
+    // a 429 banner
+    {
+      custom: { 'join-links/join': () => problem(429, 'RATE_LIMITED') },
+      before: async () => {
+        await fill()
+        fireEvent.click(form.submit())
+        await screen.findByRole('alert')
+      },
+    },
+    // "Try again"
+    {
+      custom: {
+        'join-links/preview': (init) =>
+          tokenOf(init) === 'abc'
+            ? problem(500, 'INTERNAL_ERROR')
+            : byLink(init),
+      },
+      before: async () => {
+        await screen.findByRole('button', { name: en.ui.tryAgain })
+      },
+    },
+  ]
+  for (const { custom, before } of runs) {
+    // given
+    backend({ 'join-links/preview': byLink, ...custom })
+    const view = open()
+    await before()
+    // a first opening takes no focus
+    expect(document.activeElement).not.toBe(title())
+
+    // when
+    await follow('#token=def')
+
+    // then the new teacher's empty form, one preview of it and focus on the title
+    await screen.findByText(intro('Ольга'))
+    await waitForForm()
+    expectEmptyForm()
+    expect(screen.queryByText(intro('Мария'))).toBeNull()
+    expect(screen.queryByText(en.errors.LINK_INVALID)).toBeNull()
+    expect(previewed()).toEqual(['abc', 'def'])
+    expect(
+      fetchMock.mock.calls.map(([url]) => String(url)).join(),
+    ).not.toContain('def')
+    expect(document.activeElement).toBe(title())
+    view.unmount()
+    fetchMock.mockReset()
+  }
+})
+
+test('[web-auth/R7-S21] The page stops listening when it goes', async () => {
+  // given
+  backend()
+  const added = vi.spyOn(window, 'addEventListener')
+  const removed = vi.spyOn(window, 'removeEventListener')
+  const view = open('/join#token=abc', true)
+  await waitForForm()
+  const of = (spy: typeof added) =>
+    spy.mock.calls
+      .filter(([name]) => name === 'hashchange')
+      .map(([, listener]) => listener)
+
+  // when
+  view.unmount()
+
+  // then every listener it added is removed
+  expect(of(added).length).toBeGreaterThan(0)
+  expect(of(removed)).toEqual(of(added))
+  added.mockRestore()
+  removed.mockRestore()
+})
+
+test('[web-auth/R7-S22] The same token, no token and Back', async () => {
+  // given a partly filled form
+  backend({ 'join-links/preview': byLink })
+  open()
+  await waitForForm()
+  type(form.name(), 'Anna')
+  const name = form.name()
+
+  // when the fragment holds the same token
+  await follow('#token=abc&again')
+
+  // then nothing changes
+  expect(previewed()).toEqual(['abc'])
+  expect(form.name()).toBe(name)
+  expect((name as HTMLInputElement).value).toBe('Anna')
+
+  // when the fragment has no token
+  await follow('#other')
+
+  // then
+  expect(screen.getByText(en.join.linkIncomplete)).toBeTruthy()
+  expect(screen.getByRole('link', { name: en.join.signIn })).toBeTruthy()
+  expect(screen.queryByRole('textbox')).toBeNull()
+  expect(previewed()).toEqual(['abc'])
+  expect(document.activeElement).toBe(title())
+
+  // when the visitor goes Back
+  await goBack()
+
+  // then the first link is checked again, with an empty form
+  await waitForForm()
+  expect(window.location.hash).toBe('#token=abc&again')
+  expectEmptyForm()
+  expect(previewed()).toEqual(['abc', 'abc'])
+  expect(document.activeElement).toBe(title())
+})
+
+test('[web-auth/R7-S23] A pending check of the old link is dropped', async () => {
+  for (const late of [
+    () => json({ teacherName: 'Мария' }),
+    () => problem(410, 'LINK_INVALID'),
+  ]) {
+    // given a held preview of "abc"
+    const preview = held()
+    backend({
+      'join-links/preview': (init) =>
+        tokenOf(init) === 'abc' ? preview.gate : byLink(init),
+    })
+    const view = open()
+    await waitFor(() => expect(previewed()).toEqual(['abc']))
+
+    // when the fragment changes, and the old answer comes later
+    await follow('#token=def')
+    await screen.findByText(intro('Ольга'))
+    const [old] = calls('join-links/preview')
+    expect((old[1] as RequestInit).signal?.aborted).toBe(true)
+    await act(async () => {
+      preview.release(late())
+    })
+
+    // then it changes nothing
+    expect(previewed()).toEqual(['abc', 'def'])
+    expect(screen.getByText(intro('Ольга'))).toBeTruthy()
+    expect(screen.queryByText(intro('Мария'))).toBeNull()
+    expect(screen.queryByText(en.errors.LINK_INVALID)).toBeNull()
+    view.unmount()
+    fetchMock.mockReset()
+  }
+})
+
+// A visitor's join of "abc", submitted and held.
+async function heldSubmit(custom: Record<string, Handler> = {}) {
+  const join = held()
+  backend({
+    'join-links/preview': byLink,
+    'join-links/join': () => join.gate,
+    ...custom,
+  })
+  const view = open()
+  await fill()
+  fireEvent.click(form.submit())
+  await screen.findByRole('button', { name: en.join.submitting })
+  return { join, view }
+}
+
+function joinWorked(join: ReturnType<typeof held>) {
+  world.session = 'STUDENT'
+  join.release(json({ id: '1' }, 201))
+}
+
+const joinedText = en.join.joined.replace('{{teacher}}', 'Мария')
+
+test('[web-auth/R7-S24] A new link waits for a join that works', async () => {
+  // given a held join
+  const { join } = await heldSubmit()
+  const titles: Element[] = []
+  const heading = title()
+  const record = (event: Event) => titles.push(event.target as Element)
+  document.addEventListener('focusin', record)
+
+  // when the fragment changes
+  await follow('#token=def')
+
+  // then the page stays as it is
+  expect(previewed()).toEqual(['abc'])
+  expect(screen.getByText(intro('Мария'))).toBeTruthy()
+  expect(
+    screen
+      .getByRole('button', { name: en.join.submitting })
+      .hasAttribute('disabled'),
+  ).toBe(true)
+
+  // when the join answers 201
+  joinWorked(join)
+
+  // then the cabinet, and "def" is never checked
+  await screen.findByText(joinedText)
+  expect(previewed()).toEqual(['abc'])
+  // a join that worked never moves focus to the join title
+  document.removeEventListener('focusin', record)
+  expect(titles).not.toContain(heading)
+})
+
+test('[web-auth/R7-S24] A new link waits also while the session load is retried', async () => {
+  for (const retried of ['session', 'none'] as const) {
+    // given a held join whose session load fails
+    let meFails = false
+    let ended = false
+    const { join, view } = await heldSubmit({
+      me: () =>
+        meFails
+          ? problem(500, 'INTERNAL_ERROR')
+          : world.session && !ended
+            ? person('STUDENT')
+            : problem(401, 'UNAUTHENTICATED'),
+    })
+    await follow('#token=def')
+    meFails = true
+    joinWorked(join)
+    await screen.findByText(en.startup.error)
+
+    if (retried === 'session') {
+      // a further change there sends no preview
+      await follow('#token=ghi')
+      expect(previewed()).toEqual(['abc'])
+      expect(screen.getByText(en.startup.error)).toBeTruthy()
+    }
+
+    // when "Try again" finds the session, or none
+    meFails = false
+    ended = retried === 'none'
+    fireEvent.click(screen.getByRole('button', { name: en.ui.tryAgain }))
+
+    if (retried === 'session') {
+      await screen.findByText(joinedText)
+      expect(previewed()).toEqual(['abc'])
+    } else {
+      // then the new link is checked for a visitor
+      await screen.findByText(intro('Ольга'))
+      await waitForForm()
+      expectEmptyForm()
+      expect(previewed()).toEqual(['abc', 'def'])
+      expect(document.activeElement).toBe(title())
+    }
+    view.unmount()
+    fetchMock.mockReset()
+    window.history.replaceState(null, '', '/')
+  }
+})
+
+test('[web-auth/R7-S25] A new link is checked when the pending join fails', async () => {
+  for (const [status, code] of [
+    [409, 'EMAIL_TAKEN'],
+    [410, 'LINK_INVALID'],
+    [429, 'RATE_LIMITED'],
+    [500, 'INTERNAL_ERROR'],
+  ] as const) {
+    // given a held join and a new link
+    const { join, view } = await heldSubmit()
+    await follow('#token=def')
+
+    // when the join fails
+    join.release(problem(status, code))
+
+    // then the new link, and nothing of the old failure
+    await screen.findByText(intro('Ольга'))
+    await waitForForm()
+    expectEmptyForm()
+    expect(screen.queryByText(en.errors.LINK_INVALID)).toBeNull()
+    expect(previewed()).toEqual(['abc', 'def'])
+    expect(document.activeElement).toBe(title())
+    view.unmount()
+    fetchMock.mockReset()
+  }
+})
+
+test('[web-auth/R7-S25] With two changes the last link wins, and a return changes nothing', async () => {
+  // given a held join and two changes
+  const first = await heldSubmit()
+  await follow('#token=def')
+  await follow('#token=ghi')
+
+  // when the join fails
+  first.join.release(problem(429, 'RATE_LIMITED'))
+
+  // then only the last link is checked
+  await screen.findByText(intro('Ольга'))
+  expect(previewed()).toEqual(['abc', 'ghi'])
+  first.view.unmount()
+  fetchMock.mockReset()
+
+  // given a last change that returns to "abc"
+  const back = await heldSubmit()
+  await follow('#token=def')
+  await follow('#token=abc')
+
+  // when
+  back.join.release(problem(429, 'RATE_LIMITED'))
+
+  // then the failure is shown as without a change
+  expect((await screen.findByRole('alert')).textContent).toBe(
+    en.errors.RATE_LIMITED,
+  )
+  expect(previewed()).toEqual(['abc'])
+  expect((form.name() as HTMLInputElement).value).toBe('Anna Student')
+})
+
+const buttonFor = (teacher: string) =>
+  en.join.joinButton.replace('{{teacher}}', teacher)
+
+test('[web-auth/R8-S8] A new link while a signed-in student is on the page', async () => {
+  // given a student who sees the message of a refused join
+  backend(
+    {
+      'join-links/preview': byLink,
+      'join-links/join': () => problem(409, 'ALREADY_ENROLLED'),
+    },
+    'STUDENT',
+  )
+  open()
+  fireEvent.click(await screen.findByRole('button', { name: joinButton() }))
+  await screen.findByRole('status')
+
+  // when
+  await follow('#token=def')
+
+  // then
+  await screen.findByRole('button', { name: buttonFor('Ольга') })
+  expect(screen.queryByRole('status')).toBeNull()
+  expect(previewed()).toEqual(['abc', 'def'])
+  expect(calls('join-links/join')).toHaveLength(1)
+  expect(document.activeElement).toBe(title())
+})
+
+test('[web-auth/R8-S8] A held join of a signed-in student holds the new link', async () => {
+  for (const answer of [
+    () => json({ teacherId: '2' }),
+    () => problem(409, 'ALREADY_ENROLLED'),
+    () => problem(500, 'INTERNAL_ERROR'),
+  ]) {
+    // given a pressed button and a held join
+    const join = held()
+    backend(
+      { 'join-links/preview': byLink, 'join-links/join': () => join.gate },
+      'STUDENT',
+    )
+    const view = open()
+    fireEvent.click(await screen.findByRole('button', { name: joinButton() }))
+    await screen.findByRole('button', { name: en.join.joining })
+
+    // when the fragment changes
+    await follow('#token=def')
+
+    // then the page stays as it is
+    expect(previewed()).toEqual(['abc'])
+    expect(screen.getByRole('button', { name: en.join.joining })).toBeTruthy()
+
+    // when the join answers
+    const response = answer()
+    const worked = response.status === 200
+    join.release(response)
+
+    if (worked) {
+      await screen.findByText(joinedText)
+      expect(previewed()).toEqual(['abc'])
+    } else {
+      await screen.findByRole('button', { name: buttonFor('Ольга') })
+      expect(previewed()).toEqual(['abc', 'def'])
+      expect(screen.queryByRole('alert')).toBeNull()
+      expect(screen.queryByRole('status')).toBeNull()
+      expect(document.activeElement).toBe(title())
+    }
+    view.unmount()
+    fetchMock.mockReset()
+  }
+})
+
+test('[web-auth/R8-S8] A join that worked, then a retried load with no session', async () => {
+  // given a held join whose session load fails
+  let meFails = false
+  let ended = false
+  const join = held()
+  backend(
+    {
+      'join-links/preview': byLink,
+      'join-links/join': () => join.gate,
+      me: () =>
+        meFails
+          ? problem(500, 'INTERNAL_ERROR')
+          : ended
+            ? problem(401, 'UNAUTHENTICATED')
+            : person('STUDENT'),
+    },
+    'STUDENT',
+  )
+  open()
+  fireEvent.click(await screen.findByRole('button', { name: joinButton() }))
+  await screen.findByRole('button', { name: en.join.joining })
+  await follow('#token=def')
+  meFails = true
+  join.release(json({ teacherId: '2' }))
+  await screen.findByText(en.startup.error)
+
+  // when "Try again" finds no session
+  meFails = false
+  ended = true
+  fireEvent.click(screen.getByRole('button', { name: en.ui.tryAgain }))
+
+  // then "def" is checked for a visitor
+  await screen.findByText(intro('Ольга'))
+  await waitForForm()
+  expect(previewed()).toEqual(['abc', 'def'])
 })

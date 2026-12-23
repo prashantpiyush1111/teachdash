@@ -6,13 +6,13 @@ Process rules for every Playwright or stack run: work only in this clone; never 
 
 ## 1. The join page
 
-- [ ] 1.1 Before the first code change, take the before crops of the shot list per `.agents/zshots.md`: the `/join` form while sending, the join-link panel with a retry pending, the issued link on `/admin` after a failed Copy.
-- [ ] 1.2 `pages/JoinPage.tsx`: outer view with the token and the three-state hold, keyed inner view, title focus, also on the startup error after a join that worked (decision 1). Tests in `pages/JoinPage.test.tsx`: `[web-auth/R7-S21]`, `[web-auth/R7-S22]`, `[web-auth/R7-S23]`, `[web-auth/R7-S24]`, `[web-auth/R7-S25]`, `[web-auth/R8-S8]` (including the retry that finds no session, as in `[web-auth/R7-S24]`). Extend `[web-auth/R7-S16]` (focus on the title) and `[web-auth/R8-S1]` (the run with a failed session load).
-- [ ] 1.3 `EMAIL_TAKEN` goes on typing (decision 2). Extend `[web-auth/R7-S9]`.
-- [ ] 1.4 Focus restore and disabled fields, and the `<Form>` around the signed-in button (decision 3). Extend `[web-auth/R7-S12]` (network run; focus after a click, after Enter, and when the person moved focus), `[web-auth/R7-S13]` (disabled and enabled again) and `[web-auth/R8-S5]`; blur the control while the request is held (decision 6).
-- [ ] 1.5 web-auth R7-S5 is a wording change: check that the existing tests of `[web-auth/R7-S5]` and `e2e/joinFrame.spec.ts` assert the full width below `64rem` only, and record the result in the slice report.
-- [ ] 1.6 `e2e/join.spec.ts` (or a neighbour): `[web-auth/R7-S12]` and `[web-auth/R8-S5]` focus after a stubbed failure, and `[web-auth/R7-S21]` a same-document link change, with focus on the title and no request URL holding the new token; run on `desktop-chromium`, `phone-chrome` and `phone-safari`.
-- [ ] 1.7 Commit.
+- [x] 1.1 Before the first code change, take the before crops of the shot list per `.agents/zshots.md`: the `/join` form while sending, the join-link panel with a retry pending, the issued link on `/admin` after a failed Copy.
+- [x] 1.2 `pages/JoinPage.tsx`: outer view with the token and the three-state hold, keyed inner view, title focus, also on the startup error after a join that worked (decision 1). Tests in `pages/JoinPage.test.tsx`: `[web-auth/R7-S21]`, `[web-auth/R7-S22]`, `[web-auth/R7-S23]`, `[web-auth/R7-S24]`, `[web-auth/R7-S25]`, `[web-auth/R8-S8]` (including the retry that finds no session, as in `[web-auth/R7-S24]`). Extend `[web-auth/R7-S16]` (focus on the title) and `[web-auth/R8-S1]` (the run with a failed session load).
+- [x] 1.3 `EMAIL_TAKEN` goes on typing (decision 2). Extend `[web-auth/R7-S9]`.
+- [x] 1.4 Focus restore and disabled fields, and the `<Form>` around the signed-in button (decision 3). Extend `[web-auth/R7-S12]` (network run; focus after a click, after Enter, and when the person moved focus), `[web-auth/R7-S13]` (disabled and enabled again) and `[web-auth/R8-S5]`; blur the control while the request is held (decision 6).
+- [x] 1.5 web-auth R7-S5 is a wording change: check that the existing tests of `[web-auth/R7-S5]` and `e2e/joinFrame.spec.ts` assert the full width below `64rem` only, and record the result in the slice report.
+- [x] 1.6 `e2e/join.spec.ts` (or a neighbour): `[web-auth/R7-S12]` and `[web-auth/R8-S5]` focus after a stubbed failure, and `[web-auth/R7-S21]` a same-document link change, with focus on the title and no request URL holding the new token; run on `desktop-chromium`, `phone-chrome` and `phone-safari`.
+- [x] 1.7 Commit.
 
 ## 2. The join-link panel and the issued-link box
 
