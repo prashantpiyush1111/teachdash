@@ -1,6 +1,5 @@
 package com.teachdash.translation.api;
 
-import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.not;
@@ -18,6 +17,7 @@ import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Value;
 
 import io.restassured.response.Response;
 
@@ -28,6 +28,9 @@ import com.teachdash.translation.support.TranslationApiTest;
 class TranslationSelectionTest extends TranslationApiTest {
 
 	private static final String SENTENCE = "I like green apples.";
+
+	@Value("${teachdash.llm.model:}")
+	private String model;
 
 	/** A student with a native language of ru, and an open theory item of an en/en course. */
 	private record Scene(
@@ -56,6 +59,14 @@ class TranslationSelectionTest extends TranslationApiTest {
 		}
 	}
 
+	/**
+	 * A live cache entry of an en to ru request with already clean values, so that a refused request is refused even
+	 * when the cache holds its translation.
+	 */
+	private void seedCache(String selection, String context) {
+		insertCached(expectedKey("en", "ru", model, selection, context), "cached", Instant.now(clock));
+	}
+
 	private static void assertTranslated(Response response) {
 		response.then().statusCode(200);
 	}
@@ -72,7 +83,7 @@ class TranslationSelectionTest extends TranslationApiTest {
 	}
 
 	private static void assertTranslation(Response response, String translation, String source, String target) {
-		response.then().statusCode(200).header("Cache-Control", containsString("no-store"));
+		response.then().statusCode(200).header("Cache-Control", equalTo("no-store"));
 		assertEquals(Map.of("translation", translation, "sourceLanguage", source, "targetLanguage", target),
 				response.jsonPath().getMap("$"));
 	}
@@ -265,7 +276,7 @@ class TranslationSelectionTest extends TranslationApiTest {
 		String russian = "\u041C\u043E\u043B\u043E\u043A\u043E\u0301 \u0432 \u0441\u0442\u0430\u043A\u0430\u043D\u0435.";
 		String milk = "\u043C\u043E\u043B\u043E\u043A\u043E\u0301";
 		Scene scene = theoryScene(english);
-		Item second = sibling(scene.item(), "theory", null, theory(russian + "\n\nexam\u00ADple"));
+		Item second = sibling(scene.item(), "theory", null, theory(russian + "\n\nexam\u00ADple\n\nRoom 12 is open."));
 		TestClient student = scene.student();
 		String first = scene.item().studentPath();
 		willAnswer(10);
@@ -281,11 +292,13 @@ class TranslationSelectionTest extends TranslationApiTest {
 				translate(student, first, "Don't tell my mother-in-law it\u2019s our caf\u00E9 and never mine",
 						english),
 				translate(student, second.studentPath(), "example", "example"),
-				translate(student, second.studentPath(), "exam\u2060ple", "exam\u00ADple"));
+				translate(student, second.studentPath(), "exam\u2060ple", "exam\u00ADple"),
+				translate(student, second.studentPath(), "12", "Room 12 is open."));
 		int callsBeforeRefusals = llm.requests().size();
 		Response don = translate(student, first, "don", english);
 		Response mother = translate(student, first, "mother", english);
 		Response noStress = translate(student, second.studentPath(), "\u043C\u043E\u043B\u043E\u043A\u043E", russian);
+		Response otherNumber = translate(student, second.studentPath(), "open", "Room 13 is open.");
 		int callsOfRefused = llm.requests().size() - callsBeforeRefusals;
 
 		// then
@@ -293,6 +306,7 @@ class TranslationSelectionTest extends TranslationApiTest {
 		assertInvalid(don, error("selection", "NOT_IN_ITEM"));
 		assertInvalid(mother, error("selection", "NOT_IN_ITEM"));
 		assertInvalid(noStress, error("selection", "NOT_IN_ITEM"));
+		assertInvalid(otherNumber, error("context", "NOT_IN_ITEM"));
 		assertEquals(0, callsOfRefused);
 	}
 
@@ -349,6 +363,11 @@ class TranslationSelectionTest extends TranslationApiTest {
 		Item entities = sibling(statements, "theory", null, theory("caf&eacute; un*break*able"));
 		TestClient student = scene.student();
 		willAnswer(3);
+		seedCache("cat", "The cat sits. The dog runs.");
+		seedCache("cat", "sits cat The");
+		seedCache("cat", "The cat sits quietly.");
+		seedCache("caf\u00E9", "caf\u00E9");
+		seedCache("unbreakable", "unbreakable");
 
 		// when
 		List<Response> refused = List.of(
@@ -422,12 +441,14 @@ class TranslationSelectionTest extends TranslationApiTest {
 				new Words(wordlist, "ru"),
 				new Words(reorder, "words"),
 				new Words(gapFill, "gap"),
+				new Words(gapFill, "school"),
 				new Words(hiddenAudio, "Secret narration"),
 				new Words(link, "Zqlessontitle"),
 				new Words(link, "Zqparttitle"));
 		TestClient student = loggedInAs("anna@example.com");
 		TestClient teacher = loggedInAs("teacher@example.com");
 		willAnswer(translatable.size());
+		hidden.forEach(words -> seedCache(words.words(), words.words()));
 
 		// when
 		List<Response> accepted = new ArrayList<>();
@@ -489,17 +510,19 @@ class TranslationSelectionTest extends TranslationApiTest {
 				studentPath(unknown, first.lessonId(), first.itemId()),
 				studentPath(course, unknown, first.itemId()),
 				studentPath(course, first.lessonId(), unknown));
-		List<Response> refused = new ArrayList<>(paths.stream()
-				.map(path -> translate(student, path, "private", HIDDEN_CONTEXT))
-				.toList());
-		refused.add(translate(stranger, first.studentPath(), "private", HIDDEN_CONTEXT));
-		int callsOfRefused = llm.requests().size();
+		// accepted first, so that the refused selection is cached when it is asked for
 		List<Response> accepted = List.of(
 				translate(student, first.studentPath(), "private", HIDDEN_CONTEXT),
 				translate(student, second.studentPath(), "words", HIDDEN_CONTEXT),
 				translate(student, elsewhere.studentPath(), "Zqbody", HIDDEN_CONTEXT),
 				translate(loggedInAs("teacher@example.com"), closed.teacherPath(), "private words",
 						HIDDEN_CONTEXT));
+		int callsBeforeRefusals = llm.requests().size();
+		List<Response> refused = new ArrayList<>(paths.stream()
+				.map(path -> translate(student, path, "private", HIDDEN_CONTEXT))
+				.toList());
+		refused.add(translate(stranger, first.studentPath(), "private", HIDDEN_CONTEXT));
+		int callsOfRefused = llm.requests().size() - callsBeforeRefusals;
 
 		// then
 		refused.forEach(TranslationSelectionTest::assertItemHidden);
@@ -546,12 +569,14 @@ class TranslationSelectionTest extends TranslationApiTest {
 				teacherPath(unknown, item.lessonId(), item.partId(), item.itemId()),
 				teacherPath(item.courseId(), unknown, item.partId(), item.itemId()),
 				teacherPath(item.courseId(), item.lessonId(), unknown, item.itemId()));
+		// accepted first, so that the refused selection is cached when it is asked for
+		Response accepted = translate(owner, item.teacherPath(), "private", HIDDEN_CONTEXT);
+		int callsBeforeRefusals = llm.requests().size();
 		List<Response> refused = new ArrayList<>(paths.stream()
 				.map(path -> translate(owner, path, "private", HIDDEN_CONTEXT))
 				.toList());
 		refused.add(translate(other, item.teacherPath(), "private", HIDDEN_CONTEXT));
-		int callsOfRefused = llm.requests().size();
-		Response accepted = translate(owner, item.teacherPath(), "private", HIDDEN_CONTEXT);
+		int callsOfRefused = llm.requests().size() - callsBeforeRefusals;
 
 		// then
 		refused.forEach(TranslationSelectionTest::assertItemHidden);

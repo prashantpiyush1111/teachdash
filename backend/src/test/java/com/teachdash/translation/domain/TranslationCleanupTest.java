@@ -60,15 +60,21 @@ class TranslationCleanupTest extends TranslationApiTest {
 			Instant next) {
 	}
 
-	private List<Registered> cleanupTasks(Map<String, String> properties) {
+	/** The cleanup tasks of an application started with the properties; each one is also run there, if asked. */
+	private List<Registered> cleanupTasks(Map<String, String> properties, boolean run) {
 		try (ConfigurableApplicationContext app = restarted.start(properties)) {
 			Clock midnightUtcInTokyo = Clock.fixed(Instant.parse("2030-01-01T00:00:00Z"), ZoneId.of("Asia/Tokyo"));
-			return app.getBeansOfType(ScheduledTaskHolder.class).values().stream()
+			List<CronTask> tasks = app.getBeansOfType(ScheduledTaskHolder.class).values().stream()
 					.flatMap(holder -> holder.getScheduledTasks().stream())
 					.map(ScheduledTask::getTask)
 					.filter(task -> task instanceof CronTask)
 					.map(task -> (CronTask) task)
 					.filter(task -> task.getRunnable().toString().endsWith("TranslationCleanupJob.run"))
+					.toList();
+			if (run) {
+				tasks.forEach(task -> task.getRunnable().run());
+			}
+			return tasks.stream()
 					.map(task -> new Registered(
 							task.getExpression(),
 							task.getTrigger().nextExecution(new SimpleTriggerContext(midnightUtcInTokyo))))
@@ -115,11 +121,15 @@ class TranslationCleanupTest extends TranslationApiTest {
 		UUID user = createTeacher("cleanup@example.com", "teacher-pass-1");
 		LocalDate longAgo = LocalDate.ofInstant(now.minus(Duration.ofDays(200)), ZoneOffset.UTC);
 		setCalls(user, longAgo, 5);
+		// expired by the real clock, which the started application reads; the rows above are in its future
+		insertCached(expectedKey("en", "ru", "", "overdue", "overdue"), "overdue",
+				Instant.now().minus(Duration.ofDays(31)));
 
 		// when
-		List<Registered> defaults = cleanupTasks(Map.of(ENABLED, ""));
-		List<Registered> custom = cleanupTasks(Map.of(ENABLED, "true", CRON, "0 15 6 * * *"));
-		List<Registered> disabled = cleanupTasks(Map.of(ENABLED, "false"));
+		List<Registered> defaults = cleanupTasks(Map.of(ENABLED, ""), true);
+		List<String> afterScheduledRun = cacheRows().stream().map(CacheRow::translation).toList();
+		List<Registered> custom = cleanupTasks(Map.of(ENABLED, "true", CRON, "0 15 6 * * *"), false);
+		List<Registered> disabled = cleanupTasks(Map.of(ENABLED, "false"), false);
 		List<Throwable> failures = new ArrayList<>();
 		List<String> underLock;
 		int locksUnderLock;
@@ -141,6 +151,7 @@ class TranslationCleanupTest extends TranslationApiTest {
 		assertEquals(List.of(new Registered("0 30 4 * * *", Instant.parse("2030-01-01T04:30:00Z"))), defaults);
 		assertEquals(List.of(new Registered("0 15 6 * * *", Instant.parse("2030-01-01T06:15:00Z"))), custom);
 		assertEquals(List.of(), disabled);
+		assertEquals(List.of("old", "young"), afterScheduledRun);
 		assertEquals(java.util.Arrays.asList(null, null), failures);
 		assertEquals(List.of("old", "young"), underLock);
 		assertEquals(1, locksUnderLock);
