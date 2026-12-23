@@ -93,9 +93,9 @@ which nobody reads).
 
 - [x] 7.1 `npm run lint`, `npm run build`, `npx vitest run` and `scripts/check-scenario-coverage.sh`
   pass. Scenarios of the quote-only blocks keep their existing tests.
-- [ ] 7.2 After the last slice the `test-runner` role runs the full Playwright suite on all 3
+- [x] 7.2 After the last slice the `test-runner` role runs the full Playwright suite on all 3
   projects (desktop-chromium, phone-chrome, phone-safari). Verify: it passes.
-- [ ] 7.3 After the last slice take the final shots of the design's shot list (1280x800, `en`).
+- [x] 7.3 After the last slice take the final shots of the design's shot list (1280x800, `en`).
   Verify: the five shots exist.
 - [ ] 7.4 Record the design's live-check items in the PR live-check block (done or not done). Verify:
   the block lists every item.
