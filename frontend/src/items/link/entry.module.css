@@ -1,0 +1,80 @@
+/* The link Editor's fields, `--space-block` apart as the fields of a form are, and
+   `--space-block` from what follows. */
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-block);
+  min-inline-size: 0;
+  margin: 0 0 var(--space-block);
+}
+
+/* The View in the preview box, on the lesson preview page and on the student page
+   (web-item-link R3): the link and its host on one wrapping line, the note under them. */
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-inline);
+  min-inline-size: 0;
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-inline);
+  margin: 0;
+  min-inline-size: 0;
+}
+
+.link,
+.title {
+  min-inline-size: 0;
+  font-size: var(--text-reading);
+  line-height: var(--line-height-reading);
+  overflow-wrap: anywhere;
+}
+
+.link {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: var(--underline-offset);
+}
+
+.link:visited {
+  color: var(--color-accent);
+}
+
+@media (hover: hover) {
+  .link:hover {
+    color: var(--color-accent-hover);
+  }
+}
+
+.link:active {
+  color: var(--color-accent-active);
+}
+
+.host {
+  min-inline-size: 0;
+  font-size: var(--text-base);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+/* The note: as written, lines kept and long words wrapped. */
+.note {
+  margin: 0;
+  font-size: var(--text-reading);
+  line-height: var(--line-height-reading);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* The line shown with nothing to show (as the Theory view's). */
+.empty {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-base);
+  line-height: var(--line-height);
+  text-wrap: pretty;
+}
