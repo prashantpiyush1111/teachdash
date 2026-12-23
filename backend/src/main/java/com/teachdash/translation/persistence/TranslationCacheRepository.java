@@ -27,6 +27,13 @@ public class TranslationCacheRepository {
 				.optional();
 	}
 
+	/** Deletes the rows written at the cutoff or before it, those that {@link #find} no longer reads. */
+	public int deleteCreatedAtOrBefore(Instant cutoff) {
+		return jdbc.sql("delete from translation_cache where created_at <= :cutoff")
+				.param("cutoff", Timestamp.from(cutoff))
+				.update();
+	}
+
 	/** Also replaces an expired row of the key. */
 	public void save(byte[] keyHash, String translation, Instant createdAt) {
 		jdbc.sql("""

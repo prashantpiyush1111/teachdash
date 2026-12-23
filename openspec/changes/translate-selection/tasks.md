@@ -16,7 +16,7 @@
 ## 3. Selection, access and translation (backend)
 
 - [x] 3.1 Implement `TranslationWords` (cleaning and words, design D-2), the request checks, the two item lookups, `FieldErrorCodes.NOT_IN_ITEM` and the controller (design D-1, D-2, D-3 steps 1 to 4); verify the R1 tests of 400, 401, 403, 404 and 409 pass
-- [ ] 3.2 Implement `TranslationCacheKey`, `TranslationCacheRepository`, `TranslationProperties`, `TranslationConfig`, the language names in `application.properties` and the call with its prompt and validator (design D-3 steps 5, 7, 8, D-5, D-6); verify R1-S1 to S12, R2-S1 to S6, S8 and S9 pass
+- [x] 3.2 Implement `TranslationCacheKey`, `TranslationCacheRepository`, `TranslationProperties`, `TranslationConfig`, the language names in `application.properties` and the call with its prompt and validator (design D-3 steps 5, 7, 8, D-5, D-6); verify R1-S1 to S12, R2-S1 to S6, S8 and S9 pass
 
 ## 4. Limits and privacy (backend)
 
@@ -24,7 +24,7 @@
 
 ## 5. Cache cleanup (backend)
 
-- [ ] 5.1 Implement `TranslationCleanupService` and `TranslationCleanupJob`; verify R2-S7 passes
+- [x] 5.1 Implement `TranslationCleanupService` and `TranslationCleanupJob`; verify R2-S7 passes
 - [ ] 5.2 Run `./gradlew cleanTest test` and `scripts/check-scenario-coverage.sh`; verify the full suite is green and the approved tests are unchanged
 
 ## Workflow follow-up
