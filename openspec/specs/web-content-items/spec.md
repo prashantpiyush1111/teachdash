@@ -10,7 +10,7 @@ content, in English and Russian, on desktop and phones.
 
 ### Requirement: R4 Markdown rendering
 
-The shared content renderer SHALL turn a teacher's Markdown text into safe HTML: a fixed CommonMark and table subset, raw HTML shown as literal text, links only for `http` and `https` that open in a new tab and say so (others, and a link inside a kept link, are shown as their label; one with no name is dropped), images shown as alt text, headings placed from a level given by the caller, the content language on its root, text over a size cap shown as plain text, and nothing for empty text.
+The shared content renderer SHALL turn a teacher's Markdown text into safe HTML: a fixed CommonMark and table subset, raw HTML as literal text, links only for `http` and `https` that open in a new tab and say so (others, and a link inside a kept link, shown as their label; one with no name dropped), images as alt text, headings from a level the caller gives, the content language on its root, text over a size cap as plain text, nothing for empty text, and no `tabindex` inside a link.
 
 #### Scenario: web-content-items/R4-S1 The Markdown subset is rendered as elements
 - **GIVEN** the renderer with the language `en`
@@ -112,7 +112,7 @@ The shared content renderer SHALL turn a teacher's Markdown text into safe HTML:
 - **GIVEN** the renderer with the UI language `en`
 - **WHEN** it renders `Before.`, a blank line, `[$$\frac{a}{b}$$](https://example.com)`, a blank line and `After.`; the text `See [the proof $$a$$ here](https://example.com).`; the text `Read the gypsy jug [proof that $$\frac{a}{b}$$ holds](https://example.com) Ёлка Йод now.`; and the text `[the $a$ link](https://example.com)`; and in a second run the three lines `[see`, `$$a$$` and `here](https://example.com)` (a `$$` line inside a link label that spans lines)
 - **THEN** each text of the first run holds exactly one `a` element, its `href` is `https://example.com`, and its label, its formula and the "(opens in a new tab)" hint of R4-S5 are inside it
-- **AND** each formula is drawn inline as R5-S26 says (no KaTeX display element, the inline wrapper with `tabindex="-1"`), and no text of the first run holds an element with `role="group"`, so the link is the only tab stop
+- **AND** each formula is drawn inline as R5-S26 says (no KaTeX display element, and the inline wrapper carries no `tabindex` attribute inside a link, as R4-S19 says), and no text of the first run holds an element with `role="group"`, so the link is the only tab stop
 - **AND** in a browser at 1280 px the link is inline: the paragraph of the third text is a single line, with "Read the gypsy jug proof that", the formula, "holds Ёлка Йод now." on it
 - **AND** in a browser the formula inside each link carries a rule under it as wide as the formula's wrapper (not the link or the column), `--border-width` thick and in the link's text colour, and the link's text keeps its underline
 - **AND** with the link focused by Tab it shows the global focus ring
@@ -131,6 +131,13 @@ The shared content renderer SHALL turn a teacher's Markdown text into safe HTML:
 - **AND** what a dropped link's label held stays in place as plain content (its white space and invisible characters, an empty `em`, a `code` element of one space), and nothing is added in place of the link
 - **AND** a link has a name only when its label, as rendered, shows a drawn formula or text: a character of literal text, escapes and entities, code span content, image alt or line breaks that matches neither `\s` nor `\p{Default_Ignorable_Code_Point}` (ECMAScript regular expression, `u` flag); a formula inside an image alt is not drawn (the alt text drops it), so it is no name
 - **AND** in the second run each link stays one `a` element with its hint: an image alt with visible text, a drawn formula and visible text beside an invisible character are names
+
+#### Scenario: web-content-items/R4-S19 No element inside a link has a tabindex
+- **GIVEN** the renderer with the UI language `en`
+- **WHEN** it renders `[$a$](https://example.com)`, `[$$\frac{a}{b}$$](https://example.com)`, `[the $a$ link](https://example.com)` and the plain text `A $a$ formula.`, and in a second run, in a column narrower than the formula, `[$$\frac{a_{1} + a_{2} + a_{3} + a_{4} + a_{5} + a_{6} + a_{7} + a_{8} + a_{9} + a_{10} + a_{11} + a_{12} + a_{13} + a_{14} + a_{15} + a_{16} + a_{17} + a_{18}}{b_1 + b_2}$$](https://example.com)` (a fraction has no break point, so it does not wrap)
+- **THEN** no `a` element of the first run holds a descendant with a `tabindex` attribute, with `role="group"` or with an `aria-label`, whether the formula is wide or not
+- **AND** the inline wrapper of the plain text keeps `tabindex="-1"` as R5-S26 says
+- **AND** in the second run the link is reached by Tab with the global focus ring, and the formula is not clipped: the part beyond the column can be scrolled to (a browser may add its own tab stop after the link for it; the renderer adds none)
 
 ### Requirement: R5 Formulas
 
@@ -301,29 +308,29 @@ The shared content renderer SHALL render `$...$` inline and `$$...$$` display fo
 #### Scenario: web-content-items/R5-S26 A `$$` formula inside paragraph text is drawn inline
 - **GIVEN** the renderer
 - **WHEN** it renders `Before $$a^2 + b^2 = c^2$$ after`, `gypsy $$\frac{a}{b}$$ jug`, and the two lines `a $$x +` and `y$$ b` in one paragraph
-- **THEN** each text is one paragraph that holds its text before and after and one formula drawn as an inline formula exactly as a `$...$` formula is (R5-S1): KaTeX in text style with no display element, in the inline wrapper with `tabindex="-1"`, no element with `role="group"` and no tab stop
+- **THEN** each text is one paragraph that holds its text before and after and one formula drawn as an inline formula exactly as a `$...$` formula is (R5-S1): KaTeX in text style with no display element, in the inline wrapper, which while the formula fits its line has `tabindex="-1"`, no `role` and no tab stop (a formula wider than its line is R6-S8)
 - **AND** no dollar sign is shown, and in a browser at 1280 px each formula sits on the same line as the text around it and the paragraph is a single line
 
 #### Scenario: web-content-items/R5-S27 A `$$` formula inside emphasis is drawn inline
 - **GIVEN** the renderer
 - **WHEN** it renders `**gypsy $$\frac{a}{b}$$ jug**`, `*$$\frac{a}{b}$$*` and `x **$$a$$** y`; and in a second run the three lines `**gypsy`, `$$a$$` and `jug**` (a `$$` line inside emphasis that spans lines)
-- **THEN** each formula of the first run is drawn inline as R5-S26 says, inside its `strong` or `em` element, with no element with `role="group"`
+- **THEN** each formula of the first run is drawn inline as R5-S26 says, inside its `strong` or `em` element, with no element with `role="group"` (these formulas fit their line; a wider one is R6-S8)
 - **AND** in the second run the `$$a$$` line is a display formula in its own group that interrupts the paragraph (R5-S14): the block wins, there is no `strong` element, and the lines before and after it show as text with their asterisks, `**gypsy` and `jug**`
 
 #### Scenario: web-content-items/R5-S28 A `$$` formula inside a heading is drawn inline
 - **GIVEN** the renderer
 - **WHEN** it renders `## Area $$\frac{a}{b}$$ of Ёлка` and `## $$a$$`
-- **THEN** each text is one heading that holds its formula drawn inline as R5-S26 says, with no element with `role="group"`
+- **THEN** each text is one heading that holds its formula drawn inline as R5-S26 says, with no element with `role="group"` (the formula fits its line; a wider one is R6-S8)
 
 #### Scenario: web-content-items/R5-S29 A `$$` formula inside a table cell is drawn inline
 - **GIVEN** the renderer
 - **WHEN** it renders the table `| Ёлка | $$\frac{a}{b}$$ |`, `|---|---|`, `| gypsy | jug |`
-- **THEN** the second header cell holds the formula drawn inline as R5-S26 says, and the table's scroll region is the only element with `role="group"`
+- **THEN** the second header cell holds the formula drawn inline as R5-S26 says, and, while the formula fits its line, the table's scroll region is the only element with `role="group"` (a wider one is R6-S8)
 
 #### Scenario: web-content-items/R5-S30 A line that starts with `$$` and has text after the closing `$$` is a paragraph
 - **GIVEN** the renderer
 - **WHEN** it renders `$$\frac{a}{b}$$ gypsy jug` and `$$a$$ $$b$$`; the three lines `$$\begin{aligned}`, `a &= b`, `\end{aligned}$$ (1)`; and the three lines `$$`, `a`, `$$ (1)`
-- **THEN** each text is one paragraph whose formulas are drawn inline as R5-S26 says, with the text after the first formula kept (" gypsy jug" in the first text, " (1)" in the third and the fourth), and no element with `role="group"`: the closing `$$` of a block must end its line
+- **THEN** each text is one paragraph whose formulas are drawn inline as R5-S26 says, with the text after the first formula kept (" gypsy jug" in the first text, " (1)" in the third and the fourth), and, while the formulas fit their line, no element with `role="group"` (a wider one is R6-S8): the closing `$$` of a block must end its line
 
 #### Scenario: web-content-items/R5-S31 A `$$` that does not make a formula stays text
 - **GIVEN** the renderer
@@ -372,7 +379,7 @@ The shared content renderer SHALL render `$...$` inline and `$$...$$` display fo
 
 ### Requirement: R6 Reading layout and overflow
 
-The shared content renderer SHALL lay out its text for reading from the design tokens. Every table, code block and display formula SHALL sit in a keyboard-reachable scroll region named in the UI language. At 360 px wide the page SHALL not scroll sideways, whatever is wide; the wide part scrolls in its region, table cells keep their words, and KaTeX fonts load only from the application's own domain.
+The shared content renderer SHALL lay out its text for reading from the design tokens, with code in a monospace system font. Every table, code block and display formula SHALL sit in a keyboard-reachable scroll region named in the UI language, with a cue on a side that has more content. At 360 px wide the page SHALL not scroll sideways, whatever is wide; the wide part scrolls in its region, table cells keep their words, and KaTeX fonts load only from the application's own domain.
 
 #### Scenario: web-content-items/R6-S1 Prose uses the reading typography
 - **GIVEN** the renderer shown in a page of 1280 px, with a heading `# Title`, a paragraph, a list, a block quote and a link
@@ -382,9 +389,11 @@ The shared content renderer SHALL lay out its text for reading from the design t
 - **AND** the block quote has a rule on its start side in the tree guide colour and no accent bar
 
 #### Scenario: web-content-items/R6-S2 Code uses the body font
-- **GIVEN** the renderer
-- **WHEN** it renders inline code and a code block
-- **THEN** both use the body font of the page, with the sunken surface fill, a divider edge and the page radius
+- **GIVEN** the renderer in a page of 1280 px with the UI language `en`
+- **WHEN** it renders inline code and a code block, inline code inside a paragraph, a heading, a table cell and a link label, and one paragraph with inline code and one of the same text without it
+- **THEN** inline code and the code block use the code font, a stack of system monospace fonts of which nothing is loaded from the network, at 0.9 of the size of the text around them, so that code in a heading, a cell and a link is 0.9 of that parent and never below the small text size
+- **AND** the text of the code block is the size of the block (the 0.9 is not applied twice), and a paragraph with inline code is as high as one without
+- **AND** both keep the sunken surface fill on a surface host (R6-S10 says the rest), a divider edge and the page radius
 - **AND** the code block keeps its line breaks and spaces and does not wrap
 
 #### Scenario: web-content-items/R6-S3 Tables, code blocks and display formulas are keyboard-reachable scroll regions
@@ -392,7 +401,7 @@ The shared content renderer SHALL lay out its text for reading from the design t
 - **WHEN** it renders a table, a code block and a display formula, and a user presses Tab through the content
 - **THEN** each of the three sits in an element with `role="group"`, `tabindex="0"`, `overflow-x: auto` and an accessible name: "Table, scrolls sideways", "Code, scrolls sideways" and "Formula, scrolls sideways" in `en`, and "Таблица, прокручивается по горизонтали", "Код, прокручивается по горизонтали" and "Формула, прокручивается по горизонтали" in `ru`
 - **AND** Tab reaches each region once, in the order of the text, and shows the focus ring on the region; the arrow keys scroll it
-- **AND** an inline formula has no tab stop
+- **AND** an inline formula that fits its line has no tab stop; one wider than its line is R6-S8
 
 #### Scenario: web-content-items/R6-S4 A wide table, code line and formula do not scroll the page at 360 px
 - **GIVEN** a phone-sized screen of 360 px and the renderer showing a table of five columns with long Cyrillic cells (the last cell of the far, fifth column holds a link `[x](https://e.com)` and an inline formula `$y$`), a code line of 200 characters, a display formula wider than the screen and an unbreakable inline formula wider than the screen
@@ -412,6 +421,51 @@ The shared content renderer SHALL lay out its text for reading from the design t
 - **WHEN** the page loads under the Content Security Policy of the running stack, in each browser project
 - **THEN** every font the page requests is requested from the page's own origin, none is a `data:` address, and the browser reports no font violation
 - **AND** the built style sheet holds no `data:` address for a KaTeX font, including the smallest font file
+
+#### Scenario: web-content-items/R6-S7 A scroll region with more content shows a cue on that side
+- **GIVEN** a page of 1280 px, and in a second run 360 px, with a table, a code block and a display formula each wider than its region, and one of each that fits
+- **WHEN** a region is at rest, scrolled to the middle and scrolled to the end
+- **THEN** at rest a region shows a cue on its end side only, in the middle on both sides, and at the end on its start side only; a region that fits shows none
+- **AND** the cue is a fade from the tree guide colour to transparent, inside the region, behind its content, with no shadow and no transition, and it hides no text
+- **AND** the focus ring of a focused region is the global ring, outside the region and unchanged, and the cue does not touch it
+- **AND** the same holds at 360 px, where a table of five columns shows the cue on its cut edge
+
+#### Scenario: web-content-items/R6-S8 An inline formula wider than its line is a keyboard-reachable scroll region
+- **GIVEN** the renderer with the UI language `en`, and in a second run `ru`, and an inline formula wider than the column outside a link, one that fits, and one wider inside a link
+- **WHEN** the content is shown and a user presses Tab
+- **THEN** the wide formula outside a link has `role="group"`, `tabindex="0"` and the accessible name "Formula, scrolls sideways" (ru: "Формула, прокручивается по горизонтали"), is reached once by Tab, shows the global focus ring, and the arrow keys scroll it
+- **AND** the formula that fits keeps `tabindex="-1"` and is no tab stop, and the wide one inside a link has none of these attributes (R4-S19)
+- **AND** when the window is widened until the formula fits, the wide one goes back to `tabindex="-1"` without `role` and `aria-label`, but not while it has focus: a focused one keeps its attributes and its focus until it loses focus, and the restore happens then
+- **AND** the wide formula shows the cue of R6-S7 on its cut edge
+
+#### Scenario: web-content-items/R6-S9 Table cells size to their content and wrap at a cap
+- **GIVEN** a page of 360 px, and the renderer showing a table of five columns with short cells, a table of two columns that fits the region, and a table of two columns with one cell of about 190 characters of prose, and a table with one cell that holds a single 60-character URL
+- **WHEN** the tables are shown
+- **THEN** the table of five columns keeps every cell on one line and scrolls in its region, showing the cue of R6-S7, and each row is one line high
+- **AND** the table that fits fills its region
+- **AND** the long cell wraps between words at no more than 30 characters of its font and is not truncated, so the table is not several times the width of the region
+- **AND** one word longer than the 30-character cap (for example a URL of 60 characters) stays whole and widens its cell past the cap, and the table scrolls in its region (R6-S5)
+- **AND** the words of every cell stay whole (R6-S5)
+
+#### Scenario: web-content-items/R6-S10 Inline code differs from its host
+- **GIVEN** the renderer shown in the builder preview host, a sunken box, and in a second run in the student reading area, a white surface
+- **WHEN** it renders a paragraph with inline code and a code block
+- **THEN** on the sunken host the inline code has the surface fill, so it differs from the host fill, and on the surface host it has the sunken fill, in both cases with the divider edge
+- **AND** the code block on the sunken host keeps its fill as before
+- **AND** the real preview box of the item editor in the builder (`EditorPane.tsx`) carries the sunken host marker `data-surface="sunken"`, so the rule applies there and not only in the fixture
+
+#### Scenario: web-content-items/R6-S11 The focus ring of an ordered list item is clear of its marker
+- **GIVEN** a page of 1280 px, and in a second run 360 px, with a numbered list whose items open with a display formula, a code block, a table and a link, and a list that runs to the item `10.`
+- **WHEN** the first element of each of these items is focused
+- **THEN** its focus ring is at least 2 px from the marker, at `1.` and at `10.`, and the marker does not move
+- **AND** the text of an ordered item starts one adjacent space later than before, and a bulleted list is unchanged
+- **AND** nested lists keep their block gap, and at 360 px the item text still fits without sideways scrolling of the page
+
+#### Scenario: web-content-items/R6-S12 A text edit leaves no stale cue or attribute
+- **GIVEN** the renderer, as the builder preview uses it (the text changes on every edit and the content is drawn again), showing a table, a code block, a display formula and an inline formula outside a link
+- **WHEN** the text is edited so that a region that overflowed now fits, a region that fitted now overflows, and an over-wide inline formula is edited short and a short one is edited wide
+- **THEN** each region shows the cue of R6-S7 for its new content only: none when it fits, the end side at rest when it overflows, and no cue of the old content is left
+- **AND** the inline formula that is now short has `tabindex="-1"` and no `role` and no `aria-label`, and the one that is now wide has `tabindex="0"`, `role="group"` and the name of R6-S8
 
 ### Requirement: R1 Items in a part, selection and the editor pane
 

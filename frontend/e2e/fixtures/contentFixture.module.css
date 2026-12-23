@@ -3,6 +3,10 @@
   padding: var(--space-section) var(--space-block);
 }
 
+.surface {
+  background: var(--color-surface);
+}
+
 .sunken {
   background: var(--color-surface-sunken);
 }

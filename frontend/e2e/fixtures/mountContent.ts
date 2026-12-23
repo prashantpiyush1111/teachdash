@@ -85,7 +85,7 @@ export type ContentOptions = {
   /** The DOM level of Markdown level 1. Default: 2. */
   heading?: number
   /** `sunken` puts the page on the sunken surface. */
-  host?: 'sunken'
+  host?: 'sunken' | 'surface'
   /** `narrow` puts the content in a 20rem container. */
   width?: 'narrow'
 }
