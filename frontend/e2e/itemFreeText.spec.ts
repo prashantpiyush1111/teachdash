@@ -8,7 +8,7 @@ import {
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ru from '../src/i18n/ru.json' with { type: 'json' }
 import { chooseLanguage, createTeacherAndLoginInUi, tabKey } from './accounts'
-import { post } from './itemSetup'
+import { expectTitleFocused, post } from './itemSetup'
 import { settle } from './layout'
 import { lessonUrl, seedStudent } from './studentSetup'
 
@@ -124,6 +124,7 @@ async function pickFreeText(page: Page) {
       name: new RegExp(en.items.types.freeText.full),
     })
     .click()
+  await expectTitleFocused(page)
 }
 
 // Every request of the API sent from now on.
@@ -334,7 +335,11 @@ test('[web-item-free-text/R1-S6] A pick of "Written answer" creates the item at 
   await expect(rows.first()).toHaveAccessibleName(
     `${en.items.types.freeText.short}, ${en.items.placeholder['free-text']}`,
   )
-  if (phone) await rows.first().click()
+  if (phone) {
+    await rows.first().click()
+    // the editor heading takes focus late: wait, or that lands during the next fill
+    await expect(pane(page).getByRole('heading', { level: 2 })).toBeFocused()
+  }
   // and the preview box shows the View with the placeholder prompt and the counter
   const view = previewOf(page)
   await expect(view).toContainText(en.items.placeholder['free-text'])

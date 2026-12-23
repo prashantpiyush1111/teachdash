@@ -447,6 +447,11 @@ test('[web-course-students/R1-S13] The unassign dialog asks first and puts the s
     within(dialog).getByRole('heading', { name: 'Unassign Anna Smith?' }),
   ).toBeTruthy()
   expect(within(dialog).getByText(c.unassign.body)).toBeTruthy()
+  expect(
+    within(dialog).getByText(
+      'The student no longer sees the course. Their lesson access and answers in this course, with their answer files, are deleted. If the course is assigned again, none of the deleted data comes back, and all lessons start closed.',
+    ),
+  ).toBeTruthy()
   const buttons = within(dialog)
     .getAllByRole('button')
     .map((button) => button.textContent)

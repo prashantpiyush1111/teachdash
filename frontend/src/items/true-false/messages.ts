@@ -1,4 +1,5 @@
 import { isBlank } from '../isBlank'
+import { addOnce, firstCode, generic } from '../rowList/messageHelpers'
 import {
   isOverLength,
   MAX_STATEMENT_LENGTH,
@@ -60,18 +61,8 @@ export function trueFalseErrors(
 const PATH = /^payload\.statements(?:\[(\d+)\](?:\.(text|answer))?)?$/
 
 const KEY = 'items.trueFalse.errors.'
+// A control shows the first of these that it is given.
 const OWN_CODES = ['REQUIRED', 'TOO_LONG', 'INVALID_FORMAT']
-
-// The one code a control shows: the first of REQUIRED, TOO_LONG, INVALID_FORMAT, else the first
-// given.
-function firstCode(codes: readonly string[]): string | undefined {
-  return OWN_CODES.find((code) => codes.includes(code)) ?? codes[0]
-}
-
-const generic = (code: string): Message => ({
-  key: `fieldErrors.${code}`,
-  values: {},
-})
 
 function textMessage(code: string): Message {
   if (code === 'REQUIRED') return { key: `${KEY}text.REQUIRED`, values: {} }
@@ -109,10 +100,6 @@ function listMessage(code: string): Message {
   return generic(code)
 }
 
-function addOnce(list: Message[], message: Message) {
-  if (!list.some((other) => other.key === message.key)) list.push(message)
-}
-
 // The messages for `errors` (backend paths to codes) against `snapshot`. It reads nothing else
 // (R3-S13). A key it cannot place (a statement the snapshot does not have, an unknown field,
 // the bare `payload`, `payload.allowNotStated`) gives no message, so the footer banner says it.
@@ -134,7 +121,7 @@ export function trueFalseMessages(
       continue
     }
     const statement = snapshot[Number(at)]
-    const code = firstCode(codes)
+    const code = firstCode(codes, OWN_CODES)
     if (statement === undefined || code === undefined) continue
     if (field === 'text') placed.text.set(statement.id, textMessage(code))
     else if (field === 'answer')

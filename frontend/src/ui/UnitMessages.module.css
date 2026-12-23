@@ -12,5 +12,11 @@
 /* Under one control, inset to its text. */
 .inset {
   margin-block-start: var(--space-inline);
-  padding-inline: var(--space-group);
+  padding-inline: calc(var(--border-width) + var(--space-group))
+    var(--space-group);
+}
+
+/* The icon takes the column of a radio or checkbox, so the text starts where theirs does. */
+.inset svg {
+  margin-inline: calc((var(--icon-size) - var(--icon-size-small)) / 2);
 }

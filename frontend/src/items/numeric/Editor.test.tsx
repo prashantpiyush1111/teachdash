@@ -24,7 +24,7 @@ import {
   type PayloadErrors,
 } from '../registry'
 import { NumericEditor, type NumericPayload } from './Editor'
-import styles from './Editor.module.css'
+import rowStyles from '../rowList/RowList.module.css'
 
 // The numeric Editor over a test registry (web-item-numeric R1 and R2): the lesson page with
 // the backend answered by `fetch` stubs. The tests give the page the numeric entry with its
@@ -420,7 +420,7 @@ test.each([
       groupEl().getAttribute('aria-describedby')!,
     )!
     expect(hintElement.textContent).toBe(hint)
-    expect(hintElement.className).toContain(styles.hint)
+    expect(hintElement.className).toContain(rowStyles.hint)
     expect(
       hintElement.compareDocumentPosition(groupEl().querySelector('ol')!) &
         Node.DOCUMENT_POSITION_FOLLOWING,

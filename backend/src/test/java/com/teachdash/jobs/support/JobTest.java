@@ -206,6 +206,7 @@ public abstract class JobTest extends ApiTest {
 				"teachdash.jobs.worker.enabled=false",
 				"teachdash.media.cleanup.enabled=false",
 				"teachdash.import.cleanup.enabled=false",
+				"teachdash.llm.usage-cleanup.enabled=false",
 				"teachdash.import.dir=" + environment.getProperty("teachdash.import.dir"),
 				"spring.datasource.url=" + environment.getProperty("spring.datasource.url"),
 				"spring.datasource.username=" + environment.getProperty("spring.datasource.username"),

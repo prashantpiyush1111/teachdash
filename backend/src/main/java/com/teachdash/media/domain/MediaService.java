@@ -16,6 +16,8 @@ import java.util.function.Consumer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.InputStreamSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -120,9 +122,21 @@ public class MediaService implements UploadLimit {
 		if (file == null || file.isEmpty()) {
 			throw ApiException.required("file");
 		}
-		long size = file.getSize();
 		MediaSniffer.Match match = sniffer.sniff(readHead(file), file)
 				.orElseThrow(ApiException::unsupportedFileType);
+		return storeInLibrary(file, file.getSize(), teacherId, match);
+	}
+
+	/** Stores image bytes made by the server as a library file of the teacher, with the checks of an upload. */
+	public MediaFile storeBytes(UUID teacherId, byte[] bytes) {
+		InputStreamSource source = new ByteArrayResource(bytes);
+		MediaSniffer.Match match = sniffer.sniff(readHead(source), source)
+				.filter(found -> MediaSniffer.IMAGE.equals(found.kind()))
+				.orElseThrow(ApiException::unsupportedFileType);
+		return storeInLibrary(source, bytes.length, teacherId, match);
+	}
+
+	private MediaFile storeInLibrary(InputStreamSource source, long size, UUID teacherId, MediaSniffer.Match match) {
 		long maxBytes = MediaSniffer.IMAGE.equals(match.kind()) ? imageMaxBytes : audioMaxBytes;
 		if (size > maxBytes) {
 			throw ApiException.fileTooLarge(maxBytes);
@@ -132,17 +146,17 @@ public class MediaService implements UploadLimit {
 			throw ApiException.mediaQuotaExceeded(quotaBytes);
 		}
 
-		return store(file, teacherId, null, match, this::insertWithinQuota);
+		return store(source, teacherId, null, match, this::insertWithinQuota);
 	}
 
 	private MediaFile store(
-			MultipartFile file,
+			InputStreamSource source,
 			UUID teacherId,
 			UUID studentId,
 			MediaSniffer.Match match,
 			Consumer<MediaFile> insert) {
 		String key = newStorageKey();
-		MediaFile media = write(file, teacherId, studentId, match, key);
+		MediaFile media = write(source, teacherId, studentId, match, key);
 		AtomicBoolean callbackDone = new AtomicBoolean();
 		try {
 			transaction.executeWithoutResult(status -> {
@@ -153,10 +167,10 @@ public class MediaService implements UploadLimit {
 		catch (RuntimeException e) {
 			if (callbackDone.get()) {
 				// The commit itself failed: it may have gone through, so the bytes stay.
-				log.warn("The commit of the upload failed, keeping the media bytes {}", key);
+				log.warn("The commit of the upload failed, keeping the bytes of media file {}", media.id());
 			}
 			else {
-				deleteQuietly(key);
+				deleteQuietly(media);
 			}
 			throw e;
 		}
@@ -184,7 +198,7 @@ public class MediaService implements UploadLimit {
 		if (size > answerMaxBytes) {
 			throw ApiException.fileTooLarge(answerMaxBytes);
 		}
-		AtomicReference<String> insertedKey = new AtomicReference<>();
+		AtomicReference<UUID> insertedId = new AtomicReference<>();
 		try {
 			return transaction.execute(status -> {
 				// The teacher's row first, then the student's, as the teacher paths and the cleanup do.
@@ -203,19 +217,19 @@ public class MediaService implements UploadLimit {
 				MediaFile media = write(file, teacherId, studentId, match, key);
 				try {
 					files.insert(media);
-					insertedKey.set(key);
+					insertedId.set(media.id());
 				}
 				catch (RuntimeException e) {
-					deleteQuietly(key);
+					deleteQuietly(media);
 					throw e;
 				}
 				return media;
 			});
 		}
 		catch (RuntimeException e) {
-			if (insertedKey.get() != null) {
+			if (insertedId.get() != null) {
 				// The commit itself failed: it may have gone through, so the bytes stay.
-				log.warn("The commit of the upload failed, keeping the media bytes {}", insertedKey.get());
+				log.warn("The commit of the upload failed, keeping the bytes of media file {}", insertedId.get());
 			}
 			throw e;
 		}
@@ -226,13 +240,14 @@ public class MediaService implements UploadLimit {
 		return storageKey(UUID.randomUUID());
 	}
 
-	private MediaFile write(MultipartFile file, UUID teacherId, UUID studentId, MediaSniffer.Match match, String key) {
+	private MediaFile write(InputStreamSource source, UUID teacherId, UUID studentId, MediaSniffer.Match match,
+			String key) {
 		FileStorage.Stored stored;
-		try (InputStream in = file.getInputStream()) {
+		try (InputStream in = source.getInputStream()) {
 			stored = storage.put(key, in);
 		}
 		catch (IOException e) {
-			throw new UncheckedIOException(e);
+			throw storageFailure(e);
 		}
 		return new MediaFile(
 				UUID.randomUUID(),
@@ -322,17 +337,23 @@ public class MediaService implements UploadLimit {
 		files.insert(media);
 	}
 
-	private void deleteQuietly(String key) {
+	private void deleteQuietly(MediaFile media) {
 		try {
-			storage.delete(key);
+			storage.delete(media.storageKey());
 		}
 		catch (IOException e) {
-			log.warn("Could not delete media bytes {} after a failed upload", key, e);
+			log.warn("Could not delete the bytes of media file {} after a failed upload: {}", media.id(),
+					e.getClass().getSimpleName());
 		}
 	}
 
-	private static byte[] readHead(MultipartFile file) {
-		try (InputStream in = file.getInputStream()) {
+	/** The IOException message can hold the storage path and key, so only its class name reaches the 500 log. */
+	private static UncheckedIOException storageFailure(IOException e) {
+		return new UncheckedIOException("media storage failed", new IOException(e.getClass().getSimpleName()));
+	}
+
+	private static byte[] readHead(InputStreamSource source) {
+		try (InputStream in = source.getInputStream()) {
 			return in.readNBytes(HEAD_BYTES);
 		}
 		catch (IOException e) {

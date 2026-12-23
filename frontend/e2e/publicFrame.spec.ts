@@ -3,6 +3,7 @@ import en from '../src/i18n/en.json' with { type: 'json' }
 import ru from '../src/i18n/ru.json' with { type: 'json' }
 import { adminCredentials } from './accounts'
 import { fieldMessage } from './layout'
+import { goOnline, trackOnlineListeners } from './online'
 
 const STORAGE_KEY = 'teachdash.lang'
 const REM = 16
@@ -254,9 +255,10 @@ test('[web-client/R43-S4] The title is offset from the band and does not move', 
       ? route.fulfill(problem(401, 'UNAUTHENTICATED'))
       : route.abort(),
   )
+  await trackOnlineListeners(page)
   await page.goto('/login')
   await expect(page.getByLabel(en.login.email)).toBeVisible()
-  await page.evaluate(() => window.dispatchEvent(new Event('online')))
+  await goOnline(page)
   await expect(page.getByRole('alert')).toHaveText(en.login.unreachable)
   const unreachable = await boxOf(
     page.getByRole('heading', { name: en.login.title }),
@@ -364,6 +366,7 @@ async function expectGaps(page: Page, label: string, banners: number) {
 test('[web-client/R43-S6] The banners under the title keep their gap above the first field', async ({
   page,
 }) => {
+  await trackOnlineListeners(page)
   for (const code of ['en', 'ru'] as const) {
     await setLanguage(page, code)
     const text = code === 'en' ? en : ru
@@ -379,7 +382,7 @@ test('[web-client/R43-S6] The banners under the title keep their gap above the f
       )
       await page.goto('/login')
       await expect(page.getByLabel(text.login.email)).toBeVisible()
-      await page.evaluate(() => window.dispatchEvent(new Event('online')))
+      await goOnline(page)
       await expect(page.getByRole('alert')).toHaveText(text.login.unreachable)
       await expectGaps(page, text.login.email, 1)
       await page.unroute('**/api/me')
@@ -407,7 +410,7 @@ test('[web-client/R43-S6] The banners under the title keep their gap above the f
         await expect(page).toHaveURL(/\/login$/)
         await expect(page.getByText(text.login.sessionEnded)).toBeVisible()
         if (both) {
-          await page.evaluate(() => window.dispatchEvent(new Event('online')))
+          await goOnline(page)
         }
         await expectGaps(page, text.login.email, both ? 2 : 1)
         await page.unroute('**/api/me')

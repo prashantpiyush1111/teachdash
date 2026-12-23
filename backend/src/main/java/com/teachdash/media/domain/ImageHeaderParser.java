@@ -6,8 +6,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 
+import org.springframework.core.io.InputStreamSource;
 import org.springframework.stereotype.Component;
-import org.springframework.web.multipart.MultipartFile;
 
 /** Reads the header of a JPEG, PNG, WebP or GIF and accepts it only when it holds a width and a height above zero. */
 @Component
@@ -24,7 +24,7 @@ public class ImageHeaderParser {
 	private static final int PNG_HEADER_BYTES = 33;
 	private static final long PNG_MAX_SIDE = 0x7FFFFFFFL;
 
-	public boolean hasReadableHeader(String contentType, MultipartFile file) {
+	public boolean hasReadableHeader(String contentType, InputStreamSource file) {
 		try (InputStream in = new BufferedInputStream(file.getInputStream())) {
 			return switch (contentType) {
 				case "image/jpeg" -> jpeg(in);

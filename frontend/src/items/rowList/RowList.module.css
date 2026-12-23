@@ -1,0 +1,122 @@
+/* The rows group of an item editor (`RowList`): a legend, a hint, what the editor puts before
+   the list, the rows, the Add row and the list-level lines. The hint, the list and the Add row
+   are `--space-block` apart, more than the `--space-group` inside a row. Like a field the group
+   is `--space-block` from what follows. The group and the rows may shrink below the width of a
+   100-letter word. */
+.group {
+  min-inline-size: 0;
+  margin: 0 0 var(--space-block);
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  padding: 0 0 var(--space-adjacent);
+  font-weight: var(--weight-strong);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-block);
+}
+
+.hint {
+  margin: 0;
+  font-size: var(--text-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-muted);
+  text-wrap: pretty;
+}
+
+/* Rows are told apart by a divider on top and `--space-section` of padding below it: no card,
+   no indent. */
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-section);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rows:empty {
+  display: none;
+}
+
+.row {
+  min-inline-size: 0;
+}
+
+.row + .row {
+  padding-block-start: var(--space-section);
+  border-block-start: var(--border-width) solid var(--color-divider);
+}
+
+/* A row is stacked at every width: the head, then its content. */
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-group);
+  min-inline-size: 0;
+}
+
+/* The heading, then "Up", "Down" and "Remove"; wraps under the heading when it does not fit. */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-inline) var(--space-group);
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: var(--weight-strong);
+  text-wrap: balance;
+}
+
+/* The three word buttons `--space-button-gap` apart, so no focus ring reaches the next one;
+   `--space-inline` between wrapped lines. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-inline) var(--space-button-gap);
+}
+
+/* The Add row with the list-level lines and the status under it, `--space-group` apart, or
+   `--space-adjacent` in the adjacent variant. */
+.listEnd {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-group);
+}
+
+.listEnd.adjacent {
+  gap: var(--space-adjacent);
+}
+
+/* The Add button and the counters; the counters wrap under the button. */
+.addRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-inline) var(--space-group);
+}
+
+.counter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-inline);
+  font-size: var(--text-small);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+  text-wrap: pretty;
+}
+
+/* A counter over its limit: the danger text with the alert icon. */
+.counter.over {
+  color: var(--color-danger-text);
+}

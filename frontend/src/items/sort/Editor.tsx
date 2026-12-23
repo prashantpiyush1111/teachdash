@@ -1,19 +1,14 @@
-import {
-  useEffect,
-  useLayoutEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { jsonEqual } from '../../pages/useItemDraft'
-import { Button } from '../../ui/Button'
 import { FieldErrors } from '../../ui/FieldErrors'
 import { AlertIcon } from '../../ui/icons'
 import { TextArea } from '../../ui/TextArea'
 import { TextInput } from '../../ui/TextInput'
 import type { EditorProps, PayloadErrors } from '../registry'
+import { RowList } from '../rowList/RowList'
+import { focusKey, newId, type Removing } from '../rowList/rows'
+import { useRowFocus } from '../rowList/useRowFocus'
 import {
   MAX_COLUMNS,
   MAX_TOTAL_WORDS,
@@ -33,7 +28,6 @@ import {
   type TitleCode,
   type WordsCause,
 } from './messages'
-import { RemoveColumnDialog } from './RemoveColumnDialog'
 import { joinWords, splitWords } from './split'
 import styles from './Editor.module.css'
 
@@ -50,9 +44,6 @@ export type Column = {
   text: string
   words: string[]
 }
-
-let lastId = 0
-const newId = () => (lastId += 1)
 
 type Plain = { title: string; words: string[] }
 
@@ -96,9 +87,6 @@ const withIds = (
     text: joinWords(words),
     words,
   }))
-
-// The control that takes the focus after the next render, by part and id.
-const key = (part: string, id: number) => `${part}:${id}`
 
 // What the check and the mapper read: the columns by id with the values they emit.
 const snapshotOf = (columns: readonly Column[]): Snapshot => ({
@@ -160,12 +148,8 @@ export function SortEditor({
 }: EditorProps<SortPayload>) {
   const { t, i18n } = useTranslation()
   const base = useId()
-  const hintId = `${base}-hint`
   const [columns, setColumns] = useState(() => withIds(plainFrom(payload)))
-  const [removing, setRemoving] = useState<{
-    id: number
-    opener: HTMLElement | null
-  } | null>(null)
+  const [removing, setRemoving] = useState<Removing>(null)
   const [flags, setFlags] = useState<Flags>(NO_FLAGS)
   const [fixed, setFixed] = useState<Fixed>(NO_FIXED)
   const [seenErrors, setSeenErrors] = useState<PayloadErrors | undefined>(
@@ -227,40 +211,10 @@ export function SortEditor({
     }
   }
 
-  const controls = useRef(new Map<string, HTMLElement>())
-  const focusNext = useRef<string | null>(null)
-  useEffect(() => {
-    const target = focusNext.current
-    if (target === null) return
-    focusNext.current = null
-    controls.current.get(target)?.focus()
-  })
-  // Add focuses its new column in the commit that renders it: a passive effect can run after a
-  // later flush has moved the page on (the Remove and Move focus stays passive, a closing
-  // dialog hands focus back first).
-  const focusAdded = useRef<string | null>(null)
-  useLayoutEffect(() => {
-    const target = focusAdded.current
-    if (target === null) return
-    focusAdded.current = null
-    const added = controls.current.get(target)
-    added?.focus()
-    // `focus()` scrolls nothing for a field that is partly in the window, so the new input may
-    // stand half under the sticky footer: bring it clear (the pane's scroll padding and the
-    // field's scroll margin), as the pane does on a phone.
-    added?.scrollIntoView?.({ block: 'nearest' })
-  })
-  // Where the focus goes when the dialog closes over an opener that is gone or disabled (a
-  // resync shrank the list): the first column's title input.
-  const listRef = useRef<HTMLOListElement>(null)
-  const fallbackFocus = useMemo(
-    () => ({
-      get current() {
-        return listRef.current?.querySelector('input') ?? null
-      },
-    }),
-    [],
-  )
+  // a new title input may stand half under the sticky footer, so "Add column" scrolls it into
+  // view; the dialog's fallback is the first column's title input
+  const focus = useRowFocus({ fallback: 'input', scrollAdded: true })
+  const { register, listRef } = focus
   // A marked field that takes the focus (the Save check or a 400 puts it there) may be in the
   // window already, so the browser scrolls nothing, with its message under the sticky footer
   // (WebKit ignores the scroll padding then), or with its own head cut off by the window's edge.
@@ -298,7 +252,7 @@ export function SortEditor({
       document.removeEventListener('pointerup', release, true)
       document.removeEventListener('pointercancel', release, true)
     }
-  }, [])
+  }, [listRef])
   const revealMessage = (target: EventTarget) => {
     const returning = lostWithWindow.current === target
     lostWithWindow.current = null
@@ -321,11 +275,6 @@ export function SortEditor({
       .closest('[role="group"]')
       ?.firstElementChild?.scrollIntoView?.({ block: 'nearest' })
   }
-  const register = (name: string) => (element: HTMLElement | null) => {
-    if (element === null) controls.current.delete(name)
-    else controls.current.set(name, element)
-  }
-
   const format = new Intl.NumberFormat(i18n.language)
 
   // The text of a message; a generic one whose code the bundle does not know shows nothing, so
@@ -354,8 +303,8 @@ export function SortEditor({
   const liveCauses = wordsCauses(columns)
 
   // Every change goes through here: the flags lose the causes that no longer hold.
-  function change(next: Column[], focus: string | null = null) {
-    focusNext.current = focus
+  function change(next: Column[], focusName: string | null = null) {
+    focus.focusAfter(focusName)
     setColumns(next)
     setFlags(prune(flags, next))
     onChange(emit(next))
@@ -367,7 +316,7 @@ export function SortEditor({
 
   function addColumn() {
     const column: Column = { id: newId(), title: '', text: '', words: [] }
-    focusAdded.current = key('title', column.id)
+    focus.focusAdded(focusKey('title', column.id))
     change([...columns, column])
   }
 
@@ -378,200 +327,138 @@ export function SortEditor({
     const next = columns.filter((column) => column.id !== id)
     // the column that took its place, else (the last one went) the one before it
     const target = next[at] ?? next[at - 1]
-    change(next, target === undefined ? null : key('title', target.id))
-  }
-
-  // Up and Down: the same button of the moved column; a column that reaches the first position
-  // gets the focus on its "Down" and one that reaches the last on its "Up", since the button
-  // just pressed is now disabled (web-content-items R3-S8 and R3-S9).
-  function move(index: number, by: -1 | 1, part: 'up' | 'down') {
-    const at = index + by
-    const next = [...columns]
-    ;[next[index], next[at]] = [next[at], next[index]]
-    const target = at === 0 ? 'down' : at === next.length - 1 ? 'up' : part
-    change(next, key(target, columns[index].id))
+    change(next, target === undefined ? null : focusKey('title', target.id))
   }
 
   const total = columns.reduce((sum, column) => sum + column.words.length, 0)
-  const removingAt =
-    removing === null
-      ? -1
-      : columns.findIndex((column) => column.id === removing.id)
   const contentLang = lang || undefined
 
   return (
-    <fieldset className={styles.group} aria-describedby={hintId}>
-      <legend className={styles.legend}>{t('items.sort.label')}</legend>
-      <div className={styles.body}>
-        <p id={hintId} className={styles.hint}>
-          {t('items.sort.hint')}
-        </p>
-        <ol
-          ref={listRef}
-          className={styles.columns}
-          onFocus={(event) => revealMessage(event.target)}
-          onPointerDown={() => {
-            pressing.current = true
-          }}
-          onKeyDown={() => {
-            pressing.current = false
-          }}
-        >
-          {columns.map((column, index) => {
-            const number = format.format(index + 1)
-            const heading = t('items.sort.columnHeading', { number })
-            const headingId = `${base}-h-${column.id}`
-            const tooMany = column.words.length > MAX_WORDS_PER_COLUMN
-            const linesId = `${base}-w-${column.id}`
-            // the lines about the column, derived from the current values while it shows them
-            // (one per cause, in the order of the design), then the fixed one
-            const titleCode = flags.title.get(column.id)
-            const titleLine = text(
-              titleCode !== undefined && liveTitles[index] === titleCode
-                ? titleMessage(titleCode)
-                : fixed.title.get(column.id),
-            )
-            const shown = flags.words.get(column.id)
-            const wordsFixed = text(fixed.words.get(column.id))
-            const lines = [
-              ...WORDS_ORDER.filter(
-                (cause) => shown?.has(cause) && liveCauses[index].has(cause),
-              ).map((cause) => text(wordsMessage(cause, columns, index)) ?? ''),
-              ...(wordsFixed === undefined ? [] : [wordsFixed]),
-            ]
-            return (
-              <li key={column.id} className={styles.column}>
-                <div
-                  role="group"
-                  aria-labelledby={headingId}
-                  className={styles.block}
-                >
-                  <div className={styles.head}>
-                    <h3 id={headingId} className={styles.heading}>
-                      {heading}
-                    </h3>
-                    <div className={styles.actions}>
-                      <Button
-                        variant="muted"
-                        ref={register(key('up', column.id))}
-                        ariaLabel={t('items.move.upFor', { title: heading })}
-                        disabled={index === 0}
-                        onClick={() => move(index, -1, 'up')}
-                      >
-                        {t('items.move.up')}
-                      </Button>
-                      <Button
-                        variant="muted"
-                        ref={register(key('down', column.id))}
-                        ariaLabel={t('items.move.downFor', { title: heading })}
-                        disabled={index === columns.length - 1}
-                        onClick={() => move(index, 1, 'down')}
-                      >
-                        {t('items.move.down')}
-                      </Button>
-                      <Button
-                        variant="muted"
-                        ref={register(key('remove', column.id))}
-                        ariaLabel={t('items.sort.removeColumnFor', { number })}
-                        disabled={columns.length <= MIN_COLUMNS}
-                        onClick={(event) =>
-                          setRemoving({
-                            id: column.id,
-                            opener: event.currentTarget,
-                          })
-                        }
-                      >
-                        {t('items.sort.removeColumn')}
-                      </Button>
-                    </div>
-                  </div>
-                  <TextInput
-                    flush
-                    label={t('items.sort.titleLabel')}
-                    value={column.title}
-                    lang={contentLang}
-                    error={titleLine}
-                    inputRef={register(key('title', column.id))}
-                    onChange={(value) =>
-                      editColumn(column.id, (each) => ({
-                        ...each,
-                        title: value,
-                      }))
-                    }
-                  />
-                  <div className={styles.words}>
-                    <TextArea
-                      flush
-                      rows={4}
-                      label={t('items.sort.wordsLabel')}
-                      value={column.text}
-                      lang={contentLang}
-                      textareaRef={register(key('text', column.id))}
-                      invalid={lines.length > 0}
-                      describedBy={lines.length > 0 ? linesId : undefined}
-                      onChange={(value) =>
-                        editColumn(column.id, (each) => ({
-                          ...each,
-                          text: value,
-                          words: splitWords(value),
-                        }))
-                      }
-                    >
-                      <FieldErrors id={linesId} messages={lines} />
-                    </TextArea>
-                    <p
-                      className={`${styles.count} ${tooMany ? styles.over : ''}`}
-                    >
-                      {tooMany ? <AlertIcon size="small" /> : null}
-                      {t('items.sort.wordCount', {
-                        count: column.words.length,
-                        max: MAX_WORDS_PER_COLUMN,
-                      })}
-                    </p>
-                  </div>
-                </div>
-              </li>
-            )
-          })}
-        </ol>
-        <div className={styles.listEnd}>
-          <div className={styles.addRow}>
-            <Button
-              variant="quiet"
-              icon="plus"
-              disabled={columns.length >= MAX_COLUMNS}
-              onClick={addColumn}
-            >
-              {t('items.sort.addColumn')}
-            </Button>
-            <span className={styles.counter}>
-              {t('items.sort.columnCounter', {
-                count: columns.length,
-                max: MAX_COLUMNS,
-              })}
-            </span>
-            <span
-              className={`${styles.counter} ${total > MAX_TOTAL_WORDS ? styles.over : ''}`}
-            >
-              {total > MAX_TOTAL_WORDS ? <AlertIcon size="small" /> : null}
-              {t('items.sort.totalCounter', {
-                count: total,
-                max: MAX_TOTAL_WORDS,
-              })}
-            </span>
-          </div>
-          <FieldErrors id={`${base}-list`} messages={listLines} />
-        </div>
-      </div>
-      {removing !== null && removingAt >= 0 ? (
-        <RemoveColumnDialog
-          number={format.format(removingAt + 1)}
-          opener={removing.opener}
-          fallbackFocus={fallbackFocus}
-          onCancel={() => setRemoving(null)}
-          onConfirm={() => confirmRemove(removing.id)}
-        />
-      ) : null}
-    </fieldset>
+    <RowList
+      rows={columns}
+      min={MIN_COLUMNS}
+      max={MAX_COLUMNS}
+      focus={focus}
+      onMove={change}
+      onAdd={addColumn}
+      onRemove={confirmRemove}
+      removing={removing}
+      setRemoving={setRemoving}
+      copy={{
+        label: t('items.sort.label'),
+        hint: t('items.sort.hint'),
+        add: t('items.sort.addColumn'),
+        remove: t('items.sort.removeColumn'),
+        removeFor: (index) =>
+          t('items.sort.removeColumnFor', {
+            number: format.format(index + 1),
+          }),
+        heading: (index) =>
+          t('items.sort.columnHeading', { number: format.format(index + 1) }),
+        dialog: (index) => {
+          const number = format.format(index + 1)
+          return {
+            title: t('items.sort.removeDialog.title', { number }),
+            body: t('items.sort.removeDialog.body', { number }),
+            cancel: t('items.sort.removeDialog.cancel'),
+            confirm: t('items.sort.removeDialog.confirm'),
+          }
+        },
+      }}
+      counters={[
+        {
+          text: t('items.sort.columnCounter', {
+            count: columns.length,
+            max: MAX_COLUMNS,
+          }),
+        },
+        {
+          text: t('items.sort.totalCounter', {
+            count: total,
+            max: MAX_TOTAL_WORDS,
+          }),
+          over: total > MAX_TOTAL_WORDS,
+        },
+      ]}
+      messages={listLines}
+      listProps={{
+        onFocus: (event) => revealMessage(event.target),
+        onPointerDown: () => {
+          pressing.current = true
+        },
+        onKeyDown: () => {
+          pressing.current = false
+        },
+      }}
+      endGap="adjacent"
+      blockClassName={styles.block}
+    >
+      {(column, index) => {
+        const tooMany = column.words.length > MAX_WORDS_PER_COLUMN
+        const linesId = `${base}-w-${column.id}`
+        // the lines about the column, derived from the current values while it shows them
+        // (one per cause, in the order of the design), then the fixed one
+        const titleCode = flags.title.get(column.id)
+        const titleLine = text(
+          titleCode !== undefined && liveTitles[index] === titleCode
+            ? titleMessage(titleCode)
+            : fixed.title.get(column.id),
+        )
+        const shown = flags.words.get(column.id)
+        const wordsFixed = text(fixed.words.get(column.id))
+        const lines = [
+          ...WORDS_ORDER.filter(
+            (cause) => shown?.has(cause) && liveCauses[index].has(cause),
+          ).map((cause) => text(wordsMessage(cause, columns, index)) ?? ''),
+          ...(wordsFixed === undefined ? [] : [wordsFixed]),
+        ]
+        return (
+          <>
+            <TextInput
+              flush
+              label={t('items.sort.titleLabel')}
+              value={column.title}
+              lang={contentLang}
+              error={titleLine}
+              inputRef={register(focusKey('title', column.id))}
+              onChange={(value) =>
+                editColumn(column.id, (each) => ({
+                  ...each,
+                  title: value,
+                }))
+              }
+            />
+            <div className={styles.words}>
+              <TextArea
+                flush
+                rows={4}
+                label={t('items.sort.wordsLabel')}
+                value={column.text}
+                lang={contentLang}
+                textareaRef={register(focusKey('text', column.id))}
+                invalid={lines.length > 0}
+                describedBy={lines.length > 0 ? linesId : undefined}
+                onChange={(value) =>
+                  editColumn(column.id, (each) => ({
+                    ...each,
+                    text: value,
+                    words: splitWords(value),
+                  }))
+                }
+              >
+                <FieldErrors id={linesId} messages={lines} />
+              </TextArea>
+              <p className={`${styles.count} ${tooMany ? styles.over : ''}`}>
+                {tooMany ? <AlertIcon size="small" /> : null}
+                {t('items.sort.wordCount', {
+                  count: column.words.length,
+                  max: MAX_WORDS_PER_COLUMN,
+                })}
+              </p>
+            </div>
+          </>
+        )
+      }}
+    </RowList>
   )
 }

@@ -17,7 +17,7 @@ import ru from '../i18n/ru.json'
 import buttonStyles from '../ui/Button.module.css'
 import badgeStyles from '../ui/StatusBadge.module.css'
 import { waitForFocus } from '../test-focus'
-import { statusTexts } from '../test-status'
+import { emptyStatuses, statusTexts } from '../test-status'
 
 const fetchMock = vi.fn()
 
@@ -1440,3 +1440,686 @@ test('[web-auth/R6-S7] The check after a 403 finds no session', async () => {
     await screen.findByRole('heading', { level: 1, name: en.rail.students }),
   ).toBeTruthy()
 })
+
+// ---- Remove a student (R5) ----
+
+const DELETE_ANNA = 'DELETE teacher/students/10'
+const deleteKey = (id: string) => `DELETE teacher/students/${id}`
+const TRASH_PATH = 'M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10M9 9v4.5M11 9v4.5'
+const REMOVE_COPY = {
+  en: {
+    action: 'Remove',
+    name: (name: string) => `Remove: ${name}`,
+    title: (name: string) => `Remove ${name}?`,
+    body: "The student is removed from your list. Their course assignments, lesson access and answers, with their answer files, are deleted. If the student joins you again, none of the deleted data comes back. The student's account is not deleted.",
+    keep: 'Keep student',
+    confirm: 'Remove student',
+    busy: 'Removing…',
+    done: (name: string) => `${name} is removed from your students.`,
+    gone: 'This student is no longer in your list. The list has been updated.',
+  },
+  ru: {
+    action: 'Удалить из списка',
+    name: (name: string) => `Удалить из списка: ${name}`,
+    title: (name: string) => `Удалить из списка: ${name}?`,
+    body: 'Ученик будет удалён из вашего списка. Его прикрепления к курсам, доступ к урокам и ответы вместе с файлами ответов будут удалены. Если ученик снова присоединится к вам, ничего из удалённого не вернётся. Учётная запись ученика не удаляется.',
+    keep: 'Оставить ученика',
+    confirm: 'Удалить из списка',
+    busy: 'Удаление…',
+    done: (name: string) => `Ученик удалён из списка: ${name}.`,
+    gone: 'Этого ученика больше нет в списке. Список обновлён.',
+  },
+}
+const removeCopy = REMOVE_COPY.en
+
+const anna = () => student()
+const boris = () => student({ id: '11', name: 'Boris Ivanov' })
+const carol = () => student({ id: '12', name: 'Carol White' })
+
+// The backend's list: a successful DELETE takes the student out of it.
+function removeWorld(
+  students = [anna(), boris()],
+  extra: Record<string, Handler> = {},
+) {
+  let list = students
+  const removals: Record<string, Handler> = {}
+  for (const { id } of students) {
+    removals[deleteKey(String(id))] = () => {
+      list = list.filter((item) => item.id !== id)
+      return new Response(null, { status: 204 })
+    }
+  }
+  backend({ [LIST]: () => jsonPage(list), ...removals, ...extra })
+}
+
+function removeButton(name: string, copy = removeCopy) {
+  return screen.getByRole<HTMLButtonElement>('button', {
+    name: copy.name(name),
+  })
+}
+
+async function openRemove(name = 'Anna Smith', copy = removeCopy) {
+  await screen.findByText(name, { exact: true })
+  const opener = removeButton(name, copy)
+  opener.focus()
+  fireEvent.click(opener)
+  const dialog = await screen.findByRole<HTMLDialogElement>('dialog')
+  return { dialog, opener }
+}
+
+function dialogButton(name: string) {
+  return within(screen.getByRole('dialog')).getByRole<HTMLButtonElement>(
+    'button',
+    { name },
+  )
+}
+
+async function confirmRemove(name = 'Anna Smith') {
+  await openRemove(name)
+  fireEvent.click(dialogButton(removeCopy.confirm))
+}
+
+const dialogGone = () =>
+  waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+function held() {
+  let release!: (response: Response) => void
+  const handler = () =>
+    new Promise<Response>((resolve) => {
+      release = resolve
+    })
+  return { handler, release: (response: Response) => release(response) }
+}
+
+const rowNames = () =>
+  tableRows().map((row) => row.cells[0].textContent?.split('anna@')[0])
+
+test.each(['en', 'ru'] as const)(
+  '[web-teacher-students/R5-S1] The row action names the student (%s)',
+  async (code) => {
+    // given
+    await i18next.changeLanguage(code)
+    const copy = REMOVE_COPY[code]
+    removeWorld()
+
+    // when
+    open()
+
+    // then
+    await screen.findByText('Anna Smith')
+    for (const name of ['Anna Smith', 'Boris Ivanov']) {
+      const buttons = within(studentRow(name)).getAllByRole('button')
+      expect(buttons).toHaveLength(2)
+      const [reset, remove] = buttons
+      expect(remove).toBe(removeButton(name, copy))
+      expect(remove.textContent).toBe(copy.action)
+      const icon = remove.querySelector('svg')
+      expect(icon?.getAttribute('aria-hidden')).toBe('true')
+      expect(remove.querySelector('path')?.getAttribute('d')).toBe(TRASH_PATH)
+      expect(remove.className).toBe(reset.className)
+      expect(remove.classList.contains(buttonStyles.quiet)).toBe(true)
+    }
+    await i18next.changeLanguage('en')
+  },
+)
+
+test.each(['en', 'ru'] as const)(
+  '[web-teacher-students/R5-S2] The dialog says what is deleted and keeping is the safe choice (%s)',
+  async (code) => {
+    // given
+    await i18next.changeLanguage(code)
+    const copy = REMOVE_COPY[code]
+    removeWorld()
+    open()
+
+    // when
+    const { dialog } = await openRemove('Anna Smith', copy)
+
+    // then
+    expect(dialog.open).toBe(true)
+    expect(screen.getByRole('dialog', { name: copy.title('Anna Smith') })).toBe(
+      dialog,
+    )
+    expect(within(dialog).getByText(copy.body)).toBeTruthy()
+    const footer = within(dialog)
+      .getAllByRole('button')
+      .filter((button) => button.textContent !== '')
+    expect(footer.map((button) => button.textContent)).toEqual([
+      copy.keep,
+      copy.confirm,
+    ])
+    expect(document.activeElement).toBe(footer[0])
+    expect(footer[0].classList.contains(buttonStyles.secondary)).toBe(true)
+    expect(dialog.querySelectorAll(`.${buttonStyles.danger}`)).toHaveLength(1)
+    expect(footer[1].classList.contains(buttonStyles.danger)).toBe(true)
+    expect(calls(DELETE_ANNA)).toHaveLength(0)
+    await i18next.changeLanguage('en')
+  },
+)
+
+test.each(['Keep student', 'Escape', 'Close'])(
+  '[web-teacher-students/R5-S3] Cancelling sends nothing (%s)',
+  async (way) => {
+    // given
+    removeWorld()
+    open()
+    const { dialog, opener } = await openRemove()
+
+    // when
+    if (way === 'Escape') {
+      fireEvent(dialog, new Event('cancel', { cancelable: true }))
+    } else {
+      fireEvent.click(
+        dialogButton(way === 'Close' ? en.ui.closeDialog : removeCopy.keep),
+      )
+    }
+
+    // then
+    await dialogGone()
+    expect(calls(DELETE_ANNA)).toHaveLength(0)
+    expect(studentRow('Anna Smith')).toBeTruthy()
+    await waitForFocus(opener)
+  },
+)
+
+test('[web-teacher-students/R5-S3] Cancelling after the row left the list focuses Add student', async () => {
+  // given the reload after a link request is still running
+  const reload = held()
+  let loads = 0
+  backend({
+    [LIST]: () =>
+      loads++ === 0 ? jsonPage([anna(), boris()]) : reload.handler(),
+    [RESET]: () => json({ link: 'https://x.test/set#token=anna' }, 201),
+  })
+  open()
+  fireEvent.click(resetButton(await rowOf('Anna Smith')))
+  await waitFor(() => expect(removeButton('Anna Smith').disabled).toBe(false))
+  await openRemove()
+
+  // when the reload drops her and the teacher cancels
+  reload.release(jsonPage([boris()]))
+  await waitFor(() =>
+    expect(
+      screen.queryByRole('button', { name: removeCopy.name('Anna Smith') }),
+    ).toBeNull(),
+  )
+  fireEvent.click(dialogButton(removeCopy.keep))
+
+  // then
+  await dialogGone()
+  await waitForFocus(() =>
+    screen.getByRole('button', { name: en.students.add }),
+  )
+})
+
+test('[web-teacher-students/R5-S4] An older list load does not bring the removed row back', async () => {
+  // given the reload after a link request is still running
+  const old = held()
+  let loads = 0
+  backend({
+    [LIST]: () => {
+      loads += 1
+      if (loads === 1) return jsonPage([anna(), boris()])
+      return loads === 2 ? old.handler() : jsonPage([boris()])
+    },
+    [RESET]: () => json({ link: 'https://x.test/set#token=anna' }, 201),
+    [DELETE_ANNA]: () => new Response(null, { status: 204 }),
+  })
+  open()
+  fireEvent.click(resetButton(await rowOf('Anna Smith')))
+  await waitFor(() => expect(removeButton('Anna Smith').disabled).toBe(false))
+  await confirmRemove()
+  await dialogGone()
+  expect(calls(LIST)).toHaveLength(3)
+
+  // when the older load answers with her still in the list
+  await act(async () => {
+    old.release(jsonPage([anna(), boris()]))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+  })
+
+  // then
+  expect(screen.queryByText('Anna Smith', { exact: true })).toBeNull()
+  expect(pageHeader().getByText('1', { exact: true })).toBeTruthy()
+})
+
+test.each(['en', 'ru'] as const)(
+  '[web-teacher-students/R5-S4] Confirming removes the student (%s)',
+  async (code) => {
+    // given the next list request is held
+    await i18next.changeLanguage(code)
+    const copy = REMOVE_COPY[code]
+    const reload = held()
+    let loads = 0
+    backend({
+      [LIST]: () =>
+        loads++ === 0 ? jsonPage([anna(), boris()]) : reload.handler(),
+      [DELETE_ANNA]: () => new Response(null, { status: 204 }),
+    })
+    open()
+    await openRemove('Anna Smith', copy)
+    const regions = emptyStatuses()
+
+    // when
+    fireEvent.click(dialogButton(copy.confirm))
+
+    // then
+    await dialogGone()
+    expect(calls(DELETE_ANNA)).toHaveLength(1)
+    expect(String(calls(DELETE_ANNA)[0][0])).toBe('/api/teacher/students/10')
+    expect(screen.queryByText('Anna Smith', { exact: true })).toBeNull()
+    expect(pageHeader().getByText('1', { exact: true })).toBeTruthy()
+    const message = screen.getByText(copy.done('Anna Smith'))
+    // in a status region that was on the page before it
+    expect(regions).toContain(message.closest('[role="status"]'))
+    expect(calls(LIST)).toHaveLength(2)
+    reload.release(jsonPage([boris()]))
+    await i18next.changeLanguage('en')
+  },
+)
+
+test('[web-teacher-students/R5-S5] Focus goes to the next row, the previous one, then Add student', async () => {
+  // given
+  removeWorld([anna(), boris(), carol()])
+  open()
+
+  // when the middle row is removed
+  await confirmRemove('Boris Ivanov')
+
+  // then
+  await dialogGone()
+  await waitForFocus(() => removeButton('Carol White'))
+
+  // when the last row is removed
+  await confirmRemove('Carol White')
+
+  // then
+  await dialogGone()
+  await waitForFocus(() => removeButton('Anna Smith'))
+
+  // when the only row is removed
+  await confirmRemove('Anna Smith')
+
+  // then
+  await dialogGone()
+  await waitForFocus(() =>
+    screen.getByRole('button', { name: en.students.add }),
+  )
+  expect(pageHeader().getByText('0', { exact: true })).toBeTruthy()
+  const message = screen.getByText(removeCopy.done('Anna Smith'))
+  const empty = screen.getByText(en.students.empty)
+  expect(
+    message.compareDocumentPosition(empty) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy()
+  expect(screen.queryByRole('table')).toBeNull()
+})
+
+test('[web-teacher-students/R5-S5] Focus follows the displayed order for a just-added student', async () => {
+  // given Zoe is shown first although the backend lists her last
+  let list = [anna(), boris()]
+  backend({
+    [LIST]: () => jsonPage(list),
+    [LANGUAGES]: () => languages(),
+    [ADD]: () => {
+      list = [...list, student({ id: '30', name: 'Zoe Young' })]
+      return json({ id: '30', setPasswordLink: ZOE_LINK }, 201)
+    },
+    [deleteKey('30')]: () => {
+      list = list.filter((item) => item.id !== '30')
+      return new Response(null, { status: 204 })
+    },
+  })
+  open()
+  await rowOf('Anna Smith')
+  await fillForm()
+  fireEvent.click(submitButton())
+  await dialogGone()
+  expect(rowNames()[0]).toContain('Zoe Young')
+
+  // when
+  await confirmRemove('Zoe Young')
+
+  // then
+  await dialogGone()
+  expect(rowNames()[0]).toContain('Anna Smith')
+  await waitForFocus(() => removeButton('Anna Smith'))
+})
+
+test('[web-teacher-students/R5-S6] The list fails to reload after a removal', async () => {
+  // given
+  let loads = 0
+  backend({
+    [LIST]: () => {
+      loads += 1
+      if (loads === 1) return jsonPage([anna(), boris()])
+      return loads === 2 ? problem(500, 'INTERNAL_ERROR') : jsonPage([boris()])
+    },
+    [DELETE_ANNA]: () => new Response(null, { status: 204 }),
+  })
+  open()
+
+  // when
+  await confirmRemove()
+
+  // then
+  expect(await screen.findByText(en.students.loadFailed)).toBeTruthy()
+  expect(screen.getByText(removeCopy.done('Anna Smith'))).toBeTruthy()
+  expect(screen.queryByText('Anna Smith', { exact: true })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: en.ui.tryAgain }))
+  await waitFor(() =>
+    expect(screen.queryByText(en.students.loadFailed)).toBeNull(),
+  )
+  expect(calls(LIST)).toHaveLength(3)
+  expect(studentRow('Boris Ivanov')).toBeTruthy()
+})
+
+test.each(['Anna', 'the just-added student', 'Boris'])(
+  '[web-teacher-students/R5-S7] Only the removed student link box closes (link of %s)',
+  async (holder) => {
+    // given a shown link
+    let list = [anna(), boris()]
+    const removed = holder === 'the just-added student' ? '30' : '10'
+    backend({
+      [LIST]: () => jsonPage(list),
+      [LANGUAGES]: () => languages(),
+      [ADD]: () => {
+        list = [...list, student({ id: '30', name: 'Zoe Young' })]
+        return json({ id: '30', setPasswordLink: ZOE_LINK }, 201)
+      },
+      [RESET]: () => json({ link: 'https://x.test/set#token=anna' }, 201),
+      'POST teacher/students/11/reset-link': () =>
+        json({ link: 'https://x.test/set#token=boris' }, 201),
+      [deleteKey(removed)]: () => {
+        list = list.filter((item) => item.id !== removed)
+        return new Response(null, { status: 204 })
+      },
+    })
+    open()
+    await rowOf('Anna Smith')
+    let linkName: string
+    if (holder === 'the just-added student') {
+      linkName = 'Zoe Young'
+      await fillForm()
+      fireEvent.click(submitButton())
+      await dialogGone()
+    } else {
+      linkName = holder === 'Boris' ? 'Boris Ivanov' : 'Anna Smith'
+      fireEvent.click(resetButton(within(studentRow(linkName)), linkName))
+    }
+    await screen.findByLabelText(linkLabel(linkName))
+    await waitFor(() => expect(removeButton('Anna Smith').disabled).toBe(false))
+
+    // when
+    await confirmRemove(
+      holder === 'the just-added student' ? 'Zoe Young' : 'Anna Smith',
+    )
+
+    // then
+    await dialogGone()
+    if (holder === 'Boris') {
+      expect(
+        followAfter(studentRow('Boris Ivanov')).getByLabelText(
+          linkLabel('Boris Ivanov'),
+        ),
+      ).toBeTruthy()
+    } else {
+      expect(screen.queryByLabelText(linkLabel(linkName))).toBeNull()
+      expect(screen.queryByDisplayValue(/^https:/)).toBeNull()
+    }
+  },
+)
+
+test.each(['en', 'ru'] as const)(
+  '[web-teacher-students/R5-S8] The student was already removed (%s)',
+  async (code) => {
+    // given her link box is shown behind the dialog
+    await i18next.changeLanguage(code)
+    const copy = REMOVE_COPY[code]
+    const bundle = code === 'en' ? en : ru
+    let list = [anna(), boris()]
+    backend({
+      [LIST]: () => jsonPage(list),
+      [RESET]: () => json({ link: 'https://x.test/set#token=anna' }, 201),
+      [DELETE_ANNA]: () => {
+        list = [boris()]
+        return problem(404, 'NOT_FOUND')
+      },
+    })
+    open()
+    await screen.findByText('Anna Smith')
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: bundle.students.resetLink.aria.replace('{{name}}', 'Anna Smith'),
+      }),
+    )
+    await screen.findByDisplayValue('https://x.test/set#token=anna')
+    await waitFor(() =>
+      expect(removeButton('Anna Smith', copy).disabled).toBe(false),
+    )
+    const loads = calls(LIST).length
+    await openRemove('Anna Smith', copy)
+
+    // when
+    fireEvent.click(dialogButton(copy.confirm))
+
+    // then
+    await dialogGone()
+    expect(screen.queryByText('Anna Smith', { exact: true })).toBeNull()
+    expect(screen.queryByDisplayValue(/^https:/)).toBeNull()
+    await waitForFocus(() => removeButton('Boris Ivanov', copy))
+    expect(calls(LIST)).toHaveLength(loads + 1)
+    expect(
+      screen.getByRole('alert').textContent?.replaceAll('\u00a0', ' '),
+    ).toBe(copy.gone)
+    expect(screen.queryByText(copy.done('Anna Smith'))).toBeNull()
+    expect(statusTexts()).toEqual([])
+    await i18next.changeLanguage('en')
+  },
+)
+
+const REMOVAL_FAILURES: Array<[string, Handler, string]> = [
+  [
+    'network',
+    () => Promise.reject(new TypeError('offline')),
+    en.errors.generic,
+  ],
+  ['500', () => problem(500, 'INTERNAL_ERROR'), en.errors.INTERNAL_ERROR],
+  [
+    '403 CSRF_INVALID',
+    () => problem(403, 'CSRF_INVALID'),
+    en.errors.CSRF_INVALID,
+  ],
+]
+
+test.each(
+  REMOVAL_FAILURES.flatMap(([name, failure, message]) =>
+    [204, 404].map((retry) => [name, retry, failure, message] as const),
+  ),
+)(
+  '[web-teacher-students/R5-S9] A failure stays in the dialog and can be retried (%s, then %i)',
+  async (_name, retry, failure, message) => {
+    // given, and the retry's answer takes her out of the backend's list
+    let attempts = 0
+    let list = [anna(), boris()]
+    backend({
+      [LIST]: () => jsonPage(list),
+      [DELETE_ANNA]: () => {
+        if (attempts++ === 0) return failure()
+        list = [boris()]
+        return retry === 204
+          ? new Response(null, { status: 204 })
+          : problem(404, 'NOT_FOUND')
+      },
+    })
+    open()
+    await openRemove()
+
+    // when, with focus on the body, where a browser leaves it after disabling the button
+    ;(document.activeElement as HTMLElement).blur()
+    fireEvent.click(dialogButton(removeCopy.confirm))
+
+    // then
+    const dialog = screen.getByRole('dialog')
+    expect((await within(dialog).findByRole('alert')).textContent).toBe(message)
+    await waitForFocus(() => dialogButton(removeCopy.confirm))
+    for (const button of within(dialog).getAllByRole<HTMLButtonElement>(
+      'button',
+    )) {
+      expect(button.disabled).toBe(false)
+    }
+    expect(studentRow('Anna Smith')).toBeTruthy()
+
+    // when pressed again
+    fireEvent.click(dialogButton(removeCopy.confirm))
+
+    // then
+    await dialogGone()
+    expect(calls(DELETE_ANNA)).toHaveLength(2)
+    expect(screen.queryByText('Anna Smith', { exact: true })).toBeNull()
+    expect(
+      screen.getByText(
+        retry === 204 ? removeCopy.done('Anna Smith') : removeCopy.gone,
+      ),
+    ).toBeTruthy()
+  },
+)
+
+test('[web-teacher-students/R5-S9] A 401 goes to the login page', async () => {
+  // given
+  removeWorld([anna()], {
+    [DELETE_ANNA]: () => problem(401, 'UNAUTHENTICATED'),
+  })
+  open()
+
+  // when
+  await confirmRemove()
+
+  // then
+  expect(await screen.findByText(en.login.sessionEnded)).toBeTruthy()
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+test.each(['en', 'ru'] as const)(
+  '[web-teacher-students/R5-S10] The request is sent once and the dialog stays while it runs (%s)',
+  async (code) => {
+    // given
+    await i18next.changeLanguage(code)
+    const copy = REMOVE_COPY[code]
+    const bundle = code === 'en' ? en : ru
+    const answer = held()
+    backend({
+      [LIST]: () => jsonPage([anna()]),
+      [DELETE_ANNA]: answer.handler,
+    })
+    open()
+    const { dialog } = await openRemove('Anna Smith', copy)
+    const confirm = dialogButton(copy.confirm)
+
+    // when
+    fireEvent.click(confirm)
+    await waitFor(() => expect(confirm.disabled).toBe(true))
+    fireEvent.click(confirm)
+    fireEvent(dialog, new Event('cancel', { cancelable: true }))
+    fireEvent(dialog, new Event('cancel', { cancelable: true }))
+
+    // then
+    expect(dialogButton(copy.busy)).toBe(confirm)
+    expect(confirm.getAttribute('aria-busy')).toBe('true')
+    expect(confirm.disabled).toBe(true)
+    expect(dialogButton(copy.keep).disabled).toBe(true)
+    expect(dialogButton(bundle.ui.closeDialog).disabled).toBe(true)
+    expect(screen.getByRole('dialog')).toBe(dialog)
+    expect(calls(DELETE_ANNA)).toHaveLength(1)
+    answer.release(new Response(null, { status: 204 }))
+    await dialogGone()
+    await i18next.changeLanguage('en')
+  },
+)
+
+test('[web-teacher-students/R5-S11] Remove is disabled while a link request runs', async () => {
+  // given
+  const link = held()
+  removeWorld([anna(), boris()], { [RESET]: link.handler })
+  open()
+  fireEvent.click(resetButton(await rowOf('Anna Smith')))
+  await waitFor(() => expect(removeButton('Anna Smith').disabled).toBe(true))
+
+  // when
+  for (const name of ['Anna Smith', 'Boris Ivanov']) {
+    fireEvent.click(removeButton(name))
+  }
+
+  // then
+  for (const name of ['Anna Smith', 'Boris Ivanov']) {
+    expect(removeButton(name).disabled).toBe(true)
+    expect(removeButton(name).getAttribute('aria-busy')).toBeNull()
+    expect(removeButton(name).textContent).toBe(removeCopy.action)
+  }
+  expect(screen.queryByRole('dialog')).toBeNull()
+  link.release(json({ link: 'https://x.test/set#token=anna' }, 201))
+  await waitFor(() => expect(removeButton('Anna Smith').disabled).toBe(false))
+  expect(removeButton('Boris Ivanov').disabled).toBe(false)
+})
+
+test.each(
+  (['removal message', 'link alert'] as const).flatMap((shown) =>
+    (['Remove', 'Password reset link', 'Add student'] as const).map(
+      (action) => [shown, action] as const,
+    ),
+  ),
+)(
+  '[web-teacher-students/R5-S12] Old messages are cleared (%s, then %s)',
+  async (shown, action) => {
+    // given a message on the page
+    let list = [anna(), boris(), carol()]
+    backend({
+      [LIST]: () => jsonPage(list),
+      [LANGUAGES]: () => languages(),
+      [ADD]: () => {
+        list = [...list, student({ id: '30', name: 'Zoe Young' })]
+        return json({ id: '30', setPasswordLink: ZOE_LINK }, 201)
+      },
+      [RESET]: () => problem(404, 'NOT_FOUND'),
+      'POST teacher/students/11/reset-link': () =>
+        json({ link: 'https://x.test/set#token=boris' }, 201),
+      [deleteKey('12')]: () => {
+        list = [anna(), boris()]
+        return new Response(null, { status: 204 })
+      },
+    })
+    open()
+    await rowOf('Anna Smith')
+    let message: string
+    if (shown === 'removal message') {
+      message = removeCopy.done('Carol White')
+      await confirmRemove('Carol White')
+      await dialogGone()
+    } else {
+      message = en.errors.NOT_FOUND
+      fireEvent.click(resetButton(within(studentRow('Anna Smith'))))
+    }
+    await screen.findByText(message)
+    await waitFor(() =>
+      expect(removeButton('Boris Ivanov').disabled).toBe(false),
+    )
+
+    // when
+    if (action === 'Remove') {
+      fireEvent.click(removeButton('Boris Ivanov'))
+      await screen.findByRole('dialog')
+    } else if (action === 'Password reset link') {
+      fireEvent.click(
+        resetButton(within(studentRow('Boris Ivanov')), 'Boris Ivanov'),
+      )
+      await screen.findByDisplayValue('https://x.test/set#token=boris')
+    } else {
+      await fillForm()
+      fireEvent.click(submitButton())
+      await dialogGone()
+    }
+
+    // then
+    expect(screen.queryByText(message)).toBeNull()
+  },
+)
