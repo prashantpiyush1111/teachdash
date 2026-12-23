@@ -29,7 +29,7 @@ Spec review, round 1 (findings F1-F8, each decided by the main agent on the engi
 - **F5**: the exception of the sum rule stays and is stated in D2 and R17-S5.
 - **F6**: a deactivated teacher with a live session is in R17-S6.
 - **F7**: grey with alpha is scaled by its bit depth; a 16-bit page is in R18-S3.
-- **F8**: no action here: #501 already re-encodes the photo upright before the upload and shows the page with `image-orientation: none`.
+- **F8**: no action here: #501 (open) specifies that the photo is re-encoded upright before the upload and that the page is shown with `image-orientation: none`.
 
 Research (two angles, decided by the main agent on the engineer's delegation):
 
