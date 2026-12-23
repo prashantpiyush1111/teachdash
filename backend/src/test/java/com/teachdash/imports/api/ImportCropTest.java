@@ -7,6 +7,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Color;
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.HexFormat;
@@ -20,12 +24,20 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
+import javax.imageio.IIOException;
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
+import javax.imageio.stream.MemoryCacheImageInputStream;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.teachdash.imports.support.CropFixtures;
 import com.teachdash.imports.support.ImportCropLargeApiTest;
 import com.teachdash.imports.support.ImportFixtures;
+import com.teachdash.imports.support.JpegSegments;
+import com.teachdash.imports.support.RecordingImageReaders;
 import com.teachdash.imports.support.StreamGate;
 import com.teachdash.media.support.LogCapture;
 import com.teachdash.support.TestClient;
@@ -220,6 +232,83 @@ class ImportCropTest extends ImportCropLargeApiTest {
 	}
 
 	@Test
+	@DisplayName("[content-import/R17-S7] A JPEG whose data ends early is refused although it has its end marker")
+	void jpegWithShortDataAndEndMarkerIsRefused() {
+		// given a stored JPEG whose pixel data stops halfway and then has the end marker
+		UUID teacherA = createTeacher("a@example.com", "teacher-pass-1");
+		TestClient teacher = loggedInAs("a@example.com");
+		byte[] jpeg = CropFixtures.jpegOf(CropFixtures.noise(200, 120));
+		ImportRow shortData = page(teacherA, CropFixtures.cutJpegWithEndMarker(jpeg), "image/jpeg");
+
+		// when teacher A crops the whole page
+		Response response = crop(teacher, shortData.id(), rect("0", "0", "1", "1"));
+
+		// then it is 422 PAGE_UNREADABLE with no errors and nothing is stored
+		assertProblemWithoutErrors(response, 422, "PAGE_UNREADABLE");
+		assertNothingStored();
+	}
+
+	@Test
+	@DisplayName("[content-import/R17-S7] A colour profile warning does not turn a missing end marker into a refusal")
+	void invalidColourProfileWithoutEndMarkerIsNotRefused() {
+		// given a stored JPEG with an invalid ICC profile and without its end marker; the reader warns of the profile
+		UUID teacherA = createTeacher("a@example.com", "teacher-pass-1");
+		TestClient teacher = loggedInAs("a@example.com");
+		byte[] jpeg = CropFixtures.jpegOf(CropFixtures.noise(200, 120));
+		byte[] content = CropFixtures.jpegWithoutEndMarker(JpegSegments.withInvalidIcc(jpeg));
+		List<String> warnings = readWarnings(content);
+		assertTrue(warnings.stream().anyMatch(warning -> warning.contains("Embedded color profile")),
+				warnings::toString);
+		assertTrue(warnings.stream().anyMatch(warning -> warning.contains("Missing EOI marker")),
+				warnings::toString);
+		ImportRow imported = page(teacherA, content, "image/jpeg");
+
+		// when teacher A crops the whole page
+		Response response = crop(teacher, imported.id(), rect("0", "0", "1", "1"));
+
+		// then it is 201 with a JPEG of the page size
+		assertCroppedSize(200, 120, response);
+	}
+
+	@Test
+	@DisplayName("[content-import/R17-S10] A page stream that fails to close leaves no storage key in the log")
+	void failedCloseLeavesNoStorageKeyInTheLog() {
+		// given a logged-in teacher A with a page whose stream fails on close with a message that holds its key, and
+		// the log output being captured
+		UUID teacherA = createTeacher("a@example.com", "teacher-pass-1");
+		TestClient teacher = loggedInAs("a@example.com");
+		ImportRow imported = createImport(teacherA, ImportFixtures.png(100, 80), "image/png", 100, 80);
+		String key = imported.storageKey();
+		storage.failCloseOf(key);
+		String whole = rect("0", "0", "1", "1");
+		Response closeFails;
+		Response decodeAndCloseFail;
+		String afterClose;
+		String afterBoth;
+		try (LogCapture log = new LogCapture()) {
+			// when teacher A crops the page, and then again while the decode fails for lack of memory
+			closeFails = crop(teacher, imported.id(), whole);
+			afterClose = log.text();
+			try (RecordingImageReaders readers = RecordingImageReaders.install()) {
+				readers.failNextDecode(new IIOException("decode failed", new OutOfMemoryError("test")));
+				decodeAndCloseFail = crop(teacher, imported.id(), whole);
+			}
+			afterBoth = log.text().substring(afterClose.length());
+		}
+
+		// then both are 500 and logged, neither log holds the key, and nothing is stored
+		assertEquals(500, closeFails.statusCode(), closeFails.asString());
+		assertEquals(500, decodeAndCloseFail.statusCode(), decodeAndCloseFail.asString());
+		assertTrue(afterClose.contains("IOException"), afterClose);
+		assertTrue(afterBoth.contains("OutOfMemoryError"), afterBoth);
+		for (String logged : List.of(afterClose, afterBoth)) {
+			assertFalse(logged.contains(key), logged);
+			assertFalse(logged.contains(key.substring(key.lastIndexOf('/') + 1)), logged);
+		}
+		assertNothingStored();
+	}
+
+	@Test
 	@DisplayName("[content-import/R17-S8] An import deleted while its crop is running still gives the image")
 	void importDeletedDuringTheCropStillGivesTheImage() throws Exception {
 		// given a logged-in teacher A with an import, and a page stream that blocks on its first read until released
@@ -308,6 +397,26 @@ class ImportCropTest extends ImportCropLargeApiTest {
 	/** A stored page of the 200 by 120 noise image or of a damaged copy of it. */
 	private ImportRow page(UUID teacherId, byte[] content, String contentType) {
 		return createImport(teacherId, content, contentType, 200, 120);
+	}
+
+	/** The warnings the JDK reader gives while it reads the whole image. */
+	private static List<String> readWarnings(byte[] content) {
+		try (ImageInputStream stream = new MemoryCacheImageInputStream(new ByteArrayInputStream(content))) {
+			ImageReader reader = ImageIO.getImageReaders(stream).next();
+			try {
+				List<String> warnings = new ArrayList<>();
+				reader.addIIOReadWarningListener((source, warning) -> warnings.add(warning));
+				reader.setInput(stream, true, true);
+				reader.read(0);
+				return warnings;
+			}
+			finally {
+				reader.dispose();
+			}
+		}
+		catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
 	}
 
 	private static void assertColour(Color expected, BufferedImage image, int x, int y) {

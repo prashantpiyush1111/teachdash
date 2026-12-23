@@ -77,6 +77,22 @@ class ImportCropRefusalTest extends ImportCropApiTest {
 	}
 
 	@Test
+	@DisplayName("[content-import/R17-S5] An empty string for a number is a wrong type, not a missing field")
+	void emptyStringForANumberIsAWrongType() {
+		// given a logged-in teacher A with an import of one page
+		UUID teacherA = createTeacher("a@example.com", "teacher-pass-1");
+		TestClient teacher = loggedInAs("a@example.com");
+		UUID id = createImport(teacherA, ImportFixtures.png(200, 200), "image/png", 200, 200).id();
+
+		// when teacher A sends x as the empty string
+		Response emptyX = crop(teacher, id, rect("\"\"", "0", "0.5", "0.5"));
+
+		// then it is refused as a wrong type and nothing is stored
+		assertInvalid(emptyX, "rect.x", "INVALID_TYPE");
+		assertNothingStored();
+	}
+
+	@Test
 	@DisplayName("[content-import/R17-S6] Only the owning teacher can crop an import")
 	void onlyTheOwningTeacherCanCrop() {
 		// given an import I of teacher A, a second one of A without its bytes, teacher B with an import, an admin, a

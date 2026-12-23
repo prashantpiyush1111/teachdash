@@ -95,6 +95,15 @@ public final class CropFixtures {
 		return Arrays.copyOf(jpeg, data + (jpeg.length - 2 - data) / 2);
 	}
 
+	/** As {@link #cutJpeg(byte[])}, but closed with the end marker FF D9: only the data ends early. */
+	public static byte[] cutJpegWithEndMarker(byte[] jpeg) {
+		byte[] cut = cutJpeg(jpeg);
+		byte[] result = Arrays.copyOf(cut, cut.length + 2);
+		result[cut.length] = (byte) 0xFF;
+		result[cut.length + 1] = (byte) 0xD9;
+		return result;
+	}
+
 	/** Three zero bytes before the scan marker: the decoder warns of extraneous bytes, the pixels are all there. */
 	public static byte[] jpegWithExtraBytesBeforeScan(byte[] jpeg) {
 		return insert(jpeg, scanMarker(jpeg), new byte[3]);

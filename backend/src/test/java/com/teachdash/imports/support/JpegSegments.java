@@ -150,6 +150,27 @@ public final class JpegSegments {
 		return out.toByteArray();
 	}
 
+	/**
+	 * The JPEG with an ICC profile segment that holds no valid profile, after its JFIF segment, or after the start of
+	 * image when it has none.
+	 */
+	public static byte[] withInvalidIcc(byte[] jpeg) {
+		List<Segment> segments = segments(jpeg);
+		int at = segments.getFirst().marker() == APP0 ? 6 + segments.getFirst().data().length : 2;
+
+		ByteArrayOutputStream icc = new ByteArrayOutputStream();
+		icc.writeBytes("ICC_PROFILE\0".getBytes(StandardCharsets.US_ASCII));
+		icc.write(1); // chunk 1 of 1
+		icc.write(1);
+		icc.writeBytes(new byte[256]);
+
+		ByteArrayOutputStream out = new ByteArrayOutputStream();
+		out.write(jpeg, 0, at);
+		write(out, APP2, icc.toByteArray());
+		out.write(jpeg, at, jpeg.length - at);
+		return out.toByteArray();
+	}
+
 	private static void write(ByteArrayOutputStream out, int marker, byte[] data) {
 		int length = data.length + 2;
 		if (length > 0xFFFF) {
