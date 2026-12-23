@@ -5419,3 +5419,441 @@ test('[web-client/R49-S4] "Preview" writes the user id, and the preview is named
     view.unmount()
   }
 })
+
+// The counts of the open lesson (web-content-structure R21) against a stateful backend: what
+// a request changes is what the next list answers.
+type Fault = 'error' | 'offline' | 'gone'
+
+function countsBackend({
+  items = { p1: 1, p2: 2 } as Record<string, number>,
+  listed = [2, 3],
+} = {}) {
+  const store = {
+    parts: Object.keys(items).map((id, index) =>
+      row(id, ['Vocabulary', 'Dialogues', 'Quiz'][index], index + 1),
+    ),
+    items: Object.fromEntries(
+      Object.entries(items).map(([id, count]) => [
+        id,
+        Array.from({ length: count }, (_, index) =>
+          theory(`${id}-${index + 1}`, `${id} text ${index + 1}`, index + 1),
+        ),
+      ]),
+    ) as Record<string, ReturnType<typeof theory>[]>,
+    // What a write is answered with instead of success.
+    fault: undefined as Fault | undefined,
+    // Answers one "METHOD path" in place of the default.
+    routes: {} as Record<string, Route>,
+    sent: [] as string[],
+  }
+  let created = 0
+  const answer = (method: string, path: string, body: string) => {
+    if (path === 'me') return json(teacher)
+    if (path === 'teacher/courses/c1') return json(course)
+    if (path === 'teacher/courses/c1/lessons') {
+      return json([
+        counted(lessonList[0], listed[0], listed[1]),
+        counted(lessonList[1], 4, 9),
+      ])
+    }
+    if (path.endsWith('/delete-impact')) return json({ affectedStudents: 0 })
+    const [, partId, itemId] =
+      /lessons\/l1\/parts(?:\/(\w+))?(?:\/items\/([\w-]+))?/.exec(path) ?? []
+    if (method === 'GET') {
+      if (path.endsWith('/parts')) return json(store.parts)
+      return json(store.items[partId] ?? [])
+    }
+    if (store.fault === 'offline') throw new TypeError('Failed to fetch')
+    if (store.fault === 'error') return problem(500, 'INTERNAL_ERROR')
+    const gone = store.fault === 'gone'
+    if (path.endsWith('/position')) return json(store.parts[0])
+    if (method === 'DELETE' && itemId) {
+      store.items[partId] = store.items[partId].filter((i) => i.id !== itemId)
+      return gone ? problem(404) : new Response(null, { status: 204 })
+    }
+    if (method === 'DELETE' || (method === 'PATCH' && gone)) {
+      store.parts = store.parts
+        .filter((part) => part.id !== partId)
+        .map((part, index) => ({ ...part, position: index + 1 }))
+      return gone ? problem(404) : new Response(null, { status: 204 })
+    }
+    if (method === 'POST' && path.endsWith('/items')) {
+      const { type } = JSON.parse(body) as { type: string }
+      const item = {
+        ...theory(`n${++created}`, '', store.items[partId].length + 1),
+        type,
+        payload: { value: 'x' } as unknown as { text: string },
+      }
+      store.items[partId] = [...store.items[partId], item]
+      return json(item, 201)
+    }
+    const part = row(`n${++created}`, 'Listening', store.parts.length + 1)
+    store.parts = [...store.parts, part]
+    store.items[part.id] = []
+    return json(part, 201)
+  }
+  fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+    const method = init?.method ?? 'GET'
+    const path = String(url).replace('/api/', '')
+    if (method !== 'GET') store.sent.push(`${method} ${path}`)
+    const route = store.routes[`${method} ${path}`]
+    return route ? route() : answer(method, path, String(init?.body))
+  })
+  return store
+}
+
+const lineOf = (title: string) =>
+  within(tree())
+    .getByRole('link', { name: title })
+    .closest('li')!
+    .querySelector(':scope > p')?.textContent
+const openLine = () => lineOf('Greetings')
+const countsText = (parts: number, items: number) =>
+  `${parts}\u00a0${parts === 1 ? 'part' : 'parts'}, ${items}\u00a0${items === 1 ? 'item' : 'items'}`
+const listRequests = () =>
+  fetchMock.mock.calls.filter(
+    ([url]) => String(url) === '/api/teacher/courses/c1/lessons',
+  ).length
+const partsPath = 'teacher/courses/c1/lessons/l1/parts'
+
+async function openCounts(expected: string, item?: string) {
+  draftLangs.length = 0
+  open(
+    item ? `${lessonPath}?item=${item}` : lessonPath,
+    linkState,
+    draftRegistry,
+  )
+  await screen.findByRole('list', { name: en.parts.listLabel })
+  await waitFor(() => expect(openLine()).toBe(expected))
+}
+
+async function confirmDialog(name: string) {
+  const button = within(await screen.findByRole('dialog')).getByRole('button', {
+    name,
+  }) as HTMLButtonElement
+  await waitFor(() => expect(button.disabled).toBe(false))
+  fireEvent.click(button)
+}
+
+function pickReady(part: string) {
+  fireEvent.click(addItem(part))
+  fireEvent.click(pickerEntry(/Stub ready/))
+}
+
+async function addPart() {
+  fireEvent.click(
+    within(main()).getByRole('button', { name: en.parts.add, hidden: false }),
+  )
+  const dialog = await screen.findByRole('dialog')
+  fireEvent.change(within(dialog).getByRole('textbox'), {
+    target: { value: 'Listening' },
+  })
+  fireEvent.click(
+    within(dialog).getByRole('button', { name: en.parts.create.submit }),
+  )
+}
+
+// A head with items shows its actions once one of its rows is chosen.
+async function chooseIn(part: string) {
+  fireEvent.click((await rowsOfPart(part))[0])
+  await waitFor(() => expect(headButton(part, 'Delete')).toBeTruthy())
+}
+
+async function deletePart(part: string) {
+  fireEvent.click(headButton(part, 'Delete')!)
+  await confirmDialog(en.parts.delete.confirm)
+}
+
+async function deleteSelectedItem() {
+  fireEvent.click(
+    await within(editorPane()).findByRole('button', { name: /^Delete:/ }),
+  )
+  await confirmDialog(en.items.delete.confirm)
+}
+
+test('[web-content-structure/R21-S3] Adding and deleting a part updates the open lesson\u2019s counts', async () => {
+  // given "2 parts, 3 items", all items loaded
+  countsBackend()
+  await openCounts(countsText(2, 3))
+
+  // when the teacher adds a part
+  await addPart()
+
+  // then the line counts it
+  await waitFor(() => expect(openLine()).toBe(countsText(3, 3)))
+
+  // and when the teacher deletes the part with 2 items
+  await chooseIn('Dialogues')
+  await deletePart('Dialogues')
+
+  // then the part and its items leave the line, the other row stays, no list request
+  await waitFor(() => expect(openLine()).toBe(countsText(2, 1)))
+  expect(lineOf('At the market')).toBe(countsText(4, 9))
+  expect(listRequests()).toBe(1)
+})
+
+test('[web-content-structure/R21-S4] Adding and deleting an item updates the open lesson\u2019s counts', async () => {
+  // given "1 part, 1 item" with its items loaded
+  countsBackend({ items: { p1: 1 }, listed: [1, 1] })
+  await openCounts(countsText(1, 1))
+  await rowsOfPart('Vocabulary')
+
+  // when the teacher adds a ready-made item from the picker
+  pickReady('Vocabulary')
+  // then
+  await waitFor(() => expect(openLine()).toBe(countsText(1, 2)))
+
+  await waitFor(() => expect(seen.location?.search).toBe('?item=n1'))
+
+  // when the teacher saves a new drafted item for the first time
+  await pickDraft('Vocabulary')
+  expect(openLine()).toBe(countsText(1, 2))
+  fillDraft()
+  fireEvent.click(saveBtn())
+  // then
+  await waitFor(() => expect(openLine()).toBe(countsText(1, 3)))
+
+  // when the teacher deletes one item (the drafted one, selected after its save)
+  await waitFor(() => expect(seen.location?.search).toBe('?item=n2'))
+  await deleteSelectedItem()
+  // then
+  await waitFor(() => expect(openLine()).toBe(countsText(1, 2)))
+  expect(listRequests()).toBe(1)
+})
+
+test('[web-content-structure/R21-S5] A part or item found already gone leaves the count', async () => {
+  // given "2 parts, 4 items", 2 in each part
+  const store = countsBackend({ items: { p1: 2, p2: 2 }, listed: [2, 4] })
+  await openCounts(countsText(2, 4), 'p1-1')
+
+  // when the delete of an item of the first part is answered 404
+  store.fault = 'gone'
+  await deleteSelectedItem()
+
+  // then the line follows once the row leaves
+  await waitFor(() => expect(openLine()).toBe(countsText(2, 3)))
+  expect(await rowsOfPart('Vocabulary')).toHaveLength(1)
+
+  // when the rename of the second part is answered 404
+  await chooseIn('Dialogues')
+  fireEvent.click(headButton('Dialogues', 'Rename')!)
+  const dialog = await screen.findByRole('dialog')
+  fireEvent.change(within(dialog).getByRole('textbox'), {
+    target: { value: 'Renamed' },
+  })
+  fireEvent.click(
+    within(dialog).getByRole('button', { name: en.parts.rename.submit }),
+  )
+
+  // then
+  await waitFor(() => expect(openLine()).toBe(countsText(1, 1)))
+  expect(h2('Dialogues')).toBeNull()
+  expect(listRequests()).toBe(1)
+})
+
+test('[web-content-structure/R21-S6] What changes no row changes no count', async () => {
+  const runs: [string, () => unknown][] = [
+    ['add a part', addPart],
+    ['delete a part', () => deletePart('Dialogues')],
+    ['add an item', () => pickReady('Vocabulary')],
+    ['delete an item', deleteSelectedItem],
+    ['move a part', () => fireEvent.click(headButton('Dialogues', 'Up')!)],
+    [
+      'move an item',
+      async () =>
+        fireEvent.click(
+          await within(editorPane()).findByRole('button', { name: /^Down:/ }),
+        ),
+    ],
+    ['start a draft', () => pickDraft('Vocabulary')],
+  ]
+  for (const [action, act_] of runs) {
+    const faults =
+      action.startsWith('add') || action.startsWith('delete')
+        ? (['error', 'offline'] as const)
+        : ([undefined] as const)
+    for (const fault of faults) {
+      const run = `${action}, ${fault ?? 'answered'}`
+      // given "2 parts, 3 items" with all items loaded
+      const store = countsBackend()
+      await openCounts(countsText(2, 3), 'p2-1')
+      await rowsOfPart('Vocabulary')
+      store.fault = fault
+
+      // when
+      await act_()
+
+      // then the request went out (a draft sends none) and the line is as before
+      await waitFor(() =>
+        expect(store.sent, run).toHaveLength(
+          action === 'start a draft' ? 0 : 1,
+        ),
+      )
+      await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+      if (action === 'start a draft') expect(draftRows()).toHaveLength(1)
+      expect(openLine(), run).toBe(countsText(2, 3))
+      expect(listRequests(), run).toBe(1)
+      cleanup()
+      fetchMock.mockReset()
+    }
+  }
+})
+
+test('[web-content-structure/R21-S7] Items still loading or failed keep the last item count', async () => {
+  for (const run of ['held', 'failed']) {
+    // given the list says 2 parts and 5 items; the first part has 2 rows, the second part's
+    // request is held, or fails and its retry is held
+    const store = countsBackend({ items: { p1: 2, p2: 3 }, listed: [2, 5] })
+    const second = held(() => json(store.items.p2))
+    let asked = 0
+    store.routes[`GET ${partsPath}/p2/items`] = () =>
+      run === 'failed' && ++asked === 1
+        ? problem(500, 'INTERNAL_ERROR')
+        : second.route()
+    await openCounts(countsText(2, 5))
+    await rowsOfPart('Vocabulary')
+
+    // when the teacher adds an item to the first part
+    pickReady('Vocabulary')
+    await waitFor(async () =>
+      expect(await rowsOfPart('Vocabulary')).toHaveLength(3),
+    )
+
+    // then the line keeps the last count, with no loading or error state of its own
+    expect(openLine(), run).toBe(countsText(2, 5))
+    if (run === 'failed') {
+      fireEvent.click(
+        within(partItem('Dialogues')).getByRole('button', {
+          name: en.ui.tryAgain,
+        }),
+      )
+      expect(openLine(), run).toBe(countsText(2, 5))
+    }
+    const own = within(tree())
+      .getByRole('link', { name: 'Greetings' })
+      .closest('li')!
+    expect(within(own).queryByRole('alert'), run).toBeNull()
+    expect(own.querySelector('[aria-busy]'), run).toBeNull()
+
+    // and once the second part's items load the line counts all rows
+    second.release()
+    await waitFor(() => expect(openLine(), run).toBe(countsText(2, 6)))
+    cleanup()
+    fetchMock.mockReset()
+  }
+})
+
+test('[web-content-structure/R21-S9] A missing or invalid count hides only that row\u2019s line', async () => {
+  // given one valid row and others, the open one among them, with a count that is invalid
+  const store = countsBackend()
+  store.routes['GET teacher/courses/c1/lessons'] = () =>
+    json([
+      { ...lessonList[0], partCount: -1, itemCount: 3 },
+      counted(lessonList[1], 4, 9),
+      { ...lessonList[2], partCount: 1 },
+      { ...row('l4', 'Numbers', 4), partCount: 1.5, itemCount: 1 },
+      { ...row('l5', 'Colours', 5), partCount: 1, itemCount: '3' },
+    ])
+
+  // when the lesson page is shown and its parts and items load
+  open(lessonPath, linkState, draftRegistry)
+  await rowsOfPart('Vocabulary')
+  await rowsOfPart('Dialogues')
+
+  // then only the valid row has a line, the others keep name and chevron, with no error
+  expect(countLines(lessonItems())).toEqual([
+    undefined,
+    countsText(4, 9),
+    undefined,
+    undefined,
+    undefined,
+  ])
+  for (const title of [
+    'Greetings',
+    'At the market',
+    'Past simple',
+    'Numbers',
+    'Colours',
+  ]) {
+    expect(within(tree()).getByRole('link', { name: title })).toBeTruthy()
+    expect(treeButton(`Show parts: ${title}`)).toBeTruthy()
+  }
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+test('[web-content-structure/R21-S12] The open lesson shows the list\u2019s counts while its parts are not loaded', async () => {
+  // given the list says 2 parts and 5 items and the parts request fails
+  const store = countsBackend({ items: { p1: 1, p2: 2 }, listed: [2, 5] })
+  store.routes[`GET ${partsPath}`] = () => problem(500, 'INTERNAL_ERROR')
+  open(lessonPath, linkState)
+  const retry = () =>
+    within(main()).getByRole('button', { name: en.ui.tryAgain })
+  await waitFor(() => expect(retry()).toBeTruthy())
+  await waitFor(() => expect(openLine()).toBe(countsText(2, 5)))
+
+  // when the teacher presses "Try again", held
+  const again = held(() => problem(500, 'INTERNAL_ERROR'))
+  store.routes[`GET ${partsPath}`] = again.route
+  store.routes['GET teacher/courses/c1/lessons'] = () =>
+    json([counted(lessonList[0], 3, 7)])
+  fireEvent.click(retry())
+
+  // then the line keeps the list's counts while the retry runs, never zeros
+  expect(openLine()).toBe(countsText(2, 5))
+
+  // and after the failed retry it reads the newer list's counts
+  again.release()
+  await waitFor(() => expect(openLine()).toBe(countsText(3, 7)))
+
+  // and once the parts and items load it counts the rows shown
+  delete store.routes[`GET ${partsPath}`]
+  fireEvent.click(retry())
+  await waitFor(() => expect(openLine()).toBe(countsText(2, 3)))
+})
+
+test('[web-content-structure/R21-S13] Loaded rows win over a list that disagrees', async () => {
+  // given the list says 2 parts and 5 items; 3 parts answer, their 7 items held
+  const store = countsBackend({
+    items: { p1: 2, p2: 2, p3: 3 },
+    listed: [2, 5],
+  })
+  const gates = ['p1', 'p2', 'p3'].map((part) => {
+    const gate = held(() => json(store.items[part]))
+    store.routes[`GET ${partsPath}/${part}/items`] = gate.route
+    return gate
+  })
+
+  // when the teacher opens the lesson page
+  await openCounts(countsText(3, 5))
+
+  // and the items answer, the last one later than the others
+  await gates[0].release()
+  await gates[1].release()
+  expect(openLine()).toBe(countsText(3, 5))
+  await gates[2].release()
+
+  // then the line counts the rows, with no further list request
+  await waitFor(() => expect(openLine()).toBe(countsText(3, 7)))
+  expect(listRequests()).toBe(1)
+})
+
+test('[web-content-structure/R21-S14] A failed reload after a delete keeps the new count', async () => {
+  // given "2 parts, 6 items" with all items loaded; the items request after a delete fails
+  const store = countsBackend({ items: { p1: 3, p2: 3 }, listed: [2, 6] })
+  await openCounts(countsText(2, 6), 'p1-1')
+  await rowsOfPart('Vocabulary')
+  store.routes[`GET ${partsPath}/p1/items`] = () =>
+    problem(500, 'INTERNAL_ERROR')
+
+  // when the teacher deletes an item
+  await deleteSelectedItem()
+
+  // then the other rows stay under the notice and the line counts them
+  expect(
+    await within(partItem('Vocabulary')).findByRole('button', {
+      name: en.ui.tryAgain,
+    }),
+  ).toBeTruthy()
+  expect(await rowsOfPart('Vocabulary')).toHaveLength(2)
+  expect(openLine()).toBe(countsText(2, 5))
+})
