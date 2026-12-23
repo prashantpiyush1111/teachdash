@@ -28,6 +28,7 @@ import { ButtonRow } from '../ui/ButtonRow'
 import { DataTable, DataTableRow, type DataTableColumn } from '../ui/DataTable'
 import { Dialog, DialogActions } from '../ui/Dialog'
 import { ErrorWithRetry } from '../ui/ErrorWithRetry'
+import { focusUnmoved } from '../ui/focusUnmoved'
 import { Form } from '../ui/Form'
 import { LanguageSelect } from '../ui/LanguageSelect'
 import {
@@ -436,6 +437,8 @@ export function AdminTeachersPage() {
   const [loading, setLoading] = useState(false)
   const [status, setStatus] = useState('')
   const [loadError, setLoadError] = useState<string>()
+  // A "Try again" press is pending: the error and its button stay.
+  const [retrying, setRetrying] = useState(false)
   const [shownLink, setShownLink] = useState<ShownLink>()
   const [creating, setCreating] = useState<{ opener: HTMLButtonElement }>()
   const [pin, setPin] = useState<Pin>()
@@ -473,12 +476,12 @@ export function AdminTeachersPage() {
   // action or a retry).
   const announce = useRef<'search' | 'page' | false>(false)
   const retryPressed = useRef(false)
-  // A retry failed: the new "Try again" takes the focus the pressed one lost.
+  // Another load removed the pressed "Try again" and failed too: the new one takes the focus.
   const focusRetry = useRef(false)
   const navigationType = useNavigationType()
   const lastLocation = useRef({ key: location.key, q, page })
   const listArea = useRef<HTMLDivElement>(null)
-  const errorBox = useRef<HTMLDivElement>(null)
+  const retryButton = useRef<HTMLButtonElement>(null)
   const topPrevious = useRef<HTMLButtonElement>(null)
   const topNext = useRef<HTMLButtonElement>(null)
   const bottomPrevious = useRef<HTMLButtonElement>(null)
@@ -564,99 +567,111 @@ export function AdminTeachersPage() {
     }
   }
 
-  // Only the newest load may change the state, and none after unmount.
-  const load = useCallback(async () => {
-    const seq = ++loadSeq.current
-    const view = viewRef.current
-    setLoadError(undefined)
-    setLoading(true)
-    const pinned = pinRef.current
-    if (pinned && (pinned.q !== view.q || pinned.page !== view.page)) {
-      // A search or page change ends the pin (the link stays).
-      pinSeq.current++
-      setPinTo(undefined)
-    } else if (pinned) {
-      void repeatLookup(pinned)
-    }
-    if (announce.current) {
-      // Cleared first, so a result with the same text is announced again.
-      setStatus('')
-    }
-    try {
-      const result = await listTeachersPage({
-        page: view.page - 1,
-        size: PAGE_SIZE,
-        q: view.q,
-      })
-      if (!mounted.current || seq !== loadSeq.current) {
-        return
+  // Only the newest load may change the state, and none after unmount. A retry keeps the
+  // error until the answer; every other load clears it at the start.
+  const load = useCallback(
+    async (retry = false) => {
+      const seq = ++loadSeq.current
+      const view = viewRef.current
+      if (retry) {
+        setRetrying(true)
+      } else {
+        setLoadError(undefined)
       }
-      const now = viewRef.current
-      if (
-        result.items.length === 0 &&
-        view.page > 1 &&
-        now.q === view.q &&
-        now.page === view.page
-      ) {
-        // Past the end: "Loading…" until the replace to the last page (or page 1) has loaded.
-        const last = Math.ceil(result.total / PAGE_SIZE)
-        setLoaded(undefined)
-        ownChange.current = true
-        setParamsRef.current(
-          (previous) => {
-            const next = new URLSearchParams(previous)
-            if (last > 1) {
-              next.set('page', String(last))
-            } else {
-              next.delete('page')
-            }
-            return next
-          },
-          { replace: true },
-        )
-        return
+      setLoading(true)
+      const pinned = pinRef.current
+      if (pinned && (pinned.q !== view.q || pinned.page !== view.page)) {
+        // A search or page change ends the pin (the link stays).
+        pinSeq.current++
+        setPinTo(undefined)
+      } else if (pinned) {
+        void repeatLookup(pinned)
       }
-      setLoading(false)
-      setLoaded({ teachers: result.items, total: result.total, ...view })
       if (announce.current) {
-        const pages = Math.ceil(result.total / PAGE_SIZE)
-        const format = new Intl.NumberFormat(i18n.resolvedLanguage)
-        setStatus(
-          announce.current === 'page' && pages > 1
-            ? t('adminTeachers.pager.page', {
-                page: format.format(view.page),
-                pages: format.format(pages),
-              })
-            : result.total === 0 && view.q !== ''
-              ? t('adminTeachers.search.noMatchStatus')
-              : t('adminTeachers.search.found', { count: result.total }),
-        )
-        announce.current = false
+        // Cleared first, so a result with the same text is announced again.
+        setStatus('')
       }
-      if (retryPressed.current) {
-        retryPressed.current = false
-        if (document.activeElement === document.body) {
-          searchField.current?.focus()
+      try {
+        const result = await listTeachersPage({
+          page: view.page - 1,
+          size: PAGE_SIZE,
+          q: view.q,
+        })
+        if (!mounted.current || seq !== loadSeq.current) {
+          return
+        }
+        setRetrying(false)
+        const now = viewRef.current
+        if (
+          result.items.length === 0 &&
+          view.page > 1 &&
+          now.q === view.q &&
+          now.page === view.page
+        ) {
+          // Past the end: "Loading…" until the replace to the last page (or page 1) has loaded.
+          const last = Math.ceil(result.total / PAGE_SIZE)
+          setLoaded(undefined)
+          ownChange.current = true
+          setParamsRef.current(
+            (previous) => {
+              const next = new URLSearchParams(previous)
+              if (last > 1) {
+                next.set('page', String(last))
+              } else {
+                next.delete('page')
+              }
+              return next
+            },
+            { replace: true },
+          )
+          return
+        }
+        setLoading(false)
+        setLoadError(undefined)
+        setLoaded({ teachers: result.items, total: result.total, ...view })
+        if (announce.current) {
+          const pages = Math.ceil(result.total / PAGE_SIZE)
+          const format = new Intl.NumberFormat(i18n.resolvedLanguage)
+          setStatus(
+            announce.current === 'page' && pages > 1
+              ? t('adminTeachers.pager.page', {
+                  page: format.format(view.page),
+                  pages: format.format(pages),
+                })
+              : result.total === 0 && view.q !== ''
+                ? t('adminTeachers.search.noMatchStatus')
+                : t('adminTeachers.search.found', { count: result.total }),
+          )
+          announce.current = false
+        }
+        if (retryPressed.current) {
+          retryPressed.current = false
+          // Checked before the render that removes the button.
+          if (focusUnmoved(retryButton.current)) {
+            searchField.current?.focus()
+          }
+        }
+      } catch (failure) {
+        if (mounted.current && seq === loadSeq.current) {
+          announce.current = false
+          focusRetry.current = retryPressed.current && !retry
+          setRetrying(false)
+          retryPressed.current = false
+          setStatus('')
+          setLoading(false)
+          setRefocusId(undefined)
+          // A failed refresh of the same view keeps its rows; a failed view change removes them.
+          setLoaded((previous) =>
+            previous && previous.q === view.q && previous.page === view.page
+              ? previous
+              : undefined,
+          )
+          setLoadError(errorMessage(failure, t))
         }
       }
-    } catch (failure) {
-      if (mounted.current && seq === loadSeq.current) {
-        announce.current = false
-        focusRetry.current = retryPressed.current
-        retryPressed.current = false
-        setStatus('')
-        setLoading(false)
-        setRefocusId(undefined)
-        // A failed refresh of the same view keeps its rows; a failed view change removes them.
-        setLoaded((previous) =>
-          previous && previous.q === view.q && previous.page === view.page
-            ? previous
-            : undefined,
-        )
-        setLoadError(errorMessage(failure, t))
-      }
-    }
-  }, [t, i18n, repeatLookup, setPinTo])
+    },
+    [t, i18n, repeatLookup, setPinTo],
+  )
 
   useEffect(() => {
     mounted.current = true
@@ -682,12 +697,11 @@ export function AdminTeachersPage() {
     }
   }, [location.key, q, page, navigationType])
 
-  // After a failed retry the new "Try again" takes the focus the pressed one lost.
   useLayoutEffect(() => {
     if (loadError && focusRetry.current) {
       focusRetry.current = false
       if (document.activeElement === document.body) {
-        errorBox.current?.querySelector('button')?.focus()
+        retryButton.current?.focus()
       }
     }
   }, [loadError])
@@ -815,8 +829,9 @@ export function AdminTeachersPage() {
     }
     if (!showPager) {
       pagerFocus.current = null
-      const retry = errorBox.current?.querySelector('button')
-      ;(retry ?? searchField.current)?.focus({ preventScroll: true })
+      ;(retryButton.current ?? searchField.current)?.focus({
+        preventScroll: true,
+      })
       return
     }
     if (at.current?.disabled) {
@@ -1058,16 +1073,16 @@ export function AdminTeachersPage() {
       >
         <PageContent>
           {loadError ? (
-            <div ref={errorBox}>
-              <ErrorWithRetry
-                message={loadError}
-                retryVariant="secondary"
-                onRetry={() => {
-                  retryPressed.current = true
-                  void load()
-                }}
-              />
-            </div>
+            <ErrorWithRetry
+              message={loadError}
+              retryVariant="secondary"
+              busy={retrying}
+              retryRef={retryButton}
+              onRetry={() => {
+                retryPressed.current = true
+                void load(true)
+              }}
+            />
           ) : null}
           {shown === undefined ? (
             loadError ? null : (

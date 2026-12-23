@@ -288,6 +288,70 @@ test('[web-content-structure/R1-S4] Loading and a failed load', async () => {
   failing = false
   fireEvent.click(screen.getByRole('button', { name: en.ui.tryAgain }))
   expect(await rowTitlesLoaded()).toEqual(['English B1'])
+  cleanup()
+  fetchMock.mockReset()
+
+  // a retry is pending, fails again, then succeeds
+  const retries = [held(), held()]
+  let lists = 0
+  backend({
+    'GET teacher/courses': () =>
+      lists++ === 0
+        ? problem(500, 'INTERNAL_ERROR')
+        : retries[lists - 2].response,
+  })
+  const again = open()
+  const retry = await screen.findByRole<HTMLButtonElement>('button', {
+    name: en.ui.tryAgain,
+  })
+  for (const [index, pending] of retries.entries()) {
+    retry.focus()
+    fireEvent.click(retry)
+    await waitFor(() =>
+      expect(retry.getAttribute('aria-disabled')).toBe('true'),
+    )
+    expect(retry.disabled).toBe(false)
+    expect(screen.getByRole('alert').textContent).toContain(
+      en.courses.loadFailed,
+    )
+    expect(screen.queryByText(en.ui.loading)).toBeNull()
+    fireEvent.click(retry)
+    expect(lists).toBe(index + 2)
+    expect(document.activeElement).toBe(retry)
+    if (index === 0) {
+      pending.release(problem(500, 'INTERNAL_ERROR'))
+      await waitFor(() =>
+        expect(retry.getAttribute('aria-disabled')).toBeNull(),
+      )
+      expect(screen.getByRole('button', { name: en.ui.tryAgain })).toBe(retry)
+      expect(screen.getByRole('alert')).toBeTruthy()
+      expect(document.activeElement).toBe(retry)
+    } else {
+      pending.release(jsonPage([course()]))
+    }
+  }
+  await rowTitlesLoaded()
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }))
+  again.unmount()
+  fetchMock.mockReset()
+
+  // focus moved while the retry is pending stays where it is
+  const last = held()
+  let count = 0
+  backend({
+    'GET teacher/courses': () =>
+      count++ === 0 ? problem(500, 'INTERNAL_ERROR') : last.response,
+  })
+  open()
+  const pressed = await screen.findByRole('button', { name: en.ui.tryAgain })
+  pressed.focus()
+  fireEvent.click(pressed)
+  const add = await addButton()
+  add.focus()
+  last.release(jsonPage([course()]))
+  await rowTitlesLoaded()
+  expect(document.activeElement).toBe(add)
 })
 
 test('[web-content-structure/R1-S5] The session ends during a request', async () => {

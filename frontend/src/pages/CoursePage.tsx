@@ -22,6 +22,7 @@ import {
   type DataTableColumn,
 } from '../ui/DataTable'
 import { ErrorWithRetry } from '../ui/ErrorWithRetry'
+import { focusUnmoved } from '../ui/focusUnmoved'
 import { Page, PageContent } from '../ui/Page'
 import { PageHeader } from '../ui/PageHeader'
 import { Section } from '../ui/Section'
@@ -104,6 +105,8 @@ function CourseView({ courseId }: { courseId: string }) {
   const [courseTitle, setCourseTitle] = useState<string>()
   const [lessons, setLessons] = useState<Lesson[]>()
   const [loadError, setLoadError] = useState(false)
+  // A "Try again" press is pending: the error and its button stay.
+  const [retrying, setRetrying] = useState(false)
   const [notFound, setNotFound] = useState(false)
   const [status, setStatus] = useState<Status>()
   const [creating, setCreating] = useState<{ opener: HTMLButtonElement }>()
@@ -146,6 +149,7 @@ function CourseView({ courseId }: { courseId: string }) {
   const addButton = useRef<HTMLButtonElement>(null)
   const assignButton = useRef<HTMLButtonElement>(null)
   const studentsRetry = useRef<HTMLButtonElement>(null)
+  const loadRetry = useRef<HTMLButtonElement>(null)
   // The row buttons by kind and lesson id, to give them focus.
   const [rowButtons] = useState(() => new Map<string, HTMLButtonElement>())
   const content = useRef<HTMLDivElement>(null)
@@ -219,13 +223,18 @@ function CourseView({ courseId }: { courseId: string }) {
   // The course and the lessons load together; a 404 from either one is the not-found
   // state, any other failure of either one is the load error. Only the newest load may
   // change the state, and none after unmount.
+  // A retry keeps the error until the answer; every other load clears it at the start.
   const load = useCallback(
-    async (byPerson = true): Promise<boolean> => {
-      if (byPerson) {
+    async (kind?: 'first' | 'retry'): Promise<boolean> => {
+      if (kind !== 'first') {
         acted.current = true
       }
       const seq = ++loadSeq.current
-      setLoadError(false)
+      if (kind === 'retry') {
+        setRetrying(true)
+      } else {
+        setLoadError(false)
+      }
       const [course, list] = await Promise.allSettled([
         getCourse(courseId),
         listLessons(courseId),
@@ -233,6 +242,7 @@ function CourseView({ courseId }: { courseId: string }) {
       if (!mounted.current || seq !== loadSeq.current) {
         return true
       }
+      setRetrying(false)
       if (course.status === 'fulfilled') {
         setCourseTitle(course.value.title)
       }
@@ -244,7 +254,13 @@ function CourseView({ courseId }: { courseId: string }) {
       } else if (course.status === 'rejected' || list.status === 'rejected') {
         setLoadError(true)
       } else {
+        setLoadError(false)
         setLessons(list.value)
+        // Checked before the render that removes the button.
+        if (kind === 'retry' && focusUnmoved(loadRetry.current)) {
+          pendingFocus.current = () => addButton.current
+          setSettled((count) => count + 1)
+        }
         if (!studentsStarted.current) {
           void loadStudents('first')
         }
@@ -257,7 +273,7 @@ function CourseView({ courseId }: { courseId: string }) {
   useEffect(() => {
     mounted.current = true
     // eslint-disable-next-line react-hooks/set-state-in-effect -- initial fetch
-    void load(false)
+    void load('first')
     return () => {
       mounted.current = false
     }
@@ -294,12 +310,18 @@ function CourseView({ courseId }: { courseId: string }) {
       (neighbour && rowButton('rename', neighbour.id)) || addButton.current
   }
 
+  // Its answer will be ignored: a pending retry must not stay pending.
+  function supersedeLoad() {
+    loadSeq.current++
+    setRetrying(false)
+  }
+
   function onCreated(created: Lesson) {
     if (stale() || lessons === undefined) {
       return
     }
     // A load that started earlier must not bring the old list back.
-    loadSeq.current++
+    supersedeLoad()
     const next = [...lessons]
     next.splice(
       Math.max(0, Math.min(created.position - 1, next.length)),
@@ -328,7 +350,7 @@ function CourseView({ courseId }: { courseId: string }) {
     if (stale()) {
       return
     }
-    loadSeq.current++
+    supersedeLoad()
     setLessons((current) =>
       current?.map((item) => (item.id === renamed.id ? renamed : item)),
     )
@@ -590,7 +612,9 @@ function CourseView({ courseId }: { courseId: string }) {
           <ErrorWithRetry
             message={t('lessons.loadFailed')}
             retryVariant="secondary"
-            onRetry={() => void load()}
+            busy={retrying}
+            retryRef={loadRetry}
+            onRetry={() => void load('retry')}
           />
         ) : lessons === undefined ? (
           <Text>{t('ui.loading')}</Text>

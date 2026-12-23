@@ -354,6 +354,57 @@ test('[web-admin-teachers/R1-S3] List fails to load', async () => {
   expect(await screen.findByText('Anna Smith')).toBeTruthy()
   expect(screen.queryByText(en.errors.INTERNAL_ERROR)).toBeNull()
   expect(document.activeElement).toBe(searchBox())
+  cleanup()
+  fetchMock.mockReset()
+
+  // a retry is pending, fails again, then succeeds; a moved focus is kept
+  for (const moved of [false, true]) {
+    let list: Handler = () => problem(500, 'INTERNAL_ERROR')
+    backend({ list: () => list() })
+    open()
+    const button = await screen.findByRole<HTMLButtonElement>('button', {
+      name: en.ui.tryAgain,
+    })
+    let release!: (response: Response) => void
+    const hold = () =>
+      new Promise<Response>((resolve) => {
+        release = resolve
+      })
+    for (const fails of [true, false]) {
+      list = hold
+      const sent = calls('GET').length
+      button.focus()
+      fireEvent.click(button)
+      await waitFor(() =>
+        expect(button.getAttribute('aria-disabled')).toBe('true'),
+      )
+      expect(button.disabled).toBe(false)
+      expect(screen.getByRole('alert').textContent).toBe(
+        en.errors.INTERNAL_ERROR,
+      )
+      expect(screen.queryByText(en.ui.loading)).toBeNull()
+      fireEvent.click(button)
+      expect(calls('GET')).toHaveLength(sent + 1)
+      expect(document.activeElement).toBe(button)
+      if (moved && !fails) {
+        ;(await addButton()).focus()
+      }
+      await act(async () =>
+        release(fails ? problem(500, 'INTERNAL_ERROR') : jsonPage([teacher()])),
+      )
+      if (fails) {
+        expect(button.getAttribute('aria-disabled')).toBeNull()
+        expect(screen.getByRole('button', { name: en.ui.tryAgain })).toBe(
+          button,
+        )
+        expect(document.activeElement).toBe(button)
+      }
+    }
+    expect(await screen.findByText('Anna Smith')).toBeTruthy()
+    expect(document.activeElement).toBe(moved ? await addButton() : searchBox())
+    cleanup()
+    fetchMock.mockReset()
+  }
 })
 
 test.each([true, false])(
@@ -3591,10 +3642,17 @@ test('[web-admin-teachers/R6-S23] A failed page load removes the stale rows', as
 test('[web-admin-teachers/R6-S23] Focus stays on Try again when the retry fails too', async () => {
   // given page 2 fails and keeps failing
   const answer = searchable(people(45))
+  const again = held()
+  let holding = false
+  const search = held()
   listBackend((params) =>
-    params.get('page') === '1'
-      ? problem(500, 'INTERNAL_ERROR')
-      : answer(params),
+    params.get('q')
+      ? search.promise.then(() => answer(params))
+      : params.get('page') === '1'
+        ? holding
+          ? again.promise.then(() => problem(500, 'INTERNAL_ERROR'))
+          : problem(500, 'INTERNAL_ERROR')
+        : answer(params),
   )
   openAt(['/admin'])
   await screen.findByText('Person 01')
@@ -3605,20 +3663,33 @@ test('[web-admin-teachers/R6-S23] Focus stays on Try again when the retry fails 
   })
   expect(document.activeElement).toBe(first)
 
-  // when Try again is pressed with the keyboard and fails again
+  // when Try again is pressed with the keyboard and the request is held
+  holding = true
   const before = listRequests().length
   press(first)
-  await waitFor(() => expect(listRequests().length).toBe(before + 1))
-  await waitFor(() =>
-    expect(screen.getByRole('button', { name: en.ui.tryAgain })).not.toBe(
-      first,
-    ),
-  )
 
-  // then focus is on the new Try again, not on the body
-  expect(document.activeElement).toBe(
-    screen.getByRole('button', { name: en.ui.tryAgain }),
-  )
+  // then the same button stays, focused and aria-disabled, and ignores presses
+  await waitFor(() => expect(first.getAttribute('aria-disabled')).toBe('true'))
+  expect(first.disabled).toBe(false)
+  expect(screen.getByRole('button', { name: en.ui.tryAgain })).toBe(first)
+  expect(screen.getByRole('alert')).toBeTruthy()
+  fireEvent.click(first)
+  expect(listRequests().length).toBe(before + 1)
+  expect(document.activeElement).toBe(first)
+
+  // and when it fails too, focus is still on that same button
+  await act(async () => again.release())
+  await waitFor(() => expect(first.getAttribute('aria-disabled')).toBeNull())
+  expect(screen.getByRole('button', { name: en.ui.tryAgain })).toBe(first)
+  expect(document.activeElement).toBe(first)
+
+  // and a search typed while the alert is shown removes it at once, before its answer
+  type('person 0')
+  enter()
+  await waitFor(() => expect(listRequests().at(-1)?.get('q')).toBe('person 0'))
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(screen.getByText(en.ui.loading)).toBeTruthy()
+  await act(async () => search.release())
 })
 
 test('[web-admin-teachers/R6-S25] Back and Forward keep focus in the pager', async () => {
