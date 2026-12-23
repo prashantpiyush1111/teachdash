@@ -4,14 +4,15 @@ import java.time.Duration;
 import java.util.Map;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.DefaultValue;
 
-// STUB: translate-selection, no defaults, no check and not enabled yet
+/** The limits of translation and the English name of each language for the prompt. */
 @ConfigurationProperties(prefix = "teachdash.translation")
 public record TranslationProperties(
-		Integer dailyLimit,
-		Duration cacheTtl,
-		Integer maxOutputTokens,
-		Map<String, Language> languages) {
+		@DefaultValue("200") Integer dailyLimit,
+		@DefaultValue("30d") Duration cacheTtl,
+		@DefaultValue("600") Integer maxOutputTokens,
+		@DefaultValue Map<String, Language> languages) {
 
 	public record Language(
 			String name) {

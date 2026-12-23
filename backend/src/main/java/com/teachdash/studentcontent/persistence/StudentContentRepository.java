@@ -2,6 +2,7 @@ package com.teachdash.studentcontent.persistence;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.jdbc.core.RowMapper;
@@ -20,6 +21,15 @@ public class StudentContentRepository {
 			String type,
 			String itemTitle,
 			String payload) {
+	}
+
+	/** One item with the language its course teaches, null without one. */
+	public record ItemRow(
+			UUID itemId,
+			String type,
+			String itemTitle,
+			String payload,
+			String targetLanguage) {
 	}
 
 	public record CourseRow(
@@ -57,6 +67,21 @@ public class StudentContentRepository {
 			rs.getString("item_title"),
 			rs.getString("payload"));
 
+	private static final String ITEM_SELECT = """
+			select i.id as item_id, i.type, i.title as item_title, i.payload::text as payload, c.target_language
+			from lessons l
+			join courses c on c.id = l.course_id
+			join parts p on p.lesson_id = l.id
+			join items i on i.part_id = p.id
+			""";
+
+	private static final RowMapper<ItemRow> ITEM_ROW = (rs, rowNum) -> new ItemRow(
+			rs.getObject("item_id", UUID.class),
+			rs.getString("type"),
+			rs.getString("item_title"),
+			rs.getString("payload"),
+			rs.getString("target_language"));
+
 	private final JdbcClient jdbc;
 
 	StudentContentRepository(JdbcClient jdbc) {
@@ -79,6 +104,36 @@ public class StudentContentRepository {
 				.param("lessonId", lessonId)
 				.query(LESSON_ROW)
 				.list();
+	}
+
+	/** One item of an open lesson, by the access rule of findOpenLesson. */
+	public Optional<ItemRow> findOpenItem(UUID studentId, UUID courseId, UUID lessonId, UUID itemId) {
+		return jdbc.sql(ITEM_SELECT + """
+				join lesson_access a on a.lesson_id = l.id and l.course_id = a.course_id
+				where a.course_id = :courseId and a.student_id = :studentId and a.lesson_id = :lessonId
+				    and i.id = :itemId
+				""")
+				.param("courseId", courseId)
+				.param("studentId", studentId)
+				.param("lessonId", lessonId)
+				.param("itemId", itemId)
+				.query(ITEM_ROW)
+				.optional();
+	}
+
+	/** One item of the teacher's lesson, in the given course and part. */
+	public Optional<ItemRow> findOwnItem(UUID teacherId, UUID courseId, UUID lessonId, UUID partId, UUID itemId) {
+		return jdbc.sql(ITEM_SELECT + """
+				where l.teacher_id = :teacherId and l.course_id = :courseId and l.id = :lessonId
+				    and p.id = :partId and i.id = :itemId
+				""")
+				.param("teacherId", teacherId)
+				.param("courseId", courseId)
+				.param("lessonId", lessonId)
+				.param("partId", partId)
+				.param("itemId", itemId)
+				.query(ITEM_ROW)
+				.optional();
 	}
 
 	/** The same rows as findOpenLesson for a lesson of the course, whatever its student access, owned by the teacher. */
