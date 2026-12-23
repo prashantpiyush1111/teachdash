@@ -19,9 +19,14 @@ import { PageHeader } from '../ui/PageHeader'
 import { StatusMessage } from '../ui/StatusMessage'
 import { Text } from '../ui/Text'
 import { TextLink } from '../ui/TextLink'
-import { CreateCourseDialog, RenameCourseDialog } from './CourseDialogs'
+import {
+  CreateCourseDialog,
+  DeleteCourseDialog,
+  RenameCourseDialog,
+} from './CourseDialogs'
 
-type Status = { kind: 'created' | 'renamed'; title: string }
+type Status =
+  { kind: 'created' | 'renamed' | 'deleted'; title: string } | { kind: 'gone' }
 
 export function CoursesPage() {
   const { t } = useTranslation()
@@ -54,6 +59,14 @@ export function CoursesPage() {
     course: Course
     opener: HTMLButtonElement
   }>()
+  const [deleting, setDeleting] = useState<{
+    course: Course
+    opener: HTMLButtonElement
+  }>()
+  const addButton = useRef<HTMLButtonElement>(null)
+  const [renameButtons] = useState(() => new Map<string, HTMLButtonElement>())
+  // Focus to give once the delete dialog, whose opener is gone with its row, has closed.
+  const pendingFocus = useRef<() => HTMLElement | null | undefined>(undefined)
   // A "Try again" press is pending: the error and its button stay.
   const [retrying, setRetrying] = useState(false)
   const retryButton = useRef<HTMLButtonElement>(null)
@@ -100,6 +113,19 @@ export function CoursesPage() {
     }
   }, [load])
 
+  useEffect(() => {
+    if (!deleting && pendingFocus.current) {
+      pendingFocus.current()?.focus()
+      pendingFocus.current = undefined
+    }
+  }, [deleting])
+
+  // Its answer will be ignored: a pending retry must not stay pending.
+  function supersedeLoad() {
+    loadSeq.current++
+    setRetrying(false)
+  }
+
   function onCreated(created: Course) {
     if (!mounted.current) {
       return
@@ -111,7 +137,7 @@ export function CoursesPage() {
     } else {
       // The new course goes first, as the backend orders it; a load that started
       // earlier must not bring the old list back.
-      loadSeq.current++
+      supersedeLoad()
       setCourses([created, ...courses])
     }
     setStatus({ kind: 'created', title: created.title })
@@ -122,12 +148,27 @@ export function CoursesPage() {
     if (!mounted.current) {
       return
     }
-    loadSeq.current++
+    supersedeLoad()
     setCourses((current) =>
       current?.map((item) => (item.id === renamed.id ? renamed : item)),
     )
     setStatus({ kind: 'renamed', title: renamed.title })
     setRenaming(undefined)
+  }
+
+  // The course left the backend, by this delete or earlier: drop its row without a new read.
+  function removeCourse(removed: Course, outcome: Status) {
+    if (!mounted.current || courses === undefined) {
+      return
+    }
+    supersedeLoad()
+    const index = courses.findIndex((item) => item.id === removed.id)
+    const neighbour = courses[index + 1] ?? courses[index - 1]
+    pendingFocus.current = () =>
+      (neighbour && renameButtons.get(neighbour.id)) || addButton.current
+    setCourses((current) => current?.filter((item) => item.id !== removed.id))
+    setStatus(outcome)
+    setDeleting(undefined)
   }
 
   return (
@@ -137,6 +178,7 @@ export function CoursesPage() {
         phoneTitleBar
         action={
           <Button
+            ref={addButton}
             icon="plus"
             onClick={(event) => {
               setStatus(undefined)
@@ -150,15 +192,15 @@ export function CoursesPage() {
       <PageContent>
         <FrameBanner />
         <StatusMessage tone="success">
-          {status
-            ? t(
-                status.kind === 'created'
-                  ? 'courses.created'
-                  : 'courses.renamed',
-                { title: status.title },
-              )
+          {status && status.kind !== 'gone'
+            ? t(`courses.${status.kind}`, { title: status.title })
             : undefined}
         </StatusMessage>
+        {status?.kind === 'gone' ? (
+          <StatusMessage tone="danger">
+            {t('courses.errors.gone')}
+          </StatusMessage>
+        ) : null}
         {loadError ? (
           <ErrorWithRetry
             message={t('courses.loadFailed')}
@@ -206,6 +248,13 @@ export function CoursesPage() {
                 </>,
                 <ButtonRow key="actions" flush>
                   <Button
+                    ref={(element) => {
+                      if (element) {
+                        renameButtons.set(course.id, element)
+                      } else {
+                        renameButtons.delete(course.id)
+                      }
+                    }}
                     variant="quiet"
                     icon="pencil"
                     rowAction
@@ -218,6 +267,20 @@ export function CoursesPage() {
                     }}
                   >
                     {t('courses.rename.action')}
+                  </Button>
+                  <Button
+                    variant="quiet"
+                    icon="trash"
+                    rowAction
+                    ariaLabel={t('courses.delete.actionFor', {
+                      title: course.title,
+                    })}
+                    onClick={(event) => {
+                      setStatus(undefined)
+                      setDeleting({ course, opener: event.currentTarget })
+                    }}
+                  >
+                    {t('courses.delete.action')}
                   </Button>
                 </ButtonRow>,
               ]}
@@ -238,6 +301,20 @@ export function CoursesPage() {
           opener={renaming.opener}
           onCancel={() => setRenaming(undefined)}
           onRenamed={onRenamed}
+        />
+      ) : null}
+      {deleting ? (
+        <DeleteCourseDialog
+          course={deleting.course}
+          opener={deleting.opener}
+          onCancel={() => setDeleting(undefined)}
+          onDeleted={() =>
+            removeCourse(deleting.course, {
+              kind: 'deleted',
+              title: deleting.course.title,
+            })
+          }
+          onGone={() => removeCourse(deleting.course, { kind: 'gone' })}
         />
       ) : null}
     </Page>
