@@ -2,16 +2,16 @@
 
 ## Context
 
-See proposal.md. On `main` the registry holds twelve entries (`ITEM_TYPES` in `frontend/src/items/registry.ts`); a type whose `initialPayload` returns `null` opens a local draft (web-content-items R15-R17). `catalogueRowOf('embed')` already has the group, the names and `tEmbed`. The backend (`item-embed`, #227) stores `{url, title}` raw and gives a student `{provider, embedId, title}`. `infra/Caddyfile` already allows `frame-src https://wordwall.net https://learningapps.org`. The video type (`items/video/`) is the closest precedent. `src/api` needs no change (payload and content are `unknown`).
+See proposal.md. On `main` (705d7862, merged into the branch by tasks group 5) the registry holds thirteen entries, `link` the last (`ITEM_TYPES` in `frontend/src/items/registry.ts`); a type whose `initialPayload` returns `null` opens a local draft (web-content-items R15-R17). `catalogueRowOf('embed')` already has the group, the names and `tEmbed`. The backend (`item-embed`, #227) stores `{url, title}` raw and gives a student `{provider, embedId, title}`. `infra/Caddyfile` already allows `frame-src https://wordwall.net https://learningapps.org`. The video type (`items/video/`) is the closest precedent. `src/api` needs no change (payload and content are `unknown`).
 
 ## Goals / Non-Goals
 
-- Goals: the `embed` entry with its editor and view, one pure parser shared by `project`, the check, the hint and the outline row, the MODIFIED requirements a thirteenth entry makes wrong, and tests that never load a provider.
+- Goals: the `embed` entry with its editor and view, one pure parser shared by `project`, the check, the hint and the outline row, the MODIFIED requirements a fourteenth entry makes wrong, and tests that never load a provider.
 - Non-goals: a provider API or `postMessage`, failure detection, other providers, list or create code (#578), new tokens, dependencies, CSP or backend changes, any behaviour change of the video type.
 
 ## Decisions to check
 
-The engineer reads these first: **D1** the 4:3 frame (live check); **D4** one refusal message, with no extraction from a pasted iframe; **D15** merge order with PR #902 on web-content-items R2, R7, R12, R13; the unverified Wordwall frame (Risks); and the missing access check from Russia and the EU (constitution §10, "Live-check items"). No token, radius, shadow or dependency is added (D19).
+The engineer reads these first: **D1** the 4:3 frame (live check); **D4** one refusal message, with no extraction from a pasted iframe; the unverified Wordwall frame (Risks); and the missing access check from Russia and the EU (constitution §10, "Live-check items"). No token, radius, shadow or dependency is added (D19).
 
 ## Decisions
 
@@ -27,7 +27,7 @@ The engineer reads these first: **D1** the 4:3 frame (live check); **D4** one re
 6. **The hint and the announcement (D2, D3).** The hint is `recognised` + ". " + `note` when the trimmed address is recognised, else `urlHint` + " " + `note`. `LiveStatus` gets `recognised` alone, set by a 1 s debounce after an edit, only when the provider differs from the baseline (the one last written, or the one at mount). An address that stops being recognised empties the status, cancels the timer and forgets the baseline; a resync empties it, cancels the timer and sets the baseline to the reset payload's provider.
 7. **The view (D7-D11).** The title `<p>` (`PlainText`, content `lang`), a Frame component keyed by the iframe `src` holding the placeholder, the iframe and the `loaded` flag (no live iframe changes `src`, which would add a history entry), and the link. The `View` itself checks `provider` and that provider's id pattern before building `src`: Wordwall `https://wordwall.net/embed/<embedId>`, LearningApps `https://learningapps.org/watch?app=<embedId>`. A blank or non-string title: no paragraph, frame `title` = the provider name, no link suffix. UI strings and the fallback frame title carry `lang` = the UI language. No `allow` attribute.
 8. **`project` and `outlineText` (D12).** `project(payload)` = the parser over `payload.url` as stored (no trim, as the backend) plus `title` when it is a non-blank string; total over `null` and unknown shapes; nothing recognised gives no `provider` and no `embedId`. `outlineText` = "`firstLine(title)` (Wordwall)", the one that exists alone, or `""`; provider names are constants in the module.
-9. **The entry (D14).** Code, names and icon from the catalogue, `initialPayload: () => null`, `draftPayload: () => ({url: '', title: ''})`, no `answerBody`, `check` or `AnswerResult`; appended last in `ITEM_TYPES`.
+9. **The entry (D14).** Code, names and icon from the catalogue, `initialPayload: () => null`, `draftPayload: () => ({url: '', title: ''})`, no `answerBody`, `check` or `AnswerResult`; appended last in `ITEM_TYPES`, after `linkEntry` (the fourteenth, index 13).
 10. **Tests.** Vitest for the parser (the tables of item-embed R1-S8 and R2-S4 to R2-S8), the entry, `outlineText`, Editor, messages and View; jsdom loads no iframe. Playwright `e2e/itemEmbed.spec.ts` with a helper `e2e/embedStub.ts` that routes `https://wordwall.net/**` and `https://learningapps.org/**` with `page.context().route` (the `page.route` of the issue, at context level as `youtubeStub.ts`, so frame requests are caught) to a local stub page, set before the first navigation of every test that shows an embed, the zshots run included. No test loads a provider.
 
 ## Risks / Trade-offs
@@ -40,7 +40,7 @@ The engineer reads these first: **D1** the 4:3 frame (live check); **D4** one re
 - **Two near-identical titles** (the item's and the activity's) may stand above the frame.
 - **Crossing 64rem** remounts the Editor: a removed address message may return beside "Recognised", typed outer spaces are lost, the preview game restarts (as video).
 - **The preview loads the real game** for a teacher on every visit of an embed item.
-- **Merge order.** #902 or another type merging first moves the counts, picker indexes, heights and the MODIFIED blocks; the later change rewrites them. web-item-word-box R4-S1 as #902 words it (height 1000) is then to be checked with one more entry.
+- **Merge of `main`.** Where the branch and `main` made the same edit to a count or an index (both went from twelve to thirteen entries), git merges it with no conflict and the value is wrong by one: every count, index, Tab run and picker height is checked, not only the conflicts. Another type merging first moves them again, and the later change rewrites the MODIFIED blocks.
 
 ## Migration Plan
 
@@ -48,20 +48,20 @@ No Flyway migration, no new dependency, endpoint, token, radius, shadow or CSP c
 
 ## Existing tests this change edits
 
-A thirteenth type changes lists, counts and picker indexes; no assertion is dropped and no THEN is weakened (D18). Paths are under `frontend/`; lines are on `main` ac30b8c3, read them again before editing. A file not named here is named in the slice report and the PR before it is edited.
+A fourteenth type changes lists, counts and picker indexes; no assertion is dropped and no THEN is weakened (D18). Paths are under `frontend/`; the state is `main` 705d7862 (thirteen entries) merged with the branch, so find the places by content, not by line number. A file not named here is named in the slice report and the PR before it is edited.
 
-- `src/ui/ItemPicker.test.tsx`: the count and entries (`:163-200`), the Tab run (`:427-443`), the Russian entries (`:560-640`), the registry codes (`:834`, `:935`).
-- `src/items/registry.test.tsx`: the codes (`:156-169`), the `en` and `ru` tables (about `:256`, `:308`), the entries of R12-S6 and their keys (`:314-345`, `:403`).
-- `src/items/video/entry.test.tsx:120`: the length 12 to 13 (video stays index 11).
-- `src/items/testOnlySetup.test.ts:20-36`: the codes.
-- `src/items/free-text/registered.test.tsx:37`, `true-false/registered.test.tsx` (`:54-56`, `:109-115`), `reorder/registered.test.tsx:87-88`, `sort/registered.test.tsx` (`:54`, `:140-141`), `wordBox/registered.test.tsx` (`:55`, `:69`, `:133-135`).
-- `src/items/gapFill/Editor.test.tsx:175`, `View.test.tsx:290`: Gap fill moves from button index 2 to 3.
-- `src/ruPages.test.tsx:1361`: the same move.
-- `src/pages/ItemEditor.test.tsx:336-430`: the application-registry run of R7-S1.
-- `e2e/items.spec.ts`: entries, `nth` indexes, Tab runs and disabled entries (`:2565-2630`, `:2697-2735`, `:2804-2855`, `:2984-2999`).
-- `e2e/russianFit.spec.ts` (`:515-600`), `e2e/itemWordBox.spec.ts` (`:2107-2160`): counts and indexes.
-- `e2e/itemSort.spec.ts` (about `:462`), `e2e/itemReorder.spec.ts` (about `:527`): the "Material" count 2 to 3.
-- **Picker viewport heights**: `e2e/items.spec.ts` (`:2565` 1260, `:2649` 960, `:2755` and `:2865` 1210, `:3220` 1110, `:3339` 1260), `e2e/russianFit.spec.ts` (`:477`, `:509`, 1010), `e2e/itemWordBox.spec.ts` (`:2087`, `:2091`, 960) were sized for twelve entries. The implementer measures the panel with thirteen (`en` and `ru`, at the widths of each test, with the limit banner where the test shows it) and raises each height that no longer fits by the measured height of the new row, reporting the numbers; no height is taken from this document.
+- `src/ui/ItemPicker.test.tsx`: the count and entries, the Tab run, the Russian entries, the registry codes.
+- `src/items/registry.test.tsx`: the codes, the `en` and `ru` tables, the entries of R12-S6 and their keys.
+- `src/items/video/entry.test.tsx`: the registry length 14 (video stays index 11).
+- `src/items/link/entry.test.tsx`: the registry length 13 to 14 (link stays index 12).
+- `src/items/testOnlySetup.test.ts`: the codes.
+- `src/items/free-text/registered.test.tsx`, `true-false/registered.test.tsx`, `reorder/registered.test.tsx`, `sort/registered.test.tsx`, `wordBox/registered.test.tsx`: codes, counts and indexes.
+- `src/items/gapFill/Editor.test.tsx`, `View.test.tsx`, `src/ruPages.test.tsx`: Gap fill is button index 4 (3 on `main` and on the branch alone).
+- `src/pages/ItemEditor.test.tsx`: the application-registry run of R7-S1.
+- `e2e/items.spec.ts`: entries, `nth` indexes, Tab runs and disabled entries.
+- `e2e/russianFit.spec.ts`, `e2e/itemWordBox.spec.ts`: counts and indexes.
+- `e2e/itemSort.spec.ts`, `e2e/itemReorder.spec.ts`: the "Material" count is 4 (3 on `main` and on the branch alone).
+- **Picker viewport heights** (`e2e/items.spec.ts`, `e2e/russianFit.spec.ts`, `e2e/itemWordBox.spec.ts`): `main` sized them for thirteen entries with "Link", the branch for thirteen with "Embed". The `frontend-implementer` measures the panel with fourteen (`en` and `ru`, at the widths of each test, with the limit banner where the test shows it) when the merge is done and raises each height that no longer fits, reporting the numbers; no height is given here.
 
 `e2e/typeCatalogueFit.spec.ts` uses its own registry of all 19 types and is not expected to change.
 

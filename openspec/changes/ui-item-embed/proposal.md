@@ -37,16 +37,19 @@ The issue's text wins over any D-item below.
 - **D11** No usable game (unrecognised address; student content with an unknown provider or an `embedId` outside the provider's pattern): only one muted line, no frame, link or title. `project` never throws.
 - **D12** Outline row "Title (Wordwall)"; blank title: provider alone; unrecognised address: title alone; neither: "" (the row shows the type name). Provider names are constants, not translated. No registry contract change.
 - **D13** The `View` and the parser import from `items/video` (CSS classes; only `scan` exported from `video/youtube.ts`); own Frame component and own ratio. No behaviour change of video, no new shared module. Precedent: `items/matching/shuffle.ts`. Undo: copy the lines.
-- **D14** `embed` is appended last in `ITEM_TYPES` (the thirteenth on main); the picker shows it last in "Material".
-- **D15** MODIFIED deltas: web-content-items R2, R7, R12, R13 (copied from current main) and web-item-video R1 (R1-S1 calls video "the last entry"). Open PR #902 (ui-item-link) modifies the same four web-content-items requirements: whoever merges later rewrites them. ENGINEER MUST LOOK: merge order.
-- **D16** The viewport clauses of web-item-word-box R1/R4 and web-item-sort R1 ("the picker does not scroll at 840 / 800") are already stale on main with twelve entries and #902 corrects them: left to #902. It is recorded on the issue of the link item (#474).
+- **D14** `embed` is appended last in `ITEM_TYPES`, after `link`: the fourteenth entry (index 13); the picker shows it in "Material" after "Link".
+- **D15** Resolved. #902 (ui-item-link) is merged first and `link` is the thirteenth entry on `main`, so this change rewrites web-content-items R2, R7, R12, R13 from current `main` for one more type. web-item-video R1 needs no delta: `main` already words R1-S1 without "the last entry".
+- **D16** Resolved: #902 corrected the stale viewport clauses of web-item-word-box R1/R4 and web-item-sort R1 on `main`; this change does not touch them.
 - **D17** A draft keeps the shared line "Appears here after you save the item." until the first Save (web-content-items R15-S2; video D20).
 - **D18** Existing tests that count or index the registered types are updated; no assertion is dropped, no THEN weakened; a fresh reviewer checks that diff at the code phase (video D25).
 - **D19** No new token, radius, shadow or dependency; nothing had to be left out for it.
 
+### Merge of main
+
+- 2026-12-23: the engineer asked to merge `origin/main` into the branch. #902 is merged first, so this change rewrites the four requirements (web-content-items R2, R7, R12, R13) for one more type, decided by the main agent on the engineer's delegation as mechanical. The spec text changes after the spec approval only by this.
+
 ### ENGINEER MUST LOOK
 
-- Merge order with PR #902 on web-content-items R2, R7, R12, R13 (D15).
 - A bare Wordwall `/embed/<id>` (`themeId` and `templateId` are dropped by the contract) was not seen rendering: Cloudflare answered 403 to the checks. A redirect off `wordwall.net` would be blocked by the CSP. The Proofs need one real game of each provider in a real browser at the bare address.
 - Constitution §10: neither provider has a recorded access check from Russia and from the EU (item-embed tasks 4.1 is unticked in its archive and no result was found on PR #258), and this change is the first to show their frames to students. The live check of design.md covers both providers from both places.
 
@@ -58,7 +61,7 @@ Decided by the main agent on the engineer's delegation: with a blank title (D7) 
 
 ### Code phase
 
-Routine, decided on the engineer's delegation: the picker viewport heights of seven existing Playwright scenarios are raised by 70 px for the new 66.8 px row (measured on macOS), with no assertion changed. The two real games and the access check from Russia and the EU were not run by anyone; the PR's Proofs and Live check leave them to a person.
+Routine, decided on the engineer's delegation: the picker viewport heights of seven existing Playwright scenarios are raised by 70 px for the new 66.8 px row (measured on macOS), with no assertion changed (sized for thirteen entries; measured again for fourteen after the merge of `main`, tasks group 5). The two real games and the access check from Russia and the EU were not run by anyone; the PR's Proofs and Live check leave them to a person.
 
 ### Readings where the issue and the log are silent (not decisions; each is one line to change)
 
@@ -73,7 +76,7 @@ The issue's Contract says the CSP on main has no `frame-src` until #546. `infra/
 Two angles, agreed by the main agent for the engineer:
 
 - UI design and integration (`frontend-researcher`): `embed` fits the registry as a copy of the video type with no new token or dependency; a 4:3 frame, one hint paragraph, one refusal message, the outline row "Title (Wordwall)". The copy table, visual plan, shot list, live checks and rules are in design.md "UI design".
-- Technical (`researcher`): the backend parser to mirror matches item-embed R1 and R2; the tests and spec lines a thirteenth type breaks; LearningApps renders under the exact sandbox in a headless check; Wordwall's rendering, redirects and framing headers are unverified (design.md "Risks").
+- Technical (`researcher`): the backend parser to mirror matches item-embed R1 and R2; the tests and spec lines one more type breaks; LearningApps renders under the exact sandbox in a headless check; Wordwall's rendering, redirects and framing headers are unverified (design.md "Risks").
 
 ## Why
 
@@ -81,7 +84,7 @@ The backend type `embed` (#227) is done and the catalogue (#545) names it, but n
 
 ## What Changes
 
-- The registry entry `embed`, appended last (the thirteenth): draft with `{url: "", title: ""}`, `outlineText`, `project`, `Editor`, `View`; the picker shows it after Video in "Material".
+- The registry entry `embed`, appended last, after `link` (the fourteenth): draft with `{url: "", title: ""}`, `outlineText`, `project`, `Editor`, `View`; the picker shows it after Link in "Material".
 - The Editor: the address and the activity title, the "Recognised" hint with its announcement, the check before Save and the mapping of a 400.
 - The `View`: title, 4:3 provider iframe over a placeholder, "Open in a new tab"; used by the preview box, the lesson preview and the student page.
 - `scan` is exported from `items/video/youtube.ts`. New strings in `en` and `ru`.
@@ -94,8 +97,7 @@ The backend type `embed` (#227) is done and the catalogue (#545) names it, but n
 
 ### Modified Capabilities
 
-- `web-content-items`: MODIFIED R2 (the picker's thirteen entries), R7 (R7-S1), R12 (R12-S6, R12-S9) and R13 (R13-S4). No scenario ID changes.
-- `web-item-video`: MODIFIED R1 (R1-S1 no longer calls the video entry the last one).
+- `web-content-items`: MODIFIED R2 (the picker's fourteen entries), R7 (R7-S1), R12 (R12-S6, R12-S9) and R13 (R13-S4). No scenario ID changes.
 
 ## Impact
 
@@ -107,5 +109,5 @@ Frontend only: new `frontend/src/items/embed/`, `items/registry.ts`, one export 
 - Delivering the theme or the language of a game to students (the backend projection drops them).
 - Any list or create code (#578), any answer, progress or result (the type has none).
 - Detecting a blocked or failed game.
-- The viewport clauses of web-item-word-box and web-item-sort (D16).
+- The viewport clauses of web-item-word-box and web-item-sort (D16, already corrected on `main`).
 - Edits to `.agents/design/` and `tokens.css`.

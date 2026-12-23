@@ -16,9 +16,9 @@ The client SHALL register the item type `embed` as a type with no starting paylo
 #### Scenario: web-item-embed/R1-S1 The embed entry
 - **GIVEN** the application's registry (a unit test of the entry)
 - **WHEN** the entry of the code `embed` is read, `initialPayload` is called and `draftPayload` is called twice
-- **THEN** it is the thirteenth entry of the registry (index 12, after Video), its names are the keys `items.types.embed.short`, `.full` and `.description` ("Embed", "Embed", "A Wordwall game or a LearningApps app inside the lesson."; «Вставка», «Вставка», «Игра Wordwall или приложение LearningApps внутри урока.») and its icon is `tEmbed`
+- **THEN** it is the fourteenth entry of the registry (index 13, after Link), its names are the keys `items.types.embed.short`, `.full` and `.description` ("Embed", "Embed", "A Wordwall game or a LearningApps app inside the lesson."; «Вставка», «Вставка», «Игра Wordwall или приложение LearningApps внутри урока.») and its icon is `tEmbed`
 - **AND** `initialPayload` returns `null`, and each call of `draftPayload` returns a new object `{"url": "", "title": ""}`, whatever the content language is
-- **AND** the entry has no `AnswerResult`, no `check` and no `answerBody`, and the picker lists it in the group "Material" after "Video"
+- **AND** the entry has no `AnswerResult`, no `check` and no `answerBody`, and the picker lists it in the group "Material" after "Link"
 
 #### Scenario: web-item-embed/R1-S2 The editor is two labelled text inputs, the first with a hint
 - **GIVEN** a draft of the type `embed`, UI language `en`, and in a second run a Russian course and UI language `ru`; a third run with a saved item whose payload is `{"url": "https://learningapps.org/watch?app=pn9r7abc5", "title": "Match the words"}` (a component test)
