@@ -446,6 +446,25 @@
     "reload": "Reload",
     "resultLoadFailed": "Your answer was sent, but the details of the result could not be loaded.",
     "itemChanged": "The teacher changed this item after your answer.",
+    "restart": {
+      "item": {
+        "action": "Start again",
+        "actionFor": "Start again: {{title}}",
+        "title": "Start this item again?",
+        "body": "Your answer, the teacher's check and the comment will be removed. This cannot be undone. Then you can answer the item again.",
+        "failed": "The answer could not be removed. Try again.",
+        "done": "Answer removed. You can answer again."
+      },
+      "lesson": {
+        "action": "Start the lesson again",
+        "title": "Start the lesson again?",
+        "body": "All your answers in this lesson, the teacher's checks and comments will be removed. Answers of items in homework you sent are kept. This cannot be undone.",
+        "failed": "The answers could not be removed. Try again.",
+        "done": "Your answers are removed."
+      },
+      "cancel": "Cancel",
+      "confirming": "Removing…"
+    },
     "result": {
       "correct": "Correct",
       "wrong": "Not correct",

@@ -15,6 +15,7 @@ import {
 import { ApiError } from '../api/client'
 import { listMyCourses, type StudentCourse } from '../api/studentCourses'
 import {
+  deleteItemAnswer,
   getLesson,
   listAnswers,
   submitAnswer,
@@ -189,7 +190,7 @@ function Lesson({
   }, [])
 
   // After a 404 on send: the lesson is read again; only a 404 of it is a closed lesson.
-  const recheck = useCallback(async () => {
+  const probe = useCallback(async () => {
     try {
       await getLesson(courseId, lessonId)
     } catch (failure) {
@@ -197,9 +198,15 @@ function Lesson({
         notAvailable()
         return 'gone' as const
       }
+      return 'failed' as const
     }
     return 'there' as const
   }, [courseId, lessonId, notAvailable])
+
+  // Only a 404 of the lesson is a closed lesson; any other failure counts as "there".
+  const recheck = useCallback(async () => {
+    return (await probe()) === 'gone' ? ('gone' as const) : ('there' as const)
+  }, [probe])
 
   const reload = useCallback(() => {
     setSettled(undefined)
@@ -240,13 +247,16 @@ function Lesson({
             itemId={item.id}
             content={item.content}
             lang={lang}
+            title={item.title}
             stored={answers.get(item.id)}
             send={(itemId, body) =>
               submitAnswer(courseId, lessonId, itemId, body)
             }
+            remove={(itemId) => deleteItemAnswer(courseId, lessonId, itemId)}
             reread={() => listAnswers(courseId, lessonId)}
             held={held}
             recheck={recheck}
+            probe={probe}
             onNotFound={notAvailable}
             onReload={reload}
           />

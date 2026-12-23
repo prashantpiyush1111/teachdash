@@ -1,4 +1,10 @@
-import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../api/client'
 import {
@@ -7,13 +13,18 @@ import {
   type StoredAnswer,
 } from '../api/studentLessons'
 import type { AnyItemTypeEntry, Lang } from '../items/registry'
+import { RestartDialog } from '../pages/RestartDialog'
 import styles from './AnswerFrame.module.css'
 import { Button } from './Button'
+import { ButtonRow } from './ButtonRow'
 import { ErrorWithRetry } from './ErrorWithRetry'
 import { ItemBoundary } from './ItemBoundary'
 import { LiveStatus } from './LiveStatus'
 import { ResultLine } from './ResultLine'
 import { StatusMessage } from './StatusMessage'
+
+// What the frame tells the page about its item's stored answer (design.md decision 6).
+export type StoredChange = 'answered' | 'locked' | 'none'
 
 type Banner = 'sendFailed' | 'tooLarge' | 'answerInvalid'
 
@@ -31,22 +42,30 @@ export function AnswerFrame({
   itemId,
   content,
   lang,
+  title,
   stored,
   send,
+  remove,
   reread,
   held,
   recheck,
+  probe,
   onNotFound,
   onReload,
+  onStoredChange,
 }: {
   entry: AnyItemTypeEntry
   itemId: string
   content: unknown
   lang: Lang
+  // The item's title, if it has one: it names the "Start again" button.
+  title?: string | null
   // The stored entry the page read with the lesson, if the item has one.
   stored: StoredAnswer | undefined
   // The `PUT` of the answer with its body.
   send: (itemId: string, body: unknown) => Promise<SentAnswer>
+  // The `DELETE` of the answer ("Start again").
+  remove: (itemId: string) => Promise<void>
   // The answers read again after a 200.
   reread: () => Promise<StoredAnswer[]>
   // The stored answers of the page could not be read: the frame cannot send (R4-S14).
@@ -54,10 +73,15 @@ export function AnswerFrame({
   // After a 404 on send: reads the lesson again; "gone" when the page now shows the
   // not-available state (this frame is gone with it), "there" for anything else (R4-S12).
   recheck: () => Promise<'gone' | 'there'>
+  // After a 404 on a restart: reads the lesson again; "gone" as `recheck` says, "there" when it
+  // answers, "failed" when the read itself fails (R8-S6).
+  probe: () => Promise<'gone' | 'there' | 'failed'>
   // The retry of the answers read answered 404: the page shows the not-available state.
   onNotFound: () => void
   // "Reload": the page reads the lesson and the answers again (R4-S11).
   onReload: () => Promise<void>
+  // The stored state of this item changed (a send, a 409 lock, a restart).
+  onStoredChange?: (itemId: string, change: StoredChange) => void
 }) {
   const { t } = useTranslation()
   const form = useRef<HTMLFormElement>(null)
@@ -87,6 +111,11 @@ export function AnswerFrame({
   const [retrying, setRetrying] = useState(false)
   const [reloading, setReloading] = useState(false)
   const [sendFocus, setSendFocus] = useState(0)
+  // The button that opened the restart dialog, while the dialog is open.
+  const [restartOpener, setRestartOpener] = useState<HTMLElement | null>(null)
+  // Bumped by a restart: the `View` starts from its empty value.
+  const [viewKey, setViewKey] = useState(0)
+  const [lockFocus, setLockFocus] = useState(0)
   // A 400 with unit errors is waiting for its first invalid input to be drawn.
   const unitFocus = useRef(false)
 
@@ -157,6 +186,11 @@ export function AnswerFrame({
     target?.focus()
   }, [restore])
 
+  // A 409 on a restart: the dialog's own cleanup runs first, then focus goes to the line.
+  useEffect(() => {
+    if (lockFocus > 0) lockLine.current?.focus()
+  }, [lockFocus])
+
   // A retry that succeeded took its button away: focus goes to "Send".
   useLayoutEffect(() => {
     if (sendFocus > 0) sendButton.current?.focus()
@@ -183,6 +217,7 @@ export function AnswerFrame({
     } else if (status === 409) {
       lockedByConflict.current = true
       setConflict(true)
+      onStoredChange?.(itemId, 'locked')
     } else if (status === 413) {
       setBanner('tooLarge')
     } else {
@@ -194,6 +229,7 @@ export function AnswerFrame({
     const fresh = answers.find((answer) => answer.itemId === itemId)
     setShown(fresh)
     setPartial(null)
+    if (fresh) onStoredChange?.(itemId, fresh.locked ? 'locked' : 'answered')
     if (fresh && ['correct', 'wrong', 'unchecked'].includes(fresh.result)) {
       setStatus(t(`studentLesson.result.${fresh.result}`))
     }
@@ -281,11 +317,33 @@ export function AnswerFrame({
     }
   }
 
+  // The delete answered 204: the item is unanswered again, with no re-read of the page.
+  function restarted() {
+    setRestartOpener(null)
+    setShown(undefined)
+    setPartial(null)
+    setBanner(null)
+    setUnitErrors(undefined)
+    setValue(undefined)
+    setViewKey((count) => count + 1)
+    setStatus(t('studentLesson.restart.item.done'))
+    onStoredChange?.(itemId, 'none')
+  }
+
+  // A 404: the lesson is read again; a lesson that is there is read again as "Reload" does.
+  async function missing() {
+    const state = await probe()
+    if (state === 'failed') return false
+    if (state === 'there') await onReload()
+    return true
+  }
+
   const locked = conflict || shown?.locked === true
   const AnswerResult = entry.AnswerResult
   return (
     <form ref={form} className={styles.form} onSubmit={(e) => void submit(e)}>
       <entry.View
+        key={viewKey}
         content={content}
         lang={lang}
         answer={value}
@@ -356,6 +414,41 @@ export function AnswerFrame({
             </ItemBoundary>
           ) : null}
         </div>
+      ) : null}
+      {shown && !partial && !locked && !held && !busy && !retrying ? (
+        <ButtonRow flush startEdge>
+          <Button
+            variant="muted"
+            ariaLabel={
+              title
+                ? t('studentLesson.restart.item.actionFor', { title })
+                : undefined
+            }
+            onClick={(event) => {
+              setStatus('')
+              setRestartOpener(event.currentTarget)
+            }}
+          >
+            {t('studentLesson.restart.item.action')}
+          </Button>
+        </ButtonRow>
+      ) : null}
+      {restartOpener ? (
+        <RestartDialog
+          kind="item"
+          opener={restartOpener}
+          fallbackFocus={sendButton}
+          request={() => remove(itemId)}
+          onCancel={() => setRestartOpener(null)}
+          onDone={restarted}
+          onLocked={() => {
+            setRestartOpener(null)
+            setConflict(true)
+            setLockFocus((count) => count + 1)
+            onStoredChange?.(itemId, 'locked')
+          }}
+          onMissing={missing}
+        />
       ) : null}
     </form>
   )
