@@ -38,7 +38,7 @@ Frontend change: no "Failing tests" section and no test review task. Each group 
 - [x] 6.2 The `test-runner` runs the full Playwright suite on desktop-chromium, phone-chrome and phone-safari; verify it passes.
 - [x] 6.3 Take the final shots of design.md "Shot list" into `frontend/screenshots/ui-content-render-polish/` (with the `before/` twins from `main`); verify each file exists and shows the state its reason names.
 - [x] 6.4 Write the PR "Live check" block from design.md "Live-check items" (route, account, state per item); verify the block is in the PR description.
-- [ ] 6.5 PR-level review by the `code-gate-reviewer` and the `visual-reviewer` against the shots; verify their findings are fixed or answered.
+- [x] 6.5 PR-level review by the `code-gate-reviewer` and the `visual-reviewer` against the shots; verify their findings are fixed or answered.
 
 ## Workflow follow-up
 
