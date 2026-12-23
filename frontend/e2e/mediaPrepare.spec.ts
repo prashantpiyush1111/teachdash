@@ -304,7 +304,9 @@ test('[web-media/R4-S2] a small JPEG is re-encoded at its own size with no EXIF'
   })
 })
 
-test('[web-media/R4-S3] PNG and WebP keep their format', async ({ page }) => {
+test('[web-media/R4-S3] PNG and WebP keep their format', async ({
+  page,
+}, testInfo) => {
   const png = await prepare(page, { kind: 'png', width: 3000, height: 1000 })
   expect(png).toMatchObject({
     ok: true,
@@ -314,9 +316,11 @@ test('[web-media/R4-S3] PNG and WebP keep their format', async ({ page }) => {
   })
   const webp = await prepare(page, { kind: 'webp', width: 3000, height: 1000 })
   if (!webp.ok) throw new Error(webp.message)
-  // The 3000 px WebP comes out as WebP where the browser encodes WebP and as PNG
-  // elsewhere (Safari); either is a type the server takes.
-  expect(['image/webp', 'image/png']).toContain(webp.type)
+  // The 3000 px WebP comes out as WebP where the browser encodes WebP; Safari falls back to
+  // PNG, which the server also takes.
+  expect(webp.type).toBe(
+    testInfo.project.name === 'phone-safari' ? 'image/png' : 'image/webp',
+  )
   expect([webp.width, webp.height]).toEqual([2048, 683])
 })
 

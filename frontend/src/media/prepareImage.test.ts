@@ -148,3 +148,29 @@ test('[web-media/R4-S1] an Exif APP1 segment the encoder wrote is removed, every
   ])
   expect(out.type).toBe('image/jpeg')
 })
+
+test('[web-media/R4-S1] the decoded bitmap is closed after a success, a null encode and a failed encode', async () => {
+  const close = vi.fn()
+  const bitmap = { width: 3000, height: 1500, close }
+
+  const ok = engine()
+  ok.decode.mockResolvedValue(bitmap)
+  await prepareImageWith(file(PNG, 'a.png'), ok.stub)
+  expect(close).toHaveBeenCalledTimes(1)
+
+  const nothing = engine()
+  nothing.decode.mockResolvedValue(bitmap)
+  nothing.encode.mockResolvedValue(null)
+  await expect(
+    prepareImageWith(file(PNG, 'a.png'), nothing.stub),
+  ).rejects.toBeInstanceOf(UnsupportedImageError)
+  expect(close).toHaveBeenCalledTimes(2)
+
+  const broken = engine()
+  broken.decode.mockResolvedValue(bitmap)
+  broken.encode.mockRejectedValue(new Error('encode failed'))
+  await expect(
+    prepareImageWith(file(PNG, 'a.png'), broken.stub),
+  ).rejects.toBeInstanceOf(UnsupportedImageError)
+  expect(close).toHaveBeenCalledTimes(3)
+})

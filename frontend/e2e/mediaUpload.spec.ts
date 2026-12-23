@@ -373,6 +373,29 @@ test.describe('MediaUpload', () => {
     }
   })
 
+  test('[web-media/R1-S3] A drag that enters during an upload leaves the next highlight working', async ({
+    page,
+  }) => {
+    await setup(page, [IMAGE])
+    const control = group(page, en.media.upload.labelImage)
+    const zone = zoneOf(control)
+    await fileInput(control).setInputFiles(png())
+    await expect.poll(() => xhrCount(page)).toBe(1)
+
+    // when a drag enters the zone while busy, then the upload ends and the drag leaves
+    await fire(zone, 'dragenter', { files: [png()] })
+    await expect(zone).toHaveCSS('border-top-style', 'dashed')
+    await xhrAnswer(page, 0, 201, RESULT)
+    await expect(control.getByText(/Uploaded: /)).toBeVisible()
+    await fire(zone, 'dragleave', { files: [png()] })
+
+    // then the next drag shows the highlight and ends it
+    await fire(zone, 'dragenter', { files: [png()] })
+    await expect(zone).toHaveCSS('border-top-style', 'solid')
+    await fire(zone, 'dragleave', { files: [png()] })
+    await expect(zone).toHaveCSS('border-top-style', 'dashed')
+  })
+
   test('[web-media/R1-S4] A drop is taken inside the zone only', async ({
     page,
   }) => {
@@ -445,6 +468,12 @@ test.describe('MediaUpload', () => {
       })
       await expect(audio.getByText('one.mp3', { exact: true })).toBeVisible()
       await expect(audio.getByText(text.oneFile)).toBeVisible()
+      await audio.getByRole('button', { name: text.cancel }).click()
+
+      // and the notice stays only until the next pick: one file clears it
+      await fileInput(audio).setInputFiles(mp3('solo.mp3'))
+      await expect(audio.getByText('solo.mp3', { exact: true })).toBeVisible()
+      await expect(audio.getByText(text.oneFile)).toHaveCount(0)
     })
   }
 
@@ -743,6 +772,14 @@ test.describe('MediaUpload', () => {
         text.errorUnsupportedImageStudent,
       )
       expect(await xhrCount(page)).toBe(0)
+
+      // and a 415 on the student audio control reads the student audio text
+      await fileInput(audio).setInputFiles(mp3('clip.mp4'))
+      await expect.poll(() => xhrCount(page)).toBe(1)
+      await xhrAnswer(page, 0, 415, { code: 'UNSUPPORTED_FILE_TYPE' }, PROBLEM)
+      await expect(audio.getByRole('alert')).toHaveText(
+        text.errorUnsupportedAudioStudent,
+      )
     })
   }
 
@@ -1584,6 +1621,28 @@ test.describe('web-media R3 errors and limits', () => {
         control.getByRole('alert').or(control.getByText(/Uploaded: |canceled/)),
       ).toBeVisible()
     }
+
+    // and after the cancel the next pick clears "Upload canceled."
+    await expect(control.getByText(en.media.upload.canceled)).toBeVisible()
+    await fileInput(control).setInputFiles(mp3('after.mp3'))
+    await expect.poll(() => xhrCount(page)).toBe(4)
+    await expect(control.getByText(en.media.upload.canceled)).toHaveCount(0)
+    await expect(control.getByText('after.mp3', { exact: true })).toBeVisible()
+  })
+
+  test('[web-media/R4-S7] A cut-off JPEG shows the unsupported alert and sends nothing', async ({
+    page,
+  }) => {
+    await setup(page, [IMAGE])
+    const control = group(page, en.media.upload.labelImage)
+    const jpeg = await bigJpeg(page)
+    await fileInput(control).setInputFiles({
+      name: 'cut.jpg',
+      mimeType: 'image/jpeg',
+      buffer: jpeg.subarray(0, 120),
+    })
+    await expect(alertOf(control)).toHaveText('Use JPEG, PNG, WebP or GIF')
+    expect(await xhrCount(page)).toBe(0)
   })
 
   for (const lang of ['en', 'ru'] as const) {
@@ -1649,5 +1708,28 @@ test.describe('web-media R3 errors and limits', () => {
     })
     await expect(alertOf(control)).toHaveText('The file is larger than 30 MB')
     await expect(control.getByText(/Uploaded: /)).toHaveCount(0)
+  })
+
+  test('[web-media/R3-S12] A late older limits answer does not replace a newer one', async ({
+    page,
+  }) => {
+    // given the first limits request is held and the refresh after an upload answers at once
+    const limits = await setup(page, [AUDIO], {
+      limits: ['hold', { ...LIMITS, usedBytes: 127139411 }],
+    })
+    const control = group(page, en.media.upload.labelAudio)
+    await fileInput(control).setInputFiles(mp3())
+    await expect.poll(() => xhrCount(page)).toBe(1)
+    await xhrAnswer(page, 0, 201, { ...RESULT, kind: 'audio' })
+    await expect(control.getByText('Library: 121.2 MB of 1 GB')).toBeVisible()
+    expect(limits.count()).toBe(2)
+
+    // when the held first answer lands, then the library line keeps the newer value
+    limits.release()
+    await page.evaluate(
+      () => new Promise((resolve) => setTimeout(resolve, 300)),
+    )
+    await expect(control.getByText('Library: 121.2 MB of 1 GB')).toBeVisible()
+    await expect(control.getByText('Library: 120 MB of 1 GB')).toHaveCount(0)
   })
 })
