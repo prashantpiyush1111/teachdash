@@ -14,8 +14,8 @@ No existing test file is expected to change (design.md "Existing tests this chan
 
 ## 2. Focus, navigation and the layout switch in the app
 
-- [ ] 2.1 `frontend/src/moreMenu.test.tsx`, which mocks `./ui/Rail` to pass five links to the real `Rail` (decision 6): web-client/R48-S3, R48-S4, R48-S9 and the "Discard changes" run of R48-S5 (the h1 is focused); verify with `VITEST_MAX_WORKERS=4`.
-- [ ] 2.2 Vitest test of web-client/R47-S4 for the three real lists (in `Rail.test.tsx` or `moreMenu.test.tsx` without the added links); verify with `VITEST_MAX_WORKERS=4` that it and `frame.test.tsx` pass.
+- [x] 2.1 `frontend/src/moreMenu.test.tsx`, which mocks `./ui/Rail` to pass five links to the real `Rail` (decision 6): web-client/R48-S3, R48-S4, R48-S9 and the "Discard changes" run of R48-S5 (the h1 is focused); verify with `VITEST_MAX_WORKERS=4`.
+- [x] 2.2 Vitest test of web-client/R47-S4 for the three real lists (in `Rail.test.tsx` or `moreMenu.test.tsx` without the added links); verify with `VITEST_MAX_WORKERS=4` that it and `frame.test.tsx` pass.
 
 ## 3. Layout in a browser and the design code
 
