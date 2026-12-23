@@ -31,6 +31,7 @@ Decisions the issue does not settle, all decided by the main agent on the engine
 - **D14 Testing random behaviour.** Every answer is checked for its invariants (4 options, the right one exactly once, distinct after normalisation, only of the pair), and variation over 50 requests (the right option at more than one position, more than one distractor set); a false failure has a chance below 1e-20.
 - **D15 Two entries with one translation** ("big" and "large" / "большой"): a `TYPE` prompt accepts only the text of the asked entry. The issue rules out synonyms; `expected` shows the wanted word.
 - **D16 Logging.** No log line is added. Request, task and response records that hold words redact `toString`.
+- **D17 Test data beyond a scenario.** The tests of R6-S2 (an answer that needs the rule of the pair's other language, in both modes), R6-S7 (another student with a fourth translation) and R6-S8 (several rounds) hold more data than the GIVEN of the approved scenario, to catch an implementation that breaks R6. The approved spec text stays: R6 already says "for the entry's pair" and "in the pair", and no behaviour is added.
 
 ## Why
 
