@@ -56,6 +56,10 @@ The issue's text wins over any D-item below.
 
 Decided by the main agent on the engineer's delegation: with a blank title (D7) the link has no hidden ": <title>" suffix (D9), so its name is "Open in a new tab".
 
+### Code phase
+
+Routine, decided on the engineer's delegation: six picker viewport heights in existing Playwright scenarios are raised by 70 px for the new 66.8 px row (measured on macOS), with no assertion changed. The two real games and the access check from Russia and the EU were not run by anyone; the PR's Proofs and Live check leave them to a person.
+
 ### Readings where the issue and the log are silent (not decisions; each is one line to change)
 
 1. In D5 "edited" means an edit made after the message appeared; a 400 that arrives after the teacher edited the address during the request is still shown, and the next edit removes it (as video).
