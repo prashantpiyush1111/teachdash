@@ -187,6 +187,6 @@ Desktop 1280x800, en. Folder `frontend/screenshots/ui-focus-after-request/`.
 6. Crop: course page load error, "Try again" pending and focused; "before" crop (today it gives way to "Loading…").
 7. Crop: admin language-list error, Retry pending and focused.
 8. Crop: the row's focused "Reactivate" after deactivate.
-9. Crop: the startup error of a guarded route, before and after (primary to secondary).
+9. Crop: the startup error of a guarded route, before and after (primary to secondary), and `startup-error-pending.png` (retry held and focused).
 
 No shots for the course, lesson and part dialogs or for move and delete (no look changes), nor for the courses, students and admin lists (the same component as shot 6).
