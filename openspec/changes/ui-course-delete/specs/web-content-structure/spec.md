@@ -15,7 +15,7 @@ Each row of the course list (R1) SHALL have a "Delete" action after "Rename". It
 #### Scenario: web-content-structure/R22-S2 The dialog states what is lost and puts the safe choice first
 - **GIVEN** the list holds "English B1"
 - **WHEN** the teacher presses "Delete" of "English B1"
-- **THEN** a dialog titled "Delete “English B1”?" opens with the text "The course and everything in it are deleted. Every student assigned to it loses it, and all their answers in it are deleted. This cannot be undone.", the count line of R23, and the buttons "Keep course" (secondary) and then "Delete course" (danger)
+- **THEN** a dialog titled "Delete “English B1”?" opens with the text "The course and everything in it are deleted, including students’ answers. Every student assigned to it loses access. This cannot be undone.", the count line of R23, and the buttons "Keep course" (secondary) and then "Delete course" (danger)
 - **AND** focus is on "Keep course", "Delete course" is the only danger-coloured element of the dialog, and no `DELETE` is sent
 
 #### Scenario: web-content-structure/R22-S3 Keeping the course closes the dialog without a request
@@ -49,7 +49,7 @@ The course delete dialog SHALL read `GET /api/teacher/courses/{courseId}/delete-
 - **GIVEN** the count answered 200 with 0
 - **WHEN** the teacher opens the course delete dialog
 - **THEN** once the answer arrives no count line and no empty paragraph is shown
-- **AND** the body text still says that every student assigned to the course loses it, and "Delete course" is enabled
+- **AND** the body text still says that every student assigned to the course loses access, and "Delete course" is enabled
 
 #### Scenario: web-content-structure/R23-S4 A failed count does not block the delete
 - **GIVEN** the count request answered 500, in a second run a network failure, and in a third run 200 with `{}`
@@ -85,7 +85,7 @@ The course delete dialog SHALL read `GET /api/teacher/courses/{courseId}/delete-
 
 ### Requirement: R24 After a course delete
 
-On success, and on 404, the dialog SHALL close, the row SHALL leave the list without a new list read, and focus SHALL move to the next row's "Rename", else the previous row's, else "Add course", never `<body>`. A success SHALL be a status, a 404 an alert. Any other failure SHALL keep the dialog open with its banner and focus on "Keep course". A list read in flight MUST NOT bring the row back nor leave "Try again" busy.
+On success, and on 404, the dialog SHALL close, the row SHALL leave the list without a new list read, and focus SHALL move to the next row's "Rename", else the previous row's, else "Add course", never `<body>`. A success SHALL be a status, a 404 an alert. Any other failure SHALL keep the dialog open with its banner and focus on "Keep course". After a course create, rename or delete, a list read in flight MUST NOT undo that change or leave "Try again" busy.
 
 #### Scenario: web-content-structure/R24-S1 A deleted course leaves the list and focus moves to the next row
 - **GIVEN** the list holds "Grammar", "English B1" and "Reading club", and the backend answers the delete request with 204
@@ -120,7 +120,9 @@ On success, and on 404, the dialog SHALL close, the row SHALL leave the list wit
 - **GIVEN** the list is shown and the list read sent by an interface language switch is held
 - **WHEN** the teacher deletes a course and the held read then answers with the old list, in a second run the delete answers 404
 - **THEN** the deleted row does not come back
+- **AND** in a further run the held read answers with the old list while the `DELETE` is still held, and the delete then answers 204: the deleted row is not in the list
 - **AND** in a third run, where the re-read after a language switch failed and its "Try again" is pending, the delete removes the row, the alert and "Try again" stay, the button is not `aria-disabled`, and pressing it sends the list request again
+- **AND** when the retry that was pending during that delete then answers with the old list, the answer is ignored and the row does not come back
 - **AND** in further runs, a course added or renamed while that retry is pending leaves "Try again" the same way, not `aria-disabled` and working
 
 #### Scenario: web-content-structure/R24-S7 The message is replaced by the next action
@@ -142,7 +144,7 @@ With the UI language `ru` the row action, the dialog and its messages SHALL show
 #### Scenario: web-content-structure/R25-S1 The delete reads in Russian
 - **GIVEN** the UI language is `ru` and the list holds the course "Чтение"
 - **WHEN** the teacher opens its delete dialog, confirms with the request held and then answered 204, and in a second run answered 404
-- **THEN** the row button reads «Удалить» with the accessible name «Удалить: Чтение», the dialog is titled «Удалить «Чтение»?» with the text «Курс и всё его содержимое будут удалены. Все ученики, которым он назначен, потеряют к нему доступ, а их ответы в нём будут удалены. Это действие нельзя отменить.», and the buttons read «Оставить курс», «Удалить курс» and, while busy, «Удаление…»
+- **THEN** the row button reads «Удалить» with the accessible name «Удалить: Чтение», the dialog is titled «Удалить «Чтение»?» with the text «Курс и всё его содержимое будут удалены, в том числе ответы учеников. Все ученики, которым он назначен, потеряют к нему доступ. Это действие нельзя отменить.», and the buttons read «Оставить курс», «Удалить курс» and, while busy, «Удаление…»
 - **AND** the success reads «Курс «Чтение» удалён.», the gone alert «Этого курса больше нет. Список обновлён.», every one-letter word is followed by U+00A0, and no text is English
 
 #### Scenario: web-content-structure/R25-S2 The Russian plural forms

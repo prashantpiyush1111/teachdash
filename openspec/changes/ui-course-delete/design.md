@@ -38,7 +38,7 @@ No existing assertion changes. `e2e/fixtures/dataTable.tsx` renders only "Rename
 ## Risks / Trade-offs
 
 - [A late list answer brings the deleted row back] -> decision 3, R24-S6.
-- [The count does not include assigned students with every lesson closed] -> the body says they lose the course; the sentence names whom it counts.
+- [The count does not include assigned students with every lesson closed] -> the body says they lose access; the sentence names whom it counts.
 - [Open PR #902 also edits `en.json`, `ru.json`, `ruPages.test.tsx` and `e2e/russianFit.spec.ts`] -> the i18n edit is one contiguous addition under `courses`, the tests are new blocks; whoever merges second resolves the conflict.
 
 ## Migration Plan
@@ -72,7 +72,7 @@ All under `courses`, added as one contiguous block at its end (`errors.gone` las
 | `delete.action` | Delete | Удалить |
 | `delete.actionFor` | Delete: {{title}} | Удалить: {{title}} |
 | `delete.title` | Delete “{{title}}”? | Удалить «{{title}}»? |
-| `delete.body` | The course and everything in it are deleted. Every student assigned to it loses it, and all their answers in it are deleted. This cannot be undone. | Курс и всё его содержимое будут удалены. Все ученики, которым он назначен, потеряют к нему доступ, а их ответы в нём будут удалены. Это действие нельзя отменить. |
+| `delete.body` | The course and everything in it are deleted, including students’ answers. Every student assigned to it loses access. This cannot be undone. | Курс и всё его содержимое будут удалены, в том числе ответы учеников. Все ученики, которым он назначен, потеряют к нему доступ. Это действие нельзя отменить. |
 | `delete.cancel` | Keep course | Оставить курс |
 | `delete.confirm` | Delete course | Удалить курс |
 | `delete.confirming` | Deleting… | Удаление… |
@@ -134,6 +134,7 @@ All as a teacher on `/teacher`.
 - Keyboard: Tab title, Rename, Delete; Enter opens; Escape returns to Delete; after delete focus on the next Rename. Not a shot: behaviour.
 - Second tab deletes the course first: danger alert and row removed. Not a shot beyond the crop below.
 - Real backend: a course assigned to a student with an open lesson shows the count; the student's list no longer holds it. Not a shot: needs two accounts.
+- 1280 px, `ru`, teacher, `/teacher`: delete dialog with count 5 and with a failed count. Not a shot: other locale.
 
 ### Design rules in play
 
@@ -169,5 +170,6 @@ Desktop 1280x800, `en`, teacher.
 5. Crop: dialog with count 0 (the honest body without a line).
 6. Crop: dialog with a failed delete (banner, buttons).
 7. Crop: status area "This course no longer exists. …" alert above the table.
-
-Loading and busy states are the unchanged shared component; covered by tests.
+8. Crop: dialog while counting ("Counting students…").
+9. Crop: dialog with a failed count (failure line).
+10. Crop: busy dialog ("Deleting…", others disabled).
