@@ -12,9 +12,9 @@ A frontend-only change: no "Failing tests" section and no test review task. Each
 
 ## 2. Start one item again
 
-- [ ] 2.1 `pages/RestartDialog.tsx` (both kinds) and the `studentLesson.restart.*` keys in `en` and `ru` (design.md decision 3, Copy). Vitest passes for R8-S2, R8-S3 and R8-S5.
-- [ ] 2.2 The "Start again" button in `AnswerFrame` and the result of the delete: local reset, `onStoredChange` (design.md decision 6), focus, announcement, 409 and the 404 re-read that closes the dialog (design.md decision 4). Vitest passes for R8-S1, R8-S4, R8-S6 and R8-S7.
-- [ ] 2.3 Lint, format check, unit tests and build pass; `scripts/check-scenario-coverage.sh` lists no missing R8 scenario that Vitest should hold.
+- [x] 2.1 `pages/RestartDialog.tsx` (both kinds) and the `studentLesson.restart.*` keys in `en` and `ru` (design.md decision 3, Copy). Vitest passes for R8-S2, R8-S3 and R8-S5.
+- [x] 2.2 The "Start again" button in `AnswerFrame` and the result of the delete: local reset, `onStoredChange` (design.md decision 6), focus, announcement, 409 and the 404 re-read that closes the dialog (design.md decision 4). Vitest passes for R8-S1, R8-S4, R8-S6 and R8-S7.
+- [x] 2.3 Lint, format check, unit tests and build pass; `scripts/check-scenario-coverage.sh` lists no missing R8 scenario that Vitest should hold.
 
 ## 3. Start the lesson again
 
