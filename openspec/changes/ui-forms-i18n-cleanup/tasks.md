@@ -86,7 +86,7 @@ which nobody reads).
 
 ## 6. Login 429 (item 3)
 
-- [ ] 6.1 Test `[web-auth/R1-S9]` in `src/App.test.tsx`: mock with a `Retry-After` header, assert the
+- [x] 6.1 Test `[web-auth/R1-S9]` in `src/App.test.tsx`: mock with a `Retry-After` header, assert the
   exact banner text in `en` and `ru`. No product change. Verify: it passes.
 
 ## 7. Integration

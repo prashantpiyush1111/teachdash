@@ -382,6 +382,58 @@ test('[web-client/R31-S3] A login error appears as an alert in the login form', 
   )
 })
 
+test('[web-auth/R1-S9] Too many login attempts', async () => {
+  // given
+  backend({
+    'auth/login': () =>
+      new Response(JSON.stringify({ status: 429, code: 'RATE_LIMITED' }), {
+        status: 429,
+        headers: {
+          'Content-Type': 'application/problem+json',
+          'Retry-After': '120',
+        },
+      }),
+  })
+  try {
+    for (const [language, copy, banner] of [
+      ['en', en, 'Too many requests. Try again in a few minutes.'],
+      ['ru', ru, 'Слишком много запросов. Попробуйте через несколько минут.'],
+    ] as const) {
+      await setUiLanguage(language)
+      fetchMock.mockClear()
+      const view = open('/login')
+      const email = await screen.findByLabelText<HTMLInputElement>(
+        copy.login.email,
+      )
+      const password = screen.getByLabelText<HTMLInputElement>(
+        copy.login.password,
+      )
+      fireEvent.change(email, { target: { value: 'a@example.com' } })
+      fireEvent.change(password, { target: { value: 'secret-pass' } })
+
+      // when
+      fireEvent.click(screen.getByRole('button', { name: copy.login.submit }))
+
+      // then
+      expect((await screen.findByRole('alert')).textContent).toBe(banner)
+      expect(email.value).toBe('a@example.com')
+      expect(password.value).toBe('')
+      const submit = screen.getByRole<HTMLButtonElement>('button', {
+        name: copy.login.submit,
+      })
+      expect(submit.disabled).toBe(false)
+      fireEvent.change(password, { target: { value: 'secret-pass' } })
+      fireEvent.click(submit)
+      await waitFor(() => expect(loginCalls()).toHaveLength(2))
+      await screen.findByRole('button', { name: copy.login.submit })
+      view.unmount()
+    }
+  } finally {
+    cleanup()
+    await setUiLanguage('en')
+  }
+})
+
 test('[web-auth/R1-S3] Deactivated account shows its own message', async () => {
   // given
   backend({ 'auth/login': () => problem(401, 'ACCOUNT_DEACTIVATED') })
