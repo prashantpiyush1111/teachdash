@@ -10,12 +10,12 @@
 
 ## 2. Test review
 
-- [ ] 2.1 Engineer approves tests in the PR. HARD STOP: no production code before approval
+- [x] 2.1 Engineer approves tests in the PR. HARD STOP: no production code before approval
 
 ## 3. Extractor mechanism, answer and configuration (backend)
 
-- [ ] 3.1 Implement `ItemExtractorRegistry` with its checks, `TheoryExtractor` and `ExtractionAnswerParser` (design D-1, D-3); verify the backend compiles and the existing tests pass
-- [ ] 3.2 Implement `ImportExtractProperties`, `ImportExtractConfig` and the language names in `application.properties` (design D-4, D-7), and name the new properties in the import comment there; verify R8-S8 passes
+- [x] 3.1 Implement `ItemExtractorRegistry` with its checks, `TheoryExtractor` and `ExtractionAnswerParser` (design D-1, D-3); verify the backend compiles and the existing tests pass
+- [x] 3.2 Implement `ImportExtractProperties`, `ImportExtractConfig` and the language names in `application.properties` (design D-4, D-7), and name the new properties in the import comment there; verify R8-S8 passes
 
 ## 4. Endpoints, crop and call (backend)
 

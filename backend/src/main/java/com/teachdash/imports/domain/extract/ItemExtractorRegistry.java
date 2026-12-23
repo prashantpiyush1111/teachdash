@@ -10,8 +10,7 @@ import org.springframework.stereotype.Component;
 
 import com.teachdash.items.domain.ItemTypeRegistry;
 
-/** The extractors by item type code. */
-// STUB: no check for a duplicate or an unknown code
+/** The extractors by item type code; a duplicate code or a code that is no item type stops the start. */
 @Component
 public class ItemExtractorRegistry {
 
@@ -19,7 +18,15 @@ public class ItemExtractorRegistry {
 
 	public ItemExtractorRegistry(List<ItemExtractor> extractors, ItemTypeRegistry itemTypes) {
 		Map<String, ItemExtractor> map = new HashMap<>();
-		extractors.forEach(extractor -> map.put(extractor.type(), extractor));
+		for (ItemExtractor extractor : extractors) {
+			String code = extractor.type();
+			if (itemTypes.find(code).isEmpty()) {
+				throw new IllegalStateException("Item extractor for an unknown item type: " + code);
+			}
+			if (map.putIfAbsent(code, extractor) != null) {
+				throw new IllegalStateException("Duplicate item extractor for type: " + code);
+			}
+		}
 		this.byCode = Map.copyOf(map);
 	}
 
