@@ -1,4 +1,4 @@
-import { expect, test, type Page, type TestInfo } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { mountMediaUpload } from './fixtures/mountMediaUpload'
 
 // Everything below is made in the page: a canvas draws the picture, `toBlob`
@@ -193,9 +193,13 @@ function prepare(page: Page, made: Made): Promise<Prepared> {
         0x3b,
       ])
     }
-    // Chrome and Safari cannot always encode WebP; this is a 1 x 1 lossless one.
-    const tinyWebp = Uint8Array.from(
-      atob('UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA=='),
+    // A solid-colour lossless WebP of 3000 by 1000 px (170 bytes), made once with
+    // `cwebp -lossless` from a generated PNG, so every browser decodes the same
+    // picture (Safari cannot encode WebP).
+    const bigWebp = Uint8Array.from(
+      atob(
+        'UklGRqIAAABXRUJQVlA4TJUAAAAvt8v5AAdQvKIUuf8BAUnS//9kRP8z/vOf//znP//5z3/+85///Oc///nPf/7zn//85z//+c9//vOf//znP//5z3/+85///Oc///nPf/7zn//85z//+c9//vOf//znP//5z3/+85///Oc///nPf/7zn//85z//+c9//vOf//znP//5z3/+85///Oc///nPf/7zn//HBAA=',
+      ),
       (char) => char.charCodeAt(0),
     )
 
@@ -204,11 +208,7 @@ function prepare(page: Page, made: Made): Promise<Prepared> {
     if (spec.kind === 'gif') {
       bytes = gif(spec.width, spec.height)
     } else if (spec.kind === 'webp') {
-      const encoded = await canvasBlob('image/webp', spec.width, spec.height)
-      bytes =
-        encoded.type === 'image/webp'
-          ? new Uint8Array(await encoded.arrayBuffer())
-          : tinyWebp
+      bytes = bigWebp
     } else if (spec.kind === 'png') {
       const encoded = await canvasBlob('image/png', spec.width, spec.height)
       bytes = new Uint8Array(await encoded.arrayBuffer())
@@ -262,22 +262,13 @@ function prepare(page: Page, made: Made): Promise<Prepared> {
   }, made)
 }
 
-// WebKit's own JPEG encoder writes a small Exif block of its own (the pixel size
-// and colour space, no camera, GPS or orientation entry), so on phone-safari the
-// check is that nothing of the input survives; elsewhere there is no Exif marker.
-function noExif(testInfo: TestInfo) {
-  return testInfo.project.name === 'phone-safari'
-    ? { copiedExif: false }
-    : { hasExif: false, copiedExif: false }
-}
-
 test.beforeEach(async ({ page }) => {
   await mountMediaUpload(page)
 })
 
 test('[web-media/R4-S1] a large JPEG is resized to 2048 by 1024 and loses its EXIF', async ({
   page,
-}, testInfo) => {
+}) => {
   const result = await prepare(page, {
     kind: 'jpeg',
     width: 3000,
@@ -289,13 +280,14 @@ test('[web-media/R4-S1] a large JPEG is resized to 2048 by 1024 and loses its EX
     type: 'image/jpeg',
     width: 2048,
     height: 1024,
-    ...noExif(testInfo),
+    hasExif: false,
+    copiedExif: false,
   })
 })
 
 test('[web-media/R4-S2] a small JPEG is re-encoded at its own size with no EXIF', async ({
   page,
-}, testInfo) => {
+}) => {
   const result = await prepare(page, {
     kind: 'jpeg',
     width: 800,
@@ -307,7 +299,8 @@ test('[web-media/R4-S2] a small JPEG is re-encoded at its own size with no EXIF'
     type: 'image/jpeg',
     width: 800,
     height: 600,
-    ...noExif(testInfo),
+    hasExif: false,
+    copiedExif: false,
   })
 })
 
@@ -321,15 +314,10 @@ test('[web-media/R4-S3] PNG and WebP keep their format', async ({ page }) => {
   })
   const webp = await prepare(page, { kind: 'webp', width: 3000, height: 1000 })
   if (!webp.ok) throw new Error(webp.message)
-  // Where the browser encodes WebP the input is the 3000 px picture and comes
-  // out as WebP; elsewhere (Safari) the input is a 1 px WebP and the browser
-  // falls back to PNG. Either way the Blob's own type is a type the server takes.
+  // The 3000 px WebP comes out as WebP where the browser encodes WebP and as PNG
+  // elsewhere (Safari); either is a type the server takes.
   expect(['image/webp', 'image/png']).toContain(webp.type)
-  if (webp.type === 'image/webp') {
-    expect([webp.width, webp.height]).toEqual([2048, 683])
-  } else {
-    expect([webp.width, webp.height]).toEqual([1, 1])
-  }
+  expect([webp.width, webp.height]).toEqual([2048, 683])
 })
 
 test('[web-media/R4-S4] a GIF is returned unchanged', async ({ page }) => {
@@ -355,7 +343,8 @@ test('[web-media/R4-S5] a photo with EXIF orientation 6 comes out upright', asyn
     type: 'image/jpeg',
     width: 1000,
     height: 2000,
-    ...noExif(testInfo),
+    hasExif: false,
+    copiedExif: false,
   })
 })
 
