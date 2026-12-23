@@ -343,10 +343,22 @@ list. Close SHALL restore focus to the available issuing action or Add teacher.
 - **AND** the field is not scrolled sideways, so the start of the link is visible
 
 #### Scenario: web-admin-teachers/R3-S13 A moved box keeps the field at the start of the link
-- **GIVEN** the standalone link of R3-S8 with focus on its link field, in one run without a failed copy and in a second run after a failed "Copy"
+- **GIVEN** the standalone link of R3-S8 with focus on its link field, in one run without a "Copy", in a second run after a failed "Copy" and in a third after a successful "Copy"
 - **WHEN** the held lookup succeeds and the box moves to the teacher's row
-- **THEN** in the first run the field of the moved box has focus with a caret at position 0 and is not scrolled sideways
+- **THEN** in the first and third runs the field of the moved box has focus with a caret at position 0 and is not scrolled sideways
+- **AND** in the third run "Copied" is still shown
 - **AND** in the second run the copy-by-hand message is still shown, the field of the moved box has focus with the whole link selected from its first to its last character, and it is not scrolled sideways
+
+#### Scenario: web-admin-teachers/R3-S14 A pending copy shows its result in the moved box
+- **GIVEN** the standalone link of R3-S8, where "Copy" was pressed and is still pending (the clipboard write, or the short wait of a repeated press), in `en` and in `ru`
+- **WHEN** the held lookup succeeds, the box moves to the teacher's row, and the write then succeeds, in a second run fails
+- **THEN** the moved box shows "Copied", in the second run the copy-by-hand message, which makes no claim that anything is selected
+- **AND** after a failed write with focus inside the moved box, the field has focus with the whole link selected and its start visible
+- **AND** after a failed write with focus outside the box, focus stays where it is
+- **AND** in a further run where the box moves a second time before the write settles (R3-S9), the box shown above the list shows the result
+- **AND** when "Close" is pressed in the moved box before the write fails, the page is told of no copy result after the close, no message appears and focus stays where "Close" put it
+- **AND** when a link for another teacher replaces the moved box before the write fails, the new box shows no message, none of its text is selected and the page is told of no result
+- **AND** when "Copy" is pressed again in the moved box, and the first write then fails and the newer one succeeds, only "Copied" is shown and no text is selected
 
 ### Requirement: R4 Deactivate and reactivate
 

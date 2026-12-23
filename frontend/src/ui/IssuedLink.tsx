@@ -13,9 +13,16 @@ import { ButtonRow } from './ButtonRow'
 import styles from './IssuedLink.module.css'
 import { StatusMessage } from './StatusMessage'
 
+type CopyResult = 'copied' | 'manual'
 // A result carries the link it belongs to, so it is never shown on another link's box.
-export type CopyStatus = 'idle' | { link: string; result: 'copied' | 'manual' }
-export type IssuedLinkFocus = { link: string; index: number }
+export type CopyStatus = 'idle' | { link: string; result: CopyResult }
+// What a moved box takes over from the old one: the focused control (`index` -1 when focus was
+// outside the box) and a "Copy" that is not answered yet (`pending`).
+export type IssuedLinkFocus = {
+  link: string
+  index: number
+  pending?: Promise<CopyResult>
+}
 
 // Focuses the field with a caret before the first character, so the link is read from its
 // start (a focused field would otherwise show its end).
@@ -40,7 +47,8 @@ function selectFromStart(field: HTMLInputElement) {
 // Shows a link once, as plain text in a read-only field (never as an <a>).
 // When the owner moves the box (a new element), it can keep the copy status in its own state
 // (`copy`, `onCopyChange`) and a `focusMemoryRef` ref. Focus transfers only if it was
-// inside the old box immediately before removal and hasn't moved to another control.
+// inside the old box immediately before removal and hasn't moved to another control. A pending
+// "Copy" moves with the box, and the moved box shows its result.
 export function IssuedLink({
   name = '',
   link,
@@ -79,12 +87,30 @@ export function IssuedLink({
   // A newer press or a cancel drops an older press's result.
   const presses = useRef(0)
   const repeatWaiting = useRef(false)
+  // The answer of the newest press while it is awaited.
+  const pending = useRef<Promise<CopyResult>>(undefined)
   const [ownCopy, setOwnCopy] = useState<CopyStatus>('idle')
   const copy = givenCopy ?? ownCopy
   const result = copy !== 'idle' && copy.link === link ? copy.result : undefined
   const setCopy = (next: CopyStatus) => {
     setOwnCopy(next)
     onCopyChange?.(next)
+  }
+
+  // Shows the answer of `press`, unless it was dropped or a newer press was made.
+  function follow(
+    answer: Promise<CopyResult>,
+    press: number,
+    onFailure?: () => void,
+  ) {
+    pending.current = answer
+    void answer.then((outcome) => {
+      if (press !== presses.current) return
+      pending.current = undefined
+      repeatWaiting.current = false
+      if (outcome === 'manual') onFailure?.()
+      setCopy({ link, result: outcome })
+    })
   }
 
   useEffect(() => {
@@ -104,10 +130,19 @@ export function IssuedLink({
     if (previous?.link === link && document.activeElement === document.body) {
       const control = controls()[previous.index]
       if (control instanceof HTMLInputElement) {
-        // The copy-by-hand message says the link is selected, so it stays selected.
+        // After a failed copy the link stays selected, so it can be copied by hand.
         if (result === 'manual') selectFromStart(control)
         else focusAtStart(control)
       } else control?.focus()
+    }
+    // A moved box follows the "Copy" that was pending in the old one.
+    if (previous?.link === link && previous.pending) {
+      follow(previous.pending, ++presses.current, () => {
+        // Focus the person has elsewhere is not taken.
+        if (input.current && element.contains(document.activeElement)) {
+          selectFromStart(input.current)
+        }
+      })
     }
 
     return () => {
@@ -115,39 +150,47 @@ export function IssuedLink({
       const focused = controls().findIndex(
         (control) => control === document.activeElement,
       )
-      focusMemoryRef.current = focused === -1 ? null : { link, index: focused }
+      focusMemoryRef.current =
+        focused === -1 && !pending.current
+          ? null
+          : { link, index: focused, pending: pending.current }
     }
-  }, [focusMemoryRef, link, result])
+    // `result` is not a dependency: a run for a new result would follow again a press that the
+    // same commit dropped.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `follow` and `result` are read for a memory of this link, which only a box that has just mounted finds
+  }, [focusMemoryRef, link])
 
   // A layout effect: a write that settles after the new link is on screen is already dropped.
   useLayoutEffect(
     () => () => {
       presses.current++
       repeatWaiting.current = false
+      pending.current = undefined
     },
     [link, disabled],
   )
 
-  async function onCopy() {
+  function onCopy() {
     const press = ++presses.current
     const repeat = result !== undefined || repeatWaiting.current
     repeatWaiting.current = repeat
     // The same text again is announced only after the region was empty for a moment.
     if (repeat) setCopy('idle')
-    let outcome: 'copied' | 'manual' = 'copied'
-    try {
-      // Called before any wait, while the click's user activation lasts.
-      await navigator.clipboard.writeText(link)
-    } catch {
-      outcome = 'manual'
-      if (press === presses.current && input.current) {
-        selectFromStart(input.current)
+    const answer = async (): Promise<CopyResult> => {
+      let outcome: CopyResult = 'copied'
+      try {
+        // Called before any wait, while the click's user activation lasts.
+        await navigator.clipboard.writeText(link)
+      } catch {
+        outcome = 'manual'
+        if (press === presses.current && input.current) {
+          selectFromStart(input.current)
+        }
       }
+      if (repeat) await new Promise((resolve) => setTimeout(resolve, 100))
+      return outcome
     }
-    if (repeat) await new Promise((resolve) => setTimeout(resolve, 100))
-    if (press !== presses.current) return
-    repeatWaiting.current = false
-    setCopy({ link, result: outcome })
+    follow(answer(), press)
   }
 
   const content = (
@@ -165,7 +208,7 @@ export function IssuedLink({
       />
       <p className={styles.note}>{note ?? t('issuedLink.note')}</p>
       <ButtonRow>
-        <Button disabled={disabled} onClick={() => void onCopy()}>
+        <Button disabled={disabled} onClick={onCopy}>
           {t('issuedLink.copy')}
         </Button>
         {actions}

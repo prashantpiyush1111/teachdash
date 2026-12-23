@@ -362,7 +362,7 @@ page (web-profile R4); else, and after a reload, to their own cabinet.
 
 ### Requirement: R7 Join page for a visitor
 
-`/join`, open to all in the public frame (web-client R43), SHALL keep the URL token in the address bar, await the session check and ask for the link's teacher (student-enrolment R9). A visitor SHALL see the constant heading "Join your teacher", the teacher's name and a form with a required native language, none preselected, a hint and options sorted by shown name. Empty fields SHALL be marked and block sending. A join SHALL open `/student` with a one-time "You joined {teacher}." status.
+`/join`, open to all in the public frame (web-client R43), SHALL keep the URL token in the address bar, await the session check and ask for the link's teacher (student-enrolment R9). If the token changes, the page SHALL start anew for it; a sent join holds the change until it fails or its load finds no session. A visitor SHALL see the constant heading, the teacher's name and a form with a required native language. A join SHALL open `/student` with a one-time "You joined {teacher}." status.
 
 #### Scenario: web-auth/R7-S1 A visitor joins and lands in the student cabinet
 - **GIVEN** `/join#token=abc` is opened by a visitor, the preview answers 200 with the teacher name "Мария", and the join answers 201
@@ -391,7 +391,7 @@ page (web-profile R4); else, and after a reload, to their own cabinet.
 - **WHEN** the form is shown
 - **THEN** the title is "Join your teacher" (Russian «Присоединение к учителю») and a muted line names the teacher
 - **AND** the fields are, in order, name, email, time zone (the browser's zone preselected), native language (the option "Choose a language" selected, none preselected), password and repeat, each with its label above it
-- **AND** under the language select a hint reads "If your language is not listed, choose the one you understand best, usually English." (Russian text `join.languageHint`), the password fields carry the `new-password` autocomplete token, and the submit button is full width and reads "Create account and join"
+- **AND** under the language select a hint reads "If your language is not listed, choose the one you understand best, usually English." (Russian text `join.languageHint`), the password fields carry the `new-password` autocomplete token, and the submit button reads "Create account and join" and is full width below `64rem` (web-client R27-S9)
 
 #### Scenario: web-auth/R7-S6 No language chosen sends nothing
 - **GIVEN** the form is filled except the native language
@@ -413,6 +413,9 @@ page (web-profile R4); else, and after a reload, to their own cabinet.
 - **WHEN** the visitor submits
 - **THEN** a danger banner (`role="alert"`) above the submit says that an account with this email exists, to sign in with it and then open this link again, or to use another email, and holds a "Sign in" link to `/login`
 - **AND** the entered values are kept and focus goes to the email field
+- **AND** typing in the email field removes the banner, and removes `aria-invalid` and the banner's description from the field; focus stays in the field and the other values are kept
+- **AND** in a second run, editing another field keeps the banner and the mark of the email field
+- **AND** a later submit sends a new request
 
 #### Scenario: web-auth/R7-S10 An invalid, used or replaced link
 - **GIVEN** the preview answers 410 `LINK_INVALID`, and in a second run the preview answers 200 and the join answers 410
@@ -429,14 +432,18 @@ page (web-profile R4); else, and after a reload, to their own cabinet.
 - **AND** after "Try again" focus is on the page title, both when the answer is a new failure and when the form is shown
 
 #### Scenario: web-auth/R7-S12 A failed join keeps the entered values
-- **GIVEN** the form is filled and the join request itself fails: it answers 429 `RATE_LIMITED`, in a second run 500 (a failure of the session load after a successful join is R7-S16)
+- **GIVEN** the form is filled and the join request itself fails: it answers 429 `RATE_LIMITED`, in a second run 500, in a third it fails with a network error (a failure of the session load after a successful join is R7-S16)
 - **WHEN** the visitor submits
 - **THEN** a danger banner (`role="alert"`) above the submit shows the translated message, every entered value is kept, the form is enabled again and a second submit sends a new request
+- **AND** after a submit by a click on the submit button focus is on that button, and after a submit by Enter in a field focus is on that field; it is never on `<body>`
+- **AND** a control the person moved focus to while the request ran (for example the "Sign in" link) keeps it
 
 #### Scenario: web-auth/R7-S13 While the join runs
 - **GIVEN** the join request is held
 - **WHEN** the visitor submits
 - **THEN** the submit button shows its busy label ("Creating account…", Russian «Создание учётной записи…»), is disabled, has `aria-busy="true"` and keeps its minimum width, and one request is sent even when the form is submitted twice
+- **AND** the name, email, time zone, native language, password and repeat fields and the "Show" buttons of the password fields are disabled, the entered values staying visible
+- **AND** after the request fails they are enabled again
 
 #### Scenario: web-auth/R7-S14 A visitor with an account is pointed to Sign in
 - **GIVEN** the form is shown
@@ -454,6 +461,7 @@ page (web-profile R4); else, and after a reload, to their own cabinet.
 - **GIVEN** the form is filled, the join answers 201 and the following `/api/me` fails
 - **WHEN** the visitor submits
 - **THEN** the title and the startup error with "Try again" are shown, the join form is never shown again and no second join request is sent
+- **AND** when the startup error replaces the form, focus is on the page title
 - **AND** after the backend recovers, pressing "Try again" loads the new student and opens `/student` with the status "You joined Мария."
 
 #### Scenario: web-auth/R7-S17 The language list fails or is slow
@@ -485,6 +493,41 @@ page (web-profile R4); else, and after a reload, to their own cabinet.
 - **THEN** after "Choose a language" the options are "English", "French", "German", "Russian", "Spanish", in this order
 - **AND** after the visitor chooses "German" and switches the UI language to `ru`, the options are «Английский», «Испанский», «Немецкий», «Русский», «Французский», in this order, and «Немецкий» is still selected
 
+#### Scenario: web-auth/R7-S21 A new link in the same tab drops the old one
+- **GIVEN** a visitor on `/join#token=abc` sees the invalid-link banner, and in other runs has the form partly filled, sees the `EMAIL_TAKEN` banner after a submit, sees a 429 banner after a submit, or sees the "Try again" state of R7-S11
+- **WHEN** the fragment changes to `#token=def`, whose preview answers 200 with another teacher's name
+- **THEN** nothing of the old link is left: no banner, alert, "Try again" or typed value, and the new teacher's form is empty, as on a first opening
+- **AND** exactly one preview request carries the token "def", in its request body only: no request URL holds it
+- **AND** focus is on the page title
+
+#### Scenario: web-auth/R7-S22 The same token, no token and Back
+- **GIVEN** a visitor has partly filled the form of `/join#token=abc`
+- **WHEN** the fragment changes and holds the same token "abc"
+- **THEN** no request is sent and the form keeps its values
+- **AND** when the fragment then changes to one without a token, the message and the "Sign in" link of R7-S3 are shown, with no form, no request and focus on the page title
+- **AND** when the visitor then goes Back to `/join#token=abc`, the token "abc" is checked again with one preview request, the form is empty and focus is on the page title
+
+#### Scenario: web-auth/R7-S23 A pending check of the old link is dropped
+- **GIVEN** the preview of the token "abc" is held
+- **WHEN** the fragment changes to `#token=def`, and the old preview later answers 200, in a second run 410
+- **THEN** the old request is cancelled and one preview request is sent with "def"
+- **AND** the late answer changes nothing: the page shows what the check of "def" answered
+
+#### Scenario: web-auth/R7-S24 A new link waits for a join that works
+- **GIVEN** the form of `/join#token=abc` for the teacher "Мария" is filled, submitted and the join request is held
+- **WHEN** the fragment changes to `#token=def`
+- **THEN** no preview of "def" is sent and the page stays as it is, with the busy button of R7-S13
+- **AND** when the join then answers 201, `/student` is shown with the status "You joined Мария." and "def" is never checked
+- **AND** in a second run, where the following `/api/me` fails, the startup error is shown, a further change of the fragment there sends no preview, and "Try again" opens `/student` with the same status, again with no preview of the new token
+- **AND** in a third run, with the failed `/api/me` and no further change, where "Try again" finds no session (401), one preview request is sent with "def", the new teacher's form is empty and focus is on the page title
+
+#### Scenario: web-auth/R7-S25 A new link is checked when the pending join fails
+- **GIVEN** the form of `/join#token=abc` is filled, submitted and the join request is held
+- **WHEN** the fragment changes to `#token=def`, and the join then answers 409 `EMAIL_TAKEN`, in other runs 410, 429 or 500
+- **THEN** one preview request is sent with "def", the new teacher's form is empty, focus is on the page title and the failure of the old join is not shown
+- **AND** in a run where the fragment changes to "def" and then to "ghi" before the answer, only "ghi" is checked
+- **AND** in a run where the last change returns to "abc", no preview request is sent and the failure is shown as without a change
+
 ### Requirement: R8 Join page for a signed-in person
 
 A signed-in student SHALL see a "Join {teacher}" button on `/join` and join only by pressing it. A student who already has a teacher SHALL get a message and a cabinet link after the press, and a teacher or admin SHALL get a message and a cabinet link and no form. No signed-in person gets the visitor form.
@@ -492,9 +535,10 @@ A signed-in student SHALL see a "Join {teacher}" button on `/join` and join only
 #### Scenario: web-auth/R8-S1 A signed-in student joins only by pressing the button
 - **GIVEN** a student with no teacher, named "Anna", is signed in, `/join#token=abc` is opened, the preview answers 200 with "Мария", and the join answers 200
 - **WHEN** the page is shown, and later "Join Мария" (Russian «Присоединиться к учителю: Мария») is pressed
-- **THEN** the page shows the title, "You are signed in as Anna." and the button, no form, and no join request is sent until the press
+- **THEN** the page shows the title, "You are signed in as Anna." and the button, no visitor form, and no join request is sent until the press
 - **AND** after the press exactly one join request carries only the token, `/student` is shown for the same student and the status "You joined Мария." appears under the cabinet title
 - **AND** while the request runs the button shows "Joining…" (Russian «Присоединение…») with `aria-busy="true"` and is disabled
+- **AND** in a run where the following `/api/me` fails, the startup error replaces the button, focus is on the page title, and "Try again" opens `/student` with the same status and no second join request
 
 #### Scenario: web-auth/R8-S2 A student already with this teacher
 - **GIVEN** a signed-in student is on `/join#token=abc` and the join answers 409 `ALREADY_ENROLLED`
@@ -517,6 +561,7 @@ A signed-in student SHALL see a "Join {teacher}" button on `/join` and join only
 - **GIVEN** a signed-in student with no teacher, and the join answers 429 `RATE_LIMITED`, in a second run 500
 - **WHEN** the student presses the button
 - **THEN** a danger alert shows the translated message above the button, the button is enabled again and a second press sends a new request
+- **AND** after the failure focus is on the "Join {teacher}" button, also after a click in a browser that does not focus a clicked button; it is never on `<body>`
 - **AND** a failed preview shows the alert and "Try again" of R7-S11
 - **AND** when "Try again" after a failed preview shows the button, focus is on the page title
 
@@ -531,3 +576,11 @@ A signed-in student SHALL see a "Join {teacher}" button on `/join` and join only
 - **GIVEN** a student has just joined and `/student` shows "You joined Мария."
 - **WHEN** the student goes to the profile page and back to `/student`, and then reloads
 - **THEN** the status is not shown again
+
+#### Scenario: web-auth/R8-S8 A new link while a signed-in student is on the page
+- **GIVEN** a signed-in student on `/join#token=abc` sees the message of R8-S2 after a join answered 409
+- **WHEN** the fragment changes to `#token=def`, whose preview answers 200 with another teacher's name
+- **THEN** the message is gone, one preview request is sent with "def", the button "Join {new teacher}" is shown, focus is on the page title and no join request is sent until the press
+- **AND** in a run where the join request of "abc" is held while the fragment changes, no preview of "def" is sent and the page stays as it is
+- **AND** when that join works, `/student` is shown with the old link's teacher in the status and "def" is never checked; when it fails with 409 or 500, "def" is checked and the old failure is not shown
+- **AND** when it works but the following `/api/me` fails and "Try again" then finds no session, "def" is checked for a visitor
