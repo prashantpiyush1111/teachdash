@@ -3779,6 +3779,32 @@ test('[web-admin-teachers/R6-S23] Focus stays on Try again when the retry fails 
   await act(async () => search.release())
 })
 
+test('[web-admin-teachers/R6-S23] A retry that is followed by a failing last page focuses the new Try again', async () => {
+  // given page 8 of 3 fails, then answers empty, and the last page is held
+  let failing = true
+  const answer = searchable(people(45))
+  const last = held()
+  listBackend((params) =>
+    failing
+      ? problem(500, 'INTERNAL_ERROR')
+      : params.get('page') === '2'
+        ? last.promise.then(() => problem(500, 'INTERNAL_ERROR'))
+        : answer(params),
+  )
+  openAt(['/admin?page=8'])
+  await screen.findByRole('alert')
+
+  // when the retry is followed by the load of the last page
+  failing = false
+  press(screen.getByRole('button', { name: en.ui.tryAgain }))
+  await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+  expect(document.activeElement).toBe(document.body)
+  await act(async () => last.release())
+
+  // then
+  await waitForFocus(() => screen.getByRole('button', { name: en.ui.tryAgain }))
+})
+
 test('[web-admin-teachers/R6-S25] Back and Forward keep focus in the pager', async () => {
   // given Next pressed twice with the keyboard, so focus is on Previous of page 3
   listBackend(searchable(people(45)))
@@ -4752,3 +4778,26 @@ test.each([false, true])(
     })
   },
 )
+
+test('[web-admin-teachers/R2-S13] A language retry with focus left on the dialog frame goes to the select', async () => {
+  const requests = languageRequests(languagesResponse, () =>
+    problem(500, 'INTERNAL_ERROR'),
+  )
+  backend({ list: () => jsonPage([]), languages: requests.handler })
+  open()
+  await openDialog()
+  const dialog = screen.getByRole('dialog')
+  const retry = await within(dialog).findByRole('button', {
+    name: en.ui.tryAgain,
+  })
+  retry.focus()
+  fireEvent.click(retry)
+  // as after a click on blank dialog space; jsdom focuses a dialog only with a tabindex
+  dialog.tabIndex = -1
+  dialog.focus()
+  expect(document.activeElement).toBe(dialog)
+
+  await requests.succeed()
+
+  await waitForFocus(languageSelect)
+})

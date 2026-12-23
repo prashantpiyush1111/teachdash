@@ -453,6 +453,7 @@ test('[web-auth/R2-S7] Under StrictMode a startup retry still focuses the h1, an
   const { retry } = await startupError()
   retry.focus()
   fireEvent.click(retry)
+  const focus = vi.spyOn(HTMLElement.prototype, 'focus')
 
   // when
   await backend.answer(userResponse('TEACHER'))
@@ -460,6 +461,10 @@ test('[web-auth/R2-S7] Under StrictMode a startup retry still focuses the h1, an
   // then
   await screen.findByText(en.courses.empty)
   await waitForFocus(heading)
+  expect(focus.mock.contexts.filter((item) => item === heading())).toHaveLength(
+    1,
+  )
+  focus.mockRestore()
 })
 
 async function openProfileMenu() {
@@ -918,6 +923,8 @@ test('[web-client/R29-S9] The login fields and "Show" are disabled while the req
   ]
 
   // when the form is submitted
+  // no control has the focus, as after a click in a browser that does not focus a button
+  ;(document.activeElement as HTMLElement).blur()
   await submitLogin()
   await screen.findByRole('button', { name: en.login.submitting })
 
@@ -936,6 +943,7 @@ test('[web-client/R29-S9] The login fields and "Show" are disabled while the req
     false,
     false,
   ])
+  await waitForFocus(screen.getByRole('button', { name: en.login.submit }))
 })
 
 test('[web-client/R12-S5] Opening the login page asks for the current user once', async () => {
