@@ -62,6 +62,20 @@ The backend calls a language model through one HTTP adapter that speaks OpenAI-c
 
 When any of the first three is blank, the backend starts and logs one warning, the rest of the application is unaffected, and every LLM call answers 503 `LLM_UNAVAILABLE` at once without a request to any provider. The LLM is not part of `/actuator/health`. Timeouts are 5 s to connect and 60 s to read (`teachdash.llm.connect-timeout` and `teachdash.llm.read-timeout`).
 
+### Daily limits and usage records
+
+Features call the model only through the metered client, which limits the tokens (input plus output) of one UTC day. The variables are optional:
+
+| Variable | Meaning |
+| --- | --- |
+| `LLM_DAILY_TOKENS_TEACHER` | Tokens a teacher may use per day. Unset or empty means 200000. |
+| `LLM_DAILY_TOKENS_STUDENT` | Tokens a student may use per day. Unset or empty means 100000. |
+| `LLM_GLOBAL_DAILY_TOKENS` | Cap for all users together per day. Unset or empty means 10000000. |
+
+A value of 0 refuses every call under that limit; a negative value stops the backend at start. A user at or over their limit gets 429 `LLM_LIMIT_REACHED` with `Retry-After` (seconds to UTC midnight). When all users together are at or over the cap, a call gets 503 `LLM_BUDGET_EXHAUSTED`. The admin has no user limit, but their tokens count towards the cap and the cap applies to them. Calls already running are not stopped, so a day can end slightly above a limit.
+
+Each call that got a provider answer is stored as a row in `llm_usage` (user, feature, model, token counts, time; no prompt or answer). A job deletes rows older than 90 days at 04:00 UTC (`teachdash.llm.usage-cleanup.enabled` and `.cron`).
+
 Data location: provider not chosen yet; record its data location when chosen.
 
 Candidate providers that accept OpenAI-style chat completions with `image_url` data URIs (none chosen): Mistral, Scaleway (EU), Gemini (`/v1beta/openai`), Azure OpenAI in an EU region, OpenAI, OpenRouter. Anthropic's compatibility endpoint is for testing only. Gotchas:

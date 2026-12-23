@@ -22,16 +22,16 @@
 
 ## 5. Own usage (backend)
 
-- [ ] 5.1 Implement `LlmUsageController` and `LlmUsageService.today`; verify R6-S1 to S4 pass
+- [x] 5.1 Implement `LlmUsageController` and `LlmUsageService.today`; verify R6-S1 to S4 pass
 
 ## 6. Retention (backend)
 
-- [ ] 6.1 Implement `LlmUsageCleanupService` and `LlmUsageCleanupJob`, and disable the job in `application-test.properties`; verify R4-S10 to S12 pass
+- [x] 6.1 Implement `LlmUsageCleanupService` and `LlmUsageCleanupJob`, and disable the job in `application-test.properties`; verify R4-S10 to S12 pass
 
 ## 7. Deployment (configuration and docs)
 
-- [ ] 7.1 Pass `LLM_DAILY_TOKENS_TEACHER`, `LLM_DAILY_TOKENS_STUDENT` and `LLM_GLOBAL_DAILY_TOKENS` as `${NAME:-}` in `infra/docker-compose.yml`, add them to `.env.example`, and describe in the LLM section of `docs/deployment.md` the variables, their defaults, 0 and negative values, the two error codes and the 90-day retention; verify `docker compose config` shows the three variables
-- [ ] 7.2 Run `./gradlew cleanTest test` and `scripts/check-scenario-coverage.sh`; verify the full suite is green and the approved tests are unchanged
+- [x] 7.1 Pass `LLM_DAILY_TOKENS_TEACHER`, `LLM_DAILY_TOKENS_STUDENT` and `LLM_GLOBAL_DAILY_TOKENS` as `${NAME:-}` in `infra/docker-compose.yml`, add them to `.env.example`, and describe in the LLM section of `docs/deployment.md` the variables, their defaults, 0 and negative values, the two error codes and the 90-day retention; verify `docker compose config` shows the three variables
+- [x] 7.2 Run `./gradlew cleanTest test` and `scripts/check-scenario-coverage.sh`; verify the full suite is green and the approved tests are unchanged
 
 ## Workflow follow-up
 
