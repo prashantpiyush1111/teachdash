@@ -69,6 +69,10 @@ F12 and F13 were accepted.
 
 - **D24** When the address stops being recognised the announcement baseline is forgotten, so the same address recognised again is announced after the pause. On a resync (Discard, Load saved version) the baseline becomes the id and start of the reset payload, as on mount: nothing is announced then.
 
+### Decision D25 during implementation, decided by the main agent on the engineer's delegation (unattended run)
+
+- **D25** Existing tests that design.md did not name at the spec gate are updated for the twelfth type: `e2e/itemReorder.spec.ts` and `e2e/itemSort.spec.ts` (the "Material" count 1 to 2, as web-content-items R2-S2 now says) and `gapFill/Editor.test.tsx`, `gapFill/View.test.tsx`, `ruPages.test.tsx` (entries picked by index). No assertion is dropped and no THEN weakened; a fresh `reviewer` checks the diff of the existing tests.
+
 ### Readings where the issue and the log are silent (not decisions; each is one line to change)
 
 1. "Changed" in D3 means differing from the baseline: the id and start last written to the status, or those at mount. An address that stops being recognised empties the status and forgets the baseline (D22, D24); a resync sets the baseline to the reset payload's (D24).

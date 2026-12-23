@@ -26,7 +26,7 @@ Frontend-only change: no "Failing tests" section and no test review task. Each g
 ## 4. Shots and proofs
 
 - [x] 4.1 Capture the shot list of design.md "UI design" into `frontend/screenshots/ui-item-video/` by `.agents/zshots.md`, the player stubbed; verify each of the ten shots exists.
-- [ ] 4.2 Write the live-check items of design.md for the PR, and under Proofs record that the real player playing in Chrome and in Safari behind the CSP (start time honoured, no error 153) is a live-check item people do: agents' tests never load YouTube, so no agent claims it.
+- [x] 4.2 Write the live-check items of design.md for the PR, and under Proofs record that the real player playing in Chrome and in Safari behind the CSP (start time honoured, no error 153) is a live-check item people do: agents' tests never load YouTube, so no agent claims it.
 
 ## Workflow follow-up
 
