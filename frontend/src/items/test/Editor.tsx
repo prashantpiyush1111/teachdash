@@ -13,6 +13,7 @@ import type { EditorProps } from '../registry'
 import { RowList } from '../rowList/RowList'
 import { focusKey, newId, type Removing } from '../rowList/rows'
 import { useRowFocus } from '../rowList/useRowFocus'
+import { link } from './identity'
 import {
   MAX_OPTION_LENGTH,
   MAX_OPTIONS,
@@ -132,6 +133,9 @@ export function TestEditor({
     // ids are reused by position, so a dialog opened over the old rows must not outlive them
     if (removing !== null) setRemoving(null)
   }
+  // In render, not in an effect or on emit only: the preview projects the payload during its
+  // own render, after this one, and a Save or a reload hands over new objects with no emit.
+  link(payload, rows)
 
   const latest = useRef(rows)
   const snapshot = useRef<readonly Question[] | undefined>(undefined)
