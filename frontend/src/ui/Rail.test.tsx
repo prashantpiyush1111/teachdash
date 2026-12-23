@@ -15,6 +15,7 @@ import en from '../i18n/en.json'
 import ru from '../i18n/ru.json'
 import { Button } from './Button'
 import { Dialog } from './Dialog'
+import { icons, type IconName } from './icons'
 import {
   LeaveGuardProvider,
   useLeaveGuardRegistration,
@@ -35,18 +36,18 @@ afterEach(async () => {
 })
 
 // Stand-in links: the real role lists are too short for "More".
-const link = (to: string, label: string): RoleItem => ({
+const link = (to: string, label: string, icon: IconName): RoleItem => ({
   to,
-  icon: 'book',
+  icon,
   label,
   current: [{ path: to, end: false }],
 })
 const five = [
-  link('/one', 'rail.home'),
-  link('/two', 'rail.teachers'),
-  link('/three', 'rail.courses'),
-  link('/four', 'rail.students'),
-  link('/five', 'header.logout'),
+  link('/one', 'rail.home', 'home'),
+  link('/two', 'rail.teachers', 'people'),
+  link('/three', 'rail.courses', 'book'),
+  link('/four', 'rail.students', 'link'),
+  link('/five', 'header.logout', 'logOut'),
 ]
 const labels = (copy: typeof en) => [
   copy.rail.home,
@@ -62,6 +63,16 @@ function Location() {
   return <output>{useLocation().pathname}</output>
 }
 
+// What an icon draws, whatever its size, to tell which icon a control shows.
+const glyph = (element: Element) => element.querySelector('svg')?.innerHTML
+function drawn(name: IconName) {
+  const Icon = icons[name]
+  const view = render(<Icon />)
+  const inner = glyph(view.container)
+  view.unmount()
+  return inner
+}
+
 // A page with unsaved changes, asking the way the lesson page does.
 function UnsavedPage({ ask }: { ask: LeaveAsk }) {
   const [opener, setOpener] = useState<HTMLElement | null>()
@@ -71,18 +82,23 @@ function UnsavedPage({ ask }: { ask: LeaveAsk }) {
     setOpener(from)
   })
   const close = () => setOpener(undefined)
-  return opener === undefined ? null : (
-    <Dialog
-      title={en.items.discard.title}
-      onCancel={close}
-      onClose={close}
-      returnFocusTo={opener}
-      initialFocus={keep}
-    >
-      <Button ref={keep} onClick={close}>
-        {en.items.discard.cancel}
-      </Button>
-    </Dialog>
+  return (
+    <>
+      <input aria-label="draft" />
+      {opener !== undefined && (
+        <Dialog
+          title={en.items.discard.title}
+          onCancel={close}
+          onClose={close}
+          returnFocusTo={opener}
+          initialFocus={keep}
+        >
+          <Button ref={keep} onClick={close}>
+            {en.items.discard.cancel}
+          </Button>
+        </Dialog>
+      )}
+    </>
   )
 }
 
@@ -174,10 +190,12 @@ test('[web-client/R47-S2] A longer list keeps two links and puts the rest under 
         copy.header.profile,
       ])
       expect(controls(copy)[2]).toBe(more(copy))
-      expect(more(copy).querySelector('svg')).toBeTruthy()
+      expect(glyph(more(copy))).toBe(drawn('more'))
       expect(bar(copy).dataset.columns).toBe('4')
 
       // and the other links are neither in the bar nor in the accessibility tree
+      expect(screen.queryByRole('menu')).toBeNull()
+      expect(screen.queryByRole('menuitem')).toBeNull()
       for (const hidden of labels(copy).slice(2, count)) {
         expect(screen.queryByRole('link', { name: hidden })).toBeNull()
       }
@@ -221,6 +239,7 @@ test('[web-client/R48-S1] The More button is a menu button with an icon and a wo
 
   // and it has one icon (no chevron), its word and no tooltip
   expect(button.querySelectorAll('svg')).toHaveLength(1)
+  expect(glyph(button)).toBe(drawn('more'))
   expect(button.textContent).toBe(en.rail.more)
   expect(button.nextElementSibling).toBe(menu)
 })
@@ -250,7 +269,9 @@ test('[web-client/R48-S2] The menu holds the further links in list order', async
       '/four',
       '/five',
     ])
-    expect(items.every((item) => item.querySelector('svg'))).toBe(true)
+    expect(items.map(glyph)).toEqual(
+      (['book', 'link', 'logOut'] as const).map(drawn),
+    )
     expect(within(menu).queryByRole('menuitemradio')).toBeNull()
     expect(within(menu).queryByRole('group')).toBeNull()
 
@@ -264,6 +285,8 @@ test('[web-client/R48-S5] A link in the menu asks about unsaved changes, and Kee
   // given a page with unsaved changes and the "More" menu open
   const ask = vi.fn<LeaveAsk>()
   renderRail({ ask })
+  const draft = screen.getByRole<HTMLInputElement>('textbox', { name: 'draft' })
+  fireEvent.change(draft, { target: { value: 'Unsaved text' } })
   const menu = openMore()
 
   // when a link is chosen
@@ -283,6 +306,9 @@ test('[web-client/R48-S5] A link in the menu asks about unsaved changes, and Kee
   // then the dialog closes, the draft is kept and focus is on "More"
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(screen.getByRole('status').textContent).toBe('/one')
+  expect(
+    screen.getByRole<HTMLInputElement>('textbox', { name: 'draft' }).value,
+  ).toBe('Unsaved text')
   expect(document.activeElement).toBe(more())
   expect(more().getAttribute('aria-expanded')).toBe('false')
 })
