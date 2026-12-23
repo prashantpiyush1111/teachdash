@@ -20,13 +20,13 @@ See proposal.md for the motivation and the decisions. Paths are under `frontend/
    - Alternatives: keep "Try again" under the banner and reserve the error's height (rejected: 40-63 px of blank in every state, and the stacked foot still moves at 360); keep a disabled "Assign" in the error foot (rejected: contradicts R1-S10).
 3. **`reserveCount`.** `src/ui/PageHeader.tsx` gets `reserveCount?: boolean`. When it is set and there is no `count`, the `.rest` wrapper renders an `aria-hidden` placeholder span with the count's styles, whose text is CSS generated content (`'00'`) with `visibility: hidden`, so there is no DOM text. From 64rem the placeholder is `display: none`. A sample with a width, not an empty line, is needed because on `/teacher/students` the count shares a row with the action: the action must wrap while loading as it will with the count. `AdminTeacherPage.tsx` passes `reserveCount={!notFound}`; `StudentsPage.tsx` passes `reserveCount` and nothing else changes there. Alternative: a full-width blank line (rejected: in `en` at 360 the count sits beside the action, so the header would shrink on arrival).
 4. **Delete count line.** `src/ui/Text.tsx` gets a `reserve?: string` for the `live` form: a grid wrapper with `data-reserve`, whose `::after` shows `content: attr(data-reserve)` with `visibility: hidden`, in the same grid cell as the status region (the `Panel` `reserve` pattern). The pseudo-element has the paragraph's type and `text-wrap: pretty`, with no padding. The margin moves to the wrapper (`margin: 0 0 var(--space-block)`) and the paragraph inside it has `margin: 0` (as `Panel`'s `.reserve > p`): a paragraph margin does not collapse through the grid and would make the gap to the buttons 40 px; the wrapper's margin collapses with the foot's, so it stays 20 px, as today. `src/pages/DeleteImpactLine.tsx` passes `t(pluralKey, { count: 88 })`: 88 takes the `_many` form in `ru`, the longest of its plural forms, so the reserve holds in `ru`; in `en` it takes `_other`. The copy is outside the status region, so the region keeps no child at n = 0 and nothing extra is announced. It lives in the shared part, so #651 inherits it. Alternatives: `min-block-size: 2lh` (rejected: three lines at 320 px or zoom); one line (rejected: the buttons still move for a count of 1 or more).
-5. **`content-visibility`.** In `src/ui/DataTable.module.css`, inside `@media (max-width: 63.999rem)`: `.row { content-visibility: auto; contain-intrinsic-size: auto calc(2 * var(--control-height)); }`. `.row` is a data row only; the header row and follow rows have their own classes. A CSS comment says that the rule stays inside the media query (rows are subgrids from 64rem) and that nothing in a row may rely on overflowing it (menu, tooltip, picker). The accessibility of skipped rows is not measured (see "Risks"). Alternatives: all widths with fixed tracks (large, changes R38 and R40); a wrapper per block of rows (breaks the same way); not at all (rejected: it gives a gain below 64rem).
+5. **No `content-visibility`.** `src/ui/DataTable.module.css` is unchanged. The rule `.row { content-visibility: auto; contain-intrinsic-size: auto calc(2 * var(--control-height)); }` below 64rem was built and removed: WebKit does not correct the scroll position when a skipped row gets its real height, so a scroll to the end stops short (numbers in Clarification 16) and `rail.spec.ts` R36-S24 failed on `phone-safari`. From 64rem it breaks the subgrid columns. Alternatives: a better size guess (rejected: names, languages and table shapes give rows of any height); keeping the last rows rendered (rejected: how many depends on the viewport and on WebKit's undocumented margin); changing the test (rejected: the defect is real).
 6. **`design-code.md` wording**, exact text:
    - "States", in the Loading bullet, replace "Page loading is the text "Loading…" in the page body, with the layout space kept: no spinner or skeleton until lists are real." with: "Page loading is the text "Loading…" in the page body, with no spinner or skeleton until lists are real. A list of unknown height reserves no space: the content grows downward. Space is reserved for what has a known height (a page header's action and count, a dialog's field, a delete dialog's count line)."
    - "Components / Banner", add: "A banner fills its column or container, also when it has a retry; the retry button sits below it at its own width."
    - "Components / Page header", add: "A page whose count or action arrives after loading keeps its line below `64rem`, so its arrival moves nothing."
    - "Components / Dialog", add: "A dialog whose body is one loaded field keeps its height between loading, ready and load error: its body keeps the height of the field or of a two-line banner, whichever is taller, and a load error's "Try again" takes the primary's place in the foot. A delete dialog keeps the count line's height in every state, so its buttons never move."
-   - "Components / Data table", new bullet: "Long lists: below `64rem` data rows (not follow rows) use `content-visibility: auto` with a remembered size (first guess two `--control-height`). From `64rem` rows render in full, an exception to `checklist.md` (lists above 50 items): the rows are subgrids of the table, and containment would stop that and break the columns. Nothing in a row may rely on overflowing it (menu, tooltip, picker)."
+   - "Components / Data table", new bullet: "Long lists: rows render in full at every width, an exception to `checklist.md` (lists above 50 items). `content-visibility: auto` breaks the columns from `64rem` (rows are subgrids of the table), and below it a scroll to the end stops short in WebKit, because rows get their real height only when near. A list that gets too long is paged."
 
 ## Tests
 
@@ -36,7 +36,7 @@ Existing tests that change:
 
 Existing tests that must stay green unchanged: R13-S5 (`childNodes` length 0) in the lesson, part and item dialog tests and `useDeleteImpact.test.tsx`; `PageHeader.test.tsx` R42-S1; `AdminTeacherPage.test.tsx` R7-S5 and R7-S8 (the placeholder adds no text); `dataTable.spec.ts` R42-S2 to S4; `courseStudentsFit.spec.ts` R2-S2.
 
-New: Playwright geometry assertions (jsdom cannot measure) for R31-S12, R42-S5, R7-S5/S8, R1-S10, R13-S2/S5/S6, and the untagged `content-visibility` test (at 360 a 100-row table has `content-visibility: auto` on data rows, all 100 data rows are found by role and the last row's name and button by their accessible names before any scroll, `focus()` on a far row's button leaves it in view, no horizontal scroll; at 1280 the rows are `visible` and subgrid columns align).
+New: Playwright geometry assertions (jsdom cannot measure) for R31-S12, R42-S5, R7-S5/S8, R1-S10, R13-S2/S5/S6.
 
 Gaps kept as today, each 20 px (`--space-block`): in the assign dialog from the bottom of the field's space to the first foot button in loading, ready and load error, and from the select itself to that button when ready; in the delete dialogs from the bottom of the reserved line area to the first button in every state.
 
@@ -76,7 +76,7 @@ The assign dialog's test runs in `en` and `ru` and compares the dialog's height 
 Neither file is edited in this change.
 
 - `visual-criteria.md#6. Density` ("loading states keep the layout steady, with no jumps") reads against item 5, which reserves nothing for a list of unknown height. `design-code.md` ranks above it.
-- `checklist.md` Performance ("`content-visibility: auto` on the rows, or paging" above 50 items) is met only below 64rem. `design-code.md` records the exception.
+- `checklist.md` Performance ("`content-visibility: auto` on the rows, or paging" above 50 items) is not met by the unpaged tables, at any width. `design-code.md` records the exception.
 
 ## Risks / Trade-offs
 
@@ -84,11 +84,9 @@ Neither file is edited in this change.
 - [A `ru` load-error banner of three lines (320 px or zoom) is taller than the field] -> accepted; the floor is 360 px (`web-client` R7).
 - [The count line's reserve is sized with 88] -> a three-digit count is one character longer and could add a line at a rare width; accepted.
 - [The header placeholder is sized with `00`] -> on `/teacher/students` a one-digit count at about 320 px could wrap differently; accepted, 360 px is checked.
+- [From 64rem nothing is reserved: on `/admin/teachers/:id` a name that nearly fills the row (86 characters measured at 1280) lets the count wrap on arrival and the table drops 41 px] -> accepted, as before this change; shorter and longer names move at most 0.4 px.
 - [Full-width banner CSS cannot be proven in jsdom] -> Playwright width assertions, the join-link panel included.
-- [`content-visibility` moved out of the media query later] -> the 1280 Playwright check.
-- [A future menu or tooltip in a row is clipped; a future `scrollIntoView` on a row can stop short in WebKit] -> CSS comment; use `focus()`. Old Safari (before the fix of WebKit bug 283846) can miss skipped rows in find in page.
-- [The scrollbar thumb shifts a little on the first scroll] -> accepted.
-- [A screen reader may not reach the cells of skipped rows until they are near the viewport (inferred, not measured; a by-role test reads the DOM, not the platform tree)] -> VoiceOver live item; undo: remove the two declarations.
+- [A table with hundreds of rows renders them all] -> accepted, as today; paging is the way out.
 - [At 1280 "Cancel" shifts sideways when the assign dialog's load fails, since "Try again" and "Assign" differ in width] -> accepted (decision 18 of the proposal).
 - [PR #868 and PR #878 edit `StudentsPage.tsx` and #863 edits `design-code.md`] -> whichever merges second merges `main` in.
 
@@ -100,7 +98,7 @@ A frontend deploy; rollback is a revert.
 
 ### Screens touched
 
-Every page state with "Try again"; the assign student dialog of the course page; the lesson, part and item delete dialogs; the admin teacher page and `/teacher/students` headers; every `DataTable` below 64rem.
+Every page state with "Try again"; the assign student dialog of the course page; the lesson, part and item delete dialogs; the admin teacher page and `/teacher/students` headers.
 
 This replaces the "no reserve" of the assign dialog in the archived plan `openspec/changes/archive/2026-12-10-ui-course-assign/design.md`: the dialog now keeps the field's height.
 
@@ -125,7 +123,6 @@ This replaces the "no reserve" of the assign dialog in the archived plan `opensp
 | Assign dialog | none/all as today | banner in the field's space, "Try again" in the foot | "Loading…" in the field's space | "Assign" disabled while loading; "Try again" `aria-disabled` while retrying | unchanged |
 | Delete dialogs | n = 0: blank space | failure line, space kept | "Counting students…", space kept | delete stays enabled | count sentence |
 | Headers | unchanged | count line kept below 64rem; not-found: none | count line kept below 64rem | unchanged | count in the kept line |
-| Data tables | unchanged | unchanged | unchanged | unchanged | rows out of view render when near (below 64rem) |
 
 ### Copy
 
@@ -136,11 +133,10 @@ No new or changed i18n key or text.
 - Assign dialog: Tab order on the load error is Close, Cancel, Try again; first focus stays on "Cancel"; a failed first load with focus lost puts it on "Try again"; a successful retry puts it on the select.
 - Delete dialogs: one polite status region from the first frame, as before; the hidden copy is generated content with `visibility: hidden`, not in the accessibility tree; n = 0 announces nothing.
 - Header: the placeholder is `aria-hidden` and has no DOM text.
-- Data rows keep their roles and names. Whether a screen reader reaches the cells of rows far out of view is inferred, not measured (see "Risks").
 
 ### Components and tokens
 
-Reused: `StatusMessage`, `ErrorWithRetry`, `Button`, `Dialog`, `Select`, `Text`, `PageHeader`, `DataTable`. New: `FieldSpace` (layout only). No new token.
+Reused: `StatusMessage`, `ErrorWithRetry`, `Button`, `Dialog`, `Select`, `Text`, `PageHeader`. New: `FieldSpace` (layout only). No new token.
 
 ### Visual plan
 
@@ -164,12 +160,6 @@ Common: no new token, no new i18n key. Density unchanged except the reserves nam
 - Hierarchy: title, muted count, action.
 - Layout: below 64rem one count line is kept (blank) until the count arrives; from 64rem no change. Not-found: no reserve.
 
-**Data tables, below 64rem, loaded**
-- Hierarchy, layout, density, tokens: unchanged; rows out of view are not rendered until near (size guess `2 * --control-height`, no new token).
-
-**Data tables, 64rem and up**
-- No change.
-
 ### Live-check items
 
 - `/teacher/students` (teacher, `ru`, 360): add a student with the list reload failing, then press "Copy": the link box, with its success banner inside, stands over the load error; box and error banner have equal widths, the success banner fills the box, "Try again" has its own width. Not a shot: phone width.
@@ -179,7 +169,6 @@ Common: no new token, no new i18n key. Density unchanged except the reserves nam
 - `/teacher/courses/c` with only the students request failing (teacher, `en`, 1280): the section's banner fills the column. Not a shot: same component.
 - `/teacher/courses/c/lessons/l` with the parts request failing (teacher, `en`, 1280 and 360): full column width. Not a shot: same component.
 - `/profile` and the "Add student" dialog with the languages request failing (teacher, `ru`, 360): the banner fills the form, the button has its own width. Not a shot: same component.
-- `/teacher/courses/c` with over 50 lessons, below 64rem, with VoiceOver (iOS Safari, or macOS Safari narrowed; teacher): moving by rows from the top reaches the name, cells and actions of the last row. Not a shot: screen reader only.
 - `/teacher/courses/c/lessons/l` (teacher, `en`, 1280 and 360): part items load error and reload failure after an add: full outline width. Not a shot: same component.
 - `/student/courses/c/lessons/l` (student, `ru`, 360): answers read failed and result re-read failed blocks. Not a shot: same component, hard state.
 - `/teacher/courses/c/lessons/l/preview` (teacher, `en`, 1280): page and part error. Not a shot: same component.
@@ -187,14 +176,10 @@ Common: no new token, no new i18n key. Density unchanged except the reserves nam
 - Delete lesson / part / item (teacher, `ru`, 360, slow network, a count of 0 and of 2): buttons do not move. Not a shot: phone width, transition.
 - `/admin/teachers/<id>` (admin, `ru`, 360, slow network) and `/teacher/students` (teacher, `ru`, 360): table does not jump when the count arrives. Not a shot: phone only; covered by Playwright geometry.
 - The same transitions on iOS Safari (any role, 360): WebKit not measured.
-- `/teacher/courses/c` with over 50 lessons (teacher, `en` and `ru`, 360): scroll to the end, Move up / Down and Delete on a far row keep it in view with focus. Not a shot: no visible change.
-- `/teacher/courses/c/students/s` (teacher, 360, over 50 lessons): Open / Close on a far row keeps place and focus. Not a shot: same.
-- The same two on iOS Safari, and find in page there. Not a shot: device only.
-- `/teacher/students` (teacher, 360): password reset link box under a far row shows whole, focus ring unclipped. Not a shot: no visible change.
 
 ### Shot list
 
-1280x800. Phone-only behaviour (header reserve) has no shot: the role keeps shots desktop-only; a Playwright assertion at 360 proves it. `content-visibility` applies only below 64rem and changes no pixel at 1280x800.
+1280x800. Phone-only behaviour (header reserve) has no shot: the role keeps shots desktop-only; a Playwright assertion at 360 proves it.
 
 Full screens:
 

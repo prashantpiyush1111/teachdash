@@ -23,16 +23,16 @@ Frontend only: no "Failing tests" section and no test review task. Each slice wr
 - [x] 4.1 Add `e2e/deleteDialogs.spec.ts` with `[web-content-structure/R13-S2]`, `[web-content-structure/R13-S5]` and `[web-content-structure/R13-S6]`: lesson, part and item dialogs, 1280 and 360, `en` and `ru`, the buttons' top edge while the count is held equals the one after 3, 0 and 500, and in every state the gap from the bottom of the reserved line area to the first button is 20 px. See the button-position assertions red (the gap one guards today's 20 px).
 - [x] 4.2 Add `reserve` to `src/ui/Text.tsx` and its CSS and pass it from `src/pages/DeleteImpactLine.tsx` (decision 4). Verify: the new tests green; the lesson, part, item dialog tests and `useDeleteImpact.test.tsx` green unchanged; Playwright `lessons`, `parts`, `items`; build and lint green. Commit.
 
-## 5. Data table rows and design code
+## 5. Data table rows (tried and removed) and design code
 
-- [x] 5.1 Add the untagged `content-visibility` test of design.md "Tests" (all rows and the last row's names by role included) to `e2e/dataTable.spec.ts`, see it red, then add the rule and its comment to `src/ui/DataTable.module.css` (decision 5). Verify: `dataTable`, `lessons`, `studentLessonsFit`, `courseStudentsFit`, `russianFit`, `rail` green on `desktop-chromium`; the new test also green on `phone-safari`.
+- [x] 5.1 Add `content-visibility` to the `DataTable` rows below 64rem with a test. Done in c312a33b and removed again in 49c700e3, with its tests: in WebKit a scroll to the end stopped short (decision 5). Verify: `rail` R36-S24 green on `phone-safari`; `DataTable.module.css` and `dataTable.spec.ts` have no change against `main`.
 - [x] 5.2 Make the wording edits of decision 6 in `.agents/design/design-code.md`. Verify: `scripts/check-design-index` passes. If the permission system refuses the edit, report it and do not work around it. Commit.
 
 ## 6. Full suite, shots, live check
 
 - [ ] 6.1 Full Playwright suite on all 3 projects: the main agent starts the `test-runner` role; no implementer runs it. Verify: its summary; a failure is rerun on its own and reported plainly.
 - [x] 6.2 Take the final shots 1-6 of design.md "Shot list" (item 5 with the pending retry, item 6 with "Counting students…" and the failed count) into `screenshots/ui-states-layout/` by `.agents/zshots.md`. Verify: the files exist.
-- [ ] 6.3 Write the live-check items of design.md "UI design" into the PR block and run them as the brief of the code phase says. Verify: the block in the PR.
+- [x] 6.3 Write the live-check items of design.md "UI design" into the PR block and run them as the brief of the code phase says. Verify: the block in the PR.
 
 ## Workflow follow-up
 
