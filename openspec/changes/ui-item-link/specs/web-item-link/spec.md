@@ -79,7 +79,7 @@ On each Save press the client SHALL check the payload by the address, blank and 
 #### Scenario: web-item-link/R2-S5 Every other fault takes the general message
 - **GIVEN** a link draft with the link title "Ok", UI language `en`, and in a second run `ru`
 - **WHEN** Save is pressed with each address: "https://", "https:///p", "https://:80", "https://?q=1", "https://a.com:0", "https://a.com:65536", "https://a.com:70000", "https://a.com:", "https://a.com:80a", "https://a.com:00080", "https://a.com:٨٠", "https://a.com:80:90", "https://[::1]/", "https://user@example.com", "https://a.com:80@b.com", "https://evil.com\\.example.com" and "https://a.com/x\\y"
-- **THEN** each gives no request and the message "Check the address. It needs a site name, no \ anywhere, no @ before the first /, and a port, if any, from 1 to 65535." («Проверьте адрес. Нужно имя сайта, без \ в любом месте и без @ до первой /, а порт, если есть, от 1 до 65535.»)
+- **THEN** each gives no request and the message "Check the address. It needs a site name, no \ anywhere, no @ before the first /, and a port, if any, from 1 to 65535." («Проверьте адрес. Нужно имя сайта, без \ в любом месте и без @ до первой /, а порт, если есть, от 1 до 65535.»)
 
 #### Scenario: web-item-link/R2-S6 Blank is checked before length, and length counts UTF-16 units
 - **GIVEN** link drafts whose other fields are valid, UI language `en`, and in a second run `ru`
