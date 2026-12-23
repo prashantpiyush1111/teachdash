@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import i18next from 'i18next'
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { afterEach, expect, test, vi } from 'vitest'
 import '../../i18n'
 import { trueFalseEntry, type TrueFalseContent } from './entry'
@@ -127,13 +127,27 @@ test.each([
 
 test('[web-item-true-false/R5-S1] A press before the report effect is not overwritten by the old answer', () => {
   const onAnswer = vi.fn()
-  const { rerender } = render(view(onAnswer, content(2), undefined))
-  onAnswer.mockClear()
-  // the answer does not fit the statement count: the report effect fits it
-  rerender(view(onAnswer, content(3), ['true', null]))
-  expect(onAnswer).toHaveBeenLastCalledWith(['true', null, null])
+  const stored = ['true', null]
+  const { rerender } = render(view(onAnswer, content(2), stored))
+  expect(onAnswer).not.toHaveBeenCalled()
   press(fieldsets()[1], 'False')
-  expect(onAnswer).toHaveBeenLastCalledWith(['true', 'false', null])
+  expect(onAnswer).toHaveBeenLastCalledWith(['true', 'false'])
+  // the parent still passes the old answer; the effect of the count change fits the press
+  rerender(view(onAnswer, content(4), stored))
+  expect(onAnswer).toHaveBeenCalledTimes(2)
+  expect(onAnswer).toHaveBeenLastCalledWith(['true', 'false', null, null])
+})
+
+test('[web-item-true-false/R5-S1] Turning the setting off reports a stored "not-stated" once, as no pick', () => {
+  const onAnswer = vi.fn()
+  const stored = ['not-stated', null, null]
+  const { rerender } = render(view(onAnswer, content(3), stored))
+  expect(onAnswer).not.toHaveBeenCalled()
+  rerender(view(onAnswer, content(3, false), stored))
+  expect(onAnswer).toHaveBeenCalledTimes(1)
+  expect(onAnswer).toHaveBeenLastCalledWith([null, null, null])
+  rerender(view(onAnswer, content(3, false), [null, null, null]))
+  expect(onAnswer).toHaveBeenCalledTimes(1)
 })
 
 test('[web-item-true-false/R5-S2] A press reports the whole array and a statement holds one pick', () => {
@@ -222,6 +236,21 @@ function Harness({
   )
 }
 
+// Counts the marked fieldsets in each commit that applies a new `errors` (as the frame's focus
+// effect would read them).
+let found: number[] = []
+function Probed(props: { start: (string | null)[]; errors: Errors }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    found.push(ref.current!.querySelectorAll('[aria-invalid="true"]').length)
+  }, [props.errors])
+  return (
+    <div ref={ref}>
+      <Harness {...props} />
+    </div>
+  )
+}
+
 const marked = (fieldset: HTMLElement) => ({
   invalid: fieldset.getAttribute('aria-invalid'),
   tabindex: fieldset.getAttribute('tabindex'),
@@ -271,9 +300,10 @@ test.each([
 )
 
 test('[web-item-true-false/R5-S5] A pick clears the mark of its statement only and a new `errors` marks again', () => {
+  found = []
   const first = { 0: ['REQUIRED'], 2: ['REQUIRED'] }
   const { rerender } = render(
-    <Harness start={[null, 'false', null]} errors={first} />,
+    <Probed start={[null, 'false', null]} errors={first} />,
   )
   expect(fieldsets().map((f) => f.getAttribute('aria-invalid'))).toEqual([
     'true',
@@ -291,19 +321,32 @@ test('[web-item-true-false/R5-S5] A pick clears the mark of its statement only a
   expect(fieldsets()[2].getAttribute('aria-invalid')).toBe('true')
 
   // the same `errors` object again marks nothing new; a new object marks the unanswered again
-  rerender(<Harness start={[null, 'false', null]} errors={first} />)
+  rerender(<Probed start={[null, 'false', null]} errors={first} />)
   expect(fieldsets()[0].getAttribute('aria-invalid')).toBeNull()
   rerender(
-    <Harness start={[null, 'false', null]} errors={{ 2: ['REQUIRED'] }} />,
+    <Probed start={[null, 'false', null]} errors={{ 2: ['REQUIRED'] }} />,
   )
   expect(fieldsets().map((f) => f.getAttribute('aria-invalid'))).toEqual([
     null,
     null,
     'true',
   ])
+  // a new object that names the changed statement again marks it, in the commit that applies it
+  rerender(
+    <Probed
+      start={[null, 'false', null]}
+      errors={{ 0: ['REQUIRED'], 2: ['REQUIRED'] }}
+    />,
+  )
+  expect(fieldsets().map((f) => f.getAttribute('aria-invalid'))).toEqual([
+    'true',
+    null,
+    'true',
+  ])
+  expect(found).toEqual([2, 1, 2])
   press(fieldsets()[2], 'False')
   expect(fieldsets()[2].getAttribute('aria-invalid')).toBeNull()
-  expect(screen.queryByText('Choose an answer.')).toBeNull()
+  expect(screen.getAllByText('Choose an answer.')).toHaveLength(1)
 })
 
 test.each([

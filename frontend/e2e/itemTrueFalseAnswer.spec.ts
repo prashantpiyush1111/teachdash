@@ -853,6 +853,48 @@ test('[web-item-true-false/R5-S8] A missing item, a locked answer, a too large b
   }
 })
 
+// ---- R5-S2: keys ----
+
+test('[web-item-true-false/R5-S2] Tab is one stop per group, then Send; ArrowDown changes the pick once; Space checks a focused unchecked radio', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  // Safari and mobile browsers skip or reorder radio stops by their own rules
+  test.skip(
+    phone,
+    'the Tab order of radio groups is asserted in desktop Chromium',
+  )
+  // given the lesson page with nothing picked
+  const seeded = await seed(page, playwright, baseURL, [trueFalse(fiveItem())])
+  await openLesson(page, seeded)
+  const bodies = sentBodies(page)
+
+  // when the student tabs through the groups
+  await radio(page, 1, 'true').focus()
+  await page.keyboard.press('Tab')
+
+  // then each group is one stop and the last stop is Send
+  await expect(radio(page, 2, 'true')).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(radio(page, 3, 'true')).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(sendButton(page)).toBeFocused()
+
+  // and Space checks a focused unchecked radio
+  await radio(page, 1, 'false').focus()
+  await expect(radio(page, 1, 'false')).not.toBeChecked()
+  await page.keyboard.press('Space')
+  await expect(radio(page, 1, 'false')).toBeChecked()
+
+  // and ArrowDown moves the pick of the group to the next box once
+  await page.keyboard.press('ArrowDown')
+  await expect(radio(page, 1, 'not-stated')).toBeChecked()
+  await expect(radio(page, 1, 'false')).not.toBeChecked()
+  await expect(radio(page, 1, 'true')).not.toBeChecked()
+  expect(bodies).toEqual([])
+})
+
 // ---- R5-S9: Enter ----
 
 test('[web-item-true-false/R5-S9] Enter on a radio sends natively and the entry adds no key handler', async ({

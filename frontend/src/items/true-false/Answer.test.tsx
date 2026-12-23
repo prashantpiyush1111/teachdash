@@ -171,6 +171,30 @@ test('[web-item-true-false/R5-S8] A 400 at the answer is the changed-item banner
   expect(checked()).toEqual(['False', 'True', 'Not stated'])
 })
 
+test('[web-item-true-false/R5-S7] A 400 naming both `answer` and `answer[i]` shows the banner only and marks no statement', async () => {
+  backend({
+    [PUT]: () =>
+      problem(400, 'VALIDATION_FAILED', [
+        { field: 'answer', code: 'TOO_SHORT' },
+        { field: 'answer[1]', code: 'INVALID_FORMAT' },
+      ]),
+  })
+  open()
+  await readyAndPickAll()
+
+  fireEvent.click(send())
+
+  const alert = await screen.findByRole('alert')
+  expect(alert.textContent).toContain(en.studentLesson.answerInvalid)
+  expect(document.querySelector('[aria-invalid]')).toBeNull()
+  expect(
+    sets().some((set) =>
+      set.textContent!.includes(en.items.trueFalse.unitErrors.invalid),
+    ),
+  ).toBe(false)
+  expect(checked()).toEqual(['False', 'True', 'Not stated'])
+})
+
 test('[web-item-true-false/R5-S8] A locked answer, a too large body and any other failure are the frame banners and keep the picks', async () => {
   const runs: [Handler, string][] = [
     [() => problem(409, 'HOMEWORK_LOCKED'), en.studentLesson.locked],
