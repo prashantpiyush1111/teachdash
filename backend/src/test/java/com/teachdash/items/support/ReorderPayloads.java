@@ -99,4 +99,35 @@ public final class ReorderPayloads {
 	public static String rawWords(String... entries) {
 		return raw("\"words\"", entries);
 	}
+
+	/** The given number of entries of two units: the first the given letter repeated first times, the second the second letter repeated second times. */
+	public static List<Object> twoUnitEntries(int count, String firstLetter, int first, String secondLetter,
+			int second) {
+		List<Object> entries = new ArrayList<>();
+		for (int i = 0; i < count; i++) {
+			entries.add(entry(firstLetter.repeat(first), secondLetter.repeat(second)));
+		}
+		return entries;
+	}
+
+	/** The 20 entries of the payload at the total length cap (R2-S12 (a)), the first unit of the first entry with the given number of letters "Я". */
+	public static List<Object> capEntries(int firstUnitLength) {
+		List<Object> entries = twoUnitEntries(20, "Я", 250, "Ю", 250);
+		entries.set(0, entry("Я".repeat(firstUnitLength), "Ю".repeat(250)));
+		return entries;
+	}
+
+	/** The given number of entries of 25 units of 500 letters: the first unit "a" x 500 and the others "b" x 500. */
+	public static List<Object> longEntries(int count, int unitsPerEntry) {
+		List<Object> entries = new ArrayList<>();
+		for (int i = 0; i < count; i++) {
+			String[] units = new String[unitsPerEntry];
+			units[0] = "a".repeat(500);
+			for (int k = 1; k < unitsPerEntry; k++) {
+				units[k] = "b".repeat(500);
+			}
+			entries.add(entry(units));
+		}
+		return entries;
+	}
 }

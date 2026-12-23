@@ -1,6 +1,7 @@
 package com.teachdash.items.api;
 
 import static com.teachdash.items.support.ReorderPayloads.EMOJI;
+import static com.teachdash.items.support.ReorderPayloads.capEntries;
 import static com.teachdash.items.support.ReorderPayloads.entries;
 import static com.teachdash.items.support.ReorderPayloads.entry;
 import static com.teachdash.items.support.ReorderPayloads.entryWithHint;
@@ -8,6 +9,7 @@ import static com.teachdash.items.support.ReorderPayloads.fullEntries;
 import static com.teachdash.items.support.ReorderPayloads.json;
 import static com.teachdash.items.support.ReorderPayloads.letters;
 import static com.teachdash.items.support.ReorderPayloads.lettersEntry;
+import static com.teachdash.items.support.ReorderPayloads.longEntries;
 import static com.teachdash.items.support.ReorderPayloads.pairEntries;
 import static com.teachdash.items.support.ReorderPayloads.payload;
 import static com.teachdash.items.support.ReorderPayloads.payloadWithoutMode;
@@ -402,6 +404,88 @@ class ReorderPayloadTest extends ItemApiTest {
 		assertNoEcho(hintSurrogate, "h\\ud800", "\\uD800", "\\ud800", "\\UD800", "�");
 		assertFalse(unitSurrogate.asString().toLowerCase().contains("ud800"));
 		assertFalse(hintSurrogate.asString().toLowerCase().contains("ud800"));
+		// and the part has no item
+		assertEquals(0, countItems(setup.part()));
+	}
+
+	@Test
+	@DisplayName("[item-reorder/R2-S12] Payloads exactly at the total length cap are accepted in both modes and in Cyrillic")
+	void payloadsAtTheTotalLengthCapAreAccepted() {
+		// given a logged-in teacher A with a part
+		var setup = teacherWithPart();
+
+		// when teacher A adds the three payloads (a) to (c) of the scenario
+		var cyrillic = payload("sentences", capEntries(250));
+		List<Object> hundredUnits = new ArrayList<>();
+		for (int i = 0; i < 25; i++) {
+			hundredUnits.add(entry("a".repeat(100), "b".repeat(100), "c".repeat(100), "d".repeat(100)));
+		}
+		var words = payload("words", hundredUnits);
+		var twentyUnits = new String[20];
+		twentyUnits[0] = "a".repeat(500);
+		for (int i = 1; i < 20; i++) {
+			twentyUnits[i] = "b".repeat(500);
+		}
+		var sentences = payload("sentences", entry(twentyUnits));
+		var responses = List.of(add(setup, cyrillic), add(setup, words), add(setup, sentences));
+
+		// then all three responses are 201 with the payloads exactly as sent, and the stored payloads equal the sent ones
+		assertCreated(responses.get(0), cyrillic, 1);
+		assertCreated(responses.get(1), words, 2);
+		assertCreated(responses.get(2), sentences, 3);
+	}
+
+	@Test
+	@DisplayName("[item-reorder/R2-S13] One code unit over the cap is too long on create and on edit, and changes nothing")
+	void oneCodeUnitOverTheCapIsTooLong() {
+		// given a logged-in teacher A with a part holding an item of the type reorder with a valid payload and version 1
+		var setup = teacherWithPart();
+		var original = payload("words", entry("I", "like", "tea"));
+		UUID existing = createItem(setup.teacher(), setup.part(), "reorder", json(original), 1);
+		var over = payload("sentences", capEntries(251));
+
+		// when teacher A adds an item with the payload at the cap plus one code unit, and then edits the existing item with version 1 and that payload
+		var added = add(setup, over);
+		Map<String, Object> edit = new LinkedHashMap<>();
+		edit.put("version", 1);
+		edit.put("payload", over);
+		var edited = setup.client().patch(item(setup.course(), setup.lesson(), setup.part(), existing), edit);
+
+		// then both responses are 400 with payload.entries TOO_LONG and no body contains the sent text
+		expectValidation(added, error("payload.entries", "TOO_LONG"));
+		expectValidation(edited, error("payload.entries", "TOO_LONG"));
+		assertNoEcho(added, "ЯЯЯЯЯЯЯЯЯЯ");
+		assertNoEcho(edited, "ЯЯЯЯЯЯЯЯЯЯ");
+		// and the part has only the existing item, which keeps its payload and version 1
+		assertEquals(1, countItems(setup.part()));
+		assertStoredPayload(existing, json(original));
+		assertEquals(1, readItem(existing).version());
+	}
+
+	@Test
+	@DisplayName("[item-reorder/R2-S14] Too many units and too long a total give one error, and other errors come with it")
+	void tooManyUnitsAndTooLongATotalGiveOneError() {
+		// given a logged-in teacher A with a part
+		var setup = teacherWithPart();
+
+		// when teacher A adds the three payloads (a) to (c) of the scenario
+		var both = add(setup, payload("sentences", longEntries(9, 25)));
+		List<Object> blankFirst = new ArrayList<>(capEntries(250));
+		blankFirst.set(0, entry("", "Ю".repeat(250)));
+		blankFirst.add(entry("Я".repeat(250), "Ю".repeat(250)));
+		var blank = add(setup, payload("sentences", blankFirst));
+		var ownError = add(setup, payload("sentences", capEntries(501)));
+
+		// then (a) has one payload.entries TOO_LONG, (b) that and the blank unit REQUIRED, (c) that and the unit TOO_LONG
+		expectValidation(both, error("payload.entries", "TOO_LONG"));
+		expectValidation(
+				blank,
+				error("payload.entries", "TOO_LONG"),
+				error("payload.entries[0].units[0]", "REQUIRED"));
+		expectValidation(
+				ownError,
+				error("payload.entries", "TOO_LONG"),
+				error("payload.entries[0].units[0]", "TOO_LONG"));
 		// and the part has no item
 		assertEquals(0, countItems(setup.part()));
 	}
