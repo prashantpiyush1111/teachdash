@@ -27,6 +27,8 @@ Decided in the unattended run:
 - **O11** If #863, #860, #882 or #878 lands first, the branch merges `main` (no force-push) and resolves the small overlaps. `items/numeric/entry.tsx` and `items/true-false/entry.tsx` are not edited.
 - **O12** This PR does not finish #753: PR 2 has the preview picks and the numeric dialog body. The issue must stay open (or be reopened) after the merge.
 - **O13** (critic F3). The flow scripts write `Closes #753` into the PR and orchestrators do not edit the description by hand, so the merge closes the issue; the main agent reopens #753 right after the merge (as done for the first PR of #817) or changes the line to "Part of #753" itself before the merge, but only after the `archived` approval, because `gate-check` reads the issue number from `Closes #753`. Written in the proposal and in "Decisions to check".
+- **O14** (code phase) The edits of the existing tests are exactly those of `design.md`, decision 9; a fresh `reviewer` checked them (`reviewer-1.md`, no findings).
+- **O15** (code phase) `[web-item-reorder/R2-S34]` failed once in the PR CI (run 51245545591) in its setup helper `markedEntry`. It is the known flaky test of #815, whose fix is in open PR #863 (3ca85bc1); this PR neither causes it nor repeats the fix, so that the two branches do not both change the helper.
 
 ## Research
 
