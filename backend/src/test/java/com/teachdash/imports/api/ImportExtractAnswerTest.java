@@ -333,4 +333,46 @@ class ImportExtractAnswerTest extends ImportExtractApiTest {
 		assertNothingStored();
 		assertEquals(List.of(a.teacherId() + " import 10/5"), usage());
 	}
+
+	@Test
+	@DisplayName("[content-import/R7-S7] An answer outside the read limits or with unclean keys or nested values is invalid")
+	void anAnswerOutsideTheReadLimitsOrWithUncleanKeysOrNestedValuesIsInvalid() {
+		// given teacher A and answers with a valid status and item text, each with one thing only that rejects it
+		Scene a = scene("a@example.com");
+		Map<String, String> answers = new LinkedHashMap<>();
+		answers.put("control in key", withInItem("\"a\\tb\":1"));
+		answers.put("surrogate in key", withInItem("\"a\\ud800b\":1"));
+		answers.put("control in nested array", withInItem("\"list\":[[\"a\\tb\"]]"));
+		answers.put("control in nested object", withInItem("\"nested\":{\"inner\":\"a\\tb\"}"));
+		answers.put("over 1,000,000 characters",
+				"{\"status\":\"ok\"," + " ".repeat(1_000_000) + "\"item\":{\"text\":\"x\"}}");
+		// the answer and item objects are two levels, so 49 arrays make 51
+		answers.put("nesting over 50", withInItem("\"deep\":" + "[".repeat(49) + "]".repeat(49)));
+		answers.put("number over 1000 characters", withInItem("\"n\":" + "1".repeat(1001)));
+
+		// when
+		Map<String, String> expected = new LinkedHashMap<>();
+		Map<String, String> actual = new LinkedHashMap<>();
+		answers.forEach((label, answer) -> {
+			llm.reset();
+			willAnswer(answer);
+			willAnswer(answer);
+			String outcome = outcome(a.extract());
+			expected.put(label, "422 EXTRACTION_INVALID after 2");
+			actual.put(label, outcome + " after " + llm.requests().size());
+		});
+		llm.reset();
+		willAnswer(withInItem("\"note\":\"a\\nb\",\"list\":[\"a\",[\"b\"]],\"nested\":{\"inner\":\"c\\r\\nd\"}"));
+		String clean = outcome(a.extract());
+
+		// then
+		assertEquals(expected, actual);
+		assertEquals("200", clean);
+		assertEquals(1, llm.requests().size());
+	}
+
+	/** An accepted theory answer with one more property in {@code item}. */
+	private static String withInItem(String property) {
+		return "{\"status\":\"ok\",\"item\":{\"text\":\"x\"," + property + "}}";
+	}
 }
