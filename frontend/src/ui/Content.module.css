@@ -72,6 +72,12 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The marker stays; the item text starts one adjacent space later, so the focus ring of a first
+   element that opens the item (a code block, table, formula or link) is clear of the number. */
+.content ol > li {
+  padding-inline-start: var(--space-adjacent);
+}
+
 .content li > :first-child:not(.formulaScroll) {
   margin-block-start: 0;
 }
@@ -134,16 +140,23 @@
   border-block-end: var(--border-width) solid currentColor;
 }
 
-/* Inline code and the code block (the body font, D9). */
+/* Inline code and the code block (the code font at 0.9 of the text around, E1). */
 .content code {
   padding: 0 var(--space-adjacent);
   background: var(--color-surface-sunken);
   border: var(--border-width) solid var(--color-divider);
   border-radius: var(--radius);
-  font-family: var(--font-body);
-  font-size: inherit;
+  font-family: var(--font-code);
+  font-size: var(--text-code);
   hyphens: none;
   overflow-wrap: normal;
+}
+
+/* On the sunken host (the builder preview box, `data-surface="sunken"`, D6) the sunken fill
+   would vanish into the host, so inline code takes the surface fill (E2). The code block keeps
+   its fill (D3); `pre code` is excluded. */
+:global([data-surface='sunken']) .content :not(pre) > code {
+  background: var(--color-surface);
 }
 
 .content pre {
@@ -152,7 +165,8 @@
   min-inline-size: 100%;
   margin: 0;
   padding: var(--space-group);
-  font-family: var(--font-body);
+  font-family: var(--font-code);
+  font-size: var(--text-code);
   white-space: pre;
   overflow-wrap: normal;
   hyphens: none;
@@ -163,6 +177,7 @@
   background: none;
   border: 0;
   border-radius: 0;
+  font-size: inherit;
 }
 
 /* Scroll regions: a table, a code block or a display formula in a focusable group; the
@@ -181,14 +196,66 @@
 }
 
 .scroll:has(> pre) {
-  background: var(--color-surface-sunken);
+  background-color: var(--color-surface-sunken);
   border: var(--border-width) solid var(--color-divider);
   border-radius: var(--radius);
 }
 
-/* Table */
+/* The scroll cue (D5): a fade from the tree guide colour to transparent on the side that has
+   more content, painted as background layers of the region. The layers are attached to the
+   region's own box (not to its content), so they stay put while the content scrolls, and
+   they sit under the content, so no text is hidden. `data-more` comes from the tracker in
+   `scrollTracker.ts`; no `data-more`, `none` or a region that fits shows nothing. A gradient
+   is not a shadow, and nothing moves, so there is no transition and reduced motion needs no
+   rule. */
+:is(.scroll, .formulaScroll, .formula) {
+  background-repeat: no-repeat;
+  background-size: var(--space-section) 100%;
+}
+
+:is(.scroll, .formulaScroll, .formula)[data-more='start'] {
+  background-image: linear-gradient(
+    to right,
+    var(--color-tree-guide),
+    transparent
+  );
+  background-position: left top;
+}
+
+:is(.scroll, .formulaScroll, .formula)[data-more='end'] {
+  background-image: linear-gradient(
+    to left,
+    var(--color-tree-guide),
+    transparent
+  );
+  background-position: right top;
+}
+
+:is(.scroll, .formulaScroll, .formula)[data-more='both'] {
+  background-image:
+    linear-gradient(to right, var(--color-tree-guide), transparent),
+    linear-gradient(to left, var(--color-tree-guide), transparent);
+  background-position:
+    left top,
+    right top;
+}
+
+/* Forced colours replace the fills: no cue; the classic scrollbar and the code edge remain. */
+@media (forced-colors: active) {
+  :is(.scroll, .formulaScroll, .formula)[data-more] {
+    background-image: none;
+  }
+}
+
+/* Table: as wide as its content, at least as wide as its region, so a fitting table fills
+   the region and a wide one scrolls with every cell on one line; a cell is capped at 30
+   characters of its font so a long cell wraps between words (D1). A word longer than the cap
+   (a URL) stays whole and widens its cell: the cap is on an inline block in the cell, whose
+   min-content floor wins over the cap, which a cap on the cell itself does not allow; being
+   shrink-to-fit it sits where the alignment of the cell puts it (R4-S14). */
 .content table {
-  inline-size: 100%;
+  inline-size: max-content;
+  min-inline-size: 100%;
   border-collapse: collapse;
   font-size: var(--text-base);
   line-height: var(--line-height);
@@ -201,6 +268,13 @@
   hyphens: manual;
   overflow-wrap: normal;
   text-align: start;
+  vertical-align: top;
+}
+
+.cell {
+  display: inline-block;
+  min-inline-size: min-content;
+  max-inline-size: 30ch;
   vertical-align: top;
 }
 

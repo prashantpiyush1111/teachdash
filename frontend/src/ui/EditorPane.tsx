@@ -535,7 +535,7 @@ function ItemPreview({
           {t('items.editor.preview.heading')}
         </h3>
       </div>
-      <div className={styles.box} lang={lang}>
+      <div className={styles.box} lang={lang} data-surface="sunken">
         <View content={content} lang={lang} />
       </div>
     </div>

@@ -1712,24 +1712,34 @@ test('[web-content-items/R6-S1] Prose uses the reading typography', async ({
   ).toEqual(['2px', '0px', '0px', '0px'])
 })
 
-test('[web-content-items/R6-S2] Code uses the body font, the sunken fill, a divider edge and the page radius', async ({
+test('[web-content-items/R6-S2] Code uses the code font at 0.9 of its text, keeps the sunken fill, a divider edge and the page radius', async ({
   page,
 }) => {
   await page.setViewportSize(DESKTOP)
-  await mountContent(page, { sample: 'maths' })
+  const mounted = await mountContent(page, {
+    text: [
+      'A paragraph with `x = y + 1` as inline code.',
+      '```js\nfunction add(a, b) {\n  return a + b\n}\n// a long line that scrolls sideways in its own region, not the page, and so on and on\n```',
+      '## A heading with `code` in it',
+      'A paragraph with `inline code` in it, [a link with `code`](https://example.com/guide) and more text around.',
+      'A paragraph with inline code in it, a link with code and more text around.',
+      '| Name | Note |\n|--|--|\n| Apples | the `fresh` ones |',
+    ].join('\n\n'),
+  })
 
-  const body = await token(page, 'font-family', '--font-body')
+  const code = await token(page, 'font-family', '--font-code')
+  expect(code).toContain('monospace')
   const fill = await token(page, 'color', '--color-surface-sunken')
   const edge = await token(page, 'color', '--color-divider')
   const radius = await token(page, 'border-radius', '--radius')
-  const inline = root(page).locator('p code')
+  const inline = root(page).locator('p code').first()
   const block = root(page).locator('pre')
   const blockBox = block.locator('xpath=..')
   for (const [element, box] of [
     [inline, inline],
     [block, blockBox],
   ] as const) {
-    await expect(element).toHaveCSS('font-family', body)
+    await expect(element).toHaveCSS('font-family', code)
     await expect(box).toHaveCSS('background-color', fill)
     await expect(box).toHaveCSS('border-top-color', edge)
     await expect(box).toHaveCSS('border-top-width', '1px')
@@ -1751,6 +1761,60 @@ test('[web-content-items/R6-S2] Code uses the body font, the sunken fill, a divi
   })
   expect(lines.count).toBe(4)
   expect(lines.rows).toBe(lines.count)
+
+  // the code block is 0.9 of its host text, and its own code is that size, not 0.81
+  const sizes = await block.evaluate((element) => {
+    const size = (node: Element) => parseFloat(getComputedStyle(node).fontSize)
+    return {
+      block: size(element),
+      inner: size(element.querySelector('code')!),
+      host: size(element.parentElement!),
+    }
+  })
+  expect(sizes.block).toBeCloseTo(sizes.host * 0.9, 1)
+  expect(sizes.inner).toBeCloseTo(sizes.block, 1)
+
+  const small = parseFloat(await token(page, 'font-size', '--text-small'))
+  const measured = await root(page)
+    .locator(':not(pre) > code')
+    .evaluateAll((elements) =>
+      elements.map((element) => {
+        const parent = element.parentElement!
+        return {
+          where: parent.tagName.toLowerCase(),
+          family: getComputedStyle(element).fontFamily,
+          size: parseFloat(getComputedStyle(element).fontSize),
+          parent: parseFloat(getComputedStyle(parent).fontSize),
+        }
+      }),
+    )
+  expect(measured.map((entry) => entry.where)).toEqual([
+    'p',
+    'h2',
+    'p',
+    'a',
+    // the cell's text sits in the cap wrapper of design decision 3, a div inside the td
+    'div',
+  ])
+  for (const entry of measured) {
+    expect(entry.family).toBe(code)
+    expect(entry.size).toBeCloseTo(entry.parent * 0.9, 1)
+    expect(entry.size).toBeGreaterThanOrEqual(small)
+  }
+
+  // the code font does not make its line taller
+  const heights = await root(page)
+    .locator('p')
+    .evaluateAll((elements) =>
+      elements.map((element) => element.getBoundingClientRect().height),
+    )
+  expect(heights).toHaveLength(3)
+  expect(heights[1]).toBe(heights[2])
+
+  // nothing is loaded from the network for the code font
+  expect(
+    mounted.requests.filter((url) => /\.(woff2?|ttf|otf)(\?|$)/.test(url)),
+  ).toEqual([])
 })
 
 const REGION_NAMES = {
@@ -1774,22 +1838,33 @@ for (const lang of ['en', 'ru'] as const) {
     await page.setViewportSize(PHONE)
     await mountContent(page, { sample: 'overflow', lang, content: lang })
 
-    // in the order of the text: the display formula, the table, the code block
-    const names = REGION_NAMES[lang]
+    // in the order of the text: the wide inline formula (R6-S8), the display formula, the
+    // table, the code block
+    const [formulaName, tableName, codeName] = REGION_NAMES[lang]
     // macOS WebKit needs Option+Tab to visit all controls and links.
     const tab =
       browserName === 'webkit' && process.platform === 'darwin'
         ? 'Alt+Tab'
         : 'Tab'
-    for (const name of names) {
-      const region = page.getByRole('group', { name, exact: true })
+    const formulas = page.getByRole('group', {
+      name: formulaName,
+      exact: true,
+    })
+    await expect(formulas).toHaveCount(2)
+    await expect(formulas.nth(0)).toHaveAttribute('data-formula', 'inline')
+    const regions = [
+      formulas.nth(0),
+      formulas.nth(1),
+      page.getByRole('group', { name: tableName, exact: true }),
+      page.getByRole('group', { name: codeName, exact: true }),
+    ]
+    for (const region of regions) {
       await expect(region).toHaveCount(1)
       await expect(region).toHaveAttribute('tabindex', '0')
       await expect(region).toHaveCSS('overflow-x', 'auto')
     }
-    for (const name of names) {
+    for (const region of regions) {
       await page.keyboard.press(tab)
-      const region = page.getByRole('group', { name, exact: true })
       await expect(region).toBeFocused()
       await expect(region).toHaveCSS('outline-style', 'solid')
       await expect(region).toHaveCSS('outline-width', '2px')
@@ -1802,19 +1877,201 @@ for (const lang of ['en', 'ru'] as const) {
         })
         .toBeGreaterThan(0)
     }
-    // Tab does not visit an inline formula, and nothing else in the content has a stop
+    // nothing else in the content has a stop
     await page.keyboard.press(tab)
     expect(
       await page.evaluate(() =>
         document.activeElement?.closest('[data-testid=column]'),
       ),
     ).toBeNull()
-    await expect(root(page).locator('[data-formula=inline]')).toHaveAttribute(
-      'tabindex',
-      '-1',
+    // an inline formula that fits its line is no tab stop (the wide one is R6-S8)
+    await page.evaluate(() =>
+      (window as unknown as { __setText: (text: string) => void }).__setText(
+        'A short $x^2$ formula.',
+      ),
     )
+    const inline = root(page).locator('[data-formula=inline]')
+    await expect(inline).toHaveAttribute('data-more', 'none')
+    await expect(inline).toHaveAttribute('tabindex', '-1')
+    await expect(inline).not.toHaveAttribute('role', /.*/)
+    await expect(inline).not.toHaveAttribute('aria-label', /.*/)
   })
 }
+
+// An inline formula with no break point (a fraction): wider than the 360 px column, narrower
+// than the one at 1280.
+const TERMS = Array.from({ length: 18 }, (_, i) => `a_{${i + 1}}`).join(' + ')
+const WIDE_FRACTION = String.raw`\frac{${TERMS}}{b_1 + b_2}`
+const INLINE_FORMULAS = [
+  `Before $${WIDE_FRACTION}$ and after it.`,
+  'A short $x^2$ formula.',
+  `[a link $${WIDE_FRACTION}$ end](https://example.com)`,
+].join('\n\n')
+
+for (const lang of ['en', 'ru'] as const) {
+  test(`[web-content-items/R6-S8] An inline formula wider than its line is a keyboard-reachable scroll region (${lang})`, async ({
+    page,
+    browserName,
+  }) => {
+    await page.setViewportSize(PHONE)
+    await mountContent(page, { text: INLINE_FORMULAS, lang, content: lang })
+    const tab =
+      browserName === 'webkit' && process.platform === 'darwin'
+        ? 'Alt+Tab'
+        : 'Tab'
+    const name = (lang === 'en' ? en : ru).content.scroll.formula
+    const formulas = root(page).locator('[data-formula=inline]')
+    await expect(formulas).toHaveCount(3)
+    const [wide, fits, inLink] = [0, 1, 2].map((i) => formulas.nth(i))
+    await expect(inLink.locator('xpath=ancestor::a')).toHaveCount(1)
+
+    // the wide one is a named group and a tab stop, the one that fits is neither, and the
+    // one in a link has none of the three attributes
+    await expect(wide).toHaveAttribute('tabindex', '0')
+    await expect(wide).toHaveAttribute('role', 'group')
+    await expect(wide).toHaveAttribute('aria-label', name)
+    await expect(page.getByRole('group', { name, exact: true })).toHaveCount(1)
+    await expect(fits).toHaveAttribute('tabindex', '-1')
+    await expect(fits).not.toHaveAttribute('role', /.*/)
+    await expect(fits).not.toHaveAttribute('aria-label', /.*/)
+    for (const attribute of ['tabindex', 'role', 'aria-label']) {
+      await expect(inLink).not.toHaveAttribute(attribute, /.*/)
+    }
+    // the wide one shows the cue of R6-S7 on its cut edge
+    await expect(wide).toHaveAttribute('data-more', 'end')
+    expect(
+      await wide.evaluate(
+        (element) => getComputedStyle(element).backgroundImage,
+      ),
+    ).toContain('linear-gradient')
+    await expect(fits).toHaveAttribute('data-more', 'none')
+
+    // Tab reaches the wide one first and once, with the global ring; the arrow keys scroll it
+    const ringWidth = await token(
+      page,
+      'outline-width',
+      '--border-width-strong',
+      'outline-style: solid',
+    )
+    const ringColour = await token(page, 'color', '--color-focus-ring')
+    await page.keyboard.press(tab)
+    await expect(wide).toBeFocused()
+    await expect(wide).toHaveCSS('outline-style', 'solid')
+    await expect(wide).toHaveCSS('outline-width', ringWidth)
+    await expect(wide).toHaveCSS('outline-color', ringColour)
+    await expect
+      .poll(async () => {
+        await page.keyboard.press('ArrowRight')
+        return wide.evaluate((element) => element.scrollLeft)
+      })
+      .toBeGreaterThan(0)
+    const link = root(page).getByRole('link')
+    await page.keyboard.press(tab)
+    await expect(wide).not.toBeFocused()
+    await expect(link).toBeFocused()
+    // after the link only a browser's own stop (Chromium adds one for the formula in the
+    // link) may follow before focus leaves the content; the formulas are never visited again
+    const focusInside = () =>
+      page.evaluate(
+        () =>
+          document.activeElement?.closest('[data-testid=column]') !== null &&
+          document.activeElement !== document.body,
+      )
+    let inside = true
+    for (let press = 0; press < 2 && inside; press++) {
+      await page.keyboard.press(tab)
+      inside = await focusInside()
+      if (inside) {
+        await expect(wide).not.toBeFocused()
+        await expect(fits).not.toBeFocused()
+      }
+    }
+    // focus has left the content: no renderer stop follows the link
+    expect(inside).toBe(false)
+
+    // widened until the formula fits: an unfocused one goes back to -1 without role and name
+    await page.evaluate(() => (document.activeElement as HTMLElement).blur())
+    await page.setViewportSize(DESKTOP)
+    await expect(wide).toHaveAttribute('tabindex', '-1')
+    await expect(wide).not.toHaveAttribute('role', /.*/)
+    await expect(wide).not.toHaveAttribute('aria-label', /.*/)
+    await expect(wide).toHaveAttribute('data-more', 'none')
+    await expect(page.getByRole('group', { name, exact: true })).toHaveCount(0)
+
+    // narrowed again it is a group again; a focused one keeps its attributes and focus when
+    // the window is widened, and goes back when it loses focus
+    await page.setViewportSize(PHONE)
+    await expect(wide).toHaveAttribute('tabindex', '0')
+    await expect(wide).toHaveAttribute('role', 'group')
+    await wide.focus()
+    await expect(wide).toBeFocused()
+    await page.setViewportSize(DESKTOP)
+    await expect(wide).toHaveAttribute('data-more', 'none')
+    await expect(wide).toBeFocused()
+    await expect(wide).toHaveAttribute('tabindex', '0')
+    await expect(wide).toHaveAttribute('role', 'group')
+    await expect(wide).toHaveAttribute('aria-label', name)
+    await page.evaluate(() => (document.activeElement as HTMLElement).blur())
+    await expect(wide).toHaveAttribute('tabindex', '-1')
+    await expect(wide).not.toHaveAttribute('role', /.*/)
+    await expect(wide).not.toHaveAttribute('aria-label', /.*/)
+  })
+}
+
+test('[web-content-items/R4-S19] A wide formula in a link at 360 px has no attribute of its own and is not clipped', async ({
+  page,
+  browserName,
+}) => {
+  await page.setViewportSize(PHONE)
+  const tab =
+    browserName === 'webkit' && process.platform === 'darwin'
+      ? 'Alt+Tab'
+      : 'Tab'
+  await mountContent(page, {
+    text: `[$$${WIDE_FRACTION}$$](https://example.com)`,
+  })
+  const link = root(page).getByRole('link')
+  await expect(link).toHaveCount(1)
+  const formula = link.locator('[data-formula=inline]')
+  await expect(formula).toHaveCount(1)
+  // nothing inside the link has a tabindex, a group role or a name of its own
+  expect(
+    await link.evaluate(
+      (element) =>
+        element.querySelectorAll('[tabindex], [role="group"], [aria-label]')
+          .length,
+    ),
+  ).toBe(0)
+  // the formula is wider than its column, and the part beyond it can be scrolled to
+  await expect(formula).toHaveAttribute('data-more', 'end')
+  const result = await scrollToEnd(formula, '.katex')
+  expect(result.scrollWidth).toBeGreaterThan(result.clientWidth)
+  expect(result.contentRight).toBeLessThanOrEqual(result.regionRight + 1)
+  await expectPageNotScrolling(page, PHONE.width)
+  // the link is reached by Tab with the global focus ring
+  await page.keyboard.press(tab)
+  await expect(link).toBeFocused()
+  await expect(link).toHaveCSS('outline-style', 'solid')
+  await expect(link).toHaveCSS(
+    'outline-width',
+    await token(
+      page,
+      'outline-width',
+      '--border-width-strong',
+      'outline-style: solid',
+    ),
+  )
+  await expect(link).toHaveCSS(
+    'outline-color',
+    await token(page, 'color', '--color-focus-ring'),
+  )
+  // the plain text keeps tabindex -1 for a formula that fits (R5-S26)
+  await mountContent(page, { text: 'A $a$ formula.' })
+  await expect(root(page).locator('[data-formula=inline]')).toHaveAttribute(
+    'tabindex',
+    '-1',
+  )
+})
 
 for (const lang of ['en', 'ru'] as const) {
   test(`[web-content-items/R6-S4] A wide table, code line and formula do not scroll the page at 360 px (${lang})`, async ({
@@ -1987,6 +2244,325 @@ for (const [lang, sample] of [
   })
 }
 
+// ---------------------------------------------------------------------------------------
+// R6-S7: the scroll cue
+// ---------------------------------------------------------------------------------------
+
+const CUE_COLUMNS = Array.from({ length: 12 }, (_, i) => `Column number ${i}`)
+const CUE_FORMULA = `x = ${Array.from({ length: 60 }, (_, i) => `a_{${i}}`).join(' + ')}`
+// In the order of the page: a wide and a fitting table, code block and display formula.
+const CUE_TEXT = [
+  `| ${CUE_COLUMNS.join(' | ')} |\n|${'--|'.repeat(12)}\n| ${CUE_COLUMNS.join(' | ')} |`,
+  '| One | Two |\n|--|--|\n| 1 | 2 |',
+  '```\n' + 'const total = items.length; '.repeat(40) + '\n```',
+  '```\nshort\n```',
+  `$$${CUE_FORMULA}$$`,
+  '$$x^2$$',
+].join('\n\n')
+const FITS = [false, true, false, true, false, true]
+
+for (const viewport of [DESKTOP, PHONE]) {
+  test(`[web-content-items/R6-S7] A scroll region with more content shows a cue on that side (${viewport.width})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport)
+    const mounted = await mountContent(page, { text: CUE_TEXT })
+    await expect(page.locator('.katex')).toHaveCount(2)
+    const guide = await token(page, 'color', '--color-tree-guide')
+    const cueWidth = await token(page, 'width', '--space-section')
+    const ring = await token(page, 'outline-offset', '--focus-offset')
+    const regions = root(page).getByRole('group')
+    await expect(regions).toHaveCount(6)
+
+    // the paint of a region: the gradient layers, their place and size
+    const paint = (region: Locator) =>
+      region.evaluate((element) => {
+        const style = getComputedStyle(element)
+        return {
+          image: style.backgroundImage,
+          position: style.backgroundPosition,
+          size: style.backgroundSize,
+          attachment: style.backgroundAttachment,
+          shadow: style.boxShadow,
+          transition: style.transitionDuration,
+          before: getComputedStyle(element, '::before').content,
+          after: getComputedStyle(element, '::after').content,
+        }
+      })
+    const expectCue = async (region: Locator, side: string) => {
+      const state = await paint(region)
+      if (side === 'none') {
+        expect(state.image).toBe('none')
+        return
+      }
+      const layers = state.image.split('linear-gradient(').length - 1
+      expect(layers).toBe(side === 'both' ? 2 : 1)
+      // each layer fades from the tree guide colour to transparent
+      expect(state.image.split(guide).length - 1).toBe(layers)
+      expect(state.image).toMatch(/rgba\(0, 0, 0, 0\)|transparent/)
+      expect(state.position.replaceAll('0px', '0%')).toBe(
+        { start: '0% 0%', end: '100% 0%', both: '0% 0%, 100% 0%' }[side],
+      )
+      // `--space-section` wide, the full height of the region, tied to the region's own
+      // box and not to its content, with no shadow, no transition and no overlay element
+      for (const size of state.size.split(', ')) {
+        expect(size).toBe(`${cueWidth} 100%`)
+      }
+      expect(state.attachment.split(', ').every((a) => a === 'scroll')).toBe(
+        true,
+      )
+      expect(state.shadow).toBe('none')
+      expect(state.transition).toBe('0s')
+      expect(state.before).toBe('none')
+      expect(state.after).toBe('none')
+    }
+
+    for (let index = 0; index < 6; index++) {
+      const region = regions.nth(index)
+      // a region that fits shows nothing
+      if (FITS[index]) {
+        await expect(region).toHaveAttribute('data-more', 'none')
+        await expectCue(region, 'none')
+        expect(
+          await region.evaluate((el) => el.scrollWidth - el.clientWidth),
+        ).toBeLessThanOrEqual(1)
+        continue
+      }
+      // at rest: the end side only
+      await expect(region).toHaveAttribute('data-more', 'end')
+      await expectCue(region, 'end')
+      // in the middle: both sides
+      await region.evaluate((el) => {
+        el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2
+      })
+      await expect(region).toHaveAttribute('data-more', 'both')
+      await expectCue(region, 'both')
+      // at the end: the start side only
+      await region.evaluate((el) => {
+        el.scrollLeft = el.scrollWidth
+      })
+      await expect(region).toHaveAttribute('data-more', 'start')
+      await expectCue(region, 'start')
+      // back at the start: the end side again
+      await region.evaluate((el) => {
+        el.scrollLeft = 0
+      })
+      await expect(region).toHaveAttribute('data-more', 'end')
+
+      // a focused region keeps the global ring, outside its box and unchanged; the cue
+      // stays on the region's own paint and does not move the ring
+      await region.focus()
+      await expect(region).toBeFocused()
+      await expect(region).toHaveCSS('outline-style', 'solid')
+      await expect(region).toHaveCSS('outline-width', '2px')
+      await expect(region).toHaveCSS('outline-offset', ring)
+      await expect(region).not.toHaveCSS('outline-color', guide)
+      await expectCue(region, 'end')
+      await page.evaluate(() => (document.activeElement as HTMLElement).blur())
+    }
+
+    // a code region keeps its fill and edge with the cue on (the layers do not replace it)
+    const code = regions.nth(2)
+    await expect(code).toHaveCSS(
+      'background-color',
+      await token(page, 'background-color', '--color-surface-sunken'),
+    )
+    await expect(code).toHaveCSS('border-top-width', '1px')
+    await expectNoViolations(page, mounted)
+  })
+}
+
+for (const [host, hostToken, inlineToken] of [
+  ['sunken', '--color-surface-sunken', '--color-surface'],
+  ['surface', '--color-surface', '--color-surface-sunken'],
+] as const) {
+  test(`[web-content-items/R6-S10] Inline code differs from its host (${host} host)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(DESKTOP)
+    const mounted = await mountContent(page, {
+      host,
+      text: 'A paragraph with `x = y + 1` as inline code.\n\n```js\nconst a = 1\n```',
+    })
+    const hostFill = await token(page, 'background-color', hostToken)
+    const inlineFill = await token(page, 'background-color', inlineToken)
+    const sunken = await token(
+      page,
+      'background-color',
+      '--color-surface-sunken',
+    )
+    const edge = await token(page, 'color', '--color-divider')
+
+    // the host box is the one the fixture marks (or not) as sunken
+    const main = page.locator('main')
+    await expect(main).toHaveCSS('background-color', hostFill)
+    if (host === 'sunken') {
+      await expect(main).toHaveAttribute('data-surface', 'sunken')
+    } else {
+      await expect(main).not.toHaveAttribute('data-surface', /.*/)
+    }
+
+    // the inline code has the fill of the other surface, so it differs from its host, and the
+    // divider edge in both cases
+    const inline = root(page).locator('p code')
+    await expect(inline).toHaveCSS('background-color', inlineFill)
+    expect(inlineFill).not.toBe(hostFill)
+    await expect(inline).toHaveCSS('border-top-color', edge)
+    await expect(inline).toHaveCSS('border-top-width', '1px')
+
+    // the code block keeps its sunken fill on both hosts; its own code has none
+    const block = root(page).locator('pre')
+    await expect(block.locator('xpath=..')).toHaveCSS(
+      'background-color',
+      sunken,
+    )
+    await expect(block.locator('code')).toHaveCSS(
+      'background-color',
+      'rgba(0, 0, 0, 0)',
+    )
+    await expectNoViolations(page, mounted)
+  })
+}
+
+test('[web-content-items/R6-S7] At 360 px a table of five columns shows the cue on its cut edge', async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE)
+  await mountContent(page, { sample: 'table' })
+  const region = root(page).getByRole('group')
+  await expect(region).toHaveCount(1)
+  expect(
+    await region.evaluate((el) => el.scrollWidth - el.clientWidth),
+  ).toBeGreaterThan(1)
+  await expect(region).toHaveAttribute('data-more', 'end')
+  await expect(region).not.toHaveCSS('background-image', 'none')
+  await expect(region).toHaveCSS('background-position', /^100% 0(%|px)$/)
+  await expectPageNotScrolling(page, PHONE.width)
+})
+
+// ---------------------------------------------------------------------------------------
+// R6-S9: table sizing
+// ---------------------------------------------------------------------------------------
+
+const PROSE_CELL =
+  'This cell holds a long sentence of ordinary prose, written to run to about one hundred and ninety characters, so that it has to wrap between its words instead of one very long line.'
+// One 60-character word with no break opportunity (no slash, hyphen or dot: a browser may
+// break a real URL after those, which the cap's wrapping then does, see the report of slice 2).
+const URL_CELL = 'MODELWorldQUIZ'.repeat(5).slice(0, 60)
+
+test('[web-content-items/R6-S9] Table cells size to their content and wrap at a cap', async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE)
+  expect(URL_CELL).toHaveLength(60)
+  expect(PROSE_CELL.length).toBeGreaterThan(170)
+  expect(PROSE_CELL.length).toBeLessThan(210)
+  await mountContent(page, {
+    text: [
+      '| Name | Past | Form | Gerund | Note |\n|--|--|--|--|--|\n| Read | Read | Reads | Reading | Look |\n| Write | Wrote | Writes | Writing | Pen |',
+      '| Term | Meaning |\n|--|--|\n| Cat | Pet |',
+      `| Term | Meaning |\n|--|--|\n| Cat | ${PROSE_CELL} |`,
+      `| Term | Address |\n|--|--|\n| Link | ${URL_CELL} |`,
+    ].join('\n\n'),
+  })
+  const regions = root(page).getByRole('group')
+  await expect(regions).toHaveCount(4)
+  const [five, fits, long, url] = [0, 1, 2, 3].map((i) => regions.nth(i))
+
+  const measure = (region: Locator) =>
+    region.evaluate((element) => {
+      const table = element.querySelector('table')!
+      const probe = document.createElement('span')
+      probe.style.cssText = 'position:absolute;visibility:hidden;width:30ch'
+      element.querySelector('td')!.append(probe)
+      const cap = probe.getBoundingClientRect().width
+      probe.remove()
+      return {
+        region: element.clientWidth,
+        scroll: element.scrollWidth,
+        table: table.getBoundingClientRect().width,
+        cap,
+        cells: [...table.querySelectorAll('th, td')].map((cell) => {
+          const style = getComputedStyle(cell)
+          const range = document.createRange()
+          // the contents of the wrapper block: its own box is not a line
+          range.selectNodeContents(cell.firstElementChild!)
+          const lines = new Set(
+            [...range.getClientRects()].map((rect) => Math.round(rect.top)),
+          )
+          return {
+            text: cell.textContent,
+            lines: lines.size,
+            content:
+              cell.getBoundingClientRect().width -
+              parseFloat(style.paddingLeft) -
+              parseFloat(style.paddingRight),
+            height: cell.getBoundingClientRect().height,
+            textRight: Math.max(
+              ...[...range.getClientRects()].map((rect) => rect.right),
+            ),
+            right: cell.getBoundingClientRect().right,
+          }
+        }),
+      }
+    })
+
+  // five short columns: every cell on one line, the table scrolls, with the cue, rows one
+  // line high
+  const a = await measure(five)
+  for (const cell of a.cells) expect(cell.lines).toBe(1)
+  expect(a.scroll).toBeGreaterThan(a.region + 1)
+  await expect(five).toHaveAttribute('data-more', 'end')
+  expect(new Set(a.cells.map((cell) => Math.round(cell.height))).size).toBe(1)
+
+  // a table that fits fills its region
+  const b = await measure(fits)
+  expect(b.scroll).toBeLessThanOrEqual(b.region + 1)
+  expect(Math.abs(b.table - b.region)).toBeLessThanOrEqual(1)
+  await expect(fits).toHaveAttribute('data-more', 'none')
+
+  // the long cell wraps between words at no more than 30 characters and is not cut, so the
+  // table is not several times as wide as its region
+  const c = await measure(long)
+  const cell = c.cells.find((item) => item.text === PROSE_CELL)!
+  expect(cell.lines).toBeGreaterThan(2)
+  expect(cell.content).toBeLessThanOrEqual(c.cap + 0.5)
+  expect(cell.textRight).toBeLessThanOrEqual(cell.right + 0.5)
+  expect(c.table).toBeLessThan(c.region * 2)
+  // the words stay whole: no word of the cell has more than one line box
+  expect(
+    await long.evaluate((element) => {
+      const td = element.querySelector('td:last-child')!
+      const text = td.firstElementChild!.firstChild as Text
+      const broken: string[] = []
+      let at = 0
+      for (const word of text.data.split(' ')) {
+        const range = document.createRange()
+        range.setStart(text, at)
+        range.setEnd(text, at + word.length)
+        if (
+          new Set([...range.getClientRects()].map((r) => Math.round(r.top)))
+            .size > 1
+        )
+          broken.push(word)
+        at += word.length + 1
+      }
+      return broken
+    }),
+  ).toEqual([])
+
+  // a word longer than the cap stays whole, widens its cell past the cap and the table scrolls
+  const d = await measure(url)
+  const address = d.cells.find((item) => item.text === URL_CELL)!
+  expect(address.lines).toBe(1)
+  // the cell is wider than the cap and the word stays inside it, not over the next cell
+  expect(address.content).toBeGreaterThan(d.cap + 1)
+  expect(address.textRight).toBeLessThanOrEqual(address.right + 0.5)
+  expect(d.scroll).toBeGreaterThan(d.region + 1)
+  await expect(url).toHaveAttribute('data-more', 'end')
+  await expectPageNotScrolling(page, PHONE.width)
+})
+
 test('[web-content-items/R6-S6] KaTeX fonts come from the application own domain only', async ({
   page,
 }) => {
@@ -2033,3 +2609,279 @@ $$\sum_{i=1}^{n} \mathcal{F}(i)$$`,
   ).toBe(true)
   await expectNoViolations(page, mounted)
 })
+
+// R6-S12: the text is edited while the content is shown (as the builder preview does).
+const LONG_TABLE =
+  '| One | Two | Three | Four | Five |\n|--|--|--|--|--|\n| Infinitive | Прошедшее | Причастие | Деепричастие | Infinitive |'
+const SHORT_TABLE = '| a |\n|--|\n| b |'
+const LONG_CODE = '```\n' + 'word '.repeat(80) + '\n```'
+const SHORT_CODE = '```\nshort\n```'
+const BEFORE_EDIT = [
+  `Wide $${WIDE_FRACTION}$ then short $x^2$.`,
+  `$$${WIDE_FRACTION}$$`,
+  LONG_TABLE,
+  SHORT_CODE,
+].join('\n\n')
+const AFTER_EDIT = [
+  `Wide $x^2$ then short $${WIDE_FRACTION}$.`,
+  '$$x^2$$',
+  SHORT_TABLE,
+  LONG_CODE,
+].join('\n\n')
+
+for (const lang of ['en', 'ru'] as const) {
+  test(`[web-content-items/R6-S12] A text edit leaves no stale cue or attribute (${lang})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(PHONE)
+    await mountContent(page, { text: BEFORE_EDIT, lang, content: lang })
+    const [formulaName, tableName, codeName] = REGION_NAMES[lang]
+    const inlines = root(page).locator('[data-formula=inline]')
+    const display = root(page)
+      .locator('[data-formula=display]')
+      .locator('xpath=..')
+    const table = page.getByRole('group', { name: tableName, exact: true })
+    const code = page.getByRole('group', { name: codeName, exact: true })
+    await expect(inlines).toHaveCount(2)
+
+    // before the edit: the wide ones overflow, the short ones fit
+    await expect(inlines.nth(0)).toHaveAttribute('data-more', 'end')
+    await expect(inlines.nth(1)).toHaveAttribute('data-more', 'none')
+    await expect(display).toHaveAttribute('data-more', 'end')
+    await expect(table).toHaveAttribute('data-more', 'end')
+    await expect(code).toHaveAttribute('data-more', 'none')
+    await expect(inlines.nth(0)).toHaveAttribute('tabindex', '0')
+    await expect(inlines.nth(1)).toHaveAttribute('tabindex', '-1')
+
+    await page.evaluate(
+      (text) =>
+        (window as unknown as { __setText: (text: string) => void }).__setText(
+          text,
+        ),
+      AFTER_EDIT,
+    )
+
+    // after it: each region shows the cue of its new content only
+    await expect(table).toHaveAttribute('data-more', 'none')
+    await expect(code).toHaveAttribute('data-more', 'end')
+    await expect(display).toHaveAttribute('data-more', 'none')
+    await expect(inlines.nth(0)).toHaveAttribute('data-more', 'none')
+    await expect(inlines.nth(1)).toHaveAttribute('data-more', 'end')
+    // the inline formula that is now short has tabindex -1 and no role and name, the one
+    // that is now wide has tabindex 0, the role and the name
+    await expect(inlines.nth(0)).toHaveAttribute('tabindex', '-1')
+    await expect(inlines.nth(0)).not.toHaveAttribute('role', /.*/)
+    await expect(inlines.nth(0)).not.toHaveAttribute('aria-label', /.*/)
+    await expect(inlines.nth(1)).toHaveAttribute('tabindex', '0')
+    await expect(inlines.nth(1)).toHaveAttribute('role', 'group')
+    await expect(inlines.nth(1)).toHaveAttribute('aria-label', formulaName)
+    // (the display formula's own group is the second one of that name)
+    await expect(
+      page.getByRole('group', { name: formulaName, exact: true }),
+    ).toHaveCount(2)
+    await expect(
+      root(page).locator('[data-formula=inline][role=group]'),
+    ).toHaveCount(1)
+    // no cue of the old text is left: only the code block and the wide inline formula show one
+    expect(
+      await root(page).evaluate(
+        (element) => element.querySelectorAll('[data-more=end]').length,
+      ),
+    ).toBe(2)
+  })
+}
+
+// R6-S11: the ring of the first element of an ordered item is clear of the marker.
+const MARKER_TERMS = Array.from({ length: 90 }, (_, i) => `a_{${i + 1}}`).join(
+  ' + ',
+)
+const MARKER_KINDS: Record<string, (indent: string) => string> = {
+  'display formula': (indent) =>
+    `$$\\frac{${MARKER_TERMS}}{b}$$\n${indent}tail`,
+  'code block': (indent) =>
+    `\`\`\`\n${indent}${'const wide = 1; '.repeat(40)}\n${indent}\`\`\`\n${indent}tail`,
+  table: (indent) =>
+    [
+      `| ${Array.from({ length: 8 }, (_, i) => `Heading ${i}`).join(' | ')} |`,
+      `|${'--|'.repeat(8)}`,
+      `| ${Array.from({ length: 8 }, () => 'x'.repeat(24)).join(' | ')} |`,
+    ].join(`\n${indent}`),
+  link: () => '[a link that opens the item](https://example.com) and text',
+}
+
+function numberedList(kind: string, nested = false) {
+  const items = Array.from({ length: 10 }, (_, i) => {
+    const n = i + 1
+    const marker = `${n}.`
+    const indent = ' '.repeat(marker.length + 1)
+    const body =
+      n === 1 || n === 10 ? MARKER_KINDS[kind](indent) : `plain item ${n}`
+    const tail = nested && n === 2 ? `\n${indent}1. nested one` : ''
+    return `${marker} ${body}${tail}`
+  })
+  return items.join('\n')
+}
+
+// The ink of the marker: the right-most column of marks in a strip left of the first
+// element of an item, read from a screenshot (the marker is no element and has no box).
+async function markerInkRight(page: Page, first: Locator) {
+  const geometry = await first.evaluate((element) => {
+    const box = element.getClientRects()[0]
+    return {
+      left: box.left + window.scrollX,
+      top: box.top + window.scrollY,
+      height: Math.min(box.height, 160),
+      ratio: window.devicePixelRatio,
+    }
+  })
+  // the strip starts above the element too (WebKit sets the marker higher than a block's top)
+  // and stops 3 px short of the element: rounding to device pixels must not take in a
+  // pixel of its text, and the marker ink is further away than that without the padding too
+  const stop = geometry.left - 3
+  const width = 72
+  const png = await page.screenshot({
+    fullPage: true,
+    scale: 'device',
+    clip: {
+      x: Math.max(0, stop - width),
+      y: Math.max(0, geometry.top - 16),
+      width: Math.min(width, stop),
+      height: geometry.height + Math.min(16, geometry.top),
+    },
+  })
+  const clipLeft = Math.max(0, stop - width)
+  const inkColumn = await page.evaluate(
+    async ([base64]) => {
+      const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))
+      const bitmap = await createImageBitmap(new Blob([bytes]))
+      const canvas = document.createElement('canvas')
+      canvas.width = bitmap.width
+      canvas.height = bitmap.height
+      const context = canvas.getContext('2d')!
+      context.drawImage(bitmap, 0, 0)
+      const { data } = context.getImageData(0, 0, bitmap.width, bitmap.height)
+      const background = [data[0], data[1], data[2]]
+      let right = -1
+      for (let y = 0; y < bitmap.height; y += 1) {
+        for (let x = 0; x < bitmap.width; x += 1) {
+          const at = (y * bitmap.width + x) * 4
+          const difference = Math.max(
+            Math.abs(data[at] - background[0]),
+            Math.abs(data[at + 1] - background[1]),
+            Math.abs(data[at + 2] - background[2]),
+          )
+          if (difference > 48 && x > right) right = x
+        }
+      }
+      return right
+    },
+    [png.toString('base64')],
+  )
+  expect(inkColumn, 'the marker has ink in the strip').toBeGreaterThanOrEqual(0)
+  return clipLeft + (inkColumn + 1) / geometry.ratio
+}
+
+for (const width of [1280, 360]) {
+  for (const kind of Object.keys(MARKER_KINDS)) {
+    test(`[web-content-items/R6-S11] The ring of an ordered item opening with a ${kind} is clear of its marker (${width})`, async ({
+      page,
+      browserName,
+    }) => {
+      await page.setViewportSize({ width, height: 800 })
+      await mountContent(page, { text: numberedList(kind, true) })
+      const tab =
+        browserName === 'webkit' && process.platform === 'darwin'
+          ? 'Alt+Tab'
+          : 'Tab'
+      const list = root(page).locator('> ol')
+      const items = list.locator('> li')
+      await expect(items).toHaveCount(10)
+      const first = (n: number) =>
+        items
+          .nth(n)
+          .locator(kind === 'link' ? 'a' : '[tabindex="0"]')
+          .first()
+
+      // the text of an ordered item starts one adjacent space later; the list is unchanged
+      const adjacent = await token(page, 'padding-left', '--space-adjacent')
+      const section = await token(page, 'padding-left', '--space-section')
+      const block = await token(page, 'padding-left', '--space-block')
+      await expect(list).toHaveCSS('padding-left', section)
+      for (const n of [0, 1, 9]) {
+        await expect(items.nth(n)).toHaveCSS('padding-left', adjacent)
+      }
+      // a nested list keeps its own padding, and its items get the same
+      const nested = items.nth(1).locator('> ol')
+      await expect(nested).toHaveCSS('padding-left', block)
+      await expect(nested.locator('> li')).toHaveCSS('padding-left', adjacent)
+
+      // the marker ink, then the ring of the first element, at 1. and at 10.
+      const ink: number[] = []
+      for (const n of [0, 9]) {
+        await first(n).scrollIntoViewIfNeeded()
+        ink.push(await markerInkRight(page, first(n)))
+      }
+      for (const [at, n] of [0, 9].entries()) {
+        await first(n).scrollIntoViewIfNeeded()
+        // reach the element from the previous stop with the keyboard
+        await page.keyboard.press(tab)
+        const target = first(n)
+        let reached = await target.evaluate((e) => e === document.activeElement)
+        for (let i = 0; i < 3 && !reached; i += 1) {
+          await page.keyboard.press(tab)
+          reached = await target.evaluate((e) => e === document.activeElement)
+        }
+        expect(reached, `the element of item ${n + 1} has the focus`).toBe(true)
+        const ring = await target.evaluate((element) => {
+          const style = getComputedStyle(element)
+          const box = element.getClientRects()[0]
+          return {
+            style: style.outlineStyle,
+            reach:
+              parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset),
+            left: box.left + window.scrollX,
+          }
+        })
+        expect(ring.style).toBe('solid')
+        const gap = ring.left - ring.reach - ink[at]
+        expect(
+          gap,
+          `ring to marker ink at ${n + 1}.: ${gap}px`,
+        ).toBeGreaterThanOrEqual(2)
+      }
+
+      // the marker does not move: its ink is where it was without the item padding
+      await page.evaluate(() => {
+        for (const li of document.querySelectorAll<HTMLElement>('ol > li')) {
+          li.style.paddingInlineStart = '0'
+        }
+      })
+      await first(0).scrollIntoViewIfNeeded()
+      const bare = await markerInkRight(page, first(0))
+      expect(bare).toBeCloseTo(ink[0], 0)
+    })
+  }
+
+  test(`[web-content-items/R6-S11] A bulleted list is unchanged and the page does not scroll (${width})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await mountContent(page, {
+      text: '- one\n- two with a [link](https://example.com)\n\n1. first item of text that wraps onto a second line when the column is narrow, as a long one does\n2. second',
+    })
+    const bullets = root(page).locator('> ul')
+    await expect(bullets).toHaveCSS(
+      'padding-left',
+      await token(page, 'padding-left', '--space-section'),
+    )
+    await expect(bullets.locator('> li').first()).toHaveCSS(
+      'padding-left',
+      '0px',
+    )
+    await expect(root(page).locator('> ol > li').first()).toHaveCSS(
+      'padding-left',
+      await token(page, 'padding-left', '--space-adjacent'),
+    )
+    if (width === 360) await expectPageNotScrolling(page, width)
+  })
+}
