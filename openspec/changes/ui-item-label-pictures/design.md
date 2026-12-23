@@ -227,6 +227,7 @@ All 1280x800, `en`; no "before" shots (new screens).
 12. Crop: the editor with 12 pictures and 5 extra labels ("Add picture" and "Add extra label" disabled).
 13. Crop: the drag view with every label placed, "All labels are placed." (an item without extra labels).
 14. Crop: the view's empty line (a saved item whose two stored rows are removed and two new rows added).
+15. Crop: the drag view as the student first sees it: every label in the list, nothing selected.
 
 ## Risks / Trade-offs
 
