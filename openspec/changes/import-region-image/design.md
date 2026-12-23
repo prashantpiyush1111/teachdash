@@ -76,8 +76,8 @@ From research (Temurin 25, macOS): only the region divided by the factor is mate
 ## Test plan
 
 - R17-S8 and the other crop tests that need it use an `ImportStorage` `@Primary` test bean (as the existing `SwitchableImportStorageConfig`) whose stream blocks on the first read. R18-S6 makes the decode fail through `RecordingImageReaders` throwing an `IIOException` with an `OutOfMemoryError` cause.
-- Plain test context (media image limit 1000, quota 5000; import max-pixels 10000 applies to uploads only, so pages are written directly with `createImport`, at any size): R17-S4 to S7, S9, R18-S7, S8. A one-colour 32 by 32 JPEG is about 650 bytes, a 100 by 100 noise JPEG about 9000.
-- One extra context for crop tests with the production media limits: R17-S1 to S3, S8, S10, R18-S1 to S4, S6. A scenario that needs no large crop may sit in either.
+- Plain test context (media image limit 1000, quota 5000; import max-pixels 10000 applies to uploads only, so pages are written directly with `createImport`, at any size): R17-S5, S6, S9, R18-S7, S8. A one-colour 32 by 32 JPEG is about 650 bytes, a 100 by 100 noise JPEG about 9000.
+- One extra context for crop tests with the production media limits: R17-S1 to S4, S7, S8, S10, R18-S1 to S4, S6. A scenario that needs no large crop may sit in either.
 - R18-S5 starts the application with other properties, as the tests of content-import/R3-S13.
 - R18-S2: `RecordingImageReaders` also records the source region, the subsampling and the size of the returned raster, and its wrapper forwards `addIIOReadWarningListener` to the wrapped reader, or the helper would miss warnings while the recorder is installed (D13). Close it after the test: the registry is global.
 - R18-S6 calls the helper with blocking `InputStreamSource`s; no sleeps beyond a short bounded wait that the third stream stays unread.
