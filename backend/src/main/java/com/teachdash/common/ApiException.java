@@ -111,6 +111,17 @@ public class ApiException extends RuntimeException {
 		return new ApiException(HttpStatus.TOO_MANY_REQUESTS, "RATE_LIMITED", List.of(), null, retryAfterSeconds);
 	}
 
+	/** The caller used up their daily LLM tokens. */
+	public static ApiException llmLimitReached(long retryAfterSeconds) {
+		return new ApiException(
+				HttpStatus.TOO_MANY_REQUESTS, "LLM_LIMIT_REACHED", List.of(), null, retryAfterSeconds);
+	}
+
+	/** All users together used up the daily LLM tokens; no retry time is promised. */
+	public static ApiException llmBudgetExhausted() {
+		return new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "LLM_BUDGET_EXHAUSTED");
+	}
+
 	public static ApiException unsupportedFileType() {
 		return new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "UNSUPPORTED_FILE_TYPE");
 	}
@@ -171,7 +182,7 @@ public class ApiException extends RuntimeException {
 		return maxImports;
 	}
 
-	/** The Retry-After seconds for a rate-limited error, or null for other errors. */
+	/** The Retry-After seconds for an error that has a known retry time, or null for other errors. */
 	public Long retryAfterSeconds() {
 		return retryAfterSeconds;
 	}
