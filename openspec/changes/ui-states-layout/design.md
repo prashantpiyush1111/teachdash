@@ -13,7 +13,7 @@ See proposal.md for the motivation and the decisions. Paths are under `frontend/
 
 1. **Retry banner width.** `src/ui/ErrorWithRetry.module.css`: drop `align-items: flex-start` from `.box`, add `align-self: stretch` to `.box`, and `.box > button { align-self: flex-start }`. `align-self` is needed where the parent has `align-items: flex-start`: `ui/Panel.module.css` (`pages/JoinLinkPanel.tsx`; without it the banner stays 291 px in a 640 px panel) and `ui/ItemRows.module.css` `.body` (the item reload notice of `pages/LessonPage.tsx`). Every page column is already capped, so no banner becomes too wide. Alternative: a `width` prop per site (rejected: one rule covers all).
 2. **Assign dialog.** `src/pages/AssignStudentDialog.tsx`:
-   - For phases `loading`, `ready` and `error` the body renders one slot that keeps the field's height: a new `src/ui/FieldSpace.tsx` with its CSS module (pages import no CSS), a flex column with `min-block-size: calc(1lh + var(--space-adjacent) + var(--control-height))` and `margin: 0 0 var(--space-block)`. It zeroes its child's margin, with a selector that beats the child's own class (the field's and the text's bottom margins do not collapse through a flex box, which would double the gap to 40 px); the slot's own margin collapses with the foot's top margin, so the gap to the foot stays 20 px, as today. It holds "Loading…", the `Select`, or the danger `StatusMessage`. `none` and `all` render no slot.
+   - For phases `loading`, `ready` and `error` the body renders one slot that keeps the field's height: a new `src/ui/FieldSpace.tsx` with its CSS module (pages import no CSS), a flex column with `min-block-size: max(1lh + var(--space-adjacent) + var(--control-height), 2lh + 2 * var(--space-group))` (the field, or a two-line banner, which is 3.2 px taller at 360; the field sits at the bottom of the space; Clarification 19) and `margin: 0 0 var(--space-block)`. It zeroes its child's margin, with a selector that beats the child's own class (the field's and the text's bottom margins do not collapse through a flex box, which would double the gap to 40 px); the slot's own margin collapses with the foot's top margin, so the gap to the foot stays 20 px, as today. It holds "Loading…", the `Select`, or the danger `StatusMessage`. `none` and `all` render no slot.
    - The `error` phase no longer uses `ErrorWithRetry`. "Try again" is a secondary `Button` in `DialogActions` after "Cancel", where "Assign" stands, with `ariaDisabled={retrying}`, `ref={retryRef}` and presses ignored while retrying.
    - "Assign" and "Try again" have **distinct React keys**: otherwise React may reuse the retry's DOM button as "Assign" after a success, and focus would stay on it instead of moving to the select (R1-S10).
    - The existing focus effects stay; `retryRef` now points at the foot button.
@@ -25,7 +25,7 @@ See proposal.md for the motivation and the decisions. Paths are under `frontend/
    - "States", in the Loading bullet, replace "Page loading is the text "Loading…" in the page body, with the layout space kept: no spinner or skeleton until lists are real." with: "Page loading is the text "Loading…" in the page body, with no spinner or skeleton until lists are real. A list of unknown height reserves no space: the content grows downward. Space is reserved for what has a known height (a page header's action and count, a dialog's field, a delete dialog's count line)."
    - "Components / Banner", add: "A banner fills its column or container, also when it has a retry; the retry button sits below it at its own width."
    - "Components / Page header", add: "A page whose count or action arrives after loading keeps its line below `64rem`, so its arrival moves nothing."
-   - "Components / Dialog", add: "A dialog whose body is one loaded field keeps its height between loading, ready and load error: its body keeps the field's height and a load error's "Try again" takes the primary's place in the foot. A delete dialog keeps the count line's height in every state, so its buttons never move."
+   - "Components / Dialog", add: "A dialog whose body is one loaded field keeps its height between loading, ready and load error: its body keeps the height of the field or of a two-line banner, whichever is taller, and a load error's "Try again" takes the primary's place in the foot. A delete dialog keeps the count line's height in every state, so its buttons never move."
    - "Components / Data table", new bullet: "Long lists: below `64rem` data rows (not follow rows) use `content-visibility: auto` with a remembered size (first guess two `--control-height`). From `64rem` rows render in full, an exception to `checklist.md` (lists above 50 items): the rows are subgrids of the table, and containment would stop that and break the columns. Nothing in a row may rely on overflowing it (menu, tooltip, picker)."
 
 ## Tests
@@ -90,7 +90,7 @@ Neither file is edited in this change.
 - [The scrollbar thumb shifts a little on the first scroll] -> accepted.
 - [A screen reader may not reach the cells of skipped rows until they are near the viewport (inferred, not measured; a by-role test reads the DOM, not the platform tree)] -> VoiceOver live item; undo: remove the two declarations.
 - [At 1280 "Cancel" shifts sideways when the assign dialog's load fails, since "Try again" and "Assign" differ in width] -> accepted (decision 18 of the proposal).
-- [PR #868 edits `StudentsPage.tsx` and #863 edits `design-code.md`] -> whichever merges second merges `main` in.
+- [PR #868 and PR #878 edit `StudentsPage.tsx` and #863 edits `design-code.md`] -> whichever merges second merges `main` in.
 
 ## Migration Plan
 
@@ -152,7 +152,7 @@ Common: no new token, no new i18n key. Density unchanged except the reserves nam
 
 **Assign dialog: loading, ready, load error**
 - Hierarchy: title, then body (field / "Loading…" / banner), then foot; "Assign" is the only primary.
-- Layout: body keeps `1lh + --space-adjacent + --control-height`, then `--space-block` (20 px, as today) to the foot. Loading: muted "Loading…" at the top. Error: danger banner at full width.
+- Layout: body keeps the field (`1lh + --space-adjacent + --control-height`) or a two-line banner (`2lh + 2 * --space-group`), whichever is taller, then `--space-block` (20 px, as today) to the foot. Loading: muted "Loading…" at the top. Error: danger banner at full width.
 - Foot: loading "Cancel", "Assign" (disabled); ready "Cancel", "Assign"; load error "Cancel", secondary "Try again" (busy: `aria-disabled`, keeps focus). Stacked at 360, safe choice first. The buttons' top stays; at 1280 "Cancel" may shift sideways.
 - Other states (none, all, submit error, gone): as today.
 
