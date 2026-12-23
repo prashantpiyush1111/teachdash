@@ -2081,14 +2081,14 @@ for (const lang of ['en', 'ru'] as const) {
     baseURL,
     browserName,
   }) => {
-    // given the lesson page at 1280 x 910 and at 360, an empty part
+    // given the lesson page at 1280 x 960 and at 360, an empty part
     const lesson = await (
       await setup(page, playwright, baseURL, lang)
-    ).fresh(phone ? 360 : 1280, 910)
+    ).fresh(phone ? 360 : 1280, 960)
     const kinds = copy(lang).items
     const names = kinds.types
     for (const width of phone ? [360] : [1280, 360]) {
-      await page.setViewportSize({ width, height: 910 })
+      await page.setViewportSize({ width, height: 960 })
       await lesson.open()
       await expect(page.getByText(kinds.empty)).toBeVisible()
       const sent = recordRequests(page)
@@ -2104,17 +2104,18 @@ for (const lang of ['en', 'ru'] as const) {
       // the entry stands after "List choice" and before "Multiple choice", the last one is
       // still "Sorting into columns"
       const entries = picker.getByRole('button')
-      await expect(entries, at).toHaveCount(11)
+      await expect(entries, at).toHaveCount(12)
       const listed = await entries.evaluateAll((all) =>
         all.map((each) => each.textContent ?? ''),
       )
       const at2 = (full: string) =>
         listed.findIndex((text) => text.startsWith(full))
+      expect(at2(names.video.full), at).toBe(1)
       expect(at2(names.gapFillWordBox.full), at).toBe(
         at2(names.dropdown.full) + 1,
       )
       expect(at2(names.test.full), at).toBe(at2(names.gapFillWordBox.full) + 1)
-      expect(at2(names.sort.full), at).toBe(10)
+      expect(at2(names.sort.full), at).toBe(11)
       const group = picker.getByRole('list', { name: kinds.groups.gaps })
       await expect(group.getByRole('button'), at).toHaveCount(3)
       const entry = group.getByRole('button').nth(2)
@@ -2132,9 +2133,10 @@ for (const lang of ['en', 'ru'] as const) {
       ).toBeVisible()
 
       if (width === 1280) {
-        // the panel does not scroll inside at a viewport height of 910 (the test sets it); on Linux
-        // the panel is about 839 px (en) and 857 px (ru) and the room is the height - 16, so the
-        // minimum height is 855 (en) and 873 (ru)
+        // the panel does not scroll inside at a viewport height of 960 (the test sets it). Twelve
+        // entries are 814 px (en) and 851 px (ru) on macOS, the twelfth adding 49 px; on Linux the
+        // eleven were about 839 px and 857 px, so twelve need about 904 (en) and 922 (ru) with the
+        // room being the height - 16
         const inner = await picker.evaluate((el) => {
           const found: number[] = []
           for (let node = el.parentElement; node; node = node.parentElement) {
@@ -2151,7 +2153,7 @@ for (const lang of ['en', 'ru'] as const) {
         // the Tab order is that of R2-S20: the entries in the DOM order
         const key = tabKey(browserName)
         await entries.first().focus()
-        for (let index = 1; index < 11; index++) {
+        for (let index = 1; index < 12; index++) {
           await page.keyboard.press(key)
           await expect(entries.nth(index), `${at} entry ${index}`).toBeFocused()
         }

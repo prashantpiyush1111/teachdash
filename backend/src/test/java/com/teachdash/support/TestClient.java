@@ -102,12 +102,44 @@ public class TestClient {
 		return spec().urlEncodingEnabled(false).body(body).post(path);
 	}
 
+	/** POST with the given content type and the body sent as in {@link #put(String, String, Object)}. */
+	public Response post(String path, String contentType, String body) {
+		return spec().contentType(utf8(contentType)).body(body.getBytes(java.nio.charset.StandardCharsets.UTF_8))
+				.post(path);
+	}
+
+	/** Sends the path as is, so percent-encoded characters reach the server unchanged. */
+	public Response getWithoutUrlEncoding(String path) {
+		return spec().urlEncodingEnabled(false).get(path);
+	}
+
+	/** Sends the path as is, so percent-encoded characters reach the server unchanged. */
+	public Response patchWithoutUrlEncoding(String path, Object body) {
+		return spec().urlEncodingEnabled(false).body(body).patch(path);
+	}
+
+	/** Sends the path as is, so percent-encoded characters reach the server unchanged. */
+	public Response putWithoutUrlEncoding(String path) {
+		return spec().urlEncodingEnabled(false).put(path);
+	}
+
+	/** Sends the path as is, so percent-encoded characters reach the server unchanged. */
+	public Response deleteWithoutUrlEncoding(String path) {
+		return spec().urlEncodingEnabled(false).delete(path);
+	}
+
 	public Response post(String path) {
 		return spec().post(path);
 	}
 
 	public Response patch(String path, Object body) {
 		return spec().body(body).patch(path);
+	}
+
+	/** PATCH with the given content type and the body sent as UTF-8 bytes exactly as given. */
+	public Response patch(String path, String contentType, String body) {
+		return spec().contentType(utf8(contentType)).body(body.getBytes(java.nio.charset.StandardCharsets.UTF_8))
+				.patch(path);
 	}
 
 	public Response patch(String path) {
@@ -125,7 +157,7 @@ public class TestClient {
 
 	/** PUT with the given content type and the body sent as UTF-8 bytes; a String body is sent as is. */
 	public Response put(String path, String contentType, Object body) {
-		String type = contentType.contains("charset") ? contentType : contentType + "; charset=UTF-8";
+		String type = utf8(contentType);
 		if (body instanceof String text && contentType.contains("x-www-form-urlencoded")) {
 			// RestAssured encodes a form body itself; an ASCII text is sent as is
 			return spec().contentType(type).body(text).put(path);
@@ -134,6 +166,10 @@ public class TestClient {
 			return spec().contentType(type).body(text.getBytes(java.nio.charset.StandardCharsets.UTF_8)).put(path);
 		}
 		return spec().contentType(type).body(body).put(path);
+	}
+
+	private static String utf8(String contentType) {
+		return contentType.contains("charset") ? contentType : contentType + "; charset=UTF-8";
 	}
 
 	public Response delete(String path) {

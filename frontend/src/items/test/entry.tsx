@@ -12,6 +12,7 @@ import type { AnswerResultProps, ItemTypeEntry, ViewProps } from '../registry'
 import { firstLine } from '../text'
 import { TestEditor, type TestPayload } from './Editor'
 import styles from './entry.module.css'
+import { carry, keyOf } from './identity'
 
 // The content of a test item for a student: the questions in the stored order, each with its
 // text, its kind and its options' texts, and no sign of which option is right (web-item-test
@@ -35,7 +36,7 @@ function usableOptions(options: unknown): { text: string }[] {
     const text = objectOf(option)?.text
     if (typeof text !== 'string' || isBlank(text) || seen.has(text)) continue
     seen.add(text)
-    kept.push({ text })
+    kept.push(carry(option, { text }))
   }
   return kept
 }
@@ -54,7 +55,7 @@ function project(payload: TestPayload | null): TestContent {
     if (typeof text !== 'string' || isBlank(text)) continue
     const options = usableOptions(fields.options)
     if (options.length === 0) continue
-    kept.push({ text, multiple: multiple === true, options })
+    kept.push(carry(fields, { text, multiple: multiple === true, options }))
   }
   return { questions: kept }
 }
@@ -69,21 +70,27 @@ function outlineText(payload: TestPayload | null): string {
 }
 
 // The questions of the content as the View reads them: a question that is not an object or
-// holds no text, and an option with no text, count as nothing usable and are skipped.
+// holds no text, and an option with no text, count as nothing usable and are skipped. `key`
+// and `optionKeys` say which question and option is which (see `identity`).
 function questionsOf(content: unknown) {
   const questions = objectOf(content)?.questions
   if (!Array.isArray(questions)) return []
-  return questions.flatMap((question) => {
+  const usable = questions.flatMap((question) => {
     const fields = objectOf(question)
     if (!fields || typeof fields.text !== 'string') return []
-    const options = Array.isArray(fields.options)
-      ? fields.options.map((option) => {
-          const text = objectOf(option)?.text
-          return typeof text === 'string' ? text : ''
-        })
-      : []
-    return [{ text: fields.text, multiple: fields.multiple === true, options }]
+    const raw: unknown[] = Array.isArray(fields.options) ? fields.options : []
+    const options = raw.map((option) => {
+      const text = objectOf(option)?.text
+      return typeof text === 'string' ? text : ''
+    })
+    const multiple = fields.multiple === true
+    return [{ fields, raw, text: fields.text, multiple, options }]
   })
+  return usable.map(({ fields, raw, ...question }, at) => ({
+    ...question,
+    key: keyOf(fields, at),
+    optionKeys: raw.map(keyOf),
+  }))
 }
 
 // The answer of a test item: the option indexes picked in each question, in ascending order,
@@ -132,19 +139,21 @@ function fitsAlready(
 
 // The View of a test item (web-item-test R3, R5): a fieldset per question with the question as
 // its legend, a hint and a list of full-width label rows holding a native radio, or a checkbox
-// when the question takes several answers. Without `onAnswer` (the previews) the state is local,
-// the picks of a question in the order they were made by option index (a radio shows the last
-// one), and nothing is sent. With `onAnswer` it is controlled by the answer frame (R5-S1): the
-// picks are `answer` fitted to the questions and the View keeps none of its own, a press reports
-// the whole fitted array with the picks of a question in ascending order, and the fitted array
-// is reported when the View mounts and when the question count changes, only when `answer` does
-// not already fit. `disabled` disables every fieldset, and a single-choice question has a
-// "Clear choice" button, since a radio cannot be unchecked. A question with an error code in
-// `errors` is marked (`aria-invalid`, `tabindex`, `aria-describedby` naming its hint and its
-// message) and shows one not-valid text under its options, whatever the code: the backend gives
-// only INVALID_TYPE and INVALID_FORMAT at a question (R5-S5). A question whose picks changed
-// since `errors` last changed is not marked (R5-S6). A pick whose question or option is gone is
-// dropped during the render. The native controls announce themselves, so it has no live region.
+// when the question takes several answers. Without `onAnswer` (the previews) the state is
+// local, the picks of a question in the order they were made, by option key (the editor's id
+// of the option, else its index; a radio shows the last one), and nothing is sent. With
+// `onAnswer` it is controlled by the answer frame (R5-S1): the picks are `answer` fitted to
+// the questions and the View keeps none of its own, a press reports the whole fitted array
+// with the picks of a question in ascending order, and the fitted array is reported when the
+// View mounts and when the question count changes, only when `answer` does not already fit.
+// `disabled` disables every fieldset, and a single-choice question has a "Clear choice"
+// button, since a radio cannot be unchecked. A question with an error code in `errors` is
+// marked (`aria-invalid`, `tabindex`, `aria-describedby` naming its hint and its message) and
+// shows one not-valid text under its options, whatever the code: the backend gives only
+// INVALID_TYPE and INVALID_FORMAT at a question (R5-S5). A question whose picks changed since
+// `errors` last changed is not marked (R5-S6). A pick whose question or option is gone is
+// dropped during the render. The native controls announce themselves, so it has no live
+// region.
 function TestView({
   content,
   lang,
@@ -157,7 +166,7 @@ function TestView({
   const base = useId()
   const questions = questionsOf(content)
   const [picks, setPicks] = useState<
-    Readonly<Record<number, readonly number[]>>
+    Readonly<Record<string, readonly string[]>>
   >({})
   const firstRadios = useRef<Record<number, HTMLInputElement | null>>({})
   // The questions whose picks changed since `errors` last changed (their marks are hidden), and
@@ -189,18 +198,15 @@ function TestView({
   }, [questions.length, controlled])
 
   // State derived from props is settled during the render, as React advises.
-  const live: Record<number, readonly number[]> = {}
-  for (const [key, list] of Object.entries(picks)) {
-    const question = questions[Number(key)]
-    const kept = question
-      ? list.filter((option) => option < question.options.length)
-      : []
-    if (kept.length > 0) live[Number(key)] = kept
+  const live: Record<string, readonly string[]> = {}
+  for (const { key, optionKeys } of questions) {
+    const kept = picks[key]?.filter((option) => optionKeys.includes(option))
+    if (kept?.length) live[key] = kept
   }
   const changed =
     Object.keys(live).length !== Object.keys(picks).length ||
     Object.entries(live).some(
-      ([key, list]) => list.length !== picks[Number(key)].length,
+      ([key, list]) => list.length !== picks[key].length,
     )
   if (changed) setPicks(live)
 
@@ -253,19 +259,23 @@ function TestView({
       )
       return
     }
-    const own = live[question] ?? []
+    const { key, optionKeys } = questions[question]
+    const picked = optionKeys[option]
+    const own = live[key] ?? []
     const next = !many
-      ? [option]
-      : own.includes(option)
-        ? own.filter((other) => other !== option)
-        : [...own, option]
-    setPicks({ ...live, [question]: next })
+      ? [picked]
+      : own.includes(picked)
+        ? own.filter((other) => other !== picked)
+        : [...own, picked]
+    setPicks({ ...live, [key]: next })
   }
 
   return (
     <div className={styles.view}>
       {questions.map((question, q) => {
-        const own = shown ? shown[q] : (live[q] ?? [])
+        const own: readonly (number | string)[] = shown
+          ? shown[q]
+          : (live[question.key] ?? [])
         const hintId = `${base}-hint-${q}`
         const marked =
           controlled &&
@@ -275,7 +285,7 @@ function TestView({
         const messageId = `${base}-m${q}`
         return (
           <fieldset
-            key={q}
+            key={question.key}
             className={styles.question}
             aria-describedby={marked ? `${hintId} ${messageId}` : hintId}
             aria-invalid={marked ? 'true' : undefined}
@@ -297,30 +307,37 @@ function TestView({
               )}
             </p>
             <ul className={styles.options}>
-              {question.options.map((text, o) => (
-                <li key={o}>
-                  <label className={styles.row}>
-                    <ChoiceInput
-                      type={question.multiple ? 'checkbox' : 'radio'}
-                      name={question.multiple ? undefined : `${base}-${q}`}
-                      inputRef={
-                        o === 0
-                          ? (node) => {
-                              firstRadios.current[q] = node
-                            }
-                          : undefined
-                      }
-                      checked={
-                        question.multiple
-                          ? own.includes(o)
-                          : own[own.length - 1] === o
-                      }
-                      onChange={() => choose(q, o, question.multiple)}
-                    />
-                    <PlainText text={text} lang={lang || undefined} />
-                  </label>
-                </li>
-              ))}
+              {question.options.map((text, o) => {
+                const option = shown ? o : question.optionKeys[o]
+                return (
+                  <li key={question.optionKeys[o]}>
+                    <label className={styles.row}>
+                      <ChoiceInput
+                        type={question.multiple ? 'checkbox' : 'radio'}
+                        name={
+                          question.multiple
+                            ? undefined
+                            : `${base}-${question.key}`
+                        }
+                        inputRef={
+                          o === 0
+                            ? (node) => {
+                                firstRadios.current[q] = node
+                              }
+                            : undefined
+                        }
+                        checked={
+                          question.multiple
+                            ? own.includes(option)
+                            : own[own.length - 1] === option
+                        }
+                        onChange={() => choose(q, o, question.multiple)}
+                      />
+                      <PlainText text={text} lang={lang || undefined} />
+                    </label>
+                  </li>
+                )
+              })}
             </ul>
             {marked ? (
               <UnitMessages

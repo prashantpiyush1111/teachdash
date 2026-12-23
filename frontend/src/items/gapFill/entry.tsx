@@ -80,9 +80,15 @@ function GapFillView({
   useEffect(() => {
     latest.current = { answer, onAnswer }
   })
+  // The last change and the `answer` it was made over: a change made before the report effect
+  // has run is not in the `answer` that effect sees yet, so the effect fits the change and
+  // never reports the old answer over a keystroke.
+  const lastChange = useRef<{ over: unknown; value: string[] } | null>(null)
   const controlled = onAnswer !== undefined
   useEffect(() => {
-    const { answer: current, onAnswer: report } = latest.current
+    const { answer: rendered, onAnswer: report } = latest.current
+    const change = lastChange.current
+    const current = change && change.over === rendered ? change.value : rendered
     if (report && !fitsAlready(current, gaps)) report(fitted(current, gaps))
   }, [gaps, controlled])
   const blank = content.segments.every(
@@ -150,6 +156,7 @@ function GapFillView({
               if (onAnswer) {
                 const next = fitted(answer, gaps)
                 next[at] = value
+                lastChange.current = { over: answer, value: next }
                 onAnswer(next)
                 return
               }

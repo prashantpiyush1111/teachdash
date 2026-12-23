@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -14,6 +15,7 @@ import { App } from '../../App'
 import en from '../../i18n/en.json'
 import ru from '../../i18n/ru.json'
 import { setWide } from '../../test-viewport'
+import { PREVIEW_DEBOUNCE_MS } from '../../ui/useDebouncedCallback'
 import { ITEM_TYPES, ItemTypesContext } from '../registry'
 
 // The preview of a test item in the editor (web-item-test R4-S1 and R4-S2), the keyboard order
@@ -182,6 +184,25 @@ async function open(
   ).findByRole('group', { name: tr('label') })
 }
 
+const move = (direction: 'up' | 'down', number: number) =>
+  fireEvent.click(
+    button(
+      i18next.t(`items.move.${direction}For`, {
+        title: tr('questionHeading', { number }),
+      }),
+    ),
+  )
+// Lets the preview delay pass, for the checks that something stays.
+const settle = () =>
+  act(
+    () =>
+      new Promise<void>((resolve) =>
+        setTimeout(resolve, PREVIEW_DEBOUNCE_MS + 50),
+      ),
+  )
+const legends = () =>
+  sets().map((set) => set.querySelector('legend')!.textContent)
+
 // The item of the questions of R1-S2 with the picks of R4-S1 made in the preview.
 async function openWithPicks() {
   await open([itemOf('t1', R1S2)], 't1')
@@ -192,7 +213,7 @@ async function openWithPicks() {
   expect(checked(sets()[1])).toEqual(['red', 'blue'])
 }
 
-test('[web-item-test/R4-S1] The preview follows the typed option and the pick stays on the same index', async () => {
+test('[web-item-test/R4-S1] The preview follows the typed option and the pick stays on the same option', async () => {
   // given the questions of R1-S2 with "run" picked and "red" and "blue" checked in the preview
   await openWithPicks()
 
@@ -233,29 +254,42 @@ test('[web-item-test/R4-S1] A changed question text and a new question keep the 
   expect(checked(sets()[1])).toEqual(['red', 'blue'])
 })
 
-test('[web-item-test/R4-S1] After "Down: Question 1" the picks follow their question index', async () => {
+test('[web-item-test/R4-S1] After "Down: Question 1" the picks follow their question', async () => {
   // given the picks of R1-S2
   await openWithPicks()
 
-  // when question 1 is moved down
-  fireEvent.click(
-    button(
-      i18next.t('items.move.downFor', {
-        title: tr('questionHeading', { number: 1 }),
-      }),
-    ),
-  )
+  const verb = sets()[0]
+  const nameOf = (set: HTMLElement) => set.querySelector('input')!.name
+  const verbName = nameOf(verb)
 
-  // then the colours question is first, and the pick of index 0 is on its first option (a
-  // pick follows its index, preview only), the options still in the stored order
+  // when question 1 is moved down
+  move('down', 1)
+
+  // then the colours question is first, each pick is on its own question, the options still
+  // in the stored order, and the moved question keeps its radio name and its DOM node
   await waitFor(() =>
     expect(sets()[0].querySelector('legend')!.textContent).toBe(
       'Pick the colours',
     ),
   )
   expect(texts(sets()[0])).toEqual(['red', 'dog', 'blue'])
-  expect(checked(sets()[0])).toContain('red')
+  expect(checked(sets()[0])).toEqual(['red', 'blue'])
   expect(texts(sets()[1])).toEqual(['run', 'table', 'blue'])
+  expect(checked(sets()[1])).toEqual(['run'])
+  expect(nameOf(sets()[1])).toBe(verbName)
+  expect(sets()[1]).toBe(verb)
+
+  // and after "Up" of the second question they are back
+  move('up', 2)
+  await waitFor(() =>
+    expect(sets()[0].querySelector('legend')!.textContent).toBe(
+      'Which word is a verb?',
+    ),
+  )
+  expect(checked(sets()[0])).toEqual(['run'])
+  expect(checked(sets()[1])).toEqual(['red', 'blue'])
+  expect(nameOf(sets()[0])).toBe(verbName)
+  expect(sets()[0]).toBe(verb)
   expect(writes()).toEqual([])
 })
 
@@ -514,4 +548,270 @@ test('[web-item-test/R3-S3] Radio groups of two test items on the lesson preview
   expect(all.map(checked)).toEqual([['run'], ['table'], ['walk'], []])
   expect(all.map(nameOf).join(' ')).not.toMatch(/run|walk|table|correct/)
   expect(writes()).toEqual([])
+})
+
+// A question with a blank text before the two of R1-S2, with the picks of R4-S7 in the preview.
+async function openWithBlankFirst() {
+  await open([itemOf('t1', [q('', [['hi'], ['bye']]), ...R1S2])], 't1')
+  expect(legends()).toEqual(['Which word is a verb?', 'Pick the colours'])
+  pick(sets()[0], 'run')
+  pick(sets()[1], 'red')
+  pick(sets()[1], 'blue')
+}
+
+test('[web-item-test/R4-S7] A blank question typed into joins before the others with nothing checked', async () => {
+  // given the blank question before the picked ones
+  await openWithBlankFirst()
+  const [verb, colours] = sets()
+
+  // when a text is typed into the blank question
+  type(areaOf(1), 'Say hello')
+  await settle()
+
+  // then it joins unpicked and the picks stay on their own questions
+  expect(legends()).toEqual([
+    'Say hello',
+    'Which word is a verb?',
+    'Pick the colours',
+  ])
+  expect(checked(sets()[0])).toEqual([])
+  expect(checked(sets()[1])).toEqual(['run'])
+  expect(checked(sets()[2])).toEqual(['red', 'blue'])
+  expect(sets()[1]).toBe(verb)
+  expect(sets()[2]).toBe(colours)
+})
+
+test('[web-item-test/R4-S7] A removed question takes only its own pick with it', async () => {
+  // given the picks
+  await openWithBlankFirst()
+
+  // when the question that holds "run" is removed and confirmed
+  fireEvent.click(
+    button(tr('removeQuestionFor', { number: 2 }), groupEl() as HTMLElement),
+  )
+  fireEvent.click(
+    within(screen.getByRole('dialog')).getByRole('button', {
+      name: tr('removeDialog.confirm'),
+    }),
+  )
+  await settle()
+
+  // then the colours question keeps its picks and nothing else is checked
+  expect(legends()).toEqual(['Pick the colours'])
+  expect(checked(sets()[0])).toEqual(['red', 'blue'])
+})
+
+test('[web-item-test/R4-S7] A removed option before a picked one leaves the pick on its option', async () => {
+  // given the picks
+  await openWithBlankFirst()
+  const blue = sets()[1].querySelectorAll('input')[2]
+
+  // when the option "dog" is removed
+  fireEvent.click(button(`${tr('removeOption')}: dog`, inner(3)))
+  await settle()
+
+  // then "red" and "blue" stay checked, "blue" still the same input
+  expect(texts(sets()[1])).toEqual(['red', 'blue'])
+  expect(checked(sets()[1])).toEqual(['red', 'blue'])
+  expect(sets()[1].querySelectorAll('input')[1]).toBe(blue)
+  expect(checked(sets()[0])).toEqual(['run'])
+})
+
+test('[web-item-test/R4-S7] A cleared option drops its pick, which does not come back', async () => {
+  // given the picks
+  await openWithBlankFirst()
+
+  // when the text of the option "run" is cleared and typed again
+  type(optionInput(2, 1), '')
+  await settle()
+  expect(texts(sets()[0])).toEqual(['table', 'blue'])
+  expect(checked(sets()[0])).toEqual([])
+  type(optionInput(2, 1), 'run')
+  await settle()
+
+  // then it is unchecked and the other picks stay
+  expect(texts(sets()[0])).toEqual(['run', 'table', 'blue'])
+  expect(checked(sets()[0])).toEqual([])
+  expect(checked(sets()[1])).toEqual(['red', 'blue'])
+})
+
+test('[web-item-test/R4-S7] A repeated option drops its pick, which does not come back', async () => {
+  // given the picks with "table" picked instead of "run"
+  await openWithBlankFirst()
+  pick(sets()[0], 'table')
+
+  // when "table" is changed to "run" and then back
+  type(optionInput(2, 2), 'run')
+  await settle()
+  expect(texts(sets()[0])).toEqual(['run', 'blue'])
+  expect(checked(sets()[0])).toEqual([])
+  type(optionInput(2, 2), 'table')
+  await settle()
+
+  // then it is unchecked and the other picks stay
+  expect(texts(sets()[0])).toEqual(['run', 'table', 'blue'])
+  expect(checked(sets()[0])).toEqual([])
+  expect(checked(sets()[1])).toEqual(['red', 'blue'])
+})
+
+test('[web-item-test/R4-S7] A cleared question drops its picks, which do not come back', async () => {
+  // given the picks
+  await openWithBlankFirst()
+
+  // when the text of the colours question is cleared and typed again
+  type(areaOf(3), '')
+  await settle()
+  expect(legends()).toEqual(['Which word is a verb?'])
+  type(areaOf(3), 'Pick the colours')
+  await settle()
+
+  // then it is unchecked and the other pick stays
+  expect(legends()).toEqual(['Which word is a verb?', 'Pick the colours'])
+  expect(checked(sets()[1])).toEqual([])
+  expect(checked(sets()[0])).toEqual(['run'])
+})
+
+test('[web-item-test/R4-S7] An earlier option retyped to equal a later one never takes its pick', async () => {
+  // given the picks with "table" picked instead of "run"
+  await openWithBlankFirst()
+  pick(sets()[0], 'table')
+
+  // when the earlier "run" is changed to "table" and then back
+  type(optionInput(2, 1), 'table')
+  await settle()
+  expect(texts(sets()[0])).toEqual(['table', 'blue'])
+  expect(checked(sets()[0])).toEqual([])
+  type(optionInput(2, 1), 'run')
+  await settle()
+  expect(texts(sets()[0])).toEqual(['run', 'table', 'blue'])
+  expect(checked(sets()[0])).toEqual([])
+  expect(checked(sets()[1])).toEqual(['red', 'blue'])
+
+  // and when "run" is picked and changed to "table", it keeps its own pick, also typed back
+  pick(sets()[0], 'run')
+  type(optionInput(2, 1), 'table')
+  await settle()
+  expect(texts(sets()[0])).toEqual(['table', 'blue'])
+  expect(checked(sets()[0])).toEqual(['table'])
+  type(optionInput(2, 1), 'run')
+  await settle()
+  expect(checked(sets()[0])).toEqual(['run'])
+  expect(checked(sets()[1])).toEqual(['red', 'blue'])
+})
+
+// The sent body of the last write.
+const sentBody = () => JSON.parse(String(writes().at(-1)![1]!.body))
+const saved = (version: number) =>
+  json({ ...itemOf('t1', sentBody().payload.questions), version })
+
+// Every question and option as sent holds only its own fields, and the whole View no `data-*`.
+function expectNoEditorIds() {
+  const questions = sentBody().payload.questions as { options: object[] }[]
+  for (const question of questions) {
+    expect(Object.keys(question)).toEqual(['text', 'multiple', 'options'])
+    for (const option of question.options) {
+      expect(Object.keys(option)).toEqual(['text', 'correct'])
+    }
+  }
+  // the View's root and all below it; the box around the View has its surface only
+  const box = sets()[0].closest('[data-surface]')!
+  const dataOf = (element: Element) =>
+    element.getAttributeNames().filter((name) => name.startsWith('data-'))
+  expect(dataOf(box)).toEqual(['data-surface'])
+  expect(box.getAttribute('data-surface')).toBe('sunken')
+  expect(sets().every((set) => box.contains(set))).toBe(true)
+  expect(Array.from(box.querySelectorAll('*')).flatMap(dataOf)).toEqual([])
+}
+
+test('[web-item-test/R4-S8] The picks stay over a Save answered with a new payload', async () => {
+  // given the picks and a Save that answers 200 with what was sent
+  await open([itemOf('t1', R1S2)], 't1', {
+    [`PATCH ${itemsPath}/t1`]: () => saved(2),
+  })
+  pick(sets()[0], 'run')
+  pick(sets()[1], 'red')
+  pick(sets()[1], 'blue')
+  type(areaOf(1), 'Which word is a verb?s')
+
+  // when the teacher saves and the preview delay passes after the answer
+  fireEvent.click(button(en.items.editor.save))
+  await waitFor(() => expect(writes()).toHaveLength(1))
+  await within(pane()).findByText(en.items.editor.note.saved)
+  await settle()
+
+  // then every pick is still checked and the sent payload holds no id of the editor
+  expect(checked(sets()[0])).toEqual(['run'])
+  expect(checked(sets()[1])).toEqual(['red', 'blue'])
+  expectNoEditorIds()
+})
+
+test('[web-item-test/R4-S8] After the first Save of a draft a pick stays through typing', async () => {
+  // given a new draft, typed and marked, whose first Save answers 201 with what was sent
+  backend([], {
+    [`POST ${itemsPath}`]: () =>
+      json(itemOf('t1', sentBody().payload.questions), 201),
+  })
+  render(
+    <ItemTypesContext value={registry}>
+      <MemoryRouter initialEntries={['/teacher/courses/c1/lessons/l1']}>
+        <App />
+      </MemoryRouter>
+    </ItemTypesContext>,
+  )
+  fireEvent.click(await screen.findByRole('button', { name: en.items.add }))
+  fireEvent.click(
+    within(screen.getByRole('list', { name: en.items.picker.label })).getByRole(
+      'button',
+      { name: new RegExp(en.items.types.test.full) },
+    ),
+  )
+  await within(
+    await screen.findByRole('region', { name: /^(Item|Элемент)$/ }),
+  ).findByRole('group', { name: tr('label') })
+  type(areaOf(1), 'Which word is a verb?')
+  type(optionInput(1, 1), 'run')
+  type(optionInput(1, 2), 'table')
+  fireEvent.click(
+    within(inner(1)).getByRole('radio', {
+      name: tr('markName', { question: 1, number: 1 }),
+    }),
+  )
+  fireEvent.click(button(en.items.editor.save))
+  await waitFor(() => expect(sets()).toHaveLength(1))
+  expectNoEditorIds()
+
+  // when "run" is picked in the preview that now appears and the question text is typed into
+  pick(sets()[0], 'run')
+  type(areaOf(1), 'Which word is a verb?s')
+  await settle()
+
+  // then "run" stays checked in its question
+  expect(legends()).toEqual(['Which word is a verb?s'])
+  expect(checked(sets()[0])).toEqual(['run'])
+})
+
+test('[web-item-test/R4-S8] After a move and a confirmed Discard a new pick follows its question', async () => {
+  // given a moved question, and the changes discarded
+  await open([itemOf('t1', R1S2)], 't1')
+  move('down', 1)
+  await settle()
+  fireEvent.click(button(en.items.editor.discard))
+  fireEvent.click(
+    within(await screen.findByRole('dialog')).getByRole('button', {
+      name: en.items.discard.confirm,
+    }),
+  )
+  await waitFor(() =>
+    expect(legends()).toEqual(['Which word is a verb?', 'Pick the colours']),
+  )
+
+  // when "run" is picked and the text of its question is typed into
+  pick(sets()[0], 'run')
+  type(areaOf(1), 'Which word is a verb?s')
+  await settle()
+
+  // then "run" stays checked in its question
+  expect(legends()).toEqual(['Which word is a verb?s', 'Pick the colours'])
+  expect(checked(sets()[0])).toEqual(['run'])
+  expect(checked(sets()[1])).toEqual([])
 })

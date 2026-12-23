@@ -108,6 +108,19 @@
   font-weight: var(--weight-strong);
 }
 
+/* Starts where the lesson name starts: after the chevron and the link's padding. */
+.counts {
+  margin: 0;
+  padding-block-end: var(--space-adjacent);
+  padding-inline: calc(var(--row-action-size) + var(--space-adjacent))
+    var(--space-adjacent);
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--line-height-small);
+  overflow-wrap: anywhere;
+}
+
 .parts {
   /* The guide line sits under the chevron's centre; part names start where the lesson
      name starts. */
@@ -117,6 +130,11 @@
 
 .parts[hidden] {
   display: none;
+}
+
+/* A gap under the count line, so it does not read as one of the part links. */
+.counts + .parts {
+  margin-block-start: var(--space-inline);
 }
 
 .partList {
