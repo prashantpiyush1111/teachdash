@@ -1,6 +1,5 @@
 package com.teachdash.schedule.support;
 
-import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -172,7 +171,7 @@ public abstract class ScheduleApiTest extends ApiTest {
 
 	/** 200 and no-store; returns the items. */
 	protected static List<Map<String, Object>> items(Response response) {
-		response.then().statusCode(200).header("Cache-Control", containsString("no-store"));
+		response.then().statusCode(200).header("Cache-Control", equalTo("no-store"));
 		return response.jsonPath().getList("$");
 	}
 

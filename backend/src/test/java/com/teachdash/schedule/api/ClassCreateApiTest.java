@@ -32,7 +32,7 @@ class ClassCreateApiTest extends ScheduleApiTest {
 			"status", "originalStartsAt", "seriesId");
 
 	private static Map<String, Object> created(Response response) {
-		response.then().statusCode(201).header("Cache-Control", containsString("no-store"));
+		response.then().statusCode(201).header("Cache-Control", equalTo("no-store"));
 		Map<String, Object> created = response.jsonPath().getMap("$");
 		assertEquals(TEACHER_KEYS, created.keySet());
 		return created;
