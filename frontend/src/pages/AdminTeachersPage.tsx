@@ -435,7 +435,6 @@ export function AdminTeachersPage() {
   const page = readPage(rawPage)
   const [draft, setDraft] = useState(q)
   const [loaded, setLoaded] = useState<Loaded>()
-  const [loading, setLoading] = useState(false)
   const [status, setStatus] = useState('')
   const [loadError, setLoadError] = useState<string>()
   // A "Try again" press is pending: the error and its button stay.
@@ -460,7 +459,8 @@ export function AdminTeachersPage() {
   const addTeacher = useRef<HTMLButtonElement>(null)
   const cancelDeactivate = useRef<HTMLButtonElement>(null)
   const linkFocus = useRef<IssuedLinkFocus | null>(null)
-  // The link button whose request was refused: it takes focus back once it is enabled.
+  // The link button whose request was refused or whose link could not be shown: it takes focus
+  // back once it is enabled.
   const refusedIssuer = useRef<HTMLButtonElement | undefined>(undefined)
   const busyRef = useRef(new Map<string, RowAction>())
   const mounted = useRef(false)
@@ -592,7 +592,6 @@ export function AdminTeachersPage() {
       } else {
         setLoadError(undefined)
       }
-      setLoading(true)
       const pinned = pinRef.current
       if (pinned && (pinned.q !== view.q || pinned.page !== view.page)) {
         // A search or page change ends the pin (the link stays).
@@ -648,7 +647,6 @@ export function AdminTeachersPage() {
           )
           return
         }
-        setLoading(false)
         setLoadError(undefined)
         setLoaded({ teachers: result.items, total: result.total, ...view })
         if (announce.current) {
@@ -680,7 +678,6 @@ export function AdminTeachersPage() {
           setRetrying(false)
           retryPressed.current = false
           setStatus('')
-          setLoading(false)
           setRefocusId(undefined)
           // A failed refresh of the same view keeps its rows; a failed view change removes them.
           setLoaded((previous) =>
@@ -1139,9 +1136,7 @@ export function AdminTeachersPage() {
       <div
         ref={listArea}
         aria-busy={
-          loading && loaded && (loaded.q !== q || loaded.page !== page)
-            ? true
-            : undefined
+          loaded && (loaded.q !== q || loaded.page !== page) ? true : undefined
         }
       >
         <PageContent>

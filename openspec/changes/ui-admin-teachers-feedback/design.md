@@ -27,10 +27,10 @@ The existing catch gives the generic alert with "Try again", keeps rows of the s
 ### 2. `aria-busy` only for a new view
 
 ```tsx
-aria-busy={loading && loaded && (loaded.q !== q || loaded.page !== page) ? true : undefined}
+aria-busy={loaded && (loaded.q !== q || loaded.page !== page) ? true : undefined}
 ```
 
-design-code.md#Components/Data table asks for it "While a new view loads". Reloads after a row action, a create or "Try again" announce nothing before or after this change, so nothing is lost.
+design-code.md#Components/Data table asks for it "While a new view loads". Reloads after a row action, a create or "Try again" announce nothing before or after this change, so nothing is lost. No separate `loading` flag is needed: `loaded` differs from the URL's view only until that view's load ends (a failure or the past-the-end replace drops it), so the flag is removed.
 
 ### 3. The empty list under a load error
 
@@ -97,8 +97,8 @@ The secrecy test must be able to fail: its body is one that `JSON.parse`'s own m
 
 | Test | Change | Reason |
 |---|---|---|
-| `AdminTeachersPage.test.tsx`, `[web-admin-teachers/R2-S22]` | the last assertion (her link is above the list) becomes "her link is nowhere on the page" | R3-S15 removes the link on deactivation; the assertion stays as strict |
-| `AdminTeachersPage.test.tsx`, `[web-client/R29-S4] Confirm shows its busy label, Cancel ...` | title only: "Confirm" to "Deactivate", "Cancel" to "Keep active"; no assertion changes | the words of R29-S4 |
+| `AdminTeachersPage.test.tsx`, `[web-admin-teachers/R2-S22]` | the last assertion (her link is above the list) becomes "her link is nowhere on the page"; one assertion added before the deactivation: her link is shown | R3-S15 removes the link on deactivation; with the added precondition the absence check cannot pass when no link was ever shown |
+| `AdminTeachersPage.test.tsx`, `[web-client/R29-S4] Confirm shows its busy label, Cancel ...` | title only: "Confirm" to "Deactivate", "Cancel" to "Keep active", and the clause "and the row Deactivate is not busy" dropped; no assertion changes | the words of R29-S4; its THEN does not say that clause and nothing asserted it |
 | `frame.test.tsx`, `[web-client/R36-S32] A query change and Back or Forward keep the failure banner` | the stubbed teacher list gets one well-formed teacher in `items`, `total` 60 kept; no assertion changes | `{items: [], total: 60}` is a load error under R6-S31, so no pager was shown (proposal Clarification 12) |
 
 No other existing test changes. If another one fails, the implementer stops and reports it.
@@ -226,5 +226,6 @@ Desktop 1280x800.
 3. Full `/admin` (admin, en): unreadable-link banner above the toolbar, rows below. New copy.
 4. Crop, `/admin?page=2`: past-the-end error state. Was "Loading...".
 5. Crop, `/teacher/students`: empty and failed refresh after add, "before" and "after". Look changes (text removed).
+6. Crop, `/admin` (admin, en): as 1, but the lookup finds the teacher (R1-S14, second run): banner above the pinned row and its link row, count 0.
 
 No shot for `aria-busy`, message clearing, R29-S4 or the busy refactor (no look change). No "before" for 1: crop 5 shows the same defect.

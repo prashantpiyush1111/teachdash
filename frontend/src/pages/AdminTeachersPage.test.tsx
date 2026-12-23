@@ -2507,7 +2507,7 @@ test('[web-client/R29-S4] Reactivate shows its busy label and the other row butt
   ).toHaveLength(1)
 })
 
-test('[web-client/R29-S4] Deactivate shows its busy label, Keep active keeps its label and is disabled, and the row Deactivate is not busy', async () => {
+test('[web-client/R29-S4] Deactivate shows its busy label, Keep active keeps its label and is disabled', async () => {
   // given the deactivate dialog and a request that is held
   world([teacher()], { [DEACTIVATE]: () => new Promise<Response>(() => {}) })
   open()
@@ -4531,6 +4531,7 @@ test.each([
     await screen.findByText('Person 01')
     await createZoe()
     await zoeFirst()
+    await screen.findByDisplayValue(ZOE_LINK)
 
     // when she is deactivated, the reload succeeds and the repeated lookup fails
     fireEvent.click(deactivateButton(within(teacherRows()[0])))
@@ -5065,6 +5066,34 @@ test('[web-admin-teachers/R5-S7] A refused link request shows one message', asyn
   expect(screen.queryByLabelText(/^Link for/)).toBeNull()
   expect(actionCalls('GET me')).toHaveLength(2)
   expect(listCalls()).toBe(1)
+})
+
+test('[web-admin-teachers/R5-S7] The focus Safari leaves on the page area goes back to the button', async () => {
+  // given a held refusal and a tap that focused <main>, not the button
+  const refusal = heldAnswer()
+  refusing(() => json(admin))
+  const refused = fetchMock.getMockImplementation()!
+  fetchMock.mockImplementation((url: string, init?: RequestInit) =>
+    url.endsWith('/reset-link') ? refusal.answer : refused(url, init),
+  )
+  open()
+  const row = await rowOf('Anna Smith')
+  const press = row.getByRole<HTMLButtonElement>('button', {
+    name: en.adminTeachers.actions.resetLink,
+  })
+  fireEvent.click(press)
+  await waitFor(() => expect(press.disabled).toBe(true))
+  screen.getByRole('main').focus()
+  expect(document.activeElement).toBe(screen.getByRole('main'))
+
+  // when
+  await refusal.release(problem(403, 'FORBIDDEN'))
+
+  // then
+  const alert = await screen.findByRole('alert')
+  expect(alert.textContent).toBe(en.errors.FORBIDDEN)
+  await waitFor(() => expect(document.activeElement).toBe(press))
+  expect(press.disabled).toBe(false)
 })
 
 test.each(['a teacher', 'an admin'])(
