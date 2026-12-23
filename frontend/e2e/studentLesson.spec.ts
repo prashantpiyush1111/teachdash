@@ -1077,7 +1077,7 @@ test('[web-student-content/R4-S10] A 400 at a gap is shown at that gap with focu
     page.getByText('Gap 2: the answer is too long: at most 200 characters.'),
   ).toBeVisible()
   await expect(
-    page.getByText('Gap 3: This value is not valid. Please check it.'),
+    page.getByText('Gap 3: This value is not valid. Check it.'),
   ).toBeVisible()
   await expect(gap(page, 2)).toBeFocused()
   await expect(gap(page, 1)).not.toHaveAttribute('aria-invalid', 'true')

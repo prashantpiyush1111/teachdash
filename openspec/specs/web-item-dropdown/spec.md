@@ -118,7 +118,7 @@ The Editor's check (web-content-items R7-S15) SHALL stop Save, before any reques
 - **GIVEN** the Editor of R1-S2 over the text `The cat [a*] here` with unsaved changes, UI language `en` (a component test)
 - **WHEN** the teacher presses "Save" and the check returns `payload.segments[1].options` `["TOO_SHORT"]`, and in a second run the Editor is given the same `errors` object through its prop as a stubbed 400 would deliver it
 - **THEN** both runs show the one message "Gap 1 “[a*]” has fewer than 2 options. Add another option after a slash.": the mapper reads only the `errors` prop and the snapshot, so the same keys and codes give the same list
-- **AND** a code with no message of its own at a path (for example `INVALID_TYPE` at `payload.segments[1].options`) falls back to `fieldErrors.<code>` ("This value is not valid. Please check it.") under the text area
+- **AND** a code with no message of its own at a path (for example `INVALID_TYPE` at `payload.segments[1].options`) falls back to `fieldErrors.<code>` ("This value is not valid. Check it.") under the text area
 
 #### Scenario: web-item-dropdown/R2-S8 Two payload keys add the footer banner, one does not, and the list lives until the next Save
 - **GIVEN** the text `[a*/a]` of an item with unsaved changes, and in a second run `[a*/a] [b*]`

@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ApiError, isForbidden } from '../api/client'
+import { isForbidden, errorMessage } from '../api/client'
 import {
   issueResetLink,
   listStudents,
@@ -259,9 +259,7 @@ export function StudentsPage() {
     } catch (failure) {
       refused = isForbidden(failure)
       if (mounted.current) {
-        setActionError(
-          failure instanceof ApiError ? failure.message : t('errors.generic'),
-        )
+        setActionError(errorMessage(failure, t))
       }
     } finally {
       busyRef.current = false

@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next'
 import i18n from '../i18n'
 import { ACCEPT } from './headers'
 
@@ -29,16 +30,6 @@ export class ApiError extends Error {
   }
 }
 
-// Requests whose 401 is an answer to the request itself, not a sign that a session ended.
-const UNAUTHORIZED_EXEMPT = new Set([
-  'auth/login',
-  'auth/logout',
-  'password-links',
-])
-
-// A 401 on reading the current user is the startup answer; on other methods it ends a session.
-const UNAUTHORIZED_EXEMPT_GET = new Set(['me'])
-
 // The address the page had when a request was sent.
 export type SentFrom = { pathname: string; search: string }
 
@@ -46,8 +37,8 @@ type UnauthorizedHandler = (sentFrom: SentFrom) => void
 
 let unauthorizedHandler: UnauthorizedHandler | undefined
 
-// Set by AuthProvider; called on a 401 from a request that is not exempt and was sent by
-// the current session.
+// Set by AuthProvider; called on a 401 from a request that checks the session (see
+// `sessionCheck`) and was sent by the current session.
 export function setUnauthorizedHandler(
   handler: UnauthorizedHandler | undefined,
 ) {
@@ -85,19 +76,16 @@ export function startSessionEpoch() {
   sessionEpoch += 1
 }
 
-function isExemptFromUnauthorized(path: string, method: string): boolean {
-  const clean = path.split(/[?#]/)[0].replace(/\/+$/, '')
-  return (
-    UNAUTHORIZED_EXEMPT.has(clean) ||
-    (method === 'GET' && UNAUTHORIZED_EXEMPT_GET.has(clean))
-  )
-}
-
 export function messageForCode(code: string | undefined): string {
   if (code && i18n.exists(`errors.${code}`)) {
     return i18n.t(`errors.${code}`)
   }
   return i18n.t('errors.generic')
+}
+
+// The text to show for a failed request. An `ApiError` message is already translated.
+export function errorMessage(failure: unknown, t: TFunction): string {
+  return failure instanceof ApiError ? failure.message : t('errors.generic')
 }
 
 // A cancel is deliberate when the caller's signal is aborted for any reason except a timeout.
@@ -220,6 +208,9 @@ export async function apiRequest(
     body?: unknown
     signal?: AbortSignal
     credentials?: RequestCredentials
+    // 401 only: pass false when a 401 answers the request itself and is not a sign that
+    // the session ended. The 403 check does not depend on it.
+    sessionCheck?: boolean
   } = {},
 ): Promise<Response> {
   const method = (options.method ?? 'GET').toUpperCase()
@@ -261,7 +252,7 @@ export async function apiRequest(
     const error = await toApiError(response, options.signal)
     if (
       response.status === 401 &&
-      !isExemptFromUnauthorized(path, method) &&
+      options.sessionCheck !== false &&
       epoch === sessionEpoch
     ) {
       unauthorizedHandler?.({ pathname, search })

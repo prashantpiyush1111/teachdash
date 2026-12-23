@@ -58,7 +58,7 @@ test.each([
     ],
   },
 ])(
-  '[web-item-free-text/R1-S1] The free-text entry: names, icon, starting prompt and no answer frame, UI language $ui',
+  '[web-item-free-text/R1-S1] The free-text entry: names, icon, starting prompt, an AnswerResult and a check, no answerBody, UI language $ui',
   async ({ ui, placeholder, names }) => {
     // given the UI language
     await i18next.changeLanguage(ui)
@@ -88,8 +88,9 @@ test.each([
     expect(entry.initialPayload('en')).not.toBe(entry.initialPayload('en'))
     expect('draftPayload' in entry).toBe(false)
 
-    // and it has no answer frame
-    expect(entry.AnswerResult).toBeUndefined()
+    // and it has an `AnswerResult` and a `check`, both functions, and no `answerBody`
+    expect(typeof entry.AnswerResult).toBe('function')
+    expect(typeof entry.check).toBe('function')
     expect(entry.answerBody).toBeUndefined()
   },
 )
@@ -527,14 +528,13 @@ test('[web-item-free-text/R3-S7] Typed text stays when the content changes, and 
   expect(area().value).toBe('Hello')
   expect(counter()).toBe('5 of 9, at least 2')
 
-  // and with the controlled props given the View still works on its own state
-  const onAnswer = vi.fn()
+  // and with `answer`, `disabled` and `errors` given but no `onAnswer` the View still works on
+  // its own state: the controlled mode needs `onAnswer` (R5)
   view.rerender(
     <View
       content={{ prompt: 'Another.', minLength: 2, maxLength: 9 }}
       lang="en"
       answer="controlled"
-      onAnswer={onAnswer}
       disabled
       errors={{ 0: ['REQUIRED'] }}
     />,
@@ -542,7 +542,6 @@ test('[web-item-free-text/R3-S7] Typed text stays when the content changes, and 
   expect(area().value).toBe('Hello')
   fireEvent.change(area(), { target: { value: 'Hello!' } })
   expect(area().value).toBe('Hello!')
-  expect(onAnswer).not.toHaveBeenCalled()
   expect(area().disabled).toBe(false)
   expect(area().getAttribute('aria-invalid')).toBeNull()
   expect(screen.queryByRole('button')).toBeNull()

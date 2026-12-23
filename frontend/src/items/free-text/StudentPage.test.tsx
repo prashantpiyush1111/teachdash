@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { App } from '../../App'
@@ -120,7 +126,7 @@ test.each([
     counters: ['5 из 500, не меньше 50', '0 символов'],
   },
 ])(
-  '[web-item-free-text/R4-S6] A student sees the live prompts and no Send button, UI language $ui',
+  '[web-item-free-text/R4-S6] A student sees the live prompt in a form with one Send button, UI language $ui',
   async ({ ui, target, bundle, name, first, second, counters }) => {
     // given a student's lesson page with two free-text items, a theory and an unregistered one
     await setUiLanguage(ui)
@@ -143,19 +149,42 @@ test.each([
     const requests = fetchMock.mock.calls.length
     fireEvent.change(fields[0], { target: { value: 'Hello' } })
 
-    // then each item shows its prompt and a text area, in the order received
+    // then each item is one form that holds its prompt, a text area and the counter, in the
+    // order received, and exactly one Send button
     expect(fields).toHaveLength(2)
     expect(screen.getByText(second.prompt)).toBeTruthy()
+    const forms = fields.map((field) => field.closest('form')!)
+    expect(forms.every((form) => form !== null)).toBe(true)
+    expect(forms[0]).not.toBe(forms[1])
+    forms.forEach((form, at) => {
+      const prompt = at === 0 ? first.prompt : second.prompt
+      const nodes = [
+        screen.getByText(prompt),
+        fields[at],
+        document.getElementById(fields[at].getAttribute('aria-describedby')!)!,
+      ]
+      expect(nodes.every((node) => form.contains(node))).toBe(true)
+      expect(
+        nodes[0].compareDocumentPosition(nodes[1]) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy()
+      expect(
+        nodes[1].compareDocumentPosition(nodes[2]) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy()
+      expect(
+        within(form).getAllByRole('button', {
+          name: bundle.studentLesson.send,
+        }),
+      ).toHaveLength(1)
+    })
     const text = (field: HTMLTextAreaElement) =>
       document.getElementById(field.getAttribute('aria-describedby')!)!
         .textContent
     expect([text(fields[0]), text(fields[1])]).toEqual(counters)
 
-    // and the typed text is shown, with no Send button and no request
+    // and the typed text is shown and no request is sent for it before Send
     expect(fields[0].value).toBe('Hello')
-    expect(
-      screen.queryByRole('button', { name: bundle.studentLesson.send }),
-    ).toBeNull()
     expect(fetchMock.mock.calls).toHaveLength(requests)
     expect(
       fetchMock.mock.calls.filter(

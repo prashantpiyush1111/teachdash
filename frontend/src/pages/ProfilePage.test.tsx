@@ -534,7 +534,7 @@ test('[web-profile/R2-S9] A teacher changes the native language', async () => {
   teacherWithStoredLanguage('ru')
   const view = open()
   await screen.findByRole('option', { name: 'German' })
-  expect(languageOptions()).toEqual(['German', 'English', 'Russian'])
+  expect(languageOptions()).toEqual(['English', 'German', 'Russian'])
   expect(selectedLanguage()).toBe('Russian')
 
   // when
@@ -551,6 +551,50 @@ test('[web-profile/R2-S9] A teacher changes the native language', async () => {
     (sentBody(saves()[0]) as { nativeLanguage: string }).nativeLanguage,
   ).toBe('de')
   expect(selectedLanguage()).toBe('German')
+})
+
+test('[web-profile/R2-S16] Native language options follow the shown names', async () => {
+  // given
+  fewTimeZones()
+  fetchMock.mockImplementation((url: string) => {
+    if (url === '/api/languages') {
+      return languagesResponse(['de', 'en', 'es', 'fr', 'ru'])
+    }
+    return Promise.resolve(userResponse('TEACHER', 'Anna Smith', 'UTC', 'fr'))
+  })
+
+  // when
+  open()
+  await screen.findByRole('option', { name: 'German' })
+
+  // then
+  expect(languageOptions()).toEqual([
+    'English',
+    'French',
+    'German',
+    'Russian',
+    'Spanish',
+  ])
+  expect(selectedLanguage()).toBe('French')
+
+  // and when an unsaved choice is made and the UI language switches
+  const select = languageSelect()
+  fireEvent.change(select, { target: { value: 'de' } })
+  try {
+    await act(() => setUiLanguage('ru'))
+
+    // then
+    expect(Array.from(select.options, (option) => option.textContent)).toEqual([
+      'Английский',
+      'Испанский',
+      'Немецкий',
+      'Русский',
+      'Французский',
+    ])
+    expect(select.selectedOptions[0].textContent).toBe('Немецкий')
+  } finally {
+    await act(() => setUiLanguage('en'))
+  }
 })
 
 test('[web-profile/R2-S10] Students and admins have no language select', async () => {
@@ -681,7 +725,7 @@ test('[web-profile/R2-S13] Try again loads the list', async () => {
   // then
   await screen.findByRole('option', { name: 'German' })
   expect(screen.queryByText(en.languages.loadFailed)).toBeNull()
-  expect(languageOptions()).toEqual(['German', 'English', 'Russian'])
+  expect(languageOptions()).toEqual(['English', 'German', 'Russian'])
   expect(selectedLanguage()).toBe('Russian')
 })
 
@@ -1949,32 +1993,41 @@ test("[web-profile/R6-S3] A field's message goes away when it is edited", async 
   expect(document.activeElement).toBe(field(en.profile.currentPassword))
 })
 
-test('[web-profile/R6-S4] Login and set-password keep the browser validation', async () => {
-  // given: login
+test('[web-profile/R6-S4] Login and set-password show the shared required message', async () => {
   fetchMock.mockImplementation(() =>
     Promise.resolve(problem(401, 'UNAUTHENTICATED')),
   )
-  open('/login')
-  const login = (await screen.findByLabelText(en.login.password)).closest(
-    'form',
-  )!
-  expect(login.noValidate).toBe(false)
-  expect(
-    (screen.getByLabelText(en.login.password) as HTMLInputElement).required,
-  ).toBe(true)
-  cleanup()
+  const cases = [
+    {
+      path: '/login',
+      labels: [en.login.email, en.login.password],
+      submit: en.login.submit,
+    },
+    {
+      path: '/set-password',
+      labels: [en.setPassword.password, en.setPassword.confirm],
+      submit: en.setPassword.submit,
+    },
+  ]
+  for (const { path, labels, submit } of cases) {
+    // given
+    window.history.replaceState(null, '', `${path}#token=abc`)
+    open(path)
+    await screen.findByLabelText(labels[0])
+    const requests = fetchMock.mock.calls.length
 
-  // and set-password
-  window.history.replaceState(null, '', '/set-password#token=abc')
-  open('/set-password')
-  const set = (await screen.findByLabelText(en.setPassword.password)).closest(
-    'form',
-  )!
-  expect(set.noValidate).toBe(false)
-  expect(
-    (screen.getByLabelText(en.setPassword.password) as HTMLInputElement)
-      .required,
-  ).toBe(true)
+    // when
+    fireEvent.click(screen.getByRole('button', { name: submit }))
+
+    // then
+    expect(field(labels[0]).closest('form')!.noValidate).toBe(true)
+    for (const label of labels) {
+      expect(field(label).required).toBe(true)
+      expect(describedBy(label)).toBe(en.fieldErrors.REQUIRED)
+    }
+    expect(fetchMock.mock.calls).toHaveLength(requests)
+    cleanup()
+  }
   window.history.replaceState(null, '', '/')
 })
 

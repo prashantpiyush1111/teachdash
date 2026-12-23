@@ -64,19 +64,7 @@ shows the user's name (web-client R36). All text SHALL come from the translation
 
 ### Requirement: R2 Change name and time zone
 
-The profile form SHALL have a name field and a time zone select, filled with the user's
-current values, and a "Save" button. Both fields are required. For a teacher the form
-SHALL also have a required native language select, filled with the stored language. Its
-options SHALL be the codes returned by `GET /api/languages`, shown with names from the
-translation resources (a code with no name is shown as the code itself), and the select
-SHALL always include the stored language. If the list cannot be loaded, a translated error
-with a "Try again" button SHALL be shown next to the select, and the rest of the form SHALL
-keep working. The request SHALL carry the language for a teacher and SHALL NOT for a
-student or an admin, whose form has no such select. On success the form, the header and
-the app's current-user state SHALL show the values the backend returned, and a translated success message
-SHALL stay until the next edit of the form. If the save fails, a translated message
-SHALL say so and the header SHALL not change. The time zone select SHALL always include the
-user's stored time zone.
+The profile form SHALL have required name and time zone fields with the current values and a "Save" button. A teacher's form SHALL also have a required native language select, holding the stored language, which it always includes, with options ordered by shown name. On success the form, header and current-user state SHALL show the returned values and a translated success message. A failed save SHALL show a translated message and keep the header.
 
 #### Scenario: web-profile/R2-S1 Saved profile survives a reload
 - **GIVEN** a logged-in teacher "Anna" on `/profile`
@@ -93,6 +81,7 @@ user's stored time zone.
 - **GIVEN** the success message is shown after a save
 - **WHEN** the teacher changes the name field, and in a second run the time zone select
 - **THEN** in both runs the success message is no longer shown
+- **AND** until that edit of the form the message stays
 
 #### Scenario: web-profile/R2-S4 An empty name is not sent
 - **WHEN** the name field is emptied and "Save" is pressed
@@ -113,6 +102,7 @@ user's stored time zone.
 - **GIVEN** a logged-in teacher with stored time zone "Europe/Kiev", and a browser whose list of time zones (stubbed in the test) does not contain it
 - **WHEN** `/profile` is rendered and the teacher changes only the name and presses "Save"
 - **THEN** the select has "Europe/Kiev" selected, and the request carries time zone "Europe/Kiev"
+- **AND** the time zone select always includes the stored time zone of the user
 
 #### Scenario: web-profile/R2-S8 A second press while saving sends nothing
 - **GIVEN** a save request is still running
@@ -123,7 +113,8 @@ user's stored time zone.
 #### Scenario: web-profile/R2-S9 A teacher changes the native language
 - **GIVEN** a logged-in teacher with native language "ru" on `/profile`, and the backend lists the languages "de", "en" and "ru"
 - **WHEN** the page is rendered, the teacher selects the language named "German" and presses "Save", and the page is reloaded
-- **THEN** before the change the select has the language named "Russian" selected and offers exactly "German", "English" and "Russian"
+- **THEN** before the change the select has the language named "Russian" selected and offers exactly "English", "German" and "Russian", in this order
+- **AND** the options are the codes returned by `GET /api/languages`, shown with names from the translation resources
 - **AND** the request carried the native language "de", and after the reload the select has "German" selected
 
 #### Scenario: web-profile/R2-S10 Students and admins have no language select
@@ -139,22 +130,29 @@ user's stored time zone.
 #### Scenario: web-profile/R2-S12 The language list does not load
 - **GIVEN** a logged-in teacher with native language "ru" on `/profile`, and loading the languages fails
 - **WHEN** the page is rendered, and the teacher changes the name and presses "Save"
-- **THEN** a translated error with a "Try again" button is shown, the select offers only the stored language "ru", the rest of the form works, and the request carries the native language "ru"
+- **THEN** a translated error with a "Try again" button is shown next to the select, the select offers only the stored language "ru", the rest of the form works, and the request carries the native language "ru"
 
 #### Scenario: web-profile/R2-S13 Try again loads the list
 - **GIVEN** a logged-in teacher with native language "ru" on `/profile`, loading the languages fails once and then lists "de", "en" and "ru"
 - **WHEN** the page is rendered and the teacher presses "Try again"
-- **THEN** the error is gone and the select offers exactly "German", "English" and "Russian", with "Russian" selected
+- **THEN** the error is gone and the select offers exactly "English", "German" and "Russian", in this order, with "Russian" selected
 
 #### Scenario: web-profile/R2-S14 A language with no name shows its code
 - **GIVEN** a logged-in teacher with native language "sv" on `/profile`, the backend lists the languages "de" and "sv", and the translation resources have no name for "sv"
 - **WHEN** the page is rendered
 - **THEN** the select offers "German" and "sv", with "sv" selected
+- **AND** a code with no name is shown as the code itself, and the stored language is offered whether or not the list holds it
 
 #### Scenario: web-profile/R2-S15 The current-user state gets the new language
 - **GIVEN** a logged-in teacher with native language "ru" on `/profile`, the backend lists "de", "en" and "ru" and answers a save with native language "de"
 - **WHEN** the teacher selects "German", presses "Save", leaves `/profile` by a link inside the app and comes back, without a page reload
 - **THEN** the select has "German" selected, and no new current-user request was made
+
+#### Scenario: web-profile/R2-S16 Native language options follow the shown names
+- **GIVEN** a logged-in teacher with native language "fr" on `/profile` in `en`, and the backend lists "de", "en", "es", "fr" and "ru" in this order
+- **WHEN** the page is rendered
+- **THEN** the options are "English", "French", "German", "Russian", "Spanish", in this order, with "French" selected
+- **AND** after the teacher chooses "German" without saving and switches the UI language to `ru`, the options are «Английский», «Испанский», «Немецкий», «Русский», «Французский», in this order, and «Немецкий» is still selected
 
 ### Requirement: R3 Change password
 
@@ -297,12 +295,12 @@ When a form request ends, focus SHALL return to the form control that had it at 
 
 ### Requirement: R6 Empty password fields show inline errors
 
-The password form SHALL have `noValidate` and a `repeat` key in `useFieldErrors`. After a submit an empty field SHALL show `fieldErrors.REQUIRED` as its description (web-client R30), never together with the mismatch hint. No request SHALL be sent while a field is empty or has a hint, and the first field with any error (hook or hint) SHALL take focus. Editing a field clears its message. Login and set-password are unchanged (#165).
+The password form SHALL have `noValidate` and a `repeat` key in `useFieldErrors`. After a submit an empty field SHALL show `fieldErrors.REQUIRED` as its description (web-client R30), never together with the mismatch hint. No request SHALL be sent while a field is empty or has a hint, and the first field with any error (hook or hint) SHALL take focus. Editing a field clears its message. Login, set-password and join mark empty fields as web-auth R1, R5 and R7 say.
 
 #### Scenario: web-profile/R6-S1 An empty submit marks all three fields
 - **GIVEN** a logged-in teacher on `/profile` with the three password fields empty, in `en` and in `ru`
 - **WHEN** "Change password" is pressed
-- **THEN** each field is `aria-invalid="true"` and shows "Please fill this in." (Russian «Заполните это поле.») under it as its description, no request is sent, the password form's `noValidate` is set so no browser bubble shows, and the focus is on the current password field
+- **THEN** each field is `aria-invalid="true"` and shows "Fill this in." (Russian «Заполните это поле.») under it as its description, no request is sent, the password form's `noValidate` is set so no browser bubble shows, and the focus is on the current password field
 
 #### Scenario: web-profile/R6-S2 Only the empty fields are marked
 - **GIVEN** the current password and the new password are filled (the new one valid) and the repeat field is empty
@@ -314,10 +312,10 @@ The password form SHALL have `noValidate` and a `repeat` key in `useFieldErrors`
 - **WHEN** the teacher types a character into the current password field
 - **THEN** that field's message and `aria-invalid` are gone, the other two fields keep theirs, and the focus stays on the current password field
 
-#### Scenario: web-profile/R6-S4 Login and set-password keep the browser validation
-- **GIVEN** the login page and the set-password page with a valid link
-- **WHEN** each form is read
-- **THEN** it has no `noValidate` and its required fields keep `required`, so an empty submit shows the browser's own message as before (web-client R29-S7 and web-auth stay as they are)
+#### Scenario: web-profile/R6-S4 Login and set-password show the shared required message
+- **GIVEN** the login page and the set-password page with a valid link, each with empty fields
+- **WHEN** each form is submitted
+- **THEN** the browser's own validation message is not shown, the fields keep `required`, each empty field shows `fieldErrors.REQUIRED` under it and no request is sent
 
 #### Scenario: web-profile/R6-S5 An empty repeat field and a bad new password in one submit
 - **GIVEN** the current password is filled, the new password is too short (for example "abc") and the repeat field is empty

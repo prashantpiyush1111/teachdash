@@ -7,7 +7,7 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
-import { ApiError } from '../api/client'
+import { ApiError, errorMessage } from '../api/client'
 import { useAuth } from '../auth/AuthProvider'
 import { cabinetPath } from '../auth/guards'
 import { readToken } from '../auth/linkToken'
@@ -23,6 +23,7 @@ import { Text } from '../ui/Text'
 import { Title } from '../ui/Title'
 import { useFieldErrors } from '../ui/useFieldErrors'
 import { useHintAnnouncement } from '../ui/useHintAnnouncement'
+import { missingFields } from '../userRules'
 
 // The fragment is removed in a layout effect, after `readToken` has read it in the initialiser.
 function removeFragment() {
@@ -52,6 +53,8 @@ export function SetPasswordPage() {
   // `token` comes from the link, not from a field: an error on it stays form-level.
   const fieldErrors = useFieldErrors([
     { key: 'password', backend: 'password', ref: passwordInput },
+    // The server never names it: it holds the empty repeat field's message.
+    { key: 'confirm', backend: 'confirm', ref: confirmInput },
   ])
   const { errors } = fieldErrors
 
@@ -65,11 +68,22 @@ export function SetPasswordPage() {
     }
     setError(undefined)
     fieldErrors.clearAll()
-    if (passwordProblem(password, confirm)) {
-      // The hint is the message: focusing its field makes assistive technology read it.
-      announcer
-        .beforeFocus((hints.password ? passwordInput : confirmInput).current)
-        ?.focus()
+    const missing = missingFields({ password, confirm }, t)
+    // The first field from the top with a message or a hint.
+    const first = (['password', 'confirm'] as const).find(
+      (key) =>
+        missing[key] !== undefined ||
+        hints[key === 'confirm' ? 'repeat' : key] !== undefined,
+    )
+    if (first !== undefined || passwordProblem(password, confirm)) {
+      const focused = first ?? (hints.password ? 'password' : 'confirm')
+      // A hint is the message: focusing its field makes assistive technology read it.
+      if (focused === 'password' && hints.password) {
+        announcer.beforeFocus(passwordInput.current)
+      } else if (focused === 'confirm' && hints.repeat) {
+        announcer.beforeFocus(confirmInput.current)
+      }
+      fieldErrors.show(missing, focused)
       return
     }
     inFlight.current = true
@@ -81,9 +95,7 @@ export function SetPasswordPage() {
       if (failure instanceof ApiError && fieldErrors.place(failure)) {
         return
       }
-      setError(
-        failure instanceof ApiError ? failure.message : t('errors.generic'),
-      )
+      setError(errorMessage(failure, t))
     } finally {
       inFlight.current = false
       setSubmitting(false)
@@ -136,11 +148,12 @@ export function SetPasswordPage() {
           autoComplete="new-password"
           required
           inputRef={confirmInput}
-          error={hints.repeat ? t(hints.repeat) : undefined}
+          error={hints.repeat ? t(hints.repeat) : errors.confirm}
           value={confirm}
           onChange={(value) => {
             setConfirm(value)
             setError(undefined)
+            fieldErrors.clear('confirm')
           }}
         />
         <LiveStatus message={announcer.announcement} />

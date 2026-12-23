@@ -14,6 +14,7 @@ export function TextArea({
   rows = 12,
   lang,
   error,
+  errorIsCounter,
   hint,
   limits,
   invalid,
@@ -21,6 +22,7 @@ export function TextArea({
   textareaRef,
   flush,
   hideLabel,
+  disabled,
   children,
 }: {
   label: string
@@ -30,6 +32,8 @@ export function TextArea({
   // The language of the text when it is content, not UI (the course language).
   lang?: string
   error?: string
+  // The error is a counter: tabular figures, as in the muted `limits` line.
+  errorIsCounter?: boolean
   hint?: string
   // The limits of the text, a muted line under the hint; always part of the description.
   limits?: string
@@ -41,6 +45,8 @@ export function TextArea({
   flush?: boolean
   // Keeps the label for assistive technology but hides it visually.
   hideLabel?: boolean
+  // Natively disabled (the existing disabled look of the fields); off by default.
+  disabled?: boolean
   children?: ReactNode
 }) {
   const id = useId()
@@ -71,6 +77,7 @@ export function TextArea({
         rows={rows}
         value={value}
         lang={lang}
+        disabled={disabled}
         aria-invalid={marked ? true : undefined}
         aria-describedby={described || undefined}
         onChange={(event) => onChange(event.target.value)}
@@ -85,7 +92,11 @@ export function TextArea({
           {limits}
         </p>
       ) : null}
-      {error ? <FieldError id={errorId}>{error}</FieldError> : null}
+      {error ? (
+        <FieldError id={errorId} figures={errorIsCounter}>
+          {error}
+        </FieldError>
+      ) : null}
       {children}
     </div>
   )
