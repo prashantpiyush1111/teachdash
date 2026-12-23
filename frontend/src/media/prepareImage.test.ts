@@ -2,6 +2,7 @@ import { expect, test, vi } from 'vitest'
 import {
   prepareImageWith,
   sniffImageType,
+  stripExif,
   targetSize,
   UnsupportedImageError,
   type ImageEngine,
@@ -103,4 +104,47 @@ test('[web-media/R4-S9] the size maths, the quality and the output type', async 
   const untouched = engine()
   expect(await prepareImageWith(gif, untouched.stub)).toBe(gif)
   expect(untouched.decode).not.toHaveBeenCalled()
+})
+
+test('[web-media/R4-S1] an Exif APP1 segment the encoder wrote is removed, every other byte kept', async () => {
+  const exif = [0xff, 0xe1, 0, 8, 0x45, 0x78, 0x69, 0x66, 0, 0]
+  const jfif = [0xff, 0xe0, 0, 4, 0x4a, 0x46]
+  const xmp = [0xff, 0xe1, 0, 6, 0x68, 0x74, 0x74, 0x70]
+  const tail = [0xff, 0xda, 0, 2, 0x45, 0x78, 0x69, 0x66, 0, 0, 0xff, 0xd9]
+  const withExif = new Uint8Array([
+    0xff,
+    0xd8,
+    ...jfif,
+    ...exif,
+    ...xmp,
+    ...tail,
+  ])
+  expect([...stripExif(withExif)]).toEqual([
+    0xff,
+    0xd8,
+    ...jfif,
+    ...xmp,
+    ...tail,
+  ])
+
+  const plain = new Uint8Array([0xff, 0xd8, ...jfif, ...xmp, ...tail])
+  expect(stripExif(plain)).toBe(plain)
+  const notJpeg = new Uint8Array(PNG)
+  expect(stripExif(notJpeg)).toBe(notJpeg)
+  const cut = new Uint8Array([0xff, 0xd8, ...exif.slice(0, 7)])
+  expect(stripExif(cut)).toBe(cut)
+
+  const encoder = engine('image/jpeg')
+  encoder.encode.mockResolvedValue(
+    new Blob([withExif as BlobPart], { type: 'image/jpeg' }),
+  )
+  const out = await prepareImageWith(file(JPEG, 'a.jpg'), encoder.stub)
+  expect([...new Uint8Array(await out.arrayBuffer())]).toEqual([
+    0xff,
+    0xd8,
+    ...jfif,
+    ...xmp,
+    ...tail,
+  ])
+  expect(out.type).toBe('image/jpeg')
 })

@@ -64,6 +64,54 @@ export function encodingFor(type: ImageType) {
   }
 }
 
+// The JPEG without its APP1 "Exif" segments: the segments after SOI are walked up
+// to SOS and every other byte is kept. A non-JPEG, a truncated header or a JPEG
+// with no Exif segment comes back as the same array.
+export function stripExif(bytes: Uint8Array): Uint8Array {
+  if (!startsWith(bytes, [0xff, 0xd8])) return bytes
+  const exif = [0x45, 0x78, 0x69, 0x66, 0, 0]
+  const kept: Uint8Array[] = []
+  let copiedUpTo = 0
+  let at = 2
+  while (at + 4 <= bytes.length && bytes[at] === 0xff) {
+    const marker = bytes[at + 1]
+    if (marker === 0xda) break
+    if (marker === 0xff) {
+      at += 1
+      continue
+    }
+    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd9)) {
+      at += 2
+      continue
+    }
+    const end = at + 2 + (bytes[at + 2] * 256 + bytes[at + 3])
+    if (end > bytes.length) return bytes
+    if (marker === 0xe1 && startsWith(bytes, exif, at + 4)) {
+      kept.push(bytes.subarray(copiedUpTo, at))
+      copiedUpTo = end
+    }
+    at = end
+  }
+  if (kept.length === 0) return bytes
+  kept.push(bytes.subarray(copiedUpTo))
+  const out = new Uint8Array(kept.reduce((sum, part) => sum + part.length, 0))
+  let offset = 0
+  for (const part of kept) {
+    out.set(part, offset)
+    offset += part.length
+  }
+  return out
+}
+
+async function withoutExif(blob: Blob): Promise<Blob> {
+  if (blob.type !== 'image/jpeg') return blob
+  const bytes = new Uint8Array(await blob.arrayBuffer())
+  const stripped = stripExif(bytes)
+  return stripped === bytes
+    ? blob
+    : new Blob([stripped as BlobPart], { type: blob.type })
+}
+
 export type Bitmap = { width: number; height: number; close?: () => void }
 
 export type ImageEngine = {
@@ -114,7 +162,7 @@ export async function prepareImageWith(
     if (!blob || !ENCODED_TYPES.includes(blob.type)) {
       throw new UnsupportedImageError()
     }
-    return blob
+    return await withoutExif(blob)
   } catch (error) {
     throw error instanceof UnsupportedImageError
       ? error
@@ -125,7 +173,7 @@ export async function prepareImageWith(
 }
 
 // A JPEG, PNG or WebP of at most 2048 px on its longest side, re-encoded with no
-// EXIF, or a GIF unchanged; anything else rejects with `UnsupportedImageError`.
+// Exif segment (the browser's own one is removed too), or a GIF unchanged; anything else rejects with `UnsupportedImageError`.
 // No `blob:` URL and no `<img>` are used, so the page's CSP is not touched.
 export function prepareImage(file: Blob): Promise<Blob> {
   return prepareImageWith(file, browserEngine)
