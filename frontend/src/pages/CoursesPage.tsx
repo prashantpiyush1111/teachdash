@@ -162,11 +162,14 @@ export function CoursesPage() {
       return
     }
     supersedeLoad()
-    const index = courses.findIndex((item) => item.id === removed.id)
-    const neighbour = courses[index + 1] ?? courses[index - 1]
-    pendingFocus.current = () =>
-      (neighbour && renameButtons.get(neighbour.id)) || addButton.current
-    setCourses((current) => current?.filter((item) => item.id !== removed.id))
+    // `courses` is from the press: take the neighbour from the list as it is now.
+    setCourses((current) => {
+      const index = current?.findIndex((item) => item.id === removed.id) ?? -1
+      const neighbour = current?.[index + 1] ?? current?.[index - 1]
+      pendingFocus.current = () =>
+        (neighbour && renameButtons.get(neighbour.id)) || addButton.current
+      return current?.filter((item) => item.id !== removed.id)
+    })
     setStatus(outcome)
     setDeleting(undefined)
   }

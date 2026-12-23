@@ -1385,6 +1385,8 @@ test.each([
     )
 
     expect(countLine(dialog).textContent).toBe('Counting students…')
+    expect(screen.getByRole('dialog')).toBe(dialog)
+    expect(alertTexts()).toEqual([])
 
     await act(async () =>
       deleted.release(
@@ -1535,9 +1537,8 @@ test('[web-content-structure/R24-S5] The session ends during the delete', async 
   const { dialog } = await openDelete('English B1')
   confirmDelete(dialog)
 
-  expect(
-    await screen.findByRole('heading', { name: en.login.title }),
-  ).toBeTruthy()
+  expect(await screen.findByText(en.login.sessionEnded)).toBeTruthy()
+  expect(screen.getByRole('heading', { name: en.login.title })).toBeTruthy()
 })
 
 // The list is read again by a switch of the interface language, which leaves the page in
@@ -1608,6 +1609,29 @@ test('[web-content-structure/R24-S6] A list read that answers while the delete r
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(ruRows()).toEqual(['Reading club'])
+  } finally {
+    await i18n.changeLanguage('en')
+  }
+})
+
+test('[web-content-structure/R24-S6] Focus after a delete follows a list read during it', async () => {
+  const read = held()
+  const deleted = held()
+  const added = course({ id: 'c9', title: 'Writing' })
+  try {
+    await switchLanguage([() => read.response], {
+      [remove('c1')]: () => deleted.response,
+    })
+    await ruDelete(false)
+    // the neighbour is gone elsewhere and another course has its place
+    await act(async () => read.release(jsonPage([english, added])))
+    await act(async () => deleted.release(noContent()))
+
+    await waitForFocus(() =>
+      screen.getByRole('button', {
+        name: `${ru.courses.rename.action}: Writing`,
+      }),
+    )
   } finally {
     await i18n.changeLanguage('en')
   }

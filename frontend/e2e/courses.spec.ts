@@ -749,21 +749,29 @@ async function expectDeleteFits(
     )
     await expect(dialog.getByRole('heading')).toContainText(longTitle)
 
-    // short viewport: the dialog scrolls inside itself and both buttons can be reached
-    await page.setViewportSize({ width: size.width, height: 320 })
-    await expectDialogFits(page, `${where}, short screen`)
-    expect(
-      await dialog.evaluate((node) => node.scrollHeight > node.clientHeight),
-    ).toBe(true)
-    for (const name of [
-      copy.courses.delete.cancel,
-      copy.courses.delete.confirm,
-    ]) {
-      const button = dialog.getByRole('button', { name, exact: true })
-      await button.scrollIntoViewIfNeeded()
-      // a scrolled button can miss the edge by a fraction of a pixel
-      await expect(button).toBeInViewport({ ratio: 0.99 })
-      await button.click({ trial: true })
+    // at the given size and on a short screen both buttons can be reached, and a dialog
+    // taller than the screen scrolls inside itself
+    for (const height of [size.height, 320]) {
+      await page.setViewportSize({ width: size.width, height })
+      await expectDialogFits(page, `${where}, height ${height}`)
+      // only the 360x800 phone screen holds the whole dialog
+      if (height < 800) {
+        expect(
+          await dialog.evaluate(
+            (node) => node.scrollHeight > node.clientHeight,
+          ),
+        ).toBe(true)
+      }
+      for (const name of [
+        copy.courses.delete.cancel,
+        copy.courses.delete.confirm,
+      ]) {
+        const button = dialog.getByRole('button', { name, exact: true })
+        await button.scrollIntoViewIfNeeded()
+        // a scrolled button can miss the edge by a fraction of a pixel
+        await expect(button).toBeInViewport({ ratio: 0.99 })
+        await button.click({ trial: true })
+      }
     }
     await dialog
       .getByRole('button', { name: copy.courses.delete.cancel })
