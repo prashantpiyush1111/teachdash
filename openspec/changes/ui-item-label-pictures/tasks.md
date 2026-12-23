@@ -35,7 +35,7 @@ Frontend only: no "Failing tests" section and no test review. Each group lands i
 
 ## 5. Full run, shots, live check, review
 
-- [ ] 5.1 Before the full run, fetch and, if `origin/main` moved, merge it with a plain merge commit (no rebase, no force-push): a mechanical conflict keeps both sides, a clash of behaviour parks the issue with the files named.
+- [x] 5.1 Before the full run, fetch and, if `origin/main` moved, merge it with a plain merge commit (no rebase, no force-push): a mechanical conflict keeps both sides, a clash of behaviour parks the issue with the files named.
 - [ ] 5.2 The `test-runner` role runs the full suite on all 3 projects (`desktop-chromium`, `phone-chrome`, `phone-safari`); fix what fails.
 - [ ] 5.3 Capture the final shots of design.md "Shot list" (1280x800) by `.agents/zshots.md`.
 - [ ] 5.4 Write the live-check content of design.md "Live-check items" for the PR block.
