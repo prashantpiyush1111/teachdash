@@ -20,8 +20,8 @@ The student and teacher translate endpoints SHALL accept `{selection, context}` 
 
 #### Scenario: translation/R1-S4 Lengths of selection and context have borders
 - **GIVEN** a readable theory item holding the words used below and, in its text, an unbroken run of 10000 letters
-- **WHEN** a student sends, one case each and otherwise valid: a selection of 10 and of 11 words; of 100 and 101 UTF-16 code units; a context of 600 and 601 code units; of 120 and 121 words; a context of 10000 letters with no space; a selection and, in another request, a context of punctuation only; and a selection of only a red heart emoji (U+2764 U+FE0F)
-- **THEN** the values at the border give 200, also with the long run in the item; each value over it, the 10000 letters included, gives 400 `VALIDATION_FAILED` with `TOO_LONG` on its field; and punctuation only, like the emoji, gives `TOO_SHORT` on its field
+- **WHEN** a student sends, one case each and otherwise valid: a selection of 10 and of 11 words; of 100 and 101 UTF-16 code units; a context of 600 and 601 code units; of 120 and 121 words; a context of 10000 letters with no space; a selection and, in another request, a context of punctuation only; a selection of only a red heart emoji (U+2764 U+FE0F); and a selection of only the invisible characters U+034F U+180B U+180F U+E0100
+- **THEN** the values at the border give 200, also with the long run in the item; each value over it, the 10000 letters included, gives 400 `VALIDATION_FAILED` with `TOO_LONG` on its field; and punctuation only, like the emoji and the invisible characters, gives `TOO_SHORT` on its field
 - **AND** in every body check a missing, null or blank value is `REQUIRED`, a value over a word or length limit is `TOO_LONG`, a value with no word is `TOO_SHORT`, and the errors of both fields come together
 - **AND** lengths count the value as sent, before cleaning, and the words of a value over its length limit are not counted
 
@@ -116,7 +116,7 @@ A miss SHALL call the metered `llm` client with a fixed prompt holding only the 
 #### Scenario: translation/R2-S9 A missing language name or a bad setting stops the start
 - **GIVEN** the application's configuration
 - **WHEN** it is started unchanged; with a code added to the `languages` table that has no name; with a blank name for `uk`; with a daily limit of -1; a cache TTL of 0; a maximum of 0 output tokens; a bound of 0 concurrent calls; and with a name for a code that is not in the table
-- **THEN** the first and the last start, and each other case stops the start
+- **THEN** the first and the last start, the unchanged one with a bound of 20 concurrent calls, and each other case stops the start
 
 ### Requirement: R3 Translation calls are limited per user and leave no text in errors, logs or metrics
 Each user, student or teacher, SHALL get at most a configurable number (default 200) of successful provider calls per UTC day; over it, 429 `TRANSLATION_LIMIT_REACHED` with `Retry-After` to UTC midnight. Failures and cache hits do not count. At most a configurable number (default 20) of provider calls run at once; over it, 503 `LLM_UNAVAILABLE`. `llm` limits and errors pass through. Selection, context, prompt and translation SHALL NOT appear in logs, metric tags or error bodies.
@@ -164,5 +164,5 @@ Each user, student or teacher, SHALL get at most a configurable number (default 
 
 #### Scenario: translation/R3-S9 No more provider calls run at once than the bound
 - **GIVEN** log output captured, a bound of 2 concurrent calls, a cached translation, two students, one of them with 200 calls counted today, and a provider whose calls stay open until let go
-- **WHEN** two new translations of the other student are held in the provider and each student then sends a new request and the other also the cached one; the two held calls are let go, one answering and one failing with `LLM_TIMEOUT`; and two further new requests are then held in the provider at the same time and let go
-- **THEN** both new requests sent over the bound answer 503 `LLM_UNAVAILABLE` while the two calls are still open, also for the student at the daily limit, with no provider request, no counted call, nothing cached and one log line each with the outcome `LLM_UNAVAILABLE`; the cached request answers 200; the two held calls answer 200 and 504; and both further requests reach the provider together and answer 200
+- **WHEN** two new translations of the other student are held in the provider and each student then sends a new request and the other also the cached one; the two held calls are let go, one answering and one failing with `LLM_TIMEOUT`; the student at the daily limit then sends 2 new requests; and two further new requests of the other student are then held in the provider at the same time and let go
+- **THEN** both new requests sent over the bound answer 503 `LLM_UNAVAILABLE` while the two calls are still open, also for the student at the daily limit, with no provider request, no counted call, nothing cached and one log line each with the outcome `LLM_UNAVAILABLE`; the cached request answers 200; the two held calls answer 200 and 504; the 2 requests sent after them by the student at the daily limit each answer 429 `TRANSLATION_LIMIT_REACHED` with no provider request; and both further requests reach the provider together and answer 200
