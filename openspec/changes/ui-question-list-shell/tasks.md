@@ -22,8 +22,8 @@ A frontend-only change: no "Failing tests" section and no test review task. Desi
 
 ## 4. The reorder editor
 
-- [ ] 4.1 Move the shell parts of `items/reorder/Editor.tsx` and its CSS to the shell (scroll after Add, extra head and block classes), make its `messages.ts` use the shared helpers, and delete its dialog file. The total counter takes the shell's `--space-inline` here.
-- [ ] 4.2 Proof: `items/reorder/` unit tests and `e2e/itemReorder.spec.ts` pass with only the allowed edits (the negative `over` and `listEnd` assertions on `rowStyles`); `messages.test.ts` unchanged. Commit.
+- [x] 4.1 Move the shell parts of `items/reorder/Editor.tsx` and its CSS to the shell (scroll after Add, extra head and block classes), make its `messages.ts` use the shared helpers, and delete its dialog file. The total counter takes the shell's `--space-inline` here.
+- [x] 4.2 Proof: `items/reorder/` unit tests and `e2e/itemReorder.spec.ts` pass with only the allowed edits (the negative `over` and `listEnd` assertions on `rowStyles`); `messages.test.ts` unchanged. Commit.
 
 ## 5. The sort editor
 

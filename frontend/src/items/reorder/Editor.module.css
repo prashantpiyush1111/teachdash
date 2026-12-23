@@ -1,26 +1,7 @@
-/* The entries group of the reorder Editor (web-item-reorder R2): a legend, a hint, the mode
-   group, the entry rows and the Add row. The hint, the mode group, the list and the Add row are
-   `--space-block` apart, more than the `--space-group` inside an entry. Like a field the group
-   is `--space-block` from what follows. The group and the rows may shrink below the width of a
-   100-letter word. */
-.group {
-  min-inline-size: 0;
-  margin: 0 0 var(--space-block);
-  padding: 0;
-  border: 0;
-}
+/* The mode group and the content of an entry of the reorder Editor (web-item-reorder R2); the
+   group, the rows and the Add row are `RowList`'s. */
 
-.legend {
-  padding: 0 0 var(--space-adjacent);
-  font-weight: var(--weight-strong);
-}
-
-.body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-block);
-}
-
+/* The instruction of the checked mode and the line about the entries that do not fit it. */
 .hint {
   margin: 0;
   font-size: var(--text-small);
@@ -61,65 +42,6 @@
   align-items: flex-start;
   gap: var(--space-inline);
   min-inline-size: 0;
-}
-
-/* Entries are told apart by a divider on top and `--space-section` of padding below it: no
-   card, no indent. */
-.entries {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-section);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.entries:empty {
-  display: none;
-}
-
-.entry {
-  min-inline-size: 0;
-}
-
-.entry + .entry {
-  padding-block-start: var(--space-section);
-  border-block-start: var(--border-width) solid var(--color-divider);
-}
-
-/* An entry is stacked at every width: the head, the text area, the chips and the count, the
-   hint input. */
-.block {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-group);
-  min-inline-size: 0;
-}
-
-/* The heading, then "Up", "Down" and "Remove entry"; wraps under the heading when it does not
-   fit. */
-.head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-inline) var(--space-group);
-}
-
-.heading {
-  margin: 0;
-  font-size: var(--text-base);
-  font-weight: var(--weight-strong);
-  text-wrap: balance;
-}
-
-/* The three word buttons `--space-button-gap` apart, so no focus ring reaches the next one;
-   `--space-inline` between wrapped lines. */
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-inline) var(--space-button-gap);
 }
 
 /* The chips and the count under the text area, `--space-adjacent` apart. */
@@ -186,38 +108,9 @@
   border: 0;
 }
 
-/* "Add entry" and the two counters; the counters wrap under the button. */
-.addRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-inline) var(--space-group);
-}
-
-.counter {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-adjacent);
-  font-size: var(--text-small);
-  color: var(--color-text-muted);
-  font-variant-numeric: tabular-nums;
-  text-wrap: pretty;
-}
-
-.counter.over {
-  color: var(--color-danger-text);
-}
-
 /* The mode group's message under the radios. */
 .messages {
   margin-block-start: var(--space-adjacent);
-}
-
-/* The Add row with the list-level message and the status under it. */
-.listEnd {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-group);
 }
 
 .messages:empty {
