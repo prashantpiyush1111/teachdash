@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ru from '../src/i18n/ru.json' with { type: 'json' }
 import {
@@ -7,7 +7,8 @@ import {
   createTeacherWithJoinLink,
   loginAsAdminInUi,
 } from './accounts'
-import { settle, stableBox } from './layout'
+import { holdAnswers } from './hold'
+import { headerBox, settle, stableBox } from './layout'
 
 const NBSP = ' '
 
@@ -276,3 +277,134 @@ test('[web-admin-teachers/R7-S13] In Russian the table follows R38-S6 at 1024 an
     )
   }
 })
+
+const twelveStudents = Array.from({ length: 12 }, (_, index) =>
+  studentRow(index + 1),
+)
+const serverError = { status: 500, code: 'INTERNAL_ERROR' }
+const studentsPath = '**/api/admin/teachers/t1/students'
+
+// Opens "t1" from its row, with the students request held.
+async function openHeld(page: Page) {
+  await stubBackend(page, [])
+  const answer = await holdAnswers(page, studentsPath)
+  await page.goto('/admin')
+  await page.getByRole('link', { name: 'Anna Smith' }).click()
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Anna Smith' }),
+  ).toBeVisible()
+  return answer
+}
+
+// The header's height and the top of the block that is shown right under it.
+async function underHeader(page: Page, first: Locator) {
+  const header = await headerBox(page)
+  return { height: header.height, top: (await stableBox(first)).y }
+}
+
+test('[web-admin-teachers/R7-S5] The count arrives without moving what is under the header', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  await loginAsAdminInUi(page)
+  const answer = await openHeld(page)
+  await expect(page.getByText(en.ui.loading)).toBeVisible()
+  const loading = await underHeader(page, page.getByText(en.ui.loading))
+
+  await answer(200, twelveStudents)
+  await expect(page.getByText(`12${NBSP}students`).first()).toBeVisible()
+  const table = page.getByRole('table', { name: en.students.table })
+  expect(await underHeader(page, table)).toEqual(loading)
+})
+
+test('[web-admin-teachers/R7-S8] The count line stays on the load error and through a retry', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  await loginAsAdminInUi(page)
+  const answer = await openHeld(page)
+  await expect(page.getByText(en.ui.loading)).toBeVisible()
+  const loading = await underHeader(page, page.getByText(en.ui.loading))
+
+  await answer(500, serverError)
+  const retry = page.getByRole('button', { name: en.ui.tryAgain })
+  await expect(retry).toBeVisible()
+  expect(await underHeader(page, page.getByRole('alert'))).toEqual(loading)
+  await retry.click()
+  await expect(retry).toHaveAttribute('aria-disabled', 'true')
+  expect(await underHeader(page, page.getByRole('alert'))).toEqual(loading)
+
+  await answer(200, twelveStudents)
+  await expect(page.getByText(`12${NBSP}students`).first()).toBeVisible()
+  const table = page.getByRole('table', { name: en.students.table })
+  expect(await underHeader(page, table)).toEqual(loading)
+})
+
+for (const [code, copy] of [
+  ['en', en],
+  ['ru', ru],
+] as const) {
+  test(`[web-client/R42-S5] The teacher header keeps the count's line (${code})`, async ({
+    page,
+  }) => {
+    await loginAsAdminInUi(page)
+    if (code === 'ru') await chooseLanguage(page, 'ru')
+    await stubBackend(page, [])
+    const answer = await holdAnswers(page, studentsPath)
+    const table = page.getByRole('table', { name: copy.students.table })
+    const retry = page.getByRole('button', { name: copy.ui.tryAgain })
+    const placeholder = page.locator(
+      'main > div:first-child span[aria-hidden="true"]:empty',
+    )
+    const loading = page.getByText(copy.ui.loading)
+
+    for (const width of [360, 1280]) {
+      await page.setViewportSize({ width, height: 800 })
+
+      // a load that succeeds
+      await page.goto('/admin/teachers/t1')
+      await expect(loading).toBeVisible()
+      await expect(
+        page.getByRole('heading', { level: 1, name: 'Anna Smith' }),
+      ).toBeVisible()
+      const held = await headerBox(page)
+      await expect(placeholder).toHaveCount(1)
+      await expect(placeholder).toBeVisible({ visible: width === 360 })
+      await answer(200, twelveStudents)
+      await expect(table).toBeVisible()
+      await expect(placeholder).toHaveCount(0)
+      const loaded = await headerBox(page)
+      expect(Math.abs(loaded.height - held.height)).toBeLessThanOrEqual(1)
+
+      // a load that fails, then a retry
+      await page.goto('/admin/teachers/t1')
+      await expect(loading).toBeVisible()
+      await answer(500, serverError)
+      await expect(retry).toBeVisible()
+      await expect(placeholder).toHaveCount(1)
+      const failed = await headerBox(page)
+      await retry.click()
+      await expect(retry).toHaveAttribute('aria-disabled', 'true')
+      const retrying = await headerBox(page)
+      await answer(200, twelveStudents)
+      await expect(table).toBeVisible()
+      const retried = await headerBox(page)
+      for (const box of [failed, retrying, retried]) {
+        expect(Math.abs(box.height - held.height)).toBeLessThanOrEqual(1)
+      }
+
+      // not found: no line is kept
+      await page.goto('/admin/teachers/t1')
+      await expect(loading).toBeVisible()
+      await answer(404, { status: 404, code: 'NOT_FOUND' })
+      await expect(page.getByRole('alert')).toHaveText(
+        copy.adminTeacher.notFound,
+      )
+      await expect(placeholder).toHaveCount(0)
+      const gone = await headerBox(page)
+      if (width === 360) {
+        expect(gone.height).toBeLessThan(held.height - 10)
+      }
+    }
+  })
+}

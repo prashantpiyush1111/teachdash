@@ -1,0 +1,21 @@
+.space {
+  display: flex;
+  flex-direction: column;
+  /* A field, or a two-line banner where that is taller (a load error at 360 px). */
+  min-block-size: max(
+    1lh + var(--space-adjacent) + var(--control-height),
+    2lh + 2 * var(--space-group)
+  );
+  margin: 0 0 var(--space-block);
+}
+
+/* The child's bottom margin would not collapse through a flex box and would double the gap;
+   :only-child also outranks the child's own class. */
+.space > :only-child {
+  margin: 0;
+}
+
+/* A field stays at the bottom, so its control keeps the usual gap to what follows. */
+.space > div:only-child {
+  margin-block-start: auto;
+}

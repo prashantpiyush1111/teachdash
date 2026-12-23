@@ -18,3 +18,26 @@
   display: flex;
   align-items: center;
 }
+
+/* The hidden copy shares the cell with the region and wraps like the paragraph. The margin is
+   the wrapper's: a paragraph's own margin does not collapse through a grid and would double the
+   gap below. */
+.reserve {
+  display: grid;
+  margin: 0 0 var(--space-block);
+}
+
+.reserve > *,
+.reserve::after {
+  grid-area: 1 / 1;
+}
+
+.reserve::after {
+  content: attr(data-reserve);
+  visibility: hidden;
+  text-wrap: pretty;
+}
+
+.reserve p {
+  margin: 0;
+}

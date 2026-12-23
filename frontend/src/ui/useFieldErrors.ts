@@ -47,6 +47,9 @@ export function useFieldErrors<K extends string>(
     // What had the focus when the request started: WebKit gives a clicked button no focus,
     // so it can be the page body or a focusable region such as `main`, not the button.
     started: Element | null
+    // The dialog holding the form: a focus on its frame (a script's reopen, a click on its
+    // blank space) is not a move to a control.
+    dialog: Element | null
     ended: boolean
   } | null>(null)
 
@@ -73,7 +76,8 @@ export function useFieldErrors<K extends string>(
       active === null ||
       active === document.body ||
       active === element ||
-      active === pending.started
+      active === pending.started ||
+      active === pending.dialog
     ) {
       element.focus()
     }
@@ -182,6 +186,7 @@ export function useFieldErrors<K extends string>(
       target: own ? active : submit,
       submit,
       started: active,
+      dialog: form.closest('dialog'),
       ended: false,
     }
   }

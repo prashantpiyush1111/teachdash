@@ -975,12 +975,11 @@ pointer.
 
 ### Requirement: R29 Busy button
 
-A button whose request is in flight SHALL be natively disabled, have `aria-busy="true"`
-and show its own busy label, with no spinner and the same width idle and busy (the longer
-label is reserved while idle). This covers the form submits, the deactivate "Confirm" and the pressed
-row button, and no other button (not "Try again"). The Log out menu item has its own
-busy state (R36-S30). A busy label ends with "…" and, in Russian, is a noun. Starting a
-request SHALL announce nothing.
+A button whose request is in flight SHALL be natively disabled, with `aria-busy="true"`,
+its own busy label, no spinner and an unchanged width. This covers form submits, the
+deactivate "Confirm" and the pressed row button, no other (not "Try again"); Log out has
+its own state (R36-S30). A busy label ends with "…"; in Russian it is a noun. Login, set-password and "Add teacher" fields SHALL be
+disabled while their request runs; after a failure focus follows R29-S9.
 
 #### Scenario: web-client/R29-S1 A busy button is disabled, marked busy and named by its busy label
 - **GIVEN** a `Button` with an idle label and a busy label, rendered idle and then busy (a unit test)
@@ -1020,8 +1019,9 @@ request SHALL announce nothing.
 #### Scenario: web-client/R29-S7 Starting a request announces nothing and moves no focus
 - **GIVEN** the login page, with the request held, and in a second run a form whose request then fails with field errors (R17-S1)
 - **WHEN** the submit button is pressed
-- **THEN** no element with `role="status"` or `role="alert"` and no live region appears while the request runs, and `document.activeElement` is the same element before the press and while the request runs when the form was submitted from a field (not moved by the busy state)
-- **AND** when the request fails with field errors, the focus goes to the topmost invalid field as web-client R17 says, and when it fails without them the button is enabled again with its idle label
+- **THEN** no element with `role="status"` or `role="alert"` and no live region appears while the request runs
+- **AND** the login fields are disabled while it runs, so focus may leave a field that submitted the form by Enter; nothing moves it to another control meanwhile
+- **AND** when the request fails with field errors, the focus goes to the topmost invalid field as web-client R17 says, and when it fails without them the button is enabled again with its idle label and focus is where R29-S9 says
 
 #### Scenario: web-client/R29-S8 The shown label and its icon stay centred in the button at every width
 - **GIVEN** `Button.module.css`, read as text, and the admin page at 360 pixels in `ru`: a teacher row's "Password reset link" button, idle and then busy, and the "Add teacher" dialog's submit, busy, whose busy label is shorter than its idle one, each request held
@@ -1031,6 +1031,16 @@ request SHALL announce nothing.
 - **AND** the row button's tested widths include, idle, one where the label wraps and one where the visible label has fewer lines than the hidden one
 - **AND** the submit's tested widths include one where the visible busy label has fewer lines than the hidden idle label
 - **AND** the shared label grid rule centres its labels (`align-items: center`)
+
+#### Scenario: web-client/R29-S9 A failed request without field errors keeps focus in the form
+- **GIVEN** the login page, the set-password page, the "Add teacher", "Create course" and "Rename course" dialogs and the create and rename lesson and part dialogs, each with its request held, submitted in one run by a click and in another by Enter in a field, on `desktop-chromium`, `phone-chrome` and `phone-safari`
+- **WHEN** the request fails and no field error is placed
+- **THEN** focus is on the control that had it when the request started (such as the field that submitted by Enter), else on the submit button, also after a click in a browser that does not focus a clicked button
+- **AND** focus is never on `<body>` or on the dialog itself
+- **AND** a control the person moved focus to while the request ran keeps it (on the login page, the interface language select)
+- **AND** a click on blank space of a dialog while the request runs, which focuses the dialog itself, is not such a move: focus still returns as above
+- **AND** while the request runs, the fields of the login, set-password and "Add teacher" forms are disabled, with the "Show" buttons of the password fields
+- **AND** where another scenario names a target for a failure, that target wins (web-auth/R2-S12)
 
 ### Requirement: R30 Field focus, error and states
 
@@ -1155,6 +1165,14 @@ Each page or form banner SHALL show localized text and a decorative tone icon. E
 - **AND** focus is on the link field or on "Create link"
 - **AND** like this one, a message that arrives with its page, dialog body or block, or that replaces an alert, needs no status region there before it
 
+#### Scenario: web-client/R31-S12 A retry banner fills its column
+- **GIVEN** at 1280 and at 360 CSS px, in separate runs: `/teacher`, `/teacher/courses/c1` and `/student/courses/c1` with a failed load; the join-link panel whose link fails to load; and two stacked banners: a success banner over a failed list reload on `/teacher`, and a failed row action over a failed list reload on `/teacher/students`
+- **WHEN** the failures are shown
+- **THEN** each error banner with a "Try again" is as wide as its column, and two stacked banners have the same width and left edge
+- **AND** in the join-link panel the banner is as wide as the panel's content
+- **AND** "Try again" is below its banner, at the banner's left edge and at its own width, not stretched
+- **AND** the page has no horizontal scroll
+
 ### Requirement: R32 Admin modal dialog dismissal and focus
 
 Admin dialogs SHALL be native modals named by their titles and set initial focus as described below. Localized header Close, the footer dismissal action and Escape SHALL dismiss an idle dialog and restore opener focus. Escape SHALL first dismiss a visible tooltip without moving focus. The dialog SHALL stay open during the action request. Focus after the request SHALL follow the scenarios.
@@ -1188,7 +1206,7 @@ Admin dialogs SHALL be native modals named by their titles and set initial focus
 - **GIVEN** the admin entered valid values in Add teacher and the request will fail with a form-level error
 - **WHEN** the admin submits the form and the error arrives
 - **THEN** the dialog stays open with its entered values and its localized error alert
-- **AND** keyboard focus is within the dialog and its normal tab order is available again
+- **AND** keyboard focus is on the control that had it when the request started, else on "Create teacher" (R29-S9), and the normal tab order of the dialog is available again
 
 #### Scenario: web-client/R32-S6 A deactivation error returns focus to the opener
 - **GIVEN** the admin opened the deactivate dialog and the request will fail while the original Deactivate action remains available
@@ -1701,7 +1719,7 @@ A data table row SHALL accept an optional follow row: its own row with one cell,
 
 ### Requirement: R42 Page header
 
-The page header SHALL show title and muted count left, action right, capped to list width. The title SHALL be the page's `h1` (`tabindex="-1"`), the count separate. Below 64rem the `h1` has its own line, then count and action (wrapping under), with `--space-group` inline padding. From 64rem: one row if all fit, else count and action together below the title, action not narrowed. Bottom padding SHALL be the block space token, no outer margin; only in the header the title has no margin.
+The page header SHALL show title and muted count left, action right, capped to list width. The title SHALL be the page's `h1` (`tabindex="-1"`), the count separate. Below 64rem the `h1` has its own line, then count and action (wrapping under), with `--space-group` inline padding. From 64rem: one row if all fit, else count and action together below the title, action not narrowed. No outer margin. With `reserveCount`, below 64rem the count's line is kept while the count can still come (R42-S5).
 
 #### Scenario: web-client/R42-S1 The header renders the h1, the count beside it and the action
 - **GIVEN** a page header with a title, a count text and an action button, in a unit test
@@ -1732,6 +1750,14 @@ The page header SHALL show title and muted count left, action right, capped to l
 - **THEN** the plain title's bottom margin equals the block space token
 - **AND** the title inside the page header has no bottom margin
 - **AND** the page header itself has a computed bottom margin of 0 and a bottom padding equal to the block space token
+
+#### Scenario: web-client/R42-S5 The count's line is kept while the count can still come
+- **GIVEN** at 360 CSS px, in English and in Russian, `/admin/teachers/<id>` and `/teacher/students` with the list request held and then answered with 12 students, and in further runs answered with status 500 and then, on "Try again", with the list; and at 1280 px the same pages
+- **WHEN** the header is measured before and after each answer
+- **THEN** below 64rem the header has the same height while loading, on the load error and with the count, so what is under it does not move when the count arrives
+- **AND** while the count is not there the kept line shows no text and adds nothing to the header's accessible content, and the header's action, where there is one, stays usable
+- **AND** on `/admin/teachers/<id>` answered 404 no line is kept for the count
+- **AND** from 64rem no line is added: the header's height while loading equals its height with the count, within 1 px
 
 ### Requirement: R43 Public frame and form layout
 

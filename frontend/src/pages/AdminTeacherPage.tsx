@@ -196,6 +196,7 @@ function TeacherView({ teacherId }: { teacherId: string }) {
         title={title}
         phoneTitleBar
         count={count}
+        reserveCount={!notFound}
         back={
           wide
             ? undefined

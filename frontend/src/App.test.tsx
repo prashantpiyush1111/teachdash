@@ -7,13 +7,16 @@ import {
   waitFor,
   within,
 } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { StrictMode } from 'react'
+import { BrowserRouter, MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { setUiLanguage } from './i18n'
 import { App } from './App'
 import en from './i18n/en.json'
 import ru from './i18n/ru.json'
 import { setWide } from './test-viewport'
+import { waitForFocus } from './test-focus'
+import buttonStyles from './ui/Button.module.css'
 
 // jsdom has no layout: the menu's placement would find its opener off screen. Placement
 // is checked in the browser (e2e/rail.spec.ts).
@@ -281,6 +284,187 @@ test('[web-auth/R2-S7] Failure to load the user is not a logout', async () => {
     ).toBeTruthy()
     view.unmount()
   }
+})
+
+// The first check fails; each retry is held until `answer` gives it a response.
+function heldStartup() {
+  const held: Array<(response: Response) => void> = []
+  let checks = 0
+  fetchMock.mockImplementation((url: string) => {
+    if (!url.endsWith('/api/me')) {
+      return Promise.resolve(Response.json({ items: [], total: 0 }))
+    }
+    checks += 1
+    if (checks === 1) {
+      return Promise.resolve(problem(500, 'INTERNAL_ERROR'))
+    }
+    return new Promise<Response>((resolve) => held.push(resolve))
+  })
+  return {
+    checks: () => checks,
+    answer: (response: Response) =>
+      act(async () => {
+        held.shift()!(response)
+      }),
+  }
+}
+
+async function startupError() {
+  const retry = await screen.findByRole<HTMLButtonElement>('button', {
+    name: en.ui.tryAgain,
+  })
+  return { retry, alert: screen.getByRole('alert') }
+}
+
+function heading() {
+  return within(screen.getByRole('main')).getByRole('heading', { level: 1 })
+}
+
+test.each(['/teacher', '/', '/login'])(
+  '[web-auth/R2-S7] A pending and a failed startup retry keep the error and the button; a success focuses the h1 (%s)',
+  async (path) => {
+    // given
+    const backend = heldStartup()
+    open(path)
+    const { retry, alert } = await startupError()
+    expect(alert.textContent).toBe(en.startup.error)
+    expect(retry.classList.contains(buttonStyles.secondary)).toBe(true)
+    const expectPending = () => {
+      expect(screen.getByRole('alert')).toBe(alert)
+      expect(screen.queryByText(en.ui.loading)).toBeNull()
+      expect(screen.getByRole('button', { name: en.ui.tryAgain })).toBe(retry)
+      expect(retry.getAttribute('aria-disabled')).toBe('true')
+      expect(retry.disabled).toBe(false)
+      expect(document.activeElement).toBe(retry)
+    }
+
+    // when: a press, and another one while it is pending
+    retry.focus()
+    fireEvent.click(retry)
+    expectPending()
+    fireEvent.click(retry)
+
+    // then
+    expect(backend.checks()).toBe(2)
+
+    // when it fails too
+    await backend.answer(problem(500, 'INTERNAL_ERROR'))
+
+    // then
+    expect(retry.getAttribute('aria-disabled')).toBeNull()
+    expect(screen.getByRole('alert')).toBe(alert)
+    expect(screen.getByRole('button', { name: en.ui.tryAgain })).toBe(retry)
+    expect(document.activeElement).toBe(retry)
+
+    // when the next retry succeeds
+    fireEvent.click(retry)
+    expectPending()
+    await backend.answer(userResponse('TEACHER'))
+
+    // then the teacher's page has focus on its h1
+    await screen.findByText(en.courses.empty)
+    expect(heading().textContent).toBe(en.rail.courses)
+    await waitForFocus(heading)
+  },
+)
+
+test.each(['/login', '/', '/teacher'])(
+  '[web-auth/R2-S7] A startup retry answered 401 opens the login page with focus on its h1 (%s)',
+  async (path) => {
+    // given
+    const backend = heldStartup()
+    open(path)
+    const { retry } = await startupError()
+    retry.focus()
+    fireEvent.click(retry)
+
+    // when
+    await backend.answer(problem(401, 'UNAUTHENTICATED'))
+
+    // then
+    await screen.findByRole('heading', { name: en.login.title })
+    await waitForFocus(heading)
+  },
+)
+
+test('[web-auth/R2-S7] A startup retry keeps focus that the person moved meanwhile', async () => {
+  // given a pending retry on the login page, whose header stays
+  const backend = heldStartup()
+  open('/login')
+  const { retry } = await startupError()
+  retry.focus()
+  fireEvent.click(retry)
+  const language = screen.getByRole('combobox', { name: en.uiLanguage.label })
+  language.focus()
+
+  // when
+  await backend.answer(problem(401, 'UNAUTHENTICATED'))
+
+  // then
+  await screen.findByRole('heading', { name: en.login.title })
+  expect(document.activeElement).toBe(language)
+})
+
+test('[web-auth/R2-S7] A startup retry moves no focus to the h1 when the person went Back meanwhile', async () => {
+  // given a pending retry on a page with an earlier entry in the history; the path check
+  // reads window.location, which MemoryRouter does not move
+  window.history.pushState(null, '', '/teacher')
+  window.history.pushState(null, '', '/teacher/students')
+  try {
+    const backend = heldStartup()
+    setWide(false)
+    render(
+      <BrowserRouter>
+        <App />
+      </BrowserRouter>,
+    )
+    const { retry } = await startupError()
+    retry.focus()
+    fireEvent.click(retry)
+
+    // when
+    await act(async () => window.history.back())
+    await waitFor(() => expect(window.location.pathname).toBe('/teacher'))
+    await backend.answer(userResponse('TEACHER'))
+
+    // then the earlier page opens and its h1 takes no focus
+    await screen.findByText(en.courses.empty)
+    expect(heading().textContent).toBe(en.rail.courses)
+    expect(document.activeElement).not.toBe(heading())
+  } finally {
+    window.history.replaceState(null, '', '/')
+  }
+})
+
+test('[web-auth/R2-S7] Under StrictMode a startup retry still focuses the h1, and only once', async () => {
+  // given
+  const backend = heldStartup()
+  setWide(true)
+  render(
+    <StrictMode>
+      <MemoryRouter initialEntries={['/teacher']}>
+        <App />
+      </MemoryRouter>
+    </StrictMode>,
+  )
+  // StrictMode sends the first check twice and drops the first answer
+  await act(async () => undefined)
+  await backend.answer(problem(500, 'INTERNAL_ERROR'))
+  const { retry } = await startupError()
+  retry.focus()
+  fireEvent.click(retry)
+  const focus = vi.spyOn(HTMLElement.prototype, 'focus')
+
+  // when
+  await backend.answer(userResponse('TEACHER'))
+
+  // then
+  await screen.findByText(en.courses.empty)
+  await waitForFocus(heading)
+  expect(focus.mock.contexts.filter((item) => item === heading())).toHaveLength(
+    1,
+  )
+  focus.mockRestore()
 })
 
 async function openProfileMenu() {
@@ -700,9 +884,12 @@ test('[web-client/R29-S7] Starting a login announces nothing and moves no focus,
   await waitFor(() => expect(loginCalls()).toHaveLength(1))
   await screen.findByRole('button', { name: en.login.submitting })
 
-  // then nothing was announced and the focus is where it was
+  // then nothing was announced, both fields are disabled and no other control has focus
   expect(announcers()).toHaveLength(before)
-  expect(document.activeElement).toBe(password)
+  const email = screen.getByLabelText<HTMLInputElement>(en.login.email)
+  expect(email.disabled).toBe(true)
+  expect(password.disabled).toBe(true)
+  expect([password, document.body]).toContain(document.activeElement)
 
   // and a failure with a field error moves the focus to that field
   release(
@@ -716,6 +903,47 @@ test('[web-client/R29-S7] Starting a login announces nothing and moves no focus,
     screen.getByRole<HTMLButtonElement>('button', { name: en.login.submit })
       .disabled,
   ).toBe(false)
+})
+
+test('[web-client/R29-S9] The login fields and "Show" are disabled while the request runs and enabled after a failure', async () => {
+  // given a login request that is held
+  let release: (response: Response) => void = () => undefined
+  backend({
+    'auth/login': () =>
+      new Promise<Response>((resolve) => {
+        release = resolve
+      }),
+  })
+  open('/login')
+  await screen.findByRole('button', { name: en.login.submit })
+  const controls = () => [
+    screen.getByLabelText<HTMLInputElement>(en.login.email),
+    screen.getByLabelText<HTMLInputElement>(en.login.password),
+    screen.getByRole<HTMLButtonElement>('button', { name: /^Show / }),
+  ]
+
+  // when the form is submitted
+  // no control has the focus, as after a click in a browser that does not focus a button
+  ;(document.activeElement as HTMLElement).blur()
+  await submitLogin()
+  await screen.findByRole('button', { name: en.login.submitting })
+
+  // then
+  expect(controls().map((control) => control.disabled)).toEqual([
+    true,
+    true,
+    true,
+  ])
+
+  // and after the failure they are enabled and focus is on the submit button
+  release(problem(500, 'INTERNAL_ERROR'))
+  expect(await screen.findByText(en.errors.INTERNAL_ERROR)).toBeTruthy()
+  expect(controls().map((control) => control.disabled)).toEqual([
+    false,
+    false,
+    false,
+  ])
+  await waitForFocus(screen.getByRole('button', { name: en.login.submit }))
 })
 
 test('[web-client/R12-S5] Opening the login page asks for the current user once', async () => {

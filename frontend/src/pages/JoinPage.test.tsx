@@ -17,6 +17,7 @@ import en from '../i18n/en.json'
 import ru from '../i18n/ru.json'
 import { defaultTimeZone } from '../timeZones'
 import { waitForFocus } from '../test-focus'
+import { expectLanguageRetry, languageRequests } from '../test-language-retry'
 
 const fetchMock = vi.fn()
 
@@ -1266,3 +1267,21 @@ test('[web-auth/R7-S20] Native language options follow the shown names', async (
     await act(() => setUiLanguage('en'))
   }
 })
+
+test.each([false, true])(
+  '[web-admin-teachers/R2-S13] Join: the language retry keeps the error while pending; the success goes to the select (focus moved: %s)',
+  async (moved) => {
+    const requests = languageRequests(
+      () => json([{ code: 'en', content: false }]),
+      () => problem(500, 'INTERNAL_ERROR'),
+    )
+    backend({ languages: requests.handler })
+    open()
+    await waitForForm(false)
+
+    await expectLanguageRetry(requests, {
+      select: form.language,
+      other: moved ? form.name : undefined,
+    })
+  },
+)

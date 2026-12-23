@@ -32,8 +32,19 @@ export function ErrorWithRetry({
         {...(retryVariant === 'secondary'
           ? { variant: 'secondary' as const, ariaDisabled: busy }
           : { variant: 'primary' as const })}
-        onClick={() => {
-          if (!busy) onRetry()
+        // Safari takes focus off a button the mouse presses: a pending one keeps it.
+        onMouseDown={(event) => {
+          if (busy) event.preventDefault()
+        }}
+        onClick={(event) => {
+          if (busy) return
+          // Safari leaves focus on <body> (or a dialog frame) after a mouse press: take it,
+          // so the retry starts from the button. Focus on another control stays there.
+          const active = document.activeElement
+          if (!active || active.contains(event.currentTarget)) {
+            event.currentTarget.focus()
+          }
+          onRetry()
         }}
       >
         {retryLabel ?? t('ui.tryAgain')}

@@ -2,7 +2,8 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ru from '../src/i18n/ru.json' with { type: 'json' }
 import { chooseLanguage, createTeacherAndLoginInUi, pageOf } from './accounts'
-import { settle, stableBox } from './layout'
+import { holdAnswers } from './hold'
+import { headerBox, settle, stableBox } from './layout'
 
 const longEmail = `${'a'.repeat(28)}@example.com`.slice(0, 40)
 const longZone = 'America/Argentina/ComodRivadavia'
@@ -422,6 +423,85 @@ test('[web-teacher-students/R3-S2] Focus moved to another control during the req
   ).toBeVisible()
   await expect(add).toBeFocused()
 })
+
+const twelveStudents = pageOf(
+  Array.from({ length: 12 }, (_, index) => ({
+    id: `s${index}`,
+    name: `Student Number ${index}`,
+    email: `student${index}@example.com`,
+    timeZone: 'Europe/Berlin',
+    active: true,
+    nativeLanguage: 'en',
+  })),
+)
+
+for (const [code, copy] of [
+  ['en', en],
+  ['ru', ru],
+] as const) {
+  test(`[web-client/R42-S5] The students header keeps the count's line (${code})`, async ({
+    page,
+    playwright,
+    baseURL,
+  }) => {
+    await createTeacherAndLoginInUi(page, playwright, baseURL, 'Tina')
+    if (code === 'ru') await chooseLanguage(page, 'ru')
+    const answer = await holdAnswers(page, /\/api\/teacher\/students(\?.*)?$/)
+    const add = page.getByRole('button', { name: copy.students.add })
+    const table = page.getByRole('table', { name: copy.students.table })
+    const retry = page.getByRole('button', { name: copy.ui.tryAgain })
+    const count = page.locator('main').getByText('12', { exact: true })
+    const placeholder = page.locator(
+      'main > div:first-child span[aria-hidden="true"]:empty',
+    )
+
+    for (const width of [360, 1280]) {
+      await page.setViewportSize({ width, height: 800 })
+
+      // a load that succeeds
+      await page.goto('/teacher/students')
+      await expect(page.getByText(copy.ui.loading)).toBeVisible()
+      const loading = await headerBox(page)
+      await expect(placeholder).toHaveCount(1)
+      if (width === 360) {
+        await expect(placeholder).toBeAttached()
+        expect(
+          await placeholder.evaluate(
+            (el) => getComputedStyle(el, '::before').visibility,
+          ),
+        ).toBe('hidden')
+      } else {
+        await expect(placeholder).toBeHidden()
+      }
+      await add.click({ trial: true })
+      await answer(200, twelveStudents)
+      await expect(table).toBeVisible()
+      await expect(count).toBeVisible()
+      await expect(placeholder).toHaveCount(0)
+      const loaded = await headerBox(page)
+      expect(Math.abs(loaded.height - loading.height)).toBeLessThanOrEqual(1)
+
+      // a load that fails, then a retry
+      await page.goto('/teacher/students')
+      await expect(page.getByText(copy.ui.loading)).toBeVisible()
+      await answer(500, { status: 500, code: 'INTERNAL_ERROR' })
+      await expect(retry).toBeVisible()
+      await expect(placeholder).toHaveCount(1)
+      const failed = await headerBox(page)
+      await add.click({ trial: true })
+      await retry.click()
+      // the error and its button stay until the retry is answered
+      await expect(retry).toHaveAttribute('aria-disabled', 'true')
+      const retrying = await headerBox(page)
+      await answer(200, twelveStudents)
+      await expect(table).toBeVisible()
+      const retried = await headerBox(page)
+      for (const box of [failed, retrying, retried]) {
+        expect(Math.abs(box.height - loading.height)).toBeLessThanOrEqual(1)
+      }
+    }
+  })
+}
 
 // A name of more than 100 characters with one unbroken word of 40.
 const longName = `Maria ${'W'.repeat(40)} ${'Alexandra '.repeat(6)}Smith`

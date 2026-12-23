@@ -18,6 +18,7 @@ import buttonStyles from '../ui/Button.module.css'
 import badgeStyles from '../ui/StatusBadge.module.css'
 import { waitForFocus } from '../test-focus'
 import { emptyStatuses, statusTexts } from '../test-status'
+import { expectLanguageRetry, languageRequests } from '../test-language-retry'
 
 const fetchMock = vi.fn()
 
@@ -295,7 +296,63 @@ test('[web-teacher-students/R1-S4] The list fails to load', async () => {
   fireEvent.click(retry)
   expect(await screen.findByText('Anna Smith')).toBeTruthy()
   expect(screen.queryByText(en.students.loadFailed)).toBeNull()
+  cleanup()
+  fetchMock.mockReset()
+
+  // a retry is pending, fails again, then succeeds
+  let list: Handler = () => problem(500, 'INTERNAL_ERROR')
+  backend({ [LIST]: () => list() })
+  const again = open()
+  const button = await screen.findByRole<HTMLButtonElement>('button', {
+    name: en.ui.tryAgain,
+  })
+  const failed = held()
+  list = failed.handler
+  await pressRetry(button)
+  failed.release(problem(500, 'INTERNAL_ERROR'))
+  await waitFor(() => expect(button.getAttribute('aria-disabled')).toBeNull())
+  expect(screen.getByRole('button', { name: en.ui.tryAgain })).toBe(button)
+  expect(screen.getByRole('alert').textContent).toBe(en.students.loadFailed)
+  expect(document.activeElement).toBe(button)
+  const answered = held()
+  list = answered.handler
+  await pressRetry(button)
+  answered.release(jsonPage([student()]))
+  expect(await screen.findByText('Anna Smith')).toBeTruthy()
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }))
+  again.unmount()
+
+  // focus moved while the retry is pending stays where it is
+  list = () => problem(500, 'INTERNAL_ERROR')
+  open()
+  const pressed = await screen.findByRole<HTMLButtonElement>('button', {
+    name: en.ui.tryAgain,
+  })
+  const last = held()
+  list = last.handler
+  await pressRetry(pressed)
+  const add = screen.getByRole('button', { name: en.students.add })
+  add.focus()
+  last.release(jsonPage([student()]))
+  expect(await screen.findByText('Anna Smith')).toBeTruthy()
+  expect(document.activeElement).toBe(add)
 })
+
+// Presses "Try again" and checks the pending state: the alert and that same button stay,
+// aria-disabled and focused, and a second press sends nothing.
+async function pressRetry(button: HTMLButtonElement) {
+  const sent = calls(LIST).length
+  button.focus()
+  fireEvent.click(button)
+  await waitFor(() => expect(button.getAttribute('aria-disabled')).toBe('true'))
+  expect(button.disabled).toBe(false)
+  expect(screen.getByRole('button', { name: en.ui.tryAgain })).toBe(button)
+  expect(screen.getByRole('alert').textContent).toBe(en.students.loadFailed)
+  fireEvent.click(button)
+  expect(calls(LIST)).toHaveLength(sent + 1)
+  expect(document.activeElement).toBe(button)
+}
 
 test('[web-teacher-students/R1-S5] A failed refresh keeps the last list and count', async () => {
   // given
@@ -333,6 +390,62 @@ test('[web-teacher-students/R1-S5] A failed refresh keeps the last list and coun
       'https://x.test/set#token=anna',
     ),
   ).toBeTruthy()
+
+  // and that "Try again" keeps the alert, the button and focus, then focuses the h1
+  const retry = screen.getByRole<HTMLButtonElement>('button', {
+    name: en.ui.tryAgain,
+  })
+  let list: Handler = () => problem(500, 'INTERNAL_ERROR')
+  backend({ [LIST]: () => list() })
+  const failed = held()
+  list = failed.handler
+  await pressRetry(retry)
+  expect(screen.getByText('Anna Smith')).toBeTruthy()
+  failed.release(problem(500, 'INTERNAL_ERROR'))
+  await waitFor(() => expect(retry.getAttribute('aria-disabled')).toBeNull())
+  expect(screen.getByRole('button', { name: en.ui.tryAgain })).toBe(retry)
+  expect(document.activeElement).toBe(retry)
+  const answered = held()
+  list = answered.handler
+  await pressRetry(retry)
+  answered.release(jsonPage([student()]))
+  await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+  expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }))
+})
+
+test('[web-teacher-students/R1-S5] A student added while a retry is pending leaves no pending button', async () => {
+  // given a failed first load and a held retry
+  const retried = held()
+  let list: Handler = () => problem(500, 'INTERNAL_ERROR')
+  addWorld({ [LIST]: () => list() })
+  open()
+  const retry = await screen.findByRole<HTMLButtonElement>('button', {
+    name: en.ui.tryAgain,
+  })
+  list = retried.handler
+  await pressRetry(retry)
+
+  // when a student is added and the load after it fails too
+  const reload = held()
+  list = reload.handler
+  await fillForm()
+  fireEvent.change(zoneField(), { target: { value: 'Europe/Berlin' } })
+  fireEvent.click(submitButton())
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+  // then the old alert went at once
+  expect(screen.queryByText(en.students.loadFailed)).toBeNull()
+  reload.release(problem(500, 'INTERNAL_ERROR'))
+
+  // and the alert returns with a button that is not pending and sends a request
+  await screen.findByText(en.students.loadFailed)
+  const again = screen.getByRole('button', { name: en.ui.tryAgain })
+  expect(again.getAttribute('aria-disabled')).toBeNull()
+  const sent = calls(LIST).length
+  list = () => jsonPage([student()])
+  fireEvent.click(again)
+  expect(await screen.findByText('Anna Smith')).toBeTruthy()
+  expect(calls(LIST)).toHaveLength(sent + 1)
 })
 
 test('[web-teacher-students/R1-S6] A student without a language, and a code with no name', async () => {
@@ -2159,5 +2272,23 @@ test.each(
 
     // then
     expect(screen.queryByText(message)).toBeNull()
+  },
+)
+
+test.each([false, true])(
+  '[web-admin-teachers/R2-S13] "Add student": the language retry keeps the error while pending; the success goes to the select (focus moved: %s)',
+  async (moved) => {
+    const requests = languageRequests(languages, () =>
+      problem(500, 'INTERNAL_ERROR'),
+    )
+    addWorld({ [LANGUAGES]: requests.handler })
+    open()
+    await fillForm('Zoe Young', 'zoe@example.com', '')
+
+    await expectLanguageRetry(requests, {
+      scope: () => screen.getByRole('dialog'),
+      select: languageField,
+      other: moved ? nameField : undefined,
+    })
   },
 )
