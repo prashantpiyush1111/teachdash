@@ -42,6 +42,6 @@ Frontend only: no "Failing tests" section and no test review. Each group lands i
 
 ## Workflow follow-up
 
-- [ ] Code review gate: `code-gate-reviewer` and `visual-reviewer`; a fresh `reviewer` checks the diff of the existing tests against their scenarios.
-- [ ] Archive the change in the same PR (ADDED `web-item-label-pictures` R1 to R4; MODIFIED `web-content-items`, `web-item-sort`, `web-item-word-box`, `web-client`) and verify scenario coverage.
+- [x] Code review gate: `code-gate-reviewer` and `visual-reviewer`; a fresh `reviewer` checks the diff of the existing tests against their scenarios.
+- [x] Archive the change in the same PR (ADDED `web-item-label-pictures` R1 to R4; MODIFIED `web-content-items`, `web-item-sort`, `web-item-word-box`, `web-client`) and verify scenario coverage.
 - [ ] Mark the PR ready for the final code owner review.

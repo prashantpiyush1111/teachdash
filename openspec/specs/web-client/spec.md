@@ -811,7 +811,7 @@ type tokens and `--weight-strong`, not raw sizes or weights, and the Page paddin
 follow the space roles (scenarios).
 
 #### Scenario: web-client/R24-S1 tokens.css declares exactly the token names
-- **GIVEN** `frontend/src/styles/tokens.css`, read as text, and a literal list of 95 design-code token names copied by hand from the "Tokens" tables (including `--color-tabbar-pressed`, `--tabbar-occupied-height` and `--button-icon-inset` in "Controls and icons" and `--search-width` in "Layout", and `--font-code` and `--text-code` in "Type"; a row such as `--color-neutral-background` / `-text`, `--color-danger-action` / `-hover`, `--weight-regular` / `--weight-strong`, `--border-width` / `--border-width-strong` or `--side-panel-min` / `--side-panel-max` gives two names)
+- **GIVEN** `frontend/src/styles/tokens.css`, read as text, and a literal list of 96 design-code token names copied by hand from the "Tokens" tables (including `--color-tabbar-pressed`, `--tabbar-occupied-height` and `--button-icon-inset` in "Controls and icons" and `--search-width` and `--thumbnail-width` in "Layout", and `--font-code` and `--text-code` in "Type"; a row such as `--color-neutral-background` / `-text`, `--color-danger-action` / `-hover`, `--weight-regular` / `--weight-strong`, `--border-width` / `--border-width-strong` or `--side-panel-min` / `--side-panel-max` gives two names)
 - **WHEN** its custom property definitions are listed
 - **THEN** every name of the list is defined
 - **AND** no other name is defined
