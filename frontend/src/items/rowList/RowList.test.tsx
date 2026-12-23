@@ -16,24 +16,26 @@ type Row = { id: number }
 const rowsOf = (count: number): Row[] =>
   Array.from({ length: count }, (_, at) => ({ id: at + 1 }))
 
-// An editor of rows of one text area each, over the shell. "Shrink" stands for a resync that
-// drops rows under an open dialog and leaves it open.
+// An editor of rows of one number input and one text area each, over the shell. "Shrink" stands
+// for a resync that drops rows under an open dialog and leaves it open.
 function Harness({
   start,
   min = 1,
   max = 3,
   scrollAdded,
   status,
+  fallback = 'textarea',
 }: {
   start: number
   min?: number
   max?: number
   scrollAdded?: boolean
   status?: string
+  fallback?: 'textarea' | 'input'
 }) {
   const [rows, setRows] = useState(() => rowsOf(start))
   const [removing, setRemoving] = useState<Removing>(null)
-  const focus = useRowFocus({ fallback: 'textarea', scrollAdded })
+  const focus = useRowFocus({ fallback, scrollAdded })
   function change(next: Row[], focusName: string | null) {
     focus.focusAfter(focusName)
     setRows(next)
@@ -79,10 +81,14 @@ function Harness({
         status={status}
       >
         {(row) => (
-          <textarea
-            aria-label={`Text ${row.id}`}
-            ref={focus.register(focusKey('text', row.id))}
-          />
+          <>
+            {/* a number input, so that the "textbox" queries find the text areas only */}
+            <input type="number" aria-label={`Number ${row.id}`} />
+            <textarea
+              aria-label={`Text ${row.id}`}
+              ref={focus.register(focusKey('text', row.id))}
+            />
+          </>
         )}
       </RowList>
       <button onClick={() => setRows(rowsOf(1))}>Shrink</button>
@@ -166,13 +172,19 @@ test('A confirmed removal focuses the row that took its place', () => {
   expect(document.activeElement).toBe(text(3))
 })
 
-test('A dialog whose opener is gone gives the focus to the first field', () => {
-  render(<Harness start={3} />)
-  fireEvent.click(remove(2))
-  fireEvent.click(button('Shrink'))
-  expect(screen.queryByRole('dialog')).toBeNull()
-  expect(document.activeElement).toBe(text(1))
-})
+test.each([
+  ['textarea', 'textbox', 'Text 1'],
+  ['input', 'spinbutton', 'Number 1'],
+] as const)(
+  'A dialog whose opener is gone gives the focus to the first field (%s)',
+  (fallback, role, name) => {
+    render(<Harness start={3} fallback={fallback} />)
+    fireEvent.click(remove(2))
+    fireEvent.click(button('Shrink'))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(screen.getByRole(role, { name }))
+  },
+)
 
 test.each([undefined, ''])(
   'The status region is there only with a status (%j)',
