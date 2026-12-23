@@ -33,8 +33,8 @@ Frontend-only change: no "Failing tests" section and no test review task. Each g
 - [x] 5.1 Merge `origin/main` into the branch with a plain merge commit and resolve the conflicts by keeping both sides, `linkEntry` before `embedEntry` in `ITEM_TYPES`; a clash of behaviour is not guessed.
 - [x] 5.2 Bring counts, indexes, Tab runs, lists and picker viewport heights to fourteen entries (design.md "Existing tests this change edits", the places merged with no conflict included), the `embed` entry tests to index 13 after "Link"; measure the panel and record the numbers in the slice report. Run lint, format check, unit tests, build, `scripts/check-scenario-coverage.sh --strict` and the Playwright specs named there.
 - [x] 5.3 F4: in `frontend/src/items/embed/Editor.test.tsx` check the focus inside `waitFor`; verify the file passes.
-- [ ] 5.4 The `test-runner` runs the full 3-project Playwright suite on the merged head.
-- [ ] 5.5 Retake the shots of design.md "Shot list" on the merged head.
+- [x] 5.4 The `test-runner` runs the full 3-project Playwright suite on the merged head.
+- [ ] 5.5 Retake the shots of design.md "Shot list" that the merge changed (12, the picker, by the retake rule of `.agents/zshots.md`) on the merged head.
 
 ## Workflow follow-up
 
