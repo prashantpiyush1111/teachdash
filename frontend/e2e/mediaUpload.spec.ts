@@ -235,15 +235,33 @@ test.describe('MediaUpload', () => {
     const choosers: FileChooser[] = []
     page.on('filechooser', (chooser) => choosers.push(chooser))
     let presses = 0
+    let fileClicks = () => Promise.resolve(0)
     // Each press opens exactly one picker, of an input without `multiple`.
     const expectOneMorePicker = async () => {
       presses += 1
       await expect.poll(() => choosers.length).toBe(presses)
+      // the chooser event can come late, the input's click fires during the press
+      expect(await fileClicks()).toBe(presses)
       expect(choosers[presses - 1].isMultiple()).toBe(false)
     }
 
     // given the image and the audio control and a limits answer
     const held = await setup(page, [IMAGE, AUDIO], { limits: ['hold'] })
+    const counter = await page.evaluateHandle(() => {
+      const count = { clicks: 0 }
+      document.addEventListener(
+        'click',
+        (event) => {
+          const target = event.target
+          if (target instanceof HTMLInputElement && target.type === 'file') {
+            count.clicks += 1
+          }
+        },
+        true,
+      )
+      return count
+    })
+    fileClicks = () => counter.evaluate((count) => count.clicks)
     const image = group(page, en.media.upload.labelImage)
     const audio = group(page, en.media.upload.labelAudio)
 
@@ -283,6 +301,7 @@ test.describe('MediaUpload', () => {
     }
     // two controls, three presses each
     expect(choosers).toHaveLength(6)
+    expect(await fileClicks()).toBe(6)
 
     // and "Choose file" is the only tab stop of an idle control
     await startTabbing(page)
@@ -1008,6 +1027,25 @@ test.describe('MediaUpload', () => {
       await expect(choose(control)).toBeEnabled()
       await expect(page.getByLabel('Other field')).toBeFocused()
     }
+  })
+
+  test('[web-media/R2-S10] Focus moved while an image is prepared is not pulled back', async ({
+    page,
+  }) => {
+    await setup(page, [IMAGE], { extras: true })
+    const control = group(page, en.media.upload.labelImage)
+    await holdPreparation(page)
+    await choose(control).focus()
+    await fileInput(control).setInputFiles(png())
+    await expect(cancelButton(control)).toBeFocused()
+
+    // when the person moves to a text field and the upload then starts
+    await page.getByLabel('Other field').focus()
+    await releasePreparation(page)
+    await expect.poll(() => xhrCount(page)).toBe(1)
+
+    // then focus stays there, not back on "Cancel"
+    await expect(page.getByLabel('Other field')).toBeFocused()
   })
 
   test('[web-media/R2-S11] Progress and results are announced without the percent', async ({
