@@ -20,7 +20,7 @@ One test per new scenario; update existing tests only as design D8 says. Real ty
 ## 3. Flag, setter and responses (backend)
 
 - [x] 3.1 Add the column to the item record, responses and column lists, `copyForLesson` included (design D1); verified by `items/R1-S1`, `R3-S1`, `R4-S1`, `R6-S1`, `R10-S1`, `content-sharing/R7-S10`
-- [ ] 3.2 Replace the stubs with the setter, locks, homework check, focus clear and event (design D2, D4); verified by `items/R8-S1`..`R8-S10`, `R8-S12`..`R8-S14`, `content-copy/R1-S7`
+- [x] 3.2 Replace the stubs with the setter, locks, homework check, focus clear and event (design D2, D4); verified by `items/R8-S1`..`R8-S10`, `R8-S12`..`R8-S14`, `content-copy/R1-S7`
 - [x] 3.3 Homework refusal and student homework reads (design D3); verified by `items/R8-S11`, `homework/R3-S10`, `R4-S6`, `api-errors/R2-S8` (the follow part is green after 5.1)
 
 ## 4. Student reads and writes (backend)
@@ -32,7 +32,7 @@ One test per new scenario; update existing tests only as design D8 says. Real ty
 
 ## 5. Live (backend)
 
-- [ ] 5.1 Follow refusal, drafts (their own filtered query; adjust the `LiveDraftServiceRaceTest` mocks), draft drop and `answer-updated` filter; verified by `live-lesson/R7-S14`..`R7-S16`, `R12-S10`, `R13-S9`, `R14-S12`, `api-errors/R2-S8`
+- [x] 5.1 Follow refusal, drafts (their own filtered query; adjust the `LiveDraftServiceRaceTest` mocks), draft drop and `answer-updated` filter; verified by `live-lesson/R7-S14`..`R7-S16`, `R12-S10`, `R13-S9`, `R14-S12`, `api-errors/R2-S8`
 - [x] 5.2 Cross-cutting check; verified by `items/R9-S1`, `R9-S2`
 - [ ] 5.3 Mutation checks: each mutation below is made alone in the working tree, the named test is run and must fail at its THEN, then the mutation is reverted and never committed. The report gives the command, the failing assertion and a green run after the revert. A mutation that stays green means the test is fixed (a new tests gate request), not the check dropped
   - setter without its teacher and course locks: `items/R8-S11` (both orders)
