@@ -13,6 +13,8 @@ The run was unattended. The decisions below are recorded as given.
 7. **2xx but no readable link**, for "New invite link", "Password reset link" and the 200 answer of Reactivate: body not JSON or not fully read, no link, link not a string, empty link. The admin sees one alert `adminTeachers.linkNotShown`: EN "{{name}}: a link was created, but it could not be shown. Earlier links no longer work. To create a new one, use “{{action}}”." RU «{{name}}: ссылка создана, но показать её не удалось. Прежние ссылки больше не работают. Чтобы создать новую, нажмите «{{action}}».» `{{action}}` is the label of that teacher's link button ("New invite link" after Reactivate and for a teacher without a password, else "Password reset link"). That teacher's older link box is removed (its link is dead); another teacher's stays. The list reloads as today. After a link button press focus is on the pressed button, unless the admin moved it. The link is a secret: the thrown error carries no body, link, token or `cause`; nothing is logged or stored. A network failure or a non-2xx answer stays the ordinary error, because nothing is known about a link. An answer with a string `mailedTo` (mail mode) keeps today's generic message: #489 owns it, and "create a new one" there would send repeated mails. Create already reports it (R2-S24): no change. New R5-S8. (Decided by the main agent on the engineer's delegation.)
 8. **Duplicated state, no behaviour change.** `busyIds` is now `busyActions` beside `busyRef`. The ref is needed: it stops the second press before the next render (R4-S2, R5-S4). Both are written through one helper. `onCreated`'s field-by-field copy is left out: it now adds `id ?? ''` and the issuer and must reset the copy state, so `setShownLink(created)` would change behaviour. (Decided by the main agent on the engineer's delegation.)
 9. **Comment (students, courses).** Taken here: one condition each in `StudentsPage.tsx` and `CoursesPage.tsx` (no empty text while the load error is shown). New web-teacher-students R1-S10 and web-content-structure R1-S8. No new text; the students count stays (see 3). Open PR #921 changes other lines of `CoursesPage.tsx` and ADDS R22-R25, so no requirement is shared; the new courses test does not stand at the end of `CoursesPage.test.tsx`. (Decided by the main agent on the engineer's delegation.)
+10. **Own reload past the end.** The past-the-end URL replace that belongs to a failed action's own reload keeps the error (R4-S10). (Decided by the main agent on the engineer's delegation.)
+11. **Language switch.** A UI language switch does not clear the action error. (Decided by the main agent on the engineer's delegation.)
 
 Also given with the decisions: left as is are the empty list that still reads "No teachers yet" while the reload after a create is pending, and the focus after "Reactivate" replaces its button (not in the issue). Open PRs share no modified requirement (design.md "Open PRs").
 
@@ -43,7 +45,7 @@ None.
 
 ### Modified Capabilities
 
-- `web-admin-teachers`: R1 (new S14), R2 (S22), R3 (statement, S9, new S15), R4 (new S10), R5 (new S8), R6 (statement, new S31, S32).
+- `web-admin-teachers`: R1 (new S14), R2 (S22), R3 (statement, S9, new S15), R4 (statement, new S10), R5 (statement, new S8), R6 (statement, new S31, S32).
 - `web-client`: R29 (statement and S4 words).
 - `web-teacher-students`: R1 (new S10).
 - `web-content-structure`: R1 (new S8).
@@ -52,6 +54,7 @@ None.
 
 - Mail mode's `{mailedTo}` answers to the link actions (#489).
 - Rewriting `onCreated` to use the link helper (decision 8).
+- Focus after "Reactivate" replaces its button: a follow-up issue (no number yet).
 - The count of the last successful answer (R1) and the page's own pin.
 - The students page's link actions and the teacher page `/admin/teachers/<id>`.
 - Backend, API, access rules, auth, tokens, design files and dependencies.

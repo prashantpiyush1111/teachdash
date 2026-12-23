@@ -373,7 +373,7 @@ deactivation SHALL remove it. Without the teacher's row in the view, the link SH
 
 ### Requirement: R4 Deactivate and reactivate
 
-Deactivating SHALL first open a modal dialog naming the teacher and warning that the teacher can no longer sign in, that the teacher's students are removed and their course assignments, lesson access, answers and answer files are deleted, that the teacher's share links are deleted, and that reactivating restores none of the deleted data. Only confirming SHALL send the request, once. Reactivating SHALL need no confirmation. After either action, successful or not, the list SHALL load again.
+Deactivating SHALL first open a modal dialog naming the teacher and warning of what is lost (R4-S1) and that reactivating restores none of it. Only confirming SHALL send the request, once. Reactivating SHALL need no confirmation. After either action, successful or not, the list SHALL load again. An old action error SHALL be cleared by a row action, a successful create, Close, Try again or a view change; a next-step message only by the first two (R4-S10).
 
 #### Scenario: web-admin-teachers/R4-S1 Deactivate asks first
 - **GIVEN** an active teacher "Anna Smith" in the list
@@ -435,7 +435,7 @@ Deactivating SHALL first open a modal dialog naming the teacher and warning that
 
 Each active teacher's row SHALL offer a new link: "New invite link" when the teacher has
 no password yet, "Password reset link" otherwise. Pressing it SHALL request a reset link
-and show it (R3). A deactivated teacher's row SHALL NOT offer a link. While any request
+and show it (R3). A deactivated teacher's row SHALL NOT offer a link. A 2xx link answer whose link cannot be shown SHALL be reported without the link (R5-S8). While any request
 for a row is in progress, none of that row's buttons SHALL send another.
 
 #### Scenario: web-admin-teachers/R5-S1 New invite link for a teacher without a password
@@ -480,8 +480,8 @@ for a row is in progress, none of that row's buttons SHALL send another.
 - **WHEN** the admin presses "Password reset link"
 - **THEN** one alert reads "Anna Smith: a link was created, but it could not be shown. Earlier links no longer work. To create a new one, use “Password reset link”.", with no generic error, and her earlier link box is removed
 - **AND** in Russian it reads «Anna Smith: ссылка создана, но показать её не удалось. Прежние ссылки больше не работают. Чтобы создать новую, нажмите «Ссылка для сброса пароля».»
-- **AND** the list loads again, the alert stays after that load, the row's buttons work again and focus is on the pressed button, unless the admin moved focus to another control while the request ran
-- **AND** the same holds for "New invite link" of a teacher without a password, and for "Reactivate" answered 200 with such a body for `setPasswordLink`; both alerts name "New invite link"
+- **AND** the list loads again, the alert stays after that load, the row's buttons work again and focus is on the pressed link button, unless the admin moved focus to another control while the request ran
+- **AND** the same holds for "New invite link" of a teacher without a password; for "Reactivate" answered 200 with such a body for `setPasswordLink`, the alert, the removal of an older link box and the list reload are the same; both alerts name "New invite link"
 - **AND** in a run where the shown link box is another teacher's, it stays
 - **AND** in control runs a network failure and a non-2xx answer show the ordinary translated error instead, and her earlier link box stays
 - **AND** in control runs a 202 `{mailedTo}` answer to a link button and a 200 `{mailedTo}` answer to "Reactivate" show the generic error as before, and a shown link box stays (until #489)

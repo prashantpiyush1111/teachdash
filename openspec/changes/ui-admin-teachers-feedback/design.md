@@ -222,7 +222,7 @@ Desktop 1280x800.
 
 1. Full `/admin` (admin, en): first teacher created, refresh failed: link box, new banner, Try again, no empty text. Main changed state.
 2. Full `/admin` (admin, en): after deactivating the teacher whose link was shown: no box. Absence, so the whole screen.
-3. Crop, `/admin`: unreadable-link banner with its row. New copy.
+3. Full `/admin` (admin, en): unreadable-link banner above the toolbar, rows below. New copy.
 4. Crop, `/admin?page=2`: past-the-end error state. Was "Loading...".
 5. Crop, `/teacher/students`: empty and failed refresh after add, "before" and "after". Look changes (text removed).
 
