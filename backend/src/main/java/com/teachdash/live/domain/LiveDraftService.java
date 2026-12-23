@@ -73,7 +73,8 @@ public class LiveDraftService {
 	public void send(UUID studentId, String itemId, String body) {
 		StudentLiveSessionResponse session = sessions.studentSession(studentId).orElseThrow(ApiException::notFound);
 		UUID item = parse(itemId);
-		String type = answers.findItemTypeUnlocked(session.lessonId(), item).orElseThrow(ApiException::notFound);
+		String type = answers.findVisibleItemTypeUnlocked(session.lessonId(), item)
+				.orElseThrow(ApiException::notFound);
 		registry.find(type).filter(ItemType::answerable).orElseThrow(ApiException::notFound);
 		limiter.count(studentId);
 		String answer = answerText(body);
@@ -88,10 +89,10 @@ public class LiveDraftService {
 		}
 	}
 
-	/** Whether the session or the item went away since the checks before the put; the put must not outlive them. */
+	/** Whether the session or the item went away, or the item was hidden, since the checks before the put; the put must not outlive them. */
 	private boolean stillValid(UUID studentId, StudentLiveSessionResponse session, UUID item) {
 		return sessions.studentSession(studentId).filter(current -> current.id().equals(session.id())).isPresent()
-				&& answers.findItemTypeUnlocked(session.lessonId(), item).isPresent();
+				&& answers.findVisibleItemTypeUnlocked(session.lessonId(), item).isPresent();
 	}
 
 	/** The drafts of a participant of the teacher's active session. */
