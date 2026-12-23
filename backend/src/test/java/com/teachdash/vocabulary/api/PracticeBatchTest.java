@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -74,6 +75,13 @@ class PracticeBatchTest extends PracticeApiTest {
 	/** What this test data may differ by after normalisation: case, ё and a final punctuation mark. */
 	private static String folded(String translation) {
 		return translation.toLowerCase(Locale.ROOT).replace('ё', 'е').replaceAll("[.!]+$", "");
+	}
+
+	private void setCreatedAt(UUID entryId, Instant createdAt) {
+		jdbc.sql("update vocabulary_entries set created_at = :at where id = :id")
+				.param("at", Timestamp.from(createdAt))
+				.param("id", entryId)
+				.update();
 	}
 
 	@Test
@@ -154,9 +162,10 @@ class PracticeBatchTest extends PracticeApiTest {
 		UUID t2 = withId(entry(student, teacher, "t2", "т2", "en", "ru", base.plusSeconds(10)),
 				"10000000-0000-4000-8000-000000000002");
 		// wrong: W1 before W2 and W3, which were practised at the same time, W1 with the highest id
-		UUID w1 = withId(entry(student, teacher, "w1", "в1", "en", "ru", base.plusSeconds(1)),
+		// createdAt of the practised entries falls along the expected order here and is turned round below
+		UUID w1 = withId(entry(student, teacher, "w1", "в1", "en", "ru", base.plusSeconds(100)),
 				"ffffffff-0000-4000-8000-000000000003");
-		UUID w2 = withId(entry(student, teacher, "w2", "в2", "en", "ru", base.plusSeconds(100)),
+		UUID w2 = withId(entry(student, teacher, "w2", "в2", "en", "ru", base.plusSeconds(1)),
 				"e0000000-0000-4000-8000-000000000004");
 		UUID w3 = withId(entry(student, teacher, "w3", "в3", "en", "ru", base.plusSeconds(2)),
 				"20000000-0000-4000-8000-000000000005");
@@ -164,8 +173,8 @@ class PracticeBatchTest extends PracticeApiTest {
 		insertState(w2, 0, false, false, base.plusSeconds(400));
 		insertState(w3, 0, false, false, base.plusSeconds(400));
 		// right and not learned: C1 practised before every W, C2 after
-		UUID c1 = entry(student, teacher, "c1", "с1", "en", "ru", base.plusSeconds(3));
-		UUID c2 = entry(student, teacher, "c2", "с2", "en", "ru", base.plusSeconds(200));
+		UUID c1 = entry(student, teacher, "c1", "с1", "en", "ru", base.plusSeconds(200));
+		UUID c2 = entry(student, teacher, "c2", "с2", "en", "ru", base.plusSeconds(3));
 		insertState(c1, 2, false, true, base.plusSeconds(200));
 		insertState(c2, 1, false, true, base.plusSeconds(500));
 		// and a learned entry L practised before C1
@@ -194,6 +203,14 @@ class PracticeBatchTest extends PracticeApiTest {
 		assertBatch(eight);
 		assertEquals(expected.subList(0, 8), entryIds(eight));
 		assertEquals(c1, entryIds(eight).get(7));
+		// and with createdAt of the practised entries turned round, rising along the expected order, it is the same
+		List<UUID> practised = List.of(w1, w3, w2, c1, c2);
+		for (int i = 0; i < practised.size(); i++) {
+			setCreatedAt(practised.get(i), base.plusSeconds(i + 1));
+		}
+		Response turned = batch(client, "mode", "TYPE", "size", "20");
+		assertBatch(turned);
+		assertEquals(expected, entryIds(turned));
 	}
 
 	@Test
@@ -600,7 +617,7 @@ class PracticeBatchTest extends PracticeApiTest {
 		List<String> names = List.of("A", "B", "C", "D", "E", "F");
 		for (int i = 0; i < names.size(); i++) {
 			ids.put(names.get(i), entry(student, teacher, names.get(i), "перевод " + names.get(i), "en", "ru",
-					base.plusSeconds(i)));
+					base.minusSeconds(i)));
 		}
 		TestClient client = loggedInAs("anna@example.com");
 

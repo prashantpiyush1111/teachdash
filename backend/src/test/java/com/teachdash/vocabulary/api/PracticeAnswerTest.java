@@ -12,6 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Callable;
@@ -88,6 +89,11 @@ class PracticeAnswerTest extends PracticeApiTest {
 		UUID apple = enRu(student, teacher, "apple", "яблоко");
 		UUID more = enRu(student, teacher, "more", "ещё");
 		UUID fir = ruEn(student, teacher, "Ещё ёлка", "one more fir tree");
+		// and, for a rule that only the pair's other language has: the decimal comma of ru (D17)
+		UUID thousand = enRu(student, teacher, "1,000", "тысяча");
+		UUID number = ruEn(student, teacher, "Две с половиной тысячи", "2,500");
+		ruEn(student, teacher, "Дом", "house");
+		ruEn(student, teacher, "Кот", "cat");
 		TestClient client = loggedInAs("anna@example.com");
 		List<Sent> sent = List.of(
 				new Sent(dont, "TYPE", "  don’t\u00a0  GIVE up ", "Don't give up!"),
@@ -100,7 +106,9 @@ class PracticeAnswerTest extends PracticeApiTest {
 				new Sent(more, "CHOOSE", "еще\u0308", "ещё"),
 				new Sent(fir, "TYPE", "еще елка", "Ещё ёлка"),
 				new Sent(fir, "TYPE", "ЕЩЁ ЁЛКА!", "Ещё ёлка"),
-				new Sent(fir, "TYPE", "Ещё ё\u0301лка", "Ещё ёлка"));
+				new Sent(fir, "TYPE", "Ещё ё\u0301лка", "Ещё ёлка"),
+				new Sent(thousand, "TYPE", "1.000", "1,000"),
+				new Sent(number, "CHOOSE", "2.500", "2,500"));
 
 		// when the student posts each answer
 		List<Response> responses = sent.stream()
@@ -355,6 +363,9 @@ class PracticeAnswerTest extends PracticeApiTest {
 		enRu(student, teacher, "plum", "слива");
 		ruEn(student, teacher, "Кот", "cat");
 		insertState(apple, 1, false, true, Instant.now(clock));
+		// and another student with a fourth en to ru translation, which does not count (D17)
+		UUID other = student(teacher, "Yan", "y@example.com", "ru");
+		enRu(other, teacher, "cherry", "вишня");
 		List<State> appleBefore = states(apple);
 		TestClient client = loggedInAs("anna@example.com");
 
@@ -383,33 +394,41 @@ class PracticeAnswerTest extends PracticeApiTest {
 	@Timeout(value = 90, unit = TimeUnit.SECONDS, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
 	@DisplayName("[vocabulary/R6-S8] Parallel answers lose none, and a parallel delete leaves no state")
 	void parallelAnswersLoseNoneAndAParallelDeleteLeavesNoState() throws Exception {
-		// given a student with one never practised entry and 10 further entries
+		// given a student with one never practised entry and 10 further entries, and more fresh entries so
+		// that the parallel round repeats (D17)
 		UUID teacher = createTeacher("a@example.com", TEACHER_PASSWORD);
 		UUID student = student(teacher, "Anna", "anna@example.com", "ru");
-		UUID first = enRu(student, teacher, "apple", "яблоко");
+		List<UUID> fresh = new ArrayList<>();
+		for (int i = 0; i < 10; i++) {
+			fresh.add(enRu(student, teacher, "apple" + i, "яблоко" + i));
+		}
 		List<UUID> further = new ArrayList<>();
 		for (int i = 0; i < 10; i++) {
 			further.add(enRu(student, teacher, "word" + i, "слово" + i));
 		}
 		TestClient client = loggedInAs("anna@example.com");
 
-		// when the student sends 3 parallel right answers to the first entry
-		List<Callable<Response>> calls = new ArrayList<>();
-		for (int i = 0; i < 3; i++) {
-			TestClient own = client.snapshot();
-			calls.add(() -> answer(own, first, "TYPE", "apple"));
-		}
-		List<Response> parallel = Parallel.run(calls);
+		// when the student sends 3 parallel right answers to the first entry, and again for each other fresh one
+		for (int round = 0; round < fresh.size(); round++) {
+			UUID id = fresh.get(round);
+			String text = "apple" + round;
+			List<Callable<Response>> calls = new ArrayList<>();
+			for (int i = 0; i < 3; i++) {
+				TestClient own = client.snapshot();
+				calls.add(() -> answer(own, id, "TYPE", text));
+			}
+			List<Response> parallel = Parallel.run(calls);
 
-		// then all are 200 with the streaks 1, 2 and 3, learned only with 3, and 3 is stored
-		List<List<Object>> results = new ArrayList<>();
-		for (Response response : parallel) {
-			response.then().statusCode(200);
-			results.add(List.of(response.jsonPath().getInt("streak"), response.jsonPath().getBoolean("learned")));
+			// then all are 200 with the streaks 1, 2 and 3, learned only with 3, and 3 is stored
+			List<List<Object>> results = new ArrayList<>();
+			for (Response response : parallel) {
+				response.then().statusCode(200);
+				results.add(List.of(response.jsonPath().getInt("streak"), response.jsonPath().getBoolean("learned")));
+			}
+			results.sort((a, b) -> Integer.compare((int) a.get(0), (int) b.get(0)));
+			assertEquals(List.of(List.of(1, false), List.of(2, false), List.of(3, true)), results);
+			assertEquals(3, states(id).get(0).streak());
 		}
-		results.sort((a, b) -> Integer.compare((int) a.get(0), (int) b.get(0)));
-		assertEquals(List.of(List.of(1, false), List.of(2, false), List.of(3, true)), results);
-		assertEquals(3, states(first).get(0).streak());
 
 		// when for each further entry a right answer runs in parallel with its delete
 		for (int i = 0; i < further.size(); i++) {
@@ -427,7 +446,7 @@ class PracticeAnswerTest extends PracticeApiTest {
 			assertTrue(status == 200 || status == 404, "answer status " + status);
 			assertEquals(List.of(), states(id));
 		}
-		assertEquals(1, countEntries(student));
+		assertEquals(fresh.size(), countEntries(student));
 	}
 
 	@Test
@@ -529,7 +548,9 @@ class PracticeAnswerTest extends PracticeApiTest {
 			// and the captured log output contains none of them
 			String text = logs.text();
 			assertTrue(text.contains("capture-marker-R6-S10"), "the log output is not captured");
-			assertLogAbsent(text, words.toArray(String[]::new));
+			// compared without case: a normalised answer, text or translation is lower-cased
+			assertLogAbsent(text.toLowerCase(Locale.ROOT),
+					words.stream().map(word -> word.toLowerCase(Locale.ROOT)).toArray(String[]::new));
 		}
 	}
 }
