@@ -42,6 +42,9 @@ class ClassCreateApiTest extends ScheduleApiTest {
 
 	private static final String LOCK_TEACHER = "select 1 from users where id = ? for update";
 
+	/** The lock a deactivation's plain update takes; it is weaker than a removal's for update. */
+	private static final String LOCK_TEACHER_AS_UPDATE = "select 1 from users where id = ? for no key update";
+
 	private static final String REMOVE_STUDENT = "delete from teacher_students where teacher_id = ? and student_id = ?";
 
 	@Autowired
@@ -513,7 +516,7 @@ class ClassCreateApiTest extends ScheduleApiTest {
 
 		// when a deactivation holds teacher A's row, teacher A sends a create, and the deactivation commits
 		Response response;
-		try (HeldLock deactivation = new HeldLock(dataSource, LOCK_TEACHER, teacher)) {
+		try (HeldLock deactivation = new HeldLock(dataSource, LOCK_TEACHER_AS_UPDATE, teacher)) {
 			deactivation.execute("update users set active = false where id = ?", teacher);
 			deactivation.execute(REMOVE_STUDENT, teacher, anna);
 			response = createBehind(deactivation, client, body(anna));
