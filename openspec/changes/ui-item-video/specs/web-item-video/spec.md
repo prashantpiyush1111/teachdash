@@ -47,17 +47,20 @@ The client SHALL register the item type `video` as a type with no starting paylo
 - **AND** after "  Past  simple " the note reads "Unsaved changes", and after it is cleared "Saved" again
 
 #### Scenario: web-item-video/R1-S6 The fields are rewritten only when the payload no longer matches them
-- **GIVEN** the editor of R1-S5 with the address typed with outer spaces and another video title typed (a component test)
-- **WHEN** a Save succeeds with the payload equal to what was sent, then the teacher changes the title again and confirms "Discard changes", and in a second run the draft is reset by "Load saved version"
-- **THEN** after the Save the typed spaces, the caret and the focus stay
-- **AND** after "Discard changes" or "Load saved version" the fields show the saved address and title (an empty field for no title), and the messages of an earlier Save are gone
+- **GIVEN** the editor of R1-S5 in its editor pane, with the address typed with outer spaces and another video title typed (a component test)
+- **WHEN** in a first run a Save succeeds with the payload equal to what was sent, then the teacher changes the title again and confirms "Discard changes"; in a second run the Save is answered 409 `VERSION_CONFLICT` (web-content-items R8-S15) and the teacher confirms "Load saved version" (R8-S17); in a third run "Save" is refused for a video title of 201 characters and the teacher confirms "Discard changes"
+- **THEN** in the first run the typed spaces, the caret and the focus stay after the Save
+- **AND** after "Discard changes" or "Load saved version" the fields show the saved address and title (an empty field for no title)
+- **AND** in the third run the message and the mark of the video title are gone after "Discard changes"
 
 #### Scenario: web-item-video/R1-S7 The recognised line is announced once, after a pause, and never on mount
 - **GIVEN** the editor over a saved item with a recognised address (a component test with fake timers)
-- **WHEN** it mounts, then the teacher changes the video id, types on within one second and then stops, then types into the video title and adds `&si=x` to the address, then adds `&t=30`, then clears the address
+- **WHEN** it mounts, then the teacher changes the video id, types on within one second and then stops, then types into the video title and adds `&si=x` to the address, then adds `&t=30`, then clears the address; in further runs the address is changed to one that is not recognised within one second of an edit, and the payload is reset to the saved one, as "Discard changes" and "Load saved version" do (R1-S6), once after the line was written and once within one second of an edit of the id
 - **THEN** a visually hidden `role="status"` region is in the DOM from the mount and holds no text at the mount
 - **AND** one second after the last edit of the address it holds the recognised line of the new id, once; nothing is written before that
-- **AND** the video title and `&si=x` write nothing, since the id and the start are the same; `&t=30` writes the line with "starts at 0:30" after one second; clearing the address writes nothing
+- **AND** the video title and `&si=x` write nothing, since the id and the start are the same; `&t=30` writes the line with "starts at 0:30" after one second
+- **AND** clearing the address, or changing it to one that is not recognised, empties the region at once and cancels a pending timer, so nothing is written later
+- **AND** a reset of the payload empties the region and cancels a pending timer, so a discarded id is never announced
 
 #### Scenario: web-item-video/R1-S8 The keyboard goes through the fields in order
 - **GIVEN** a saved video item with unsaved changes, in the editor at 80rem and wider (a browser test, the player stubbed)
@@ -78,7 +81,7 @@ The client SHALL register the item type `video` as a type with no starting paylo
 
 ### Requirement: R2 Errors: the check before Save and the backend 400 at the field
 
-The Editor's check SHALL stop Save before any request on a blank address (`REQUIRED`), one over 2000 characters (`TOO_LONG`), one that is not one YouTube video (`INVALID_FORMAT`, pointing to the Link item) and a video title over 200 (`TOO_LONG`). The same messages serve a backend 400 at `payload.url` and `payload.title`. Unlike other editors' messages, the address message and mark go as soon as the address is edited; the title message stays until the next Save.
+The Editor's check SHALL stop Save before any request on a blank address (`REQUIRED`), one over 2000 characters (`TOO_LONG`), one that is not one YouTube video (`INVALID_FORMAT`, pointing to the Link item) and a video title over 200 (`TOO_LONG`). The same messages serve a backend 400 at `payload.url` and `payload.title`. While the Editor stays mounted and no new answer arrives, the address message and mark go once the address is edited; the title message stays until the next Save.
 
 #### Scenario: web-item-video/R2-S1 A blank address stops the Save
 - **GIVEN** a video draft with the address empty, in a second run spaces only, in UI language `en` and `ru` (a component test)
@@ -89,7 +92,7 @@ The Editor's check SHALL stop Save before any request on a blank address (`REQUI
 #### Scenario: web-item-video/R2-S2 An address that is not one YouTube video points to the Link item
 - **GIVEN** a video draft, UI language `en`, and in a second run `ru`, one run for each url of item-video/R2-S5, R2-S7 and R2-S8, and of R2-S6 except those that differ from a valid one only by outer whitespace (a component test)
 - **WHEN** the teacher presses "Save"
-- **THEN** no request is sent, and the address is marked, focused and described by "This is not the address of one YouTube video. For a page on another site, add a Link item." («Это не адрес одного видео на YouTube. Для страницы другого сайта добавьте элемент «Ссылка».», «на» and «YouTube» joined by U+00A0)
+- **THEN** no request is sent, and the address is marked, focused and described by "Enter the address of one YouTube video, starting with https://. For another site, add a Link item." («Введите адрес одного видео на YouTube, который начинается с https://. Для другого сайта добавьте элемент «Ссылка».», «на» and «YouTube», and «с» and «https://», joined by U+00A0)
 - **AND** every url of item-video/R2-S4, and a valid one with outer whitespace, passes the check and is sent trimmed
 
 #### Scenario: web-item-video/R2-S3 Values over the limits, and all errors together
@@ -100,9 +103,9 @@ The Editor's check SHALL stop Save before any request on a blank address (`REQUI
 - **AND** at exactly 2000 and 200 one request is sent
 
 #### Scenario: web-item-video/R2-S4 The address message goes when the address is edited, the title message stays
-- **GIVEN** a video draft after a refused "Save" with a message at the address and at the video title (a component test)
+- **GIVEN** a video draft after a refused "Save" with a message at the address and at the video title, the Editor staying mounted (no crossing of 64rem) and no new answer arriving (a component test)
 - **WHEN** the teacher types one character into the address, then changes it to a valid url, then back to the refused one, then edits the video title, and presses "Save" again
-- **THEN** at the first edit of the address its message and mark are gone, the hint or the recognised line standing alone, and they do not come back before the next Save, so the message never stands next to "Recognised"
+- **THEN** at the first edit of the address its message and mark are gone, the hint or the recognised line standing alone, and they do not come back before the next Save, so in these conditions the message never stands next to "Recognised"
 - **AND** the removal shows no footer banner and moves no focus
 - **AND** the title message and mark stay while the teacher types, and the second "Save" shows again whatever the check finds then
 
@@ -123,36 +126,38 @@ The Editor's check SHALL stop Save before any request on a blank address (`REQUI
 The `View` SHALL show the video title, if any, a 16:9 full-width iframe of `https://www.youtube-nocookie.com/embed/<videoId>` (`?start=<n>` with a start) over a muted placeholder, and below it the link "Watch on YouTube", always visible, since a blocked player cannot be detected. With no valid video id it SHALL show only a muted line. `project` SHALL give `{provider, videoId, startSeconds?, title?}` from the url as item-video R1 does, and never throw.
 
 #### Scenario: web-item-video/R3-S1 The iframe has exactly these attributes
-- **GIVEN** the contents `{"provider": "youtube", "videoId": "dQw4w9WgXcQ", "startSeconds": 90}` and, in a second run, one with no `startSeconds` (a component test of the `View`)
+- **GIVEN** the contents `{"provider": "youtube", "videoId": "dQw4w9WgXcQ", "startSeconds": 90}` and, in a second run, one with no `startSeconds`, and in further runs one with `startSeconds` `"90"`, `0`, `-1` and `1.5` (a component test of the `View`)
 - **WHEN** the `View` is shown
 - **THEN** there is one `iframe` with `src` `https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?start=90`, in the second run `https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ`
 - **AND** it has `loading="lazy"`, `sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"`, `allow="encrypted-media; picture-in-picture; fullscreen"`, `allowfullscreen` and `referrerpolicy="strict-origin-when-cross-origin"`
+- **AND** in each further run the `src` has no `?start` and the `href` of the link no `&t`
 
 #### Scenario: web-item-video/R3-S2 The link to YouTube is always there
-- **GIVEN** the two contents of R3-S1, UI language `en`, and in a second run `ru` (a component test)
+- **GIVEN** the first two contents of R3-S1, each with every mix of content language `en` and `ru` and UI language `en` and `ru`, among them an English course with the Russian UI and a Russian course with the English UI (a component test)
 - **WHEN** the `View` is shown, before and after the iframe's `load`
 - **THEN** below the frame stands a link with the visible text "Watch on YouTube" («Смотреть на YouTube», «на» and «YouTube» joined by U+00A0), `target="_blank"` and `rel="noopener noreferrer"`, whose accessible name ends with the visually hidden "(opens in a new tab)" of the existing key `content.opensInNewTab`, with no icon
 - **AND** its `href` is `https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=90s`, and without a start `https://www.youtube.com/watch?v=dQw4w9WgXcQ`
+- **AND** in every mix, and with an empty content language, the link has `lang` = the UI language, the hidden suffix inside it
 
 #### Scenario: web-item-video/R3-S3 The titles of the view and of the frame, in their languages
 - **GIVEN** a content with the title «Разбор «Ёлки»: падежи», content language `ru` and UI language `en`; in a second run a content with no title and UI language `en` and `ru`; in a third run the first with an empty content language (a component test)
 - **WHEN** the `View` is shown
 - **THEN** in the first run the title stands above the frame as a paragraph, not a heading, and the iframe's `title` is that text, both with `lang="ru"`
-- **AND** in the second run no paragraph is drawn and the iframe's `title` is "YouTube video" («Видео на YouTube», «на» and «YouTube» joined by U+00A0) in the UI language
+- **AND** in the second run no paragraph is drawn and the iframe's `title` is "YouTube video" («Видео на YouTube», «на» and «YouTube» joined by U+00A0) in the UI language, with `lang` = the UI language
 - **AND** in the third run neither the paragraph nor the iframe has a `lang` attribute
 
 #### Scenario: web-item-video/R3-S4 The placeholder stands until the frame loads, and only a new address reloads it
-- **GIVEN** the preview box of a video item with a title, the stub's answer held (a browser test; its component part fires `load` itself)
+- **GIVEN** the preview box of a video item with a title, at 360 CSS px, the stub's answer held (a browser test; its component part fires `load` itself)
 - **WHEN** the view is shown, then the answer is released, then the teacher types into the video title, then changes the start time and the preview delay passes, and in a further run the request is aborted
 - **THEN** while held a muted placeholder with the icon `tVideo`, `aria-hidden`, with no text and no spinner, fills the frame under the iframe, which is not hidden, and the link is visible
 - **AND** after the iframe's first `load` the placeholder is gone
-- **AND** typing the video title keeps the same iframe element, changing its `title` only; a new start or id gives a new iframe element with the placeholder again, and browser Back still leaves the editor in one step, not through old videos
+- **AND** typing the video title keeps the same iframe element, changing its `title` only; a new start or id gives a new iframe element with the placeholder again, and one browser Back then shows the outline, not old videos
 - **AND** in the aborted run the link stays visible and no failure message is claimed
 
 #### Scenario: web-item-video/R3-S5 No valid video shows only a muted line
-- **GIVEN** the contents `{}`, `null`, `{"provider": "youtube"}`, a `videoId` of `""`, of 10 characters, of 12 characters, with `/` or `?` in it, and the number 5, each with a title and a start, UI language `en` and `ru` (a component test)
+- **GIVEN** the contents `{}`, `null` and the number 5, and, each with a title and a start, `{"provider": "youtube"}` and contents with a `videoId` of `""`, of 10 characters, of 12 characters, with `/` or `?` in it, and the number 5, in every mix of content language `en` and `ru` and UI language `en` and `ru` (a component test)
 - **WHEN** the `View` is shown
-- **THEN** it shows only the muted line "The video appears here once the address is recognised." («Видео появится здесь, когда адрес будет распознан.») in the UI language
+- **THEN** it shows only the muted line "The video appears here once the address is recognised." («Видео появится здесь, когда адрес будет распознан.») in the UI language, with `lang` = the UI language, also with an empty content language
 - **AND** there is no iframe, no link and no title, and nothing throws
 
 #### Scenario: web-item-video/R3-S6 `project` follows the backend's student view for every accepted url and start time
@@ -172,16 +177,18 @@ The `View` SHALL show the video title, if any, a 16:9 full-width iframe of `http
 - **THEN** the frame is as wide as its column and its height is nine sixteenths of its width, within 1 CSS px
 - **AND** the page has no horizontal scroll, and the title and the link text wrap inside the column
 - **AND** the frame comes before the link in the Tab order, and the link shows a complete focus ring
+- **AND** the link is start-aligned and as wide as its text, not stretched to the column, so its focus ring and click area do not span the column
 
 ### Requirement: R4 The preview box, the lesson preview, the student page and the outline row
 
-The "How students see it" box, the lesson preview page and the student lesson page SHALL show the `View` with no Send button and no request to the backend. The outline row SHALL show the first line of the video title, else "YouTube video" in the UI language.
+The "How students see it" box, the lesson preview page and the student lesson page SHALL show the `View` with no Send button and no request to the backend; a draft has no box until its first Save (web-content-items R15). The outline row SHALL show the first line of the video title, else "YouTube video" in the UI language.
 
 #### Scenario: web-item-video/R4-S1 The preview box follows the typed address
-- **GIVEN** a video draft in the editor at 80rem and wider (a component test, the preview delay passed)
-- **WHEN** the draft is opened, then the teacher puts in a valid address, then types a video title, then changes the address to one that is not recognised
-- **THEN** the box first shows the muted line of R3-S5, then the frame and the link of that video, then the title above the frame, then the muted line again, with no frame or link
-- **AND** nothing is sent to the backend
+- **GIVEN** a saved video item with no video title in the editor at 80rem and wider, and in a second run a video draft (a component test, the preview delay passed, a Save answered by a stub)
+- **WHEN** the saved item is opened, then the teacher changes the address to another valid one, then types a video title, then changes the address to one that is not recognised; in the second run the draft is opened, a valid address is put in and "Save" is pressed
+- **THEN** in the first run the box shows the frame and the link of the saved address, then those of the new one, then the title above the frame, then only the muted line of R3-S5, with no frame or link
+- **AND** in the second run, until the first Save, "Appears here after you save the item." (web-content-items R15-S2) stands with no box, muted video line or frame, whatever is typed; after it the box shows the frame and the link
+- **AND** nothing but that Save is sent to the backend
 
 #### Scenario: web-item-video/R4-S2 The lesson preview page shows the video
 - **GIVEN** a lesson with a saved video item with an item title, and the preview page (web-content-items R21, R22) at 1280 and 360 CSS px, the player stubbed (a browser test)

@@ -11,7 +11,7 @@ See proposal.md. On `main` the registry holds eleven entries (`ITEM_TYPES` in `f
 
 ## Decisions to check
 
-The engineer reads these first: **D4** the address message leaves on edit, unlike every other editor; **D5** the message names the Link item while #474 is unmerged (merge order); **D13** the frame at 360 px is below YouTube's stated 200x200 minimum; **D17** merge order with #474, #473, #476, #477 on web-content-items R2, R7, R12, R13; and readings 1 and 2 of proposal.md. Engineer's answers: no token, radius, shadow or dependency is added; nothing had to be left out (D18).
+The engineer reads these first: **D4** the address message leaves on edit, unlike every other editor (while the Editor stays mounted, D21); **D5** the message names the Link item while #474 is unmerged (merge order); **D13** the frame at 360 px is below YouTube's stated 200x200 minimum; **D17** merge order with #474, #473, #476, #477 on web-content-items R2, R7, R12, R13; and readings 1 and 2 of proposal.md. Engineer's answers: no token, radius, shadow or dependency is added; nothing had to be left out (D18).
 
 ## Decisions
 
@@ -24,9 +24,9 @@ The engineer reads these first: **D4** the address message leaves on edit, unlik
    6. start: the first `start`; if absent or invalid, the first `t`. Valid: 1 to 6 ASCII digits, or `(Nh)?(Nm)?(Ns)?` in order, lowercase, N of 1 to 6 digits, the whole string; a total of 1 to 359999, else ignored.
 2. **The payload the Editor emits (D11, D12).** The Editor holds the two typed texts and emits `{url: url.trim(), ...(isBlank(title) ? {} : {title})}` on each change, never on mount. As numeric and free-text do, it re-derives the fields from the payload only when `!jsonEqual(emitted(fields of the payload), emitted(typed fields))`. So outer spaces stay in the field, and the draft equals the saved payload: the note reads "Saved" (web-item-video R1-S5), never a wrong "Unsaved changes".
 3. **The check and the messages (D4).** `items/video/messages.ts` maps both the registered check and a 400. Address: blank `REQUIRED`; over 2000 `TOO_LONG` (the trimmed text); the parser gives nothing `INVALID_FORMAT`. Title: over 200 `TOO_LONG`. All found errors come in one object. Own messages for url `REQUIRED`, `TOO_LONG`, `INVALID_FORMAT` and title `REQUIRED`, `TOO_LONG`; another code shows `fieldErrors.<code>`; a bare `payload` or an unknown field marks nothing, so the page's banner shows.
-4. **Dropping the address message.** The Editor records the `errors` object for which the address was edited and shows the address message only while `errors` is another object. `ui/EditorPane.tsx` acts on errors only when the `errors` object changes (its effect on `[errors]`), so removing the mark inside the Editor raises no banner and moves no focus; the banner count of web-content-items R7-S14 was taken when the mark was there. `EditorPane` is not changed. R7 and R8 ask no editor to keep a message until the next Save (R10-S7 says so for gap fill only).
-5. **The announcement (D3).** `ui/LiveStatus` with the recognised text, set by a 1 s debounce after an edit, only when id or start differs from the last written or mounted one; a Discard or reload is not an edit.
-6. **The view (D6-D10).** `items/video/View.tsx`: the video title `<p>` (`PlainText`), a frame component **keyed by the iframe `src`** holding the placeholder, the iframe and the `loaded` flag (so the flag resets with the frame, and no live iframe changes `src`, which would add a history entry), and the link. The View itself checks `videoId` against `^[A-Za-z0-9_-]{11}$` and uses `startSeconds` only when it is a positive integer. React: `allowFullScreen`, `referrerPolicy`.
+4. **Dropping the address message.** The Editor records the `errors` object for which the address was edited and shows the address message only while `errors` is another object. `ui/EditorPane.tsx` acts on errors only when the `errors` object changes (its effect on `[errors]`), so removing the mark inside the Editor raises no banner and moves no focus. The removal holds while the Editor stays mounted and no new answer arrives (D21); the banner count of web-content-items R7-S14 was taken when the mark was there. `EditorPane` is not changed. R7 and R8 ask no editor to keep a message until the next Save (R10-S7 says so for gap fill only).
+5. **The announcement (D3).** `ui/LiveStatus` with the recognised text, set by a 1 s debounce after an edit, only when id or start differs from the last written or mounted one; a Discard or reload is not an edit. The status is emptied and the timer cancelled when the address stops being recognised and on a resync (Discard, Load saved version) (D22).
+6. **The view (D6-D10).** `items/video/View.tsx`: the video title `<p>` (`PlainText`), a frame component **keyed by the iframe `src`** holding the placeholder, the iframe and the `loaded` flag (so the flag resets with the frame, and no live iframe changes `src`, which would add a history entry), and the link. The View itself checks `videoId` against `^[A-Za-z0-9_-]{11}$` and uses `startSeconds` only when it is a positive integer. React: `allowFullScreen`, `referrerPolicy`. The View stands in content-language containers, so each UI string it draws (the link with its hidden suffix, the empty line, the fallback iframe `title`) carries `lang` = the UI language, also when the content language is empty.
 7. **`project` and `outlineText`.** `project(payload)` = `{provider: 'youtube'}` plus `videoId` and `startSeconds` from the parser over `payload.url` as stored (no trim, as the backend) and `title` when it is a non-blank string; total over `null` and unknown shapes. `outlineText` = `firstLine(payload.title)` else `i18n.t('items.video.outline')`; `ItemRows` uses `useTranslation`, so a language switch redraws it.
 8. **The entry.** `entry.tsx`: code, names and icon from the catalogue, `initialPayload: () => null`, `draftPayload: () => ({url: ''})`, no `answerBody`, `check` or `AnswerResult`; appended last in `ITEM_TYPES`. The picker orders by the catalogue, so it shows after Theory in "Material".
 9. **`TextInput` (D14).** `inputMode` gains `'url'`; the other attributes use existing props.
@@ -39,7 +39,7 @@ The engineer reads these first: **D4** the address message leaves on edit, unlik
 - **Chrome logs one warning** for `allow="fullscreen"` with `allowfullscreen` (D15).
 - **`load` fires on failure too**: a blocked player leaves its own error or blank page over where the placeholder was; only the link helps.
 - **Two near-identical titles** (the item's and the video's) may stand above the frame.
-- **Crossing 64rem** remounts the Editor (#695); the record of decision 4 is lost, so a removed address message may come back beside "Recognised" until the next edit, and the snapshot-built messages behave as in other editors. Not covered by a scenario.
+- **Crossing 64rem** remounts the Editor (#695); the record of decision 4 is lost, so a removed address message may come back beside "Recognised" until the next edit, and the snapshot-built messages behave as in other editors. A 400 that answers after an edit made during the request does the same. Both are accepted (D21); neither is covered by a scenario.
 - **The stub in WebKit**: that Playwright WebKit routes an iframe request as Chromium does is not checked; if it does not, the e2e task reports it and no test may reach YouTube.
 - **The preview loads the real player** for a teacher on every visit of a video item (the issue asks for it).
 
@@ -79,7 +79,7 @@ Desktop: as other editors, two columns from 50rem. 360 px: one column; the frame
 
 ### States per screen
 
-- Empty: draft with empty fields and the static hint; the preview box shows the muted line.
+- Empty: a draft has empty fields, the static hint and, until the first Save, the shared line "Appears here after you save the item." with no box (web-content-items R15-S2, D20); the player shows there after the first Save. In a saved item an address that is not recognised shows the muted line in the preview box.
 - Error: the field error under the address or the video title; the footer banner only for a code that marks no field.
 - Loading: the placeholder until the iframe's `load`; no spinner, no text.
 - Disabled: only the existing footer states; the fields have none.
@@ -98,7 +98,7 @@ Keys under `items.video`; `␣` is U+00A0 in `ru`. `frameTitle` and `outline` sh
 | titleLabel | Video title (optional) | Название видео (необязательно) |
 | errors.url.REQUIRED | Enter the address of the video. | Введите адрес видео. |
 | errors.url.TOO_LONG | The address is longer than {{max}} characters. Use a shorter one. | Адрес длиннее {{max}}␣символов. Укажите более короткий. |
-| errors.url.INVALID_FORMAT | This is not the address of one YouTube video. For a page on another site, add a Link item. | Это не адрес одного видео на␣YouTube. Для страницы другого сайта добавьте элемент «Ссылка». |
+| errors.url.INVALID_FORMAT | Enter the address of one YouTube video, starting with https://. For another site, add a Link item. | Введите адрес одного видео на␣YouTube, который начинается с␣https://. Для другого сайта добавьте элемент «Ссылка». |
 | errors.title.REQUIRED | Enter a title or clear the field. | Введите название или очистите поле. |
 | errors.title.TOO_LONG | The video title is longer than {{max}} characters. Shorten it. | Название видео длиннее {{max}}␣символов. Сократите его. |
 | frameTitle / outline | YouTube video | Видео на␣YouTube |
@@ -113,6 +113,7 @@ Keys under `items.video`; `␣` is U+00A0 in `ru`. `frameTitle` and `outline` sh
 - Keyboard: native controls only, no key handler; Enter submits the editor form.
 - The hint or recognised line, then the error, are the address's `aria-describedby`; `aria-invalid` on a refused field; no `role="alert"` on a field message; one hidden `role="status"` for the recognised line.
 - The iframe has a `title` (D6) with the matching `lang`; the placeholder and its icon are `aria-hidden`.
+- The link (with its hidden suffix) and the empty line carry `lang` = the UI language.
 
 ### Components and tokens
 
@@ -127,13 +128,13 @@ Editor, filled (desktop and 360):
 
 Editor, error: existing field error (strong danger border, alert icon, message under the hint); one message; no banner unless a code marks no field.
 
-Preview box, empty: one muted `--text-base` line (as theory's `.empty`), UI `lang`.
+Preview box of a saved item with no valid video: one muted `--text-base` line (as theory's `.empty`), UI `lang`.
 
 Student view (lesson page, preview page, preview box):
 - Item `h3` (page), video title `<p>` `--text-reading` regular with `PlainText`, frame, link. Gap `--space-inline` (flex column).
 - Frame: `inline-size: 100%`, `aspect-ratio: 16 / 9`, `--radius`; iframe `border: 0`, absolute over the placeholder.
 - Placeholder: `--color-surface-sunken`, `--border-width` `--color-divider`, centred `tVideo` `--icon-size-placeholder` `--color-text-muted`.
-- Link: `--color-accent`, `--underline-offset`, hover `--color-accent-hover`, `--text-base`; hidden suffix.
+- Link: `--color-accent`, `--underline-offset`, hover `--color-accent-hover`, `--text-base`; hidden suffix; `align-self: flex-start`, so it is as wide as its text and its focus ring does not span the column.
 - Missing `videoId`: the muted empty line.
 
 Outline row: existing row; text is the video title or "YouTube video" in the normal row colour (not the muted draft style).
@@ -149,6 +150,9 @@ Tokens: all existing; none added. Density: as other editors; one column of readi
 - Same, desktop, keyboard only: Tab into the player and out to the link; screen reader hears the frame title and the recognised line.
 - Same, phone: change the address twice, then Back returns to the outline in one step.
 - Links inside the player open a working page despite the sandbox.
+- `/teacher/courses/<c>/lessons/<l>?item=<id>`, teacher, ru, 1280, a saved video item, filled and with the address message: labels, hint, recognised line, message and preview wrap and read well (all shots are `en`).
+- `/teacher/courses/<c>/lessons/<l>/preview`, teacher, en and ru, 1280 and 360, a lesson with a video item: video title, frame and link, no side scroll.
+- `/student/courses/<c>/lessons/<l>`, student, en and ru, 320, a video with a title and a start: the page fits without horizontal scroll and the link wraps (web-student-content R3).
 
 ### Design rules in play
 
@@ -180,10 +184,13 @@ valid for this change only; on a conflict `design-code.md` wins
 ### Shot list
 
 Desktop 1280x800, en, player stubbed. No "before" shots (nothing changes look).
-1. Full: lesson page builder, saved video item with title and start time: fields, recognised line, preview, outline row.
-2. Full: student lesson page, one video with a title and one without.
-3. Full: lesson preview page with a video item (main modified teacher view besides the builder).
-4. Crop: address field with the `INVALID_FORMAT` message.
-5. Crop: preview box with the empty line (saved item, address edited to invalid).
-6. Crop: frame placeholder (stub request held).
-7. Crop: recognised line with an `h:mm:ss` start, plus outline rows with a title and with "YouTube video".
+1. Full: lesson page builder, saved video item with title and start time (fields, recognised line, preview, outline row). Reason: the main teacher state.
+2. Full: student lesson page, one video with a title and one without. Reason: the student view, with and without the title.
+3. Full: lesson preview page with a video item. Reason: the main modified teacher view besides the builder.
+4. Crop: address field with the `INVALID_FORMAT` message. Reason: the error state and its longest copy.
+5. Crop: preview box with the empty line (saved item, address edited to invalid). Reason: the empty state of the view.
+6. Crop: frame placeholder (stub request held). Reason: the loading state.
+7. Crop: recognised line with an `h:mm:ss` start, plus outline rows with a title and with "YouTube video". Reason: the long time format and both row texts.
+8. Crop: empty draft editor, with the static hint and the draft's preview line. Reason: the state every new item starts in.
+9. Crop: the "Watch on YouTube" link with its focus ring. Reason: the ring spans the text only.
+10. Crop: picker with the "Video" entry. Reason: the new entry and its icon in the picker.

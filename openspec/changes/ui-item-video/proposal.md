@@ -29,7 +29,7 @@ Every other stop-list item still returns a question. Agents may run `docker comp
 - **D1** The payload title is labelled "Video title (optional)" («Название видео (необязательно)»), so it differs from the item's own "Title (optional)".
 - **D2** The "Recognised" line takes the address field's hint slot (replaces the static hint while the text is recognised); the error stands below it. Format m:ss, h:mm:ss from 3600 s; no start clause without a start.
 - **D3** The line is announced through a hidden LiveStatus 1 s after the last edit, only when the id or start changed, never on mount.
-- **D4** The check runs on Save only (web-content-items R7-S15) for url `REQUIRED`, `TOO_LONG`, `INVALID_FORMAT` and title `TOO_LONG`, no request sent. Deviation from the other editors: the address message and mark go away as soon as the address is edited, so it never stands next to "Recognised"; dropping it brings no footer banner. The title message stays until the next Save.
+- **D4** The check runs on Save only (web-content-items R7-S15) for url `REQUIRED`, `TOO_LONG`, `INVALID_FORMAT` and title `TOO_LONG`, no request sent. Deviation from the other editors: the address message and mark go away as soon as the address is edited, so it never stands next to "Recognised" (narrowed by D21); dropping it brings no footer banner. The title message stays until the next Save.
 - **D5** The `INVALID_FORMAT` message names the Link item (issue) also while #474 is unmerged. ENGINEER MUST LOOK: merge order with #474.
 - **D6** iframe title: the video title (content language), else "YouTube video" (UI language).
 - **D7** Link: plain `<a>`, `target="_blank"`, `rel="noopener noreferrer"`, visible "Watch on YouTube", visually hidden "(opens in a new tab)" with the existing `content.opensInNewTab` key; `href` `https://www.youtube.com/watch?v=<id>` plus `&t=<n>s` with a start. No icon.
@@ -45,9 +45,27 @@ Every other stop-list item still returns a question. Agents may run `docker comp
 - **D17** web-content-items R2, R7, R12 and R13 list the registered types and get MODIFIED deltas (precedent of each earlier type). No open PR modifies them on 2026-12-23. #474, #473, #476 and #477 of the other orchestrators will modify the same blocks: whoever merges later rewrites them. ENGINEER MUST LOOK: merge order.
 - **D18** No new token, radius, shadow or dependency; nothing had to be left out for it.
 
+### Decisions D19-D23 on the spec critic's round 1, each decided by the main agent on the engineer's delegation (unattended run)
+
+All 11 findings of the round were accepted.
+
+- **D19** `INVALID_FORMAT` text: "Enter the address of one YouTube video, starting with https://. For another site, add a Link item." («Введите адрес одного видео на YouTube, который начинается с https://. Для другого сайта добавьте элемент «Ссылка».», with U+00A0 after «на» and «с»). `http://` stays accepted.
+- **D20** A draft keeps the shared line of web-content-items R15-S2 instead of the preview; the player shows there after the first Save. No change to `EditorPane`.
+- **D21** The rule "never next to Recognised" is narrowed to "while the Editor stays mounted and no new answer arrives"; the 64rem remount and a late 400 stay accepted.
+- **D22** The live status is emptied and its timer cancelled when the address stops being recognised and on a resync (Discard, Load saved version).
+- **D23** The Back check is at 360 CSS px: one Back shows the outline.
+
+Further choices of the same round, decided the same way:
+
+- The link (with its hidden suffix) and the empty line carry `lang` = the UI language, in both mixes of course and UI language; an empty content language does not change this.
+- The clearing of an earlier Save's messages is proven by a separate run with a refused Save (title over 200) then "Discard changes"; the "Load saved version" run gets its 409.
+- A `startSeconds` of `"90"`, `0`, `-1` or `1.5` gives no `?start` and no `&t`.
+- The link is start-aligned, as wide as its text.
+- Each shot has a reason; crops of the empty draft editor, the link's focus ring and the picker entry are added; at most 5 full screens.
+
 ### Readings where the issue and the log are silent (not decisions; each is one line to change)
 
-1. "Changed" in D3 means differing from the id and start last written to the status, or from those at mount; an address that stops being recognised writes nothing.
+1. "Changed" in D3 means differing from the id and start last written to the status, or from those at mount; an address that stops being recognised empties the status (D22).
 2. In D4 "edited" means an edit made after the message appeared; a 400 that arrives after the teacher edited the address during the request is still shown, and the next edit removes it.
 
 ### Differs from the issue
