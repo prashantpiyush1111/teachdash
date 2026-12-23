@@ -87,7 +87,7 @@ The upload control (options `kind` image or audio, `endpoint` teacher or student
 - **GIVEN** the image control and the audio control on the student endpoint, UI language `en`, then `ru` (a browser test)
 - **WHEN** they are shown, and a GIF is picked on the image control
 - **THEN** the `accept` of the image input is `image/jpeg,image/png,image/webp` plus `.jpg,.jpeg,.png,.webp`, and of the audio input `audio/webm,audio/mp4` plus `.webm,.mp4`; the texts read "JPEG, PNG or WebP." and "WebM or MP4." (`ru` "JPEG, PNG или WebP." and "WebM или MP4.")
-- **AND** the GIF is refused in the browser with the unsupported-type alert naming the student formats, and no request is sent
+- **AND** the GIF is refused in the browser with the unsupported-type alert "Use JPEG, PNG or WebP" (`ru` "Выберите JPEG, PNG или WebP"; for audio "Use WebM or MP4", `ru` "Выберите WebM или MP4"), and no request is sent
 - **AND** the student control shows no size and no library line, and sends no limits request
 
 ### Requirement: R2 Upload with progress, cancel and the result
@@ -200,7 +200,7 @@ The control SHALL check the size before sending against the limits of `GET /api/
 #### Scenario: web-media/R3-S4 An unsupported type shows the fix for its kind
 - **GIVEN** a fake XHR answering 415 `UNSUPPORTED_FILE_TYPE`, UI language `en`, then `ru` (a browser test)
 - **WHEN** a file is uploaded by the image control, and by the audio control
-- **THEN** a danger status with `role="alert"` under the control reads "Use JPEG, PNG, WebP or GIF" for an image and "Use MP3 or M4A" for audio (`ru` "Выберите JPEG, PNG, WebP или GIF", "Выберите MP3 или M4A"), the file row is gone, and focus follows web-media/R2-S10
+- **THEN** a danger status with `role="alert"` under the control reads "Use JPEG, PNG, WebP or GIF" for an image and "Use MP3 or M4A" for audio (`ru` "Выберите JPEG, PNG, WebP или GIF", "Выберите MP3 или M4A"; on the student endpoint the texts of web-media/R1-S14), the file row is gone, and focus follows web-media/R2-S10
 
 #### Scenario: web-media/R3-S5 A file too large shows the limit
 - **GIVEN** a fake XHR, the teacher control with limits known, and the same with limits failed, and the student control (a browser test)
