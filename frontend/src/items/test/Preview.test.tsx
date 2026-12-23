@@ -704,7 +704,7 @@ const sentBody = () => JSON.parse(String(writes().at(-1)![1]!.body))
 const saved = (version: number) =>
   json({ ...itemOf('t1', sentBody().payload.questions), version })
 
-// Every question and option as sent holds only its own fields, and the View no `data-*`.
+// Every question and option as sent holds only its own fields, and the whole View no `data-*`.
 function expectNoEditorIds() {
   const questions = sentBody().payload.questions as { options: object[] }[]
   for (const question of questions) {
@@ -713,10 +713,14 @@ function expectNoEditorIds() {
       expect(Object.keys(option)).toEqual(['text', 'correct'])
     }
   }
-  const attributes = sets()
-    .flatMap((set) => [set, ...Array.from(set.querySelectorAll('*'))])
-    .flatMap((element) => element.getAttributeNames())
-  expect(attributes.filter((name) => name.startsWith('data-'))).toEqual([])
+  // the View's root and all below it; the box around the View has its surface only
+  const box = sets()[0].closest('[data-surface]')!
+  const dataOf = (element: Element) =>
+    element.getAttributeNames().filter((name) => name.startsWith('data-'))
+  expect(dataOf(box)).toEqual(['data-surface'])
+  expect(box.getAttribute('data-surface')).toBe('sunken')
+  expect(sets().every((set) => box.contains(set))).toBe(true)
+  expect(Array.from(box.querySelectorAll('*')).flatMap(dataOf)).toEqual([])
 }
 
 test('[web-item-test/R4-S8] The picks stay over a Save answered with a new payload', async () => {

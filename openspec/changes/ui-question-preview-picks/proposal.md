@@ -26,7 +26,7 @@ Decided in the unattended run:
 - **O11** frontend-spec-critic round 1 (F1-F6): all fixed as proposed. The lesson preview page loads its own payload objects, so it has no ids and stays by index (corrects the research).
 - **O12** (code phase) The phrases that left the requirement texts of R3 and R4 still stand in scenarios with tests (R3-S1, R4-S3, R4-S4, R4-S6). Only the place of the hint above the options (R3-S1) had no assertion: a new test is added, no existing test is edited for it.
 - **O13** (code phase) Design decision 7 said that the raw comparison of the numeric dialog test proves the U+00A0. It cannot, since Vitest reads the character as a space (`vite.config.ts`); the existing test `[web-client/R15-S5]` proves it over the raw `ru.json` (checked by mutation). Decision 7 is corrected; the text is unchanged.
-- **O14** (code review F1) The last line of R4-S8 said "the preview's markup holds no `data-*` attribute", but the preview box around the `View` has had `data-surface` before this change. It now says "the `View`'s markup in the preview", which is what the test checks. No code or test changed.
+- **O14** (code review F1) The last line of R4-S8 said "the preview's markup holds no `data-*` attribute", but the preview box around the `View` has had `data-surface` before this change. It now says "the `View`'s markup in the preview", and the R4-S8 test walks the whole preview box: nothing in it has a `data-*` attribute, and the box itself has only `data-surface` (spec critique F7). No production code changed.
 
 ## Research
 
