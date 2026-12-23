@@ -72,6 +72,8 @@ class ImportExtractCapTest extends ImportExtractApiTest {
 		actual.add(outcome(a.extract()));
 		willAnswer("{\"status\":\"other_type\"}");
 		actual.add(outcome(a.extract()));
+		willAnswer(theory("   "));
+		actual.add(outcome(a.extract()));
 		llm.willFail(new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "LLM_UNAVAILABLE"));
 		actual.add(outcome(a.extract()));
 		UUID own = insertUsage(a.teacherId(), limits.dailyTokens().teacher());
@@ -178,8 +180,8 @@ class ImportExtractCapTest extends ImportExtractApiTest {
 		List<String> named = List.of("504 LLM_TIMEOUT", "502 LLM_PROVIDER_ERROR", "422 EXTRACTION_INVALID",
 				"422 NOTHING_RECOGNISED", "422 PAGE_UNREADABLE", "400 VALIDATION_FAILED [rect.width:INVALID_FORMAT]",
 				"404 NOT_FOUND", "500 INTERNAL_ERROR");
-		List<String> further = List.of("200", "422 NOT_THIS_TYPE", "503 LLM_UNAVAILABLE", "429 LLM_LIMIT_REACHED",
-				"503 LLM_BUDGET_EXHAUSTED");
+		List<String> further = List.of("200", "422 NOT_THIS_TYPE", "422 EXTRACTION_INVALID", "503 LLM_UNAVAILABLE",
+				"429 LLM_LIMIT_REACHED", "503 LLM_BUDGET_EXHAUSTED");
 		assertEquals(named, sequential);
 		assertEquals(further, others);
 		assertTrue(bothHeld, "two provider calls never started");

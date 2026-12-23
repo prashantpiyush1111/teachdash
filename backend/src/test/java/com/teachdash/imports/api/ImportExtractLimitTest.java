@@ -294,7 +294,7 @@ class ImportExtractLimitTest extends ImportExtractApiTest {
 		UUID page = importOf(a.teacherId(), CropFixtures.pngOf(CropFixtures.noise(400, 400)), 400, 400);
 		String rect = "0.1234567,0.2345671,0.3456712,0.4567123";
 		String success = "MARKED-DRAFT-7f3a";
-		String prose = "MARKED-PROSE-9b2e";
+		String prose = "MARKEDPROSE9b2e";
 		String longMark = "MARKLONG";
 		String longText = longMark.repeat(2501).substring(0, 20001);
 		String thrown = "MARKED-EXCEPTION-5d1c";
