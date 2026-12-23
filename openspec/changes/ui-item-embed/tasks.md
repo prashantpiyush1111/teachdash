@@ -25,7 +25,7 @@ Frontend-only change: no "Failing tests" section and no test review task. Each g
 
 ## 4. Shots and proofs
 
-- [ ] 4.1 Capture the shot list of design.md "UI design" into `frontend/screenshots/ui-item-embed/` by `.agents/zshots.md`, the providers stubbed; verify each of the twelve shots exists.
+- [x] 4.1 Capture the shot list of design.md "UI design" into `frontend/screenshots/ui-item-embed/` by `.agents/zshots.md`, the providers stubbed; verify each of the twelve shots exists.
 - [ ] 4.2 Write the live-check items of design.md for the PR, and under Proofs record one real Wordwall game and one real LearningApps app loading in a real browser behind the CSP at the bare address the view builds (`https://wordwall.net/embed/<embedId>` with no `themeId`, `https://learningapps.org/watch?app=<embedId>`). Record there too the constitution §10 live check of both providers from Russia and from the EU. If nobody has run one of them, Proofs says so and leaves it to the engineer; no agent claims a run it did not see.
 
 ## Workflow follow-up
