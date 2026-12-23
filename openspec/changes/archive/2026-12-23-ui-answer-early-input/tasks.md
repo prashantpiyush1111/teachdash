@@ -26,6 +26,6 @@ Test titles start with the scenario ID. Frontend-only change: no "Failing tests"
 
 ## Workflow follow-up
 
-- [ ] Code review gate.
-- [ ] Archive the change in the same PR.
-- [ ] Mark the PR ready for the final code owner review.
+- [x] Code review gate.
+- [x] Archive the change in the same PR.
+- [x] Mark the PR ready for the final code owner review.
