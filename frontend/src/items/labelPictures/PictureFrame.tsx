@@ -30,7 +30,19 @@ export function PictureFrame({
     <div className={styles.frame}>
       {loaded ? null : (
         <div className={styles.placeholder}>
-          <PlaceholderIcon />
+          {own?.failed ? (
+            // the picture is gone, its name stays; the text below is read on its own
+            <span
+              className={styles.named}
+              role="img"
+              aria-label={alt}
+              lang={altLang}
+            >
+              <PlaceholderIcon />
+            </span>
+          ) : (
+            <PlaceholderIcon />
+          )}
           {own?.failed ? <p lang={textLang}>{failedText}</p> : null}
         </div>
       )}

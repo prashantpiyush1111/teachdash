@@ -1,6 +1,7 @@
 import { isBlank } from '../isBlank'
 import { addOnce, firstCode, generic } from '../rowList/messageHelpers'
 import {
+  MAX_ALT_LENGTH,
   MAX_EXTRA_LABELS,
   MAX_PICTURES,
   MAX_TEXT_LENGTH,
@@ -24,6 +25,8 @@ export type Snapshot = {
     notReplaced: boolean
   }[]
   extraLabels: readonly { id: number; text: string }[]
+  // taken by an Editor mounted after the press, so the rows of the press are not known
+  remounted?: boolean
 }
 
 // The client's own code for that; the backend never sends it.
@@ -97,9 +100,10 @@ function controlMessage(
   name: string,
   codes: readonly string[],
   code: string,
+  max = MAX_TEXT_LENGTH,
 ): Message {
   return codes.includes(code)
-    ? own(`${name}.${code}`, { max: String(MAX_TEXT_LENGTH) })
+    ? own(`${name}.${code}`, { max: String(max) })
     : generic(code)
 }
 
@@ -150,11 +154,22 @@ export function labelPicturesMessages(
     } else if (pictureAt !== undefined) {
       const row = snapshot.pictures[Number(pictureAt)]
       if (row === undefined) continue
+      // after a remount a file message stays only where the row still bears it out
+      if (
+        field === 'mediaId' &&
+        snapshot.remounted &&
+        (code === NOT_REPLACED || (code === 'REQUIRED' && row.mediaId !== ''))
+      ) {
+        continue
+      }
       if (field === 'mediaId') placed.media.set(row.id, mediaMessage(code))
       else if (field === 'label') {
         placed.label.set(row.id, controlMessage('label', TEXT_CODES, code))
       } else if (field === 'alt') {
-        placed.alt.set(row.id, controlMessage('alt', ['TOO_LONG'], code))
+        placed.alt.set(
+          row.id,
+          controlMessage('alt', ['TOO_LONG'], code, MAX_ALT_LENGTH),
+        )
       } else pictureLevel.set(row.id, generic(code))
     } else if (extraAt !== undefined) {
       const extra = snapshot.extraLabels[Number(extraAt)]

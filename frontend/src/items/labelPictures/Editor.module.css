@@ -52,6 +52,12 @@
   font-weight: var(--weight-strong);
 }
 
+/* "Extra labels" heads all the rows, so it stands as far from the first as they do from each
+   other, not as close as a label to its field. */
+.extras .legend {
+  padding-block-end: var(--space-group);
+}
+
 .radios {
   display: flex;
   flex-wrap: wrap;

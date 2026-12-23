@@ -29,6 +29,12 @@
   text-align: center;
 }
 
+/* The icon's wrapper takes the icon's size, no line box around it. */
+.named {
+  display: flex;
+  flex: none;
+}
+
 .placeholder svg {
   flex: none;
   inline-size: var(--icon-size-placeholder);

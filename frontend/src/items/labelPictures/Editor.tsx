@@ -231,12 +231,12 @@ export function LabelPicturesEditor({
         const shownText = text(message)
         return shownText === undefined ? [] : [shownText]
       })
-    const placed = labelPicturesMessages(
-      errors,
-      // eslint-disable-next-line react-hooks/refs -- the Save press's snapshot, read when the errors arrive
-      snapshot.current ?? takeSnapshot(),
-    )
+    // eslint-disable-next-line react-hooks/refs -- the Save press's snapshot, read when the errors arrive
+    const taken = snapshot.current ?? { ...takeSnapshot(), remounted: true }
+    const placed = labelPicturesMessages(errors, taken)
     return {
+      // the file of each row at the press: its file message is about that file only
+      files: new Map(taken.pictures.map((row) => [row.id, row.mediaId])),
       mode: text(placed.mode),
       media: each(placed.media),
       label: each(placed.label),
@@ -447,7 +447,8 @@ export function LabelPicturesEditor({
           const hasFile = row.mediaId !== ''
           const open = !hasFile || replacing.has(row.id)
           const fileMessage =
-            settled.errors === errors && settled.ids.has(row.id)
+            (settled.errors === errors && settled.ids.has(row.id)) ||
+            shown.files.get(row.id) !== row.mediaId
               ? undefined
               : shown.media.get(row.id)
           const fileNameId = `${base}-file-${row.id}`

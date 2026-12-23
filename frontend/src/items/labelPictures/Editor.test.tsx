@@ -638,6 +638,13 @@ test.each(['en', 'ru'])(
     expect(frame.className).toBe(frameClass)
     expect(frame.querySelector('svg')).not.toBeNull()
     expect(frame.textContent).toBe(copy().view.loadFailed)
+    // the picture keeps its name; the failure text is not inside it, so it is still read out
+    const name = i18next.t('items.labelPictures.view.pictureName', {
+      number: 2,
+    })
+    const named = within(frame).getByRole('img', { name })
+    expect(named.textContent).toBe('')
+    expect(within(row(1)).getAllByRole('img')).toEqual([first])
     expect(frame.querySelector('button')).toBeNull()
     fireEvent.click(inRow(2, copy().replace))
     expect(
@@ -1391,6 +1398,55 @@ test.each(['en', 'ru'])(
   },
 )
 
+test('[web-item-label-pictures/R2-S16] A settled file message does not come back when the window crosses 64rem', async () => {
+  await openStored(stored([A, B, { label: 'C' }]))
+  const media = copy().errors.media
+  type(labelInput(1), '')
+  fireEvent.click(inRow(2, copy().replace))
+  pick(2)
+  await failing()
+  await save()
+  expect(areaMessage(2)).toBe(media.notReplaced)
+  expect(areaMessage(3)).toBe(media.REQUIRED)
+  await press(inRow(2, copy().keep))
+  pick(3)
+  await waitFor(() => expect(FakeXhr.instances).toHaveLength(2))
+  await succeed('F3')
+  expect(areaMessage(2)).toBeNull()
+  expect(areaMessage(3)).toBeNull()
+
+  act(() => setWide(false))
+  await waitFor(() => expect(images()[2]).toBe('/api/media/F3'))
+  expect(areaMessage(2)).toBeNull()
+  expect(areaMessage(3)).toBeNull()
+  // a text message stays until the next Save
+  expect(message(labelInput(1))).toContain(copy().errors.label.REQUIRED)
+})
+
+test('[web-item-label-pictures/R2-S18] A file replaced while Save runs is not reported as refused', async () => {
+  let answer = () => {}
+  const refusal = refused([
+    { field: 'payload.pictures[1].mediaId', code: 'INVALID_FORMAT' },
+  ])
+  await openStored(stored([A, B]), {
+    [patch]: () =>
+      new Promise<Response>((resolve) => {
+        answer = () => resolve(refusal())
+      }),
+  })
+  type(labelInput(1), 'changed')
+  await save()
+  await waitFor(() => expect(writes()).toEqual([patch]))
+  fireEvent.click(inRow(2, copy().replace))
+  pick(2)
+  await succeed('F9')
+  await act(async () => answer())
+  // the banner says that the Save was refused; the new file has no message
+  await waitFor(() => expect(banner()).not.toBeNull())
+  expect(areaMessage(2)).toBeNull()
+  expect(pane().querySelector('[aria-invalid]')).toBeNull()
+})
+
 type Errors = typeof en.items.labelPictures.errors
 type Case = {
   field: string
@@ -1421,7 +1477,7 @@ const CASES: Case[] = [
     'payload.pictures[0].alt',
     'TOO_LONG',
     () => altInput(1),
-    (e) => e.alt.TOO_LONG.replace('{{max}}', '100'),
+    (e) => e.alt.TOO_LONG.replace('{{max}}', '300'),
   ),
   marked(
     'payload.pictures[1].mediaId',
