@@ -27,7 +27,7 @@ In `com.teachdash.imports`:
   ```
 
 - `domain.extract.ItemExtractorRegistry(List<ItemExtractor>, ItemTypeRegistry)`: map by code as `ItemTypeRegistry`; the constructor throws `IllegalStateException` naming the code for a duplicate or for a code `ItemTypeRegistry.find` does not know. `find(code)`, `codes()`.
-- `domain.extract.TheoryExtractor`: `type` `theory`, no answers, schema `{"text": "<Markdown>"}`, payload `{text}` when `item.text` is a string. Other keys of `item` are ignored.
+- `domain.extract.TheoryExtractor`: `type` `theory`, no answers, schema `{"text": "<Markdown>"}`, payload `{text}` when `item.text` is a string. Other keys of `item` are ignored (decision 19).
 - `domain.extract.ExtractionAnswerParser` (D-3).
 - `domain.extract.ExtractionPermits` (D-5).
 - `domain.extract.ImportExtractionService`: the steps of D-2. **Not** `@Transactional` (`MeteredLlmClient` refuses a caller's transaction).
@@ -46,9 +46,9 @@ No security change: `/api/teacher/**` carries the role and CSRF. The words `LlmC
 1. Bean validation of the body, 400 (an unreadable body is 400 `MALFORMED_REQUEST`); then the path binding, 404 for a malformed id.
 2. `request.rect().toCropRect()`, 400 on the sum.
 3. `registry.find(type)`, else `ApiException.fields` with `type` `UNKNOWN_TYPE` (decision 4).
-4. `imports.requirePage(...)` and `courses.get(teacherId, UUID.fromString(courseId))`, 404. No permit is taken before this passes.
-5. `try (var permit = permits.acquire(teacherId))`: teacher permit, then global permit (D-5).
-6. `byte[] jpeg = crops.cut(teacherId, importId, n, rect)`: 404 (bytes missing, or deleted since step 4), 422 `PAGE_UNREADABLE`, 400 under 32 px (decision 5). The stream is closed here, so a later delete does not affect the request (decision 14).
+4. `imports.requirePage(...)` and `courses.get(teacherId, UUID.fromString(courseId))`, 404. No permit is taken before this passes (decision 3).
+5. `try (var permit = permits.acquire(teacherId))`: teacher permit, then global permit (D-5). The page is opened only after both, so at the teacher's limit an unreadable page or a rectangle under 32 px is 429.
+6. `byte[] jpeg = crops.cut(teacherId, importId, n, rect)`: 404 (bytes missing, or deleted since step 4; the permit is released), 422 `PAGE_UNREADABLE`, 400 under 32 px (decision 5). The stream is closed here, so a later delete does not affect the request (decision 14).
 7. `llm.complete(new LlmRequest(system, user, List.of(new LlmImage(jpeg, "image/jpeg")), maxOutputTokens, "import", teacherId, answer -> parser.parse(answer, extractor).isPresent()))`.
 8. `parser.parse(response.answer(), extractor)` again, the same function. `EMPTY` gives 422 `NOTHING_RECOGNISED`, `OTHER_TYPE` 422 `NOT_THIS_TYPE`.
 9. `itemPayloadValidator.validate(itemTypes.find(type).orElseThrow(), payload)`; its `ApiException` becomes 422 `EXTRACTION_INVALID` with no errors and no cause (decision 7). The response carries the map that passed.
@@ -62,7 +62,7 @@ The controller adds nothing else; steps 2 to 9 live in the service apart from th
 1. `strip()`; when it starts and ends with three backticks, drop the first line and the closing backticks (one fence only).
 2. Read with an own `JsonMapper` with `FAIL_ON_TRAILING_TOKENS`; the root must be an object.
 3. `status` is `ok`, `empty` or `other_type`. For the last two nothing else is read.
-4. `ok`: `item` must be an object. Every string value and key in it has no control character other than LF and CR LF (so no tab, form feed, backspace or lone CR) and no unpaired surrogate.
+4. Unknown keys of the envelope, as of `item`, are ignored (decision 19). `ok`: `item` must be an object. Every string value and key in it has no control character other than LF and CR LF (so no tab, form feed, backspace or lone CR) and no unpaired surrogate.
 5. When `extractor.hasAnswers()`, `answerSource` is `page` or `suggested`; otherwise it is null whatever was sent.
 6. `extractor.payload(item)`; empty means a wrong shape.
 
@@ -90,7 +90,7 @@ User text: the type code, `promptText`, and `item` must have the shape `answerSc
 2. `all.tryAcquire()` (no waiting); on failure give the teacher permit back and throw 503 `LLM_UNAVAILABLE`.
 3. `close()`: `all.release()`, then `running.computeIfPresent`, removing the entry at 1.
 
-The service uses try-with-resources, so both are released after every outcome. A client disconnect does not interrupt the request thread's work: the permit stays until the call ends (at most about 120 s: the 60 s read timeout twice). The permits are taken before the crop, so they also bound the queue at `PageCropper`'s own semaphore of 2.
+The service uses try-with-resources, so both are released after every outcome. A client disconnect does not interrupt the request thread's work: the permit stays until the call ends (at most about 120 s: the 60 s read timeout twice). The permits are taken before the page is opened and cropped, so they also bound the queue at `PageCropper`'s own semaphore of 2.
 
 ## D-6 Exceptions, logs, privacy (decisions 7, 15)
 
@@ -98,7 +98,7 @@ The service uses try-with-resources, so both are released after every outcome. A
 - Every other `ApiException` passes unchanged: `LLM_UNAVAILABLE`, `LLM_TIMEOUT`, `LLM_PROVIDER_ERROR`, `LLM_LIMIT_REACHED`, `LLM_BUDGET_EXHAUSTED`, `PAGE_UNREADABLE`, the field errors of the crop.
 - A `RuntimeException` that is no `ApiException`, from step 6 on, is replaced by `IllegalStateException("Extraction failed: <class name>")` with the original stack trace and no cause and no message of the original, because `ApiExceptionHandler` logs an unexpected exception whole. It stays a 500.
 - One INFO line in a `finally` for every request that passed step 4: import id, page number, type, outcome (`OK` or the code, `INTERNAL_ERROR` otherwise). `LlmRequest`, `LlmResponse`, the bytes and the payload are never logged or concatenated. The crop helper's existing line for `PAGE_UNREADABLE` (ids and code) also appears.
-- Metrics and usage rows are those of `llm`; nothing new is recorded.
+- No image, prompt, answer or payload goes into a log line, a trace or a meter tag. Metrics and usage rows are those of `llm`; nothing new is recorded.
 
 ## D-7 Configuration (decisions 1, 10, 11)
 
@@ -115,7 +115,7 @@ Real database, `@Import(FakeLlmClient.class)`, stored imports created as `Import
 New files under `backend/src/test/java/com/teachdash/imports/`:
 
 - `support/ImportExtractApiTest`: base (extends `ImportApiTest`): courses, the request body, answers, reset of the fake.
-- `support/TestNoteExtractorConfig`: `@TestConfiguration` with an extractor for the existing `test-note` item type, `hasAnswers` true, imported only where needed so other contexts keep `["theory"]` (decision 18); also the duplicate `theory` and unknown-code extractors as separate configurations.
+- `support/TestNoteExtractorConfig`: `@TestConfiguration` with an extractor for the existing `test-note` item type, `hasAnswers` true, imported only where needed so other contexts hold only the real extractors (decision 18; no test pins the full list); also the duplicate `theory` and unknown-code extractors as separate configurations.
 - `api/ImportExtractRequestTest`: R6-S1 to S6.
 - `api/ImportExtractAnswerTest`: R7-S1, S2, S3, S5 to S10.
 - `api/ImportExtractAnswerSourceTest`: R7-S4 (`@Import` of the test extractor).

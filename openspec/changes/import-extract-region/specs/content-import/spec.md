@@ -3,17 +3,17 @@
 ## ADDED Requirements
 
 ### Requirement: R6 A teacher asks for a draft item from a rectangle of an imported page
-`POST /api/teacher/imports/{importId}/pages/{n}/extract` (teacher, CSRF), body `{courseId, rect: {x, y, width, height}, type}`, SHALL check in order: security, body (`rect` as in R17), `type` has an extractor (else `UNKNOWN_TYPE`), the teacher's own import, page and course (else 404 `NOT_FOUND`), then the 32 px minimum on page pixels. It SHALL save nothing and answer 200 `{type, payload, answerSource}` with `Cache-Control: no-store`.
+`POST /api/teacher/imports/{importId}/pages/{n}/extract` (teacher, CSRF), body `{courseId, rect: {x, y, width, height}, type}`, SHALL check in order: security, body fields, malformed path (404), `rect` sum (as in R17), `type` has an extractor (else `UNKNOWN_TYPE`), own import, page and course (404 `NOT_FOUND`), R8 limits, page opening, 32 px page-pixel minimum. It SHALL answer 200 `{type, payload, answerSource}` with `Cache-Control: no-store` and store no media, item, draft or import change.
 
-#### Scenario: content-import/R6-S1 A draft comes back and nothing is saved
+#### Scenario: content-import/R6-S1 A draft comes back and no content is stored
 - **GIVEN** a logged-in teacher A with a course with instruction language `en` and no target language, a lesson part in it, an import of a 400 by 200 pixel page, and a provider that answers a valid `theory` answer
 - **WHEN** teacher A posts `{courseId, rect: {x 0, y 0, width 0.5, height 0.5}, type: "theory"}` for page 1
 - **THEN** the answer is 200 with exactly `type` "theory", `payload` `{text}` and `answerSource` null, with `Cache-Control: no-store`; there is no `media_files` row, no stored media file and no item, and the import's rows and stored bytes are unchanged
 
 #### Scenario: content-import/R6-S2 Only a signed-in active teacher with a CSRF token is served
 - **GIVEN** an import I of teacher A with one page, an admin, a student of teacher A, a client with no session and teacher D with an import, deactivated while the session is open, all with a valid body
-- **WHEN** the client with no session, the admin and the student post the extract of I, teacher D posts the extract of the own import, and teacher A posts the extract of I without the CSRF header
-- **THEN** the answers are 401 `UNAUTHENTICATED`, 403 `FORBIDDEN`, 403 `FORBIDDEN`, 401 `UNAUTHENTICATED` and 403 `CSRF_INVALID`, and the provider got no request
+- **WHEN** the client with no session, the admin and the student post the extract of I, teacher D posts the extract of the own import, teacher A posts the extract of I without the CSRF header, and then teacher A posts it with the token and a scripted valid answer
+- **THEN** the answers are 401 `UNAUTHENTICATED`, 403 `FORBIDDEN`, 403 `FORBIDDEN`, 401 `UNAUTHENTICATED` 403 `CSRF_INVALID` and 200, and the provider got only the last request
 
 #### Scenario: content-import/R6-S3 Another teacher's or unknown import, page or course is not found
 - **GIVEN** an import I of teacher A with one page and a course of teacher A, a second import of teacher A whose stored bytes are removed, and teacher B with an import and a course
@@ -27,8 +27,8 @@
 
 #### Scenario: content-import/R6-S5 A type without an extractor is refused before access
 - **GIVEN** a logged-in teacher A with an import and a course
-- **WHEN** teacher A extracts with `type` "video", "no-such-type" and "THEORY", and with "video" for a random import id and a random course id
-- **THEN** each is 400 `VALIDATION_FAILED` with `errors` exactly `[{field: "type", code: "UNKNOWN_TYPE"}]`, and the provider got no request
+- **WHEN** teacher A extracts with `type` "video", "no-such-type" and "THEORY", with "video" for a random import id and a random course id, and with "video" for the import id "not-a-uuid"
+- **THEN** all but the last are 400 `VALIDATION_FAILED` with `errors` exactly `[{field: "type", code: "UNKNOWN_TYPE"}]`, the last is 404 `NOT_FOUND`, and the provider got no request
 
 #### Scenario: content-import/R6-S6 A rectangle under 32 pixels of the page is refused
 - **GIVEN** a logged-in teacher A with a course and an import of a 200 by 4000 pixel page
@@ -75,8 +75,8 @@ The system SHALL send the crop (R18) as the only image, with a fixed prompt, the
 
 #### Scenario: content-import/R7-S8 A rejected answer is asked for once more
 - **GIVEN** teacher A with an import and a course
-- **WHEN** teacher A extracts `theory` and the provider answers prose first and a valid answer second
-- **THEN** the answer is 200 with the text of the second answer, after two provider requests
+- **WHEN** teacher A extracts `theory` and the provider answers prose first and second a valid answer with an unknown key in the envelope and another in `item`
+- **THEN** the answer is 200 with `payload` exactly `{text}` holding the text of the second answer, after two provider requests
 
 #### Scenario: content-import/R7-S9 A payload the item validator refuses is an invalid extraction without a retry
 - **GIVEN** teacher A with an import and a course
@@ -86,35 +86,35 @@ The system SHALL send the crop (R18) as the only image, with a fixed prompt, the
 #### Scenario: content-import/R7-S10 An import deleted during the provider call still gives the draft
 - **GIVEN** teacher A with an import and a course, and a provider call that is held until released
 - **WHEN** teacher A posts an extract, deletes the import while the call is held, and the call is released
-- **THEN** the delete is 204, the extract is 200 with the draft, the import is gone and nothing else is saved
+- **THEN** the delete is 204, the extract is 200 with the draft, the import is gone, there is no item or media file, and the call's usage row is written
 
 #### Scenario: content-import/R7-S11 Extractors are discovered at start, and a duplicate or unknown one stops it
 - **GIVEN** the application's configuration and test extractors
 - **WHEN** the application starts with an extra extractor for the test-only item type, with a second extractor for `theory`, and with an extractor for a code that is no item type
-- **THEN** the first starts and its extractor list is exactly `["test-note", "theory"]`; the second and the third fail the start with a message naming the code
+- **THEN** the first starts and its extractor list is sorted, holds `test-note` and `theory` and equals the codes of the registered extractors; the second and the third fail the start with a message naming the code
 
 ### Requirement: R8 Extractions are listed, limited and metered, and leak no content
-`GET /api/teacher/imports/extractors` (teacher) SHALL answer `{types}`, the codes with an extractor. At most 2 extractions per teacher run (else 429 `RATE_LIMITED`) and `extract-max-concurrent` in all (else 503 `LLM_UNAVAILABLE`). Calls are metered as feature `import`; `llm` codes pass through. No image, prompt, answer or payload SHALL reach logs or error bodies.
+`GET /api/teacher/imports/extractors` (teacher) SHALL answer `{types}`, the codes with an extractor. At most 2 extractions per teacher run (else 429 `RATE_LIMITED`) and `extract-max-concurrent` in all (else 503 `LLM_UNAVAILABLE`), checked in that order after R6's 404 lookups and before the page is opened. Calls are metered as feature `import`; `llm` codes pass through. No image, prompt, answer or payload SHALL reach logs, traces, metrics or error bodies.
 
 #### Scenario: content-import/R8-S1 A teacher reads the types that can be extracted
 - **GIVEN** a logged-in teacher A, an admin, a student and a client with no session
 - **WHEN** each reads `GET /api/teacher/imports/extractors`
-- **THEN** teacher A gets 200 with exactly `{types: ["theory"]}`, the admin and the student 403 `FORBIDDEN`, the client 401 `UNAUTHENTICATED`
+- **THEN** teacher A gets 200 with exactly `{types}`, where `types` is sorted, holds `theory` and equals the codes of the registered extractors, the admin and the student 403 `FORBIDDEN`, the client 401 `UNAUTHENTICATED`
 
 #### Scenario: content-import/R8-S2 A third running extraction of one teacher is refused
-- **GIVEN** teachers A and B with an import and a course each, and provider calls that are held until released
-- **WHEN** teacher A has two extractions held, A posts a third, B posts one, and after the release A posts again
-- **THEN** the third is 429 `RATE_LIMITED` with `Retry-After` 30, no provider request and no usage row; the other four are 200
+- **GIVEN** teachers A and B with an import and a course each, a second import of teacher A with a cut-off page, and provider calls that are held until released
+- **WHEN** teacher A has two extractions held, A posts a third, then one of the cut-off page, one with a rectangle under 32 px and one for a random import id, B posts one, and after the release A posts again
+- **THEN** the third, the cut-off page and the small rectangle are each 429 `RATE_LIMITED` with `Retry-After` 30 and the random id is 404 `NOT_FOUND`, all four with no provider request and no usage row; the two held ones, B's and the last are 200
 
 #### Scenario: content-import/R8-S3 No more extractions run at once than the global cap
 - **GIVEN** the default global cap, teachers A to F with an import and a course each, and provider calls that are held until released
-- **WHEN** teachers A to E have two extractions held each, F posts two more one after the other, and after the release F has two held at once
-- **THEN** F's first two are each 503 `LLM_UNAVAILABLE` without `Retry-After`, with no provider request and no usage row; all the others are 200
+- **WHEN** teachers A to E have two extractions held each, F posts two more one after the other and then one for a random import id, and after the release F has two held at once
+- **THEN** the random id is 404 `NOT_FOUND`; F's first two are each 503 `LLM_UNAVAILABLE` without `Retry-After`, with no provider request and no usage row; all the others are 200
 
 #### Scenario: content-import/R8-S4 Every outcome frees the places of the extraction
-- **GIVEN** `teachdash.import.extract-max-concurrent` 2 teacher A with a readable and a cut-off page, and teacher B with a readable page
-- **WHEN** teacher A extracts one after another with a provider timeout, a provider error, an answer rejected twice, an `empty` answer, the cut-off page, a rectangle under 32 px and an unexpected exception from the provider client, then holds two extractions, posts a third and lets teacher B post one
-- **THEN** the answers are 504 `LLM_TIMEOUT`, 502 `LLM_PROVIDER_ERROR`, 422 `EXTRACTION_INVALID`, 422 `NOTHING_RECOGNISED`, 422 `PAGE_UNREADABLE`, 400 `VALIDATION_FAILED` and 500 `INTERNAL_ERROR`; both held ones are 200, the third is 429 `RATE_LIMITED` and teacher B's is 503 `LLM_UNAVAILABLE`
+- **GIVEN** `teachdash.import.extract-max-concurrent` 2 teacher A with a readable page, a cut-off page and an import whose stored bytes are removed, and teacher B with a readable page
+- **WHEN** teacher A extracts one after another with a provider timeout, a provider error, an answer rejected twice, an `empty` answer, the cut-off page, a rectangle under 32 px, the import with no bytes and an unexpected exception from the provider client, then holds two extractions, posts a third and lets teacher B post one
+- **THEN** the answers are 504 `LLM_TIMEOUT`, 502 `LLM_PROVIDER_ERROR`, 422 `EXTRACTION_INVALID`, 422 `NOTHING_RECOGNISED`, 422 `PAGE_UNREADABLE`, 400 `VALIDATION_FAILED`, 404 `NOT_FOUND` and 500 `INTERNAL_ERROR`; both held ones are 200, the third is 429 `RATE_LIMITED` and teacher B's is 503 `LLM_UNAVAILABLE`
 
 #### Scenario: content-import/R8-S5 Limit, availability and provider errors come back unchanged
 - **GIVEN** teacher A at the daily token limit, teacher B under it, and teacher C under it while all users together are at the global cap
@@ -127,9 +127,9 @@ The system SHALL send the crop (R18) as the only image, with a fixed prompt, the
 - **THEN** there are exactly three usage rows of teacher A with feature `import`: the first and the third with the tokens of their call, the second with the tokens of both attempts
 
 #### Scenario: content-import/R8-S7 Logs and error bodies hold no content
-- **GIVEN** teacher A with a course and an import of a 400 by 400 pixel page, marked strings in the answers and in the message of an unexpected exception, and the log output being captured
+- **GIVEN** teacher A with a course and an import of a 400 by 400 pixel page, marked strings in the answers and in the message of an unexpected exception, the log output being captured and the meters readable
 - **WHEN** teacher A extracts {x 0.1234567, y 0.2345671, width 0.3456712, height 0.4567123} with a success, an answer that is not JSON twice, a text of 20001 marked characters and an unexpected exception from the provider client, and then extracts from a random import id
-- **THEN** the last but one is 500 `INTERNAL_ERROR`; no log line and no error body holds a marked string, one of the four numbers, bytes of the crop in hexadecimal or base64, or the prompt; one INFO line per extraction of I names the import id, page 1, `theory` and `OK`, `EXTRACTION_INVALID`, `EXTRACTION_INVALID` and `INTERNAL_ERROR`; the last writes no such line
+- **THEN** the last but one is 500 `INTERNAL_ERROR`; no log line, meter tag or error body holds a marked string, one of the four numbers, bytes of the crop in hexadecimal or base64, or the prompt; one INFO line per extraction of I names the import id, page 1, `theory` and `OK`, `EXTRACTION_INVALID`, `EXTRACTION_INVALID` and `INTERNAL_ERROR`; the last writes no such line
 
 #### Scenario: content-import/R8-S8 A bad setting stops the start
 - **GIVEN** the application's configuration
