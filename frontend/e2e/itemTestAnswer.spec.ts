@@ -323,6 +323,17 @@ const px = async (page: Page, token: string) =>
 const canHover = (page: Page) =>
   page.evaluate(() => matchMedia('(hover: hover)').matches)
 
+// The inline start of the element's first text, in CSS px.
+const textStart = (locator: Locator) =>
+  locator.evaluate((node) => {
+    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT)
+    let text = walker.nextNode()
+    while (text && !text.textContent?.trim()) text = walker.nextNode()
+    const range = document.createRange()
+    range.selectNodeContents(text!)
+    return range.getClientRects()[0].left
+  })
+
 // Switches the border and fill transition off (reduced motion), so that a colour read after a
 // hover is the settled one and not the start of the transition.
 async function withoutTransitions(page: Page, row: Locator) {
@@ -550,6 +561,15 @@ for (const lang of ['en', 'ru'] as const) {
     expect((await message.boundingBox())!.y).toBeGreaterThanOrEqual(
       lastRow.y + lastRow.height,
     )
+    // and its text starts where the text of the option rows starts, idle and checked
+    const messageStart = await textStart(message)
+    for (const text of [w.dog, w.red]) {
+      const optionStart = await textStart(rowOf(page, 2, text))
+      expect(
+        Math.abs(messageStart - optionStart),
+        `message text at ${messageStart}px, "${text}" at ${optionStart}px`,
+      ).toBeLessThanOrEqual(1)
+    }
 
     // and focus is on that fieldset
     await expect(marked).toBeFocused()
