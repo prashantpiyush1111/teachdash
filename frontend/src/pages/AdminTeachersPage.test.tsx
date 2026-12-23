@@ -443,6 +443,9 @@ test('[web-admin-teachers/R2-S2] The time zone of the browser is preselected', a
     .map((option) => option.textContent)
   expect(options).toContain('UTC')
   expect(options).toContain('Europe/Moscow')
+  const offered = new Set([...Intl.supportedValuesOf('timeZone'), 'UTC'])
+  expect(options.filter((option) => !offered.has(option!))).toEqual([])
+  expect(options).toHaveLength(offered.size)
 })
 
 test('[web-admin-teachers/R2-S3] Email already in use', async () => {
@@ -1965,7 +1968,30 @@ test('[web-admin-teachers/R2-S9] The language select starts empty', async () => 
   expect(languageSelect().value).toBe('')
   expect(languageSelect().getAttribute('aria-required')).toBe('true')
   expect(languageSelect().required).toBe(false)
-  expect(languageOptions()).toEqual(['German', 'English', 'Russian'])
+  expect(languageOptions()).toEqual(['English', 'German', 'Russian'])
+
+  // and in a second run, in Russian
+  cleanup()
+  try {
+    await i18n.changeLanguage('ru')
+    open()
+    fireEvent.click(
+      await screen.findByRole('button', { name: ru.adminTeachers.add }),
+    )
+    await screen.findByRole('option', { name: 'Немецкий' })
+    const russian = screen.getByLabelText<HTMLSelectElement>(
+      ru.adminTeachers.create.nativeLanguage,
+    )
+    expect(russian.value).toBe('')
+    expect(
+      within(russian)
+        .getAllByRole('option')
+        .filter((option) => !(option as HTMLOptionElement).hidden)
+        .map((option) => option.textContent),
+    ).toEqual(['Английский', 'Немецкий', 'Русский'])
+  } finally {
+    await i18n.changeLanguage('en')
+  }
 })
 
 test('[web-admin-teachers/R2-S10] No language, no request', async () => {
@@ -2108,7 +2134,7 @@ test('[web-admin-teachers/R2-S13] The language list does not load', async () => 
     screen.getByLabelText<HTMLInputElement>(en.adminTeachers.create.email)
       .value,
   ).toBe('anna@example.com')
-  expect(languageOptions()).toEqual(['German', 'English', 'Russian'])
+  expect(languageOptions()).toEqual(['English', 'German', 'Russian'])
 })
 
 test('[web-admin-teachers/R2-S14] A language with no name shows its code', async () => {
@@ -4001,22 +4027,32 @@ test('[web-admin-teachers/R2-S19] A colliding email pins the created teacher onl
   ).toBeTruthy()
 })
 
-test('[web-admin-teachers/R2-S20] A very long email is not looked up', async () => {
-  // given
-  pinBackend(() => people(3))
-  openAt(['/admin'])
-  await screen.findByText('Person 01')
+test.each([
+  ['250 characters', `${'a'.repeat(238)}@example.com`],
+  // at most 200 code points, over 200 UTF-16 units
+  ['over 200 UTF-16 units', `${'😀'.repeat(100)}@example.com`],
+])(
+  '[web-admin-teachers/R2-S20] A very long email is not looked up (%s)',
+  async (_name, email) => {
+    // given
+    expect(email.length).toBeGreaterThan(200)
+    pinBackend(() => people(3))
+    openAt(['/admin'])
+    await screen.findByText('Person 01')
 
-  // when a teacher whose email is 252 characters long is created
-  await createZoe(`${'a'.repeat(240)}@example.com`)
+    // when the teacher is created
+    await createZoe(email)
 
-  // then no lookup is sent, no error shows and the link is above the list
-  const linkField = await screen.findByDisplayValue(ZOE_LINK)
-  await pause(50)
-  expect(lookupRequests()).toHaveLength(0)
-  expect(screen.queryByRole('alert')).toBeNull()
-  expect(linkField.closest('table')).toBeNull()
-})
+    // then no lookup is sent, no error or badge shows and the link is above the list
+    const linkField = await screen.findByDisplayValue(ZOE_LINK)
+    await pause(50)
+    expect(sentBody().email).toBe(email)
+    expect(lookupRequests()).toHaveLength(0)
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.queryByText(en.adminTeachers.justAdded)).toBeNull()
+    expect(linkField.closest('table')).toBeNull()
+  },
+)
 
 test('[web-admin-teachers/R2-S21] A search before the lookup answers drops the pin', async () => {
   // given the create succeeded and the lookup response is held
@@ -4042,46 +4078,93 @@ test('[web-admin-teachers/R2-S21] A search before the lookup answers drops the p
   )
   expect(screen.queryByText(en.adminTeachers.justAdded)).toBeNull()
   expect(screen.getByDisplayValue(ZOE_LINK).closest('table')).toBeNull()
-})
-
-test('[web-admin-teachers/R2-S22] A repeated lookup that fails ends the pin', async () => {
-  // given Zoe pinned, her Deactivate pressed
-  let lookups = 0
-  pinBackend(() => people(45), {
-    lookup: () =>
-      lookups++ === 0
-        ? json({ items: [ZOE()], total: 1 })
-        : problem(500, 'INTERNAL_ERROR'),
-  })
-  alsoAnswer(
-    (url) => url.endsWith(`/admin/teachers/${ZOE_ID}/deactivate`),
-    () => new Response(null, { status: 204 }),
-  )
-  openAt(['/admin'])
-  await screen.findByText('Person 01')
-  await createZoe()
-  await zoeFirst()
-
-  // when she is deactivated, the reload succeeds and the repeated lookup fails
-  fireEvent.click(deactivateButton(within(teacherRows()[0])))
-  fireEvent.click(
-    within(await screen.findByRole('dialog')).getByRole('button', {
-      name: en.adminTeachers.deactivate.confirm,
-    }),
-  )
-
-  // then the pinned row and the badge are gone, no alert, and focus is on Add teacher
-  await waitFor(() =>
-    expect(screen.queryByText(en.adminTeachers.justAdded)).toBeNull(),
-  )
-  expect(teacherRows().some((row) => row.textContent?.includes('Zoe'))).toBe(
-    false,
-  )
   expect(screen.queryByRole('alert')).toBeNull()
-  expect(document.activeElement).toBe(await addButton())
-  // R3-S9: her link is above the list
-  expect(screen.getByDisplayValue(ZOE_LINK).closest('table')).toBeNull()
 })
+
+test.each([
+  ['a server error', () => problem(500, 'INTERNAL_ERROR')],
+  ['no created id', () => json({ items: [teacher({ id: '5' })], total: 1 })],
+] as const)(
+  '[web-admin-teachers/R2-S22] A repeated lookup that fails ends the pin (%s)',
+  async (_name, repeated) => {
+    // given Zoe pinned, her Deactivate pressed
+    let lookups = 0
+    pinBackend(() => people(45), {
+      lookup: () =>
+        lookups++ === 0 ? json({ items: [ZOE()], total: 1 }) : repeated(),
+    })
+    alsoAnswer(
+      (url) => url.endsWith(`/admin/teachers/${ZOE_ID}/deactivate`),
+      () => new Response(null, { status: 204 }),
+    )
+    openAt(['/admin'])
+    await screen.findByText('Person 01')
+    await createZoe()
+    await zoeFirst()
+
+    // when she is deactivated, the reload succeeds and the repeated lookup fails
+    fireEvent.click(deactivateButton(within(teacherRows()[0])))
+    fireEvent.click(
+      within(await screen.findByRole('dialog')).getByRole('button', {
+        name: en.adminTeachers.deactivate.confirm,
+      }),
+    )
+
+    // then the pinned row and the badge are gone, no alert, and focus is on Add teacher
+    await waitFor(() =>
+      expect(screen.queryByText(en.adminTeachers.justAdded)).toBeNull(),
+    )
+    expect(teacherRows().some((row) => row.textContent?.includes('Zoe'))).toBe(
+      false,
+    )
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(document.activeElement).toBe(await addButton())
+    // R3-S9: her link is above the list
+    expect(screen.getByDisplayValue(ZOE_LINK).closest('table')).toBeNull()
+  },
+)
+
+test.each(['list', 'lookup'] as const)(
+  '[web-admin-teachers/R2-S25] The lookup and the list load do not cancel each other (%s held)',
+  async (slow) => {
+    // given the reload holds a row the first load did not, and one answer is held
+    const gate = held()
+    let loads = 0
+    const after = <T,>(response: T) => gate.promise.then(() => response)
+    pinBackend(() => [], {
+      list: () => {
+        if (loads++ === 0) {
+          return json({ items: people(3), total: 3 })
+        }
+        const reload = json({ items: people(4), total: 4 })
+        return slow === 'list' ? after(reload) : reload
+      },
+      lookup: () => {
+        const found = json({ items: [ZOE()], total: 1 })
+        return slow === 'lookup' ? after(found) : found
+      },
+    })
+    openAt(['/admin'])
+    await screen.findByText('Person 01')
+    await createZoe()
+    await waitFor(() => expect(lookupRequests()).toHaveLength(1))
+    await waitFor(() => expect(viewRequests()).toHaveLength(2))
+    await pause(50)
+
+    // when the held answer arrives
+    await act(async () => gate.release())
+
+    // then she is first with the badge, followed by the rows of the reloaded view
+    await screen.findByText('Person 04')
+    await zoeFirst()
+    const rows = teacherRows()
+    expect(within(rows[0]).getByText(en.adminTeachers.justAdded)).toBeTruthy()
+    expect(rows).toHaveLength(5)
+    people(4).forEach((person, index) =>
+      expect(rows[index + 1].textContent).toContain(person.name),
+    )
+  },
+)
 
 test('[web-admin-teachers/R3-S5] Link stays when the list fails to reload', async () => {
   // given the create succeeds with a link, the lookup returns the teacher and the reload fails

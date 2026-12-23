@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
-import { ApiError } from '../api/client'
+import { ApiError, errorMessage } from '../api/client'
 import { useReachability } from '../api/useReachability'
 import { useAuth } from '../auth/AuthProvider'
 import { cabinetPath } from '../auth/guards'
@@ -14,6 +14,7 @@ import { Text } from '../ui/Text'
 import { TextInput } from '../ui/TextInput'
 import { Title } from '../ui/Title'
 import { useFieldErrors } from '../ui/useFieldErrors'
+import { missingFields } from '../userRules'
 
 // The remembered page is used only when it belongs to the role's cabinet, or is the
 // profile page, which every role has (a trailing slash is ignored there).
@@ -61,10 +62,15 @@ export function LoginPage() {
     if (inFlight.current) {
       return
     }
-    inFlight.current = true
-    setSubmitting(true)
     setError(undefined)
     fieldErrors.clearAll()
+    const missing = missingFields({ email, password }, t)
+    if (Object.keys(missing).length > 0) {
+      fieldErrors.show(missing)
+      return
+    }
+    inFlight.current = true
+    setSubmitting(true)
     try {
       const user = await login(email, password)
       const cabinet = cabinetPath[user.role]
@@ -77,9 +83,7 @@ export function LoginPage() {
       if (failure instanceof ApiError && fieldErrors.place(failure)) {
         return
       }
-      setError(
-        failure instanceof ApiError ? failure.message : t('errors.generic'),
-      )
+      setError(errorMessage(failure, t))
     } finally {
       inFlight.current = false
       setSubmitting(false)

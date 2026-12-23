@@ -65,17 +65,21 @@ function LanguageSelectView({
   languages,
   showError,
 }: LanguageSelectProps & { languages: Languages; showError?: boolean }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { codes } = languages
 
   // The stored value is always offered, even when the list lacks it or failed.
   const known =
     value === '' || codes.includes(value) ? codes : [...codes, value]
-  const options = noneLabel === undefined ? known : ['', ...known]
   const labels: Record<string, string> = {}
   for (const code of known) {
     labels[code] = t(`languages.${code}`, { defaultValue: code })
   }
+  // In the order of the shown names; "None" stays first.
+  const sorted = [...known].sort((a, b) =>
+    labels[a].localeCompare(labels[b], i18n.language),
+  )
+  const options = noneLabel === undefined ? sorted : ['', ...sorted]
   if (noneLabel !== undefined) {
     labels[''] = noneLabel
   }

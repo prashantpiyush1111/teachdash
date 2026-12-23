@@ -194,6 +194,17 @@
       "aria": "Ссылка для сброса пароля: {{name}}",
       "busy": "Создание ссылки…"
     },
+    "remove": {
+      "action": "Удалить из списка",
+      "actionFor": "Удалить из списка: {{name}}",
+      "title": "Удалить из списка: {{name}}?",
+      "body": "Ученик будет удалён из вашего списка. Его прикрепления к курсам, доступ к урокам и ответы вместе с файлами ответов будут удалены. Если ученик снова присоединится к вам, ничего из удалённого не вернётся. Учётная запись ученика не удаляется.",
+      "keep": "Оставить ученика",
+      "confirm": "Удалить из списка",
+      "confirming": "Удаление…",
+      "done": "Ученик удалён из списка: {{name}}.",
+      "alreadyRemoved": "Этого ученика больше нет в списке. Список обновлён."
+    },
     "joinLink": {
       "open": "Ссылка для присоединения",
       "label": "Ссылка для присоединения",
@@ -838,6 +849,16 @@
         "confirm": "Удалить вопрос"
       },
       "questionCounter": "Вопросов: {{count}} из {{max}}",
+      "unitErrors": {
+        "number": "Введите число.",
+        "tooLong": "Введите число не длиннее 32 символов."
+      },
+      "result": {
+        "perQuestion": "Результат по вопросам",
+        "yourAnswer": "Ваш ответ: {{answer}}",
+        "noAnswer": "Нет ответа",
+        "rightAnswer": "Правильный ответ: {{answer}}"
+      },
       "errors": {
         "text": {
           "REQUIRED": "Введите вопрос.",
@@ -877,6 +898,13 @@
           "BELOW_MIN": "Введите максимум не меньше {{min, number}}."
         }
       },
+      "answerErrors": {
+        "REQUIRED": "Введите ответ.",
+        "INVALID_FORMAT": "В тексте есть скрытый символ, который нельзя отправить. Удалите вставленный фрагмент и введите его заново."
+      },
+      "result": {
+        "sent": "Отправленный ответ"
+      },
       "view": {
         "answerLabel": "Ваш ответ"
       },
@@ -891,7 +919,12 @@
         "min_other": "{{count, number}}\u00a0символа, не меньше {{min, number}}",
         "max": "{{n, number}} из {{max, number}}",
         "both": "{{n, number}} из {{max, number}}, не меньше {{min, number}}",
-        "over": "{{n, number}} из {{max, number}}, лишних: {{over, number}}"
+        "over": "{{n, number}} из {{max, number}}, лишних: {{over, number}}",
+        "short": "{{n, number}} из {{max, number}}, не хватает: {{short, number}}",
+        "shortNoMax_one": "{{count, number}}\u00a0символ, не хватает: {{short, number}}",
+        "shortNoMax_few": "{{count, number}}\u00a0символа, не хватает: {{short, number}}",
+        "shortNoMax_many": "{{count, number}}\u00a0символов, не хватает: {{short, number}}",
+        "shortNoMax_other": "{{count, number}}\u00a0символа, не хватает: {{short, number}}"
       },
       "status": {
         "short": "Меньше минимальной длины.",
@@ -900,6 +933,16 @@
       }
     },
     "trueFalse": {
+      "unitErrors": {
+        "REQUIRED": "Выберите ответ.",
+        "invalid": "Этот ответ больше недоступен. Загрузите урок заново и выберите ответ снова."
+      },
+      "result": {
+        "perStatement": "Результат по утверждениям",
+        "yourAnswer": "Ваш ответ: {{answer}}",
+        "noAnswer": "Нет ответа",
+        "rightAnswer": "Правильный ответ: {{answer}}"
+      },
       "label": "Утверждения",
       "hint": "Добавьте от {{min, number}} до {{max, number}} утверждений и выберите верный ответ для каждого. Длина утверждения до {{textLength, number}}\u00a0символов.",
       "allowNotStated": "Разрешить ответ «не указано»",

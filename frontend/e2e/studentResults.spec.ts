@@ -750,23 +750,24 @@ test.describe('R6 the result of each item', () => {
     playwright,
     baseURL,
   }: Fixtures) => {
-    const lesson = lessonOf('Greetings', [
-      freeText('Describe your room', 'Describe your room in a few words.'),
-      cats,
-    ])
+    const lesson = lessonOf('Greetings', [cats])
     const seed = await seedStudent(page, playwright, baseURL, [lesson], ANNA)
-    const ids = seed.lessons[0].itemIds
-    const sent = await page.request.put(
-      `/api/student/courses/${seed.courseId}/lessons/${seed.lessons[0].id}/items/${ids[0]}/answer`,
-      {
-        headers: await csrfHeaders(page.request),
-        data: { answer: 'A small room with a green door.' },
-      },
-    )
-    expect(sent.status(), 'answering the free-text item').toBe(200)
-    await putAnswer(page, seed, 0, ids[1], ['kitty', 'dog'])
+    await putAnswer(page, seed, 0, seed.lessons[0].itemIds[0], ['kitty', 'dog'])
     await asTeacher(page, seed)
     await page.setViewportSize({ width: 1280, height: 800 })
+    // the `voice-recording` item has no registry entry; the answers request is served by
+    // `page.route` with the real gap-fill entry kept next to it
+    await answersRoute(page, seed, async (route) => {
+      const real = (await (await route.fetch()).json()) as unknown[]
+      await route.fulfill(
+        entries(
+          unchecked('v1', 'voice-recording', 'Describe your room', {
+            answer: 'A small room with a green door.',
+          }),
+          ...real,
+        ),
+      )
+    })
     await openResults(page, seed)
 
     const free = itemOf(page, 'Describe your room')
@@ -907,7 +908,7 @@ test.describe('R6 the result of each item', () => {
       `/api/student/courses/${seed.courseId}/lessons/${seed.lessons[0].id}/items/${ids[1]}/answer`,
       {
         headers: await csrfHeaders(page.request),
-        data: { answer: 'Маленькая комната с зелёной дверью.' },
+        data: { answer: 'Зелёная дверь' },
       },
     )
     expect(sent.status(), 'answering the free-text item').toBe(200)
@@ -933,6 +934,8 @@ test.describe('R6 the result of each item', () => {
     await expect(rows.nth(1).locator('p')).toHaveText('Правильный ответ: ёж')
     const room = itemOf(page, 'Опишите комнату')
     await expect(room.locator('p')).toHaveText(['Ждёт проверки учителем'])
+    const sentText = room.getByRole('group', { name: 'Отправленный ответ' })
+    await expect(sentText).toHaveText('Отправленный ответЗелёная дверь')
     // no English word on the page
     expect(await page.locator('main').innerText()).not.toMatch(/[A-Za-z]/)
   })
@@ -1657,6 +1660,19 @@ test.describe('R6 the data cases and the content language', () => {
         ])
         await expect(section.getByRole('list')).toHaveCount(0)
       }
+      // a written answer shows the label and the box with its text; the others show none
+      for (const name of [
+        lang === 'ru' ? 'Письменный ответ' : 'Written answer',
+        'Describe your room',
+      ]) {
+        const group = itemOf(page, name).getByRole('group', {
+          name: copy.items.freeText.result.sent,
+        })
+        await expect(group).toHaveText(
+          `${copy.items.freeText.result.sent}A text`,
+        )
+      }
+      await expect(page.getByRole('group')).toHaveCount(2)
     })
   }
 

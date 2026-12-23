@@ -100,7 +100,7 @@ test('[web-student-content/R4-S2] The inputs show answer, keep no value of their
   expect(
     document.getElementById(input('Gap 2').getAttribute('aria-describedby')!)!
       .textContent,
-  ).toBe('Gap 2: This value is not valid. Please check it.')
+  ).toBe('Gap 2: This value is not valid. Check it.')
 })
 
 test('[web-student-content/R4-S2] In Russian the unit and its number are separated by a no-break space', async () => {

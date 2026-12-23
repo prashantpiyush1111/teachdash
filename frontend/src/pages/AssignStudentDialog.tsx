@@ -199,7 +199,7 @@ export function AssignStudentDialog({
       onClose={onCancel}
       busy={submitting}
     >
-      <Form noValidate onSubmit={onSubmit}>
+      <Form onSubmit={onSubmit}>
         {phase === 'loading' ? <Text>{t('ui.loading')}</Text> : null}
         {phase === 'error' ? (
           <ErrorWithRetry

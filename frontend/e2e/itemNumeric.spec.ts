@@ -1705,7 +1705,7 @@ test('[web-item-numeric/R3-S5] The look of the field and the unit: idle, hover a
   // complete, and 4px short of the unit and of the text, and touches no other box
   const input = inputs.nth(0)
   const labels = view.locator('label')
-  const units = view.locator('label + div > span')
+  const units = view.locator('label + div > div > span')
   const { ring, others } = await ringOf(input, [
     units.nth(0),
     labels.nth(0),
