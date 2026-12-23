@@ -37,6 +37,8 @@ Unattended run (orchestrator mode). The issue's Scope, Contract and Decisions (#
     - If #932 is ready before #925 is merged: finish everything up to the code gate request, then the issue is parked with the reason "waits for PR #925 (same requirements)" and the engineer is told.
     - From now on, before a proposal, compare the requirements a change will MODIFY with the deltas of every open PR; an overlap means the issue is skipped until that PR is merged; shared lines in code files are not an overlap.
     - Logged in Clarifications and in the PR block "Decisions to check", "Engineer must look".
+27. **PR #925 merged (2026-12-23).** The steps of point 26 are carried out after slice group 1 (tasks 1.1 to 1.4), not after group 4, so that the existing tests are edited once, on the merged lists. Decided by the main agent on the engineer's delegation.
+28. **`web-client` R24.** It gets a MODIFIED delta for the token count (95 becomes 96, `--thumbnail-width`), found by the implementer of group 1. Decided by the main agent on the engineer's delegation.
 
 ## Research
 
@@ -48,7 +50,7 @@ The backend type `label-pictures` (#231) and the upload control (#476) are done 
 
 ## What Changes
 
-- The registry entry `label-pictures` (fourteenth, group "Order and match" after Sorting into columns): `initialPayload` `null`, `draftPayload` `{mode: "type", pictures: []}`, outline text, Editor, `project`, View; no answer.
+- The registry entry `label-pictures` (fifteenth, after Embed in the registry; group "Order and match" after Sorting into columns): `initialPayload` `null`, `draftPayload` `{mode: "type", pictures: []}`, outline text, Editor, `project`, View; no answer.
 - The Editor: mode radios, 2 to 12 picture rows (thumbnail, upload or replace, label, alt text), up to 5 extra labels in the pick and drag modes, a client check on Save, the messages of a 400.
 - The View ("How students see it", lesson preview, student page) in the type, pick and drag modes, with local state only.
 - Strings in `en` and `ru`; one token `--thumbnail-width`.
@@ -64,6 +66,7 @@ The backend type `label-pictures` (#231) and the upload control (#476) are done 
 - `web-content-items`: R2 (S2, S4, S9, S19, S20, S21), R7 (S1), R12 (S6, S9) and R13 (S4) list or count the registered types.
 - `web-item-sort`: R4 (R4-S1): the last picker entry is no longer "Sorting into columns".
 - `web-item-word-box`: R4 (R4-S1): the same, and the list of later entries.
+- `web-client`: R24 (R24-S1): the token list has 96 names, with `--thumbnail-width`.
 
 `web-media` is unchanged.
 
@@ -73,7 +76,7 @@ Frontend only, no backend, API, migration or dependency change.
 
 - New: `frontend/src/items/labelPictures/` with its tests, `frontend/e2e/itemLabelPictures.spec.ts`.
 - Changed: `items/registry.ts`, `ui/EditorPane.tsx` (design.md decisions 2 and 3), the `en` and `ru` bundles, `styles/tokens.css`, the token row in `.agents/design/design-code.md`, `scripts/check-scenario-coverage.sh`.
-- Existing test files that change (design.md "Existing tests this change edits"): `ui/ItemPicker.test.tsx`, `items/registry.test.tsx`, `items/testOnlySetup.test.ts`, `items/{free-text,true-false,reorder,sort,wordBox}/registered.test.tsx`, `items/video/entry.test.tsx`, `items/link/entry.test.tsx`, `pages/ItemEditor.test.tsx`, `ruPages.test.tsx`, `styles/tokens.test.ts`, `e2e/items.spec.ts`, `e2e/russianFit.spec.ts`, `e2e/itemWordBox.spec.ts`, `e2e/itemSort.spec.ts`.
+- Existing test files that change (design.md "Existing tests this change edits"): `ui/ItemPicker.test.tsx`, `items/registry.test.tsx`, `items/testOnlySetup.test.ts`, `items/{free-text,true-false,reorder,sort,wordBox}/registered.test.tsx`, `items/video/entry.test.tsx`, `items/link/entry.test.tsx`, `items/embed/entry.test.tsx`, `pages/ItemEditor.test.tsx`, `ruPages.test.tsx`, `styles/tokens.test.ts`, `e2e/items.spec.ts`, `e2e/russianFit.spec.ts`, `e2e/itemWordBox.spec.ts`, `e2e/itemSort.spec.ts`.
 
 ## Out of scope
 

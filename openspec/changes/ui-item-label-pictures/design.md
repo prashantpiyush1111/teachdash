@@ -6,7 +6,7 @@ The registry (`items/registry.ts`), the draft flow (web-content-items R15 to R17
 
 ## Goals / Non-Goals
 
-Goals: the fourteenth entry with its Editor and View, as the specs say. Non-goals: proposal.md "Out of scope".
+Goals: the fifteenth entry (index 14, after Embed) with its Editor and View, as the specs say. Non-goals: proposal.md "Out of scope".
 
 ## Decisions
 
@@ -25,7 +25,7 @@ Goals: the fourteenth entry with its Editor and View, as the specs say. Non-goal
 11. **`project` and `outlineText`** are total over `null` and unknown data. Labels are shuffled with `shuffledRights([], texts)` and rotated by one when equal to the stored order (sort precedent); not the backend's generator. `outlineText` uses `i18n.t` for the plural (video precedent) and the first picture's label.
 12. **View state** resets when the mode, the list of URLs or the list of labels changes (sort precedent). Placed labels are known by their index in the received list, so equal texts stay apart. Select option values are indexes (a label such as "constructor" must not reach an object lookup).
 13. **Student page:** an entry without `AnswerResult` already mounts the bare View on server content; nothing is added.
-14. **Token:** `--thumbnail-width: 10rem` in `tokens.css`, its row in the "Tokens > Layout" table of `.agents/design/design-code.md`, and the hand copy in `styles/tokens.test.ts`.
+14. **Token:** `--thumbnail-width: 10rem` in `tokens.css`, its row in the "Tokens > Layout" table of `.agents/design/design-code.md`, and the hand copy in `styles/tokens.test.ts` (96 names, web-client R24-S1).
 
 No new dependency. No Flyway migration.
 
@@ -33,10 +33,11 @@ No new dependency. No Flyway migration.
 
 The `ui/EditorPane.tsx` change (decisions 2 and 3) edits no existing test: the Discard and "Load saved version" tests of `ui/EditorPane.test.tsx`, the page and the Editors run again as they are.
 
-Rule: only the expected lists and counts gain "Picture labels" (thirteen entries become fourteen, the group "Order and match" has four), "last entry" moves from "Sorting into columns" to "Picture labels", and picker viewport heights are raised for the fourteenth entry with a margin for Linux fonts (the implementer measures). No assertion is dropped and no THEN weakened.
+Rule: both Embed and Picture labels appear in every full list of types; the registry order ends `... video, link, embed, label-pictures`. Only the expected lists and counts gain "Picture labels" (fourteen entries become fifteen, the group "Order and match" has four, "Material" keeps its four with Embed), "last entry" moves from "Sorting into columns" to "Picture labels", and picker viewport heights are raised for the fifteenth entry with a margin for Linux fonts (the implementer measures). No assertion is dropped and no THEN weakened.
 
-- Unit: `ui/ItemPicker.test.tsx` (web-content-items R2, R7, R12), `items/registry.test.tsx` (R7), `items/testOnlySetup.test.ts` (R13-S4), `pages/ItemEditor.test.tsx` (R7-S1), `ruPages.test.tsx` (R2-S19), `items/{free-text,true-false,reorder,sort,wordBox}/registered.test.tsx`, `items/video/entry.test.tsx` and `items/link/entry.test.tsx` (the registry length), `styles/tokens.test.ts` (the new token).
+- Unit: `ui/ItemPicker.test.tsx` (web-content-items R2, R7, R12), `items/registry.test.tsx` (R7), `items/testOnlySetup.test.ts` (R13-S4), `pages/ItemEditor.test.tsx` (R7-S1), `ruPages.test.tsx` (R2-S19), `items/{free-text,true-false,reorder,sort,wordBox}/registered.test.tsx`, `items/video/entry.test.tsx`, `items/link/entry.test.tsx` and `items/embed/entry.test.tsx` (the registry length), `styles/tokens.test.ts` (the new token).
 - E2E: `items.spec.ts`, `russianFit.spec.ts` (R2-S19), `itemWordBox.spec.ts` (R4-S1), `itemSort.spec.ts` (R4-S1).
+- `e2e/itemEmbed.spec.ts` names no count and no last entry and is expected unchanged.
 - The list may be incomplete: the implementer runs the suites and names any other edit under the same rule. `e2e/fixtures/typeCatalogue` and `items/catalogue.test.ts` build from the catalogue and are expected unchanged.
 
 ## UI design

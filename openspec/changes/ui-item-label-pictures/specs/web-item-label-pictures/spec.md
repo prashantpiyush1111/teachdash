@@ -2,12 +2,12 @@
 
 ### Requirement: R1 The teacher adds a picture labels item and edits its picture rows
 
-The client SHALL register the type `label-pictures` (14th entry, group "Order and match"; a draft until its first Save). The Editor SHALL hold 2 to 12 picture rows ("Label", optional alt text, one image) with "Up", "Down", "Remove picture" and "Add picture". A row without a file shows the upload control; with one, a thumbnail and "Replace picture". The outline row reads "n pictures: first label".
+The client SHALL register the type `label-pictures` (15th entry, group "Order and match"; a draft until its first Save). The Editor SHALL hold 2 to 12 picture rows ("Label", optional alt text, one image) with "Up", "Down", "Remove picture" and "Add picture". A row without a file shows the upload control; with one, a thumbnail and "Replace picture". The outline row reads "n pictures: first label".
 
 #### Scenario: web-item-label-pictures/R1-S1 The registry entry of the type
 - **GIVEN** the application's registry (a unit test), the UI language `en` and in a second run `ru`
 - **WHEN** the entry of `label-pictures` is read, `initialPayload` is called with "en" and "ru" and `draftPayload` is called twice
-- **THEN** it is the fourteenth entry (index 13), its names are the keys `items.types.labelPictures.short`, `.full` and `.description` ("Labels", "Picture labels", "The student gives each picture its label."; «Подписи», «Подписи к картинкам», «Ученик подписывает каждую картинку.») and its icon is `tLabelPictures`
+- **THEN** it is the fifteenth entry (index 14), its names are the keys `items.types.labelPictures.short`, `.full` and `.description` ("Labels", "Picture labels", "The student gives each picture its label."; «Подписи», «Подписи к картинкам», «Ученик подписывает каждую картинку.») and its icon is `tLabelPictures`
 - **AND** `initialPayload` returns `null`, each call of `draftPayload` returns a new `{"mode": "type", "pictures": []}`, and the entry has no `answerBody`, no `check` and no `AnswerResult`
 - **AND** the picker lists it in the group "Order and match" after "Sorting into columns"
 
