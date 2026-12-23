@@ -6,7 +6,7 @@ Issue #573 collects the visual and keyboard leftovers of the content renderer (f
 
 ## Clarifications
 
-Items E1 to E5 are the engineer's own answers of 2026-12-22 to the main agent's stop-list batch ("По рекомендациям", as recommended). Items D1 to D13 were decided by the main agent on the engineer's delegation, in an unattended run; D1 to D4 are marked for the engineer to look at. D14 to D18 were decided by the main agent on the engineer's delegation after spec critique round 1. Reasons and undo notes are in design.md "Decisions".
+Items E1 to E5 are the engineer's own answers of 2026-12-22 to the main agent's stop-list batch ("По рекомендациям", as recommended). Items D1 to D13 were decided by the main agent on the engineer's delegation, in an unattended run; D1 to D4 are marked for the engineer to look at. D14 to D18 were decided by the main agent on the engineer's delegation after spec critique round 1; D19 and D20 likewise, after the spec gate, in the code phase. Reasons and undo notes are in design.md "Decisions".
 
 - E1. **Code font tokens.** Add `--font-code` (a system monospace stack only, nothing loaded) and `--text-code` (0.9em) to `frontend/src/styles/tokens.css`, used for inline code and code blocks. Added tokens only: no existing token, radius or shadow is deleted or changed.
 - E2. **Inline code on the sunken host.** Inline code on the `--color-surface-sunken` host gets the `--color-surface` fill; existing tokens only.
@@ -32,6 +32,8 @@ Items E1 to E5 are the engineer's own answers of 2026-12-22 to the main agent's 
 - D16. **Re-render after an edit (decided by the main agent on the engineer's delegation).** New R6-S12: after a text edit in the builder preview no stale cue, `tabindex="0"`, `role` or `aria-label` is left.
 - D17. **Builder preview box (decided by the main agent on the engineer's delegation).** R6-S10 also says the real preview box (`EditorPane.tsx`) carries `data-surface="sunken"`; its Vitest is titled R6-S10.
 - D18. **Live checks and long words (decided by the main agent on the engineer's delegation).** Each live-check item names route, account and state; R6-S9 says a word longer than the 30ch cap (a URL) stays whole, widens its cell, and the table scrolls.
+- D19. **web-client R24 in the delta (decided by the main agent on the engineer's delegation, unattended run).** MODIFIED `R24 Design tokens` is the whole requirement copied from the main spec; only R24-S1 changes (count 93 to 95, `--font-code` and `--text-code` named under "Type") and R24-S2 gains the two tokens' values, as every earlier token change did. Requirement sentence, S3, S4 and titles unchanged. The spec gate is requested again for this commit.
+- D20. **Changed existing test `tokens.test.ts` (R24-S1) (decided by the main agent on the engineer's delegation, unattended run).** Two names added to its literal list and the count 93 to 95 (with its comment), because E1 adds the two tokens; no assertion dropped or weakened. A fresh `reviewer` checks the test diff in the code phase.
 
 ### Research angles and conclusions
 
@@ -45,6 +47,7 @@ Items E1 to E5 are the engineer's own answers of 2026-12-22 to the main agent's 
 - An inline formula wider than its line, outside a link, becomes a named focusable scroll region while it overflows (R6-S8, R6-S3), and follows a text edit (R6-S12); inside a link no element gets a `tabindex` (R4-S19, R4-S16).
 - Inline code on a sunken host gets the surface fill, also in the real builder preview box (R6-S10); the fixture gains `host=surface` for the shots.
 - Ordered list items get an inline-start padding so the focus ring is at least 2 px from the marker (R6-S11).
+- `web-client` R24 is modified: R24-S1 counts 95 token names and R24-S2 lists the two code tokens (D19).
 - The requirement texts of R4 and R6 change. R4, R5 and R6 are modified; R5 only in the wording of R5-S26 to R5-S30 (D14). No requirement is added.
 
 ## Out of Scope
@@ -62,10 +65,11 @@ None.
 
 ### Modified Capabilities
 
+- `web-client`: R24 (copied whole; R24-S1 and R24-S2 changed for the two code tokens, D19).
 - `web-content-items`: R4 (requirement text and R4-S16 changed, new R4-S19), R5 (copied whole; R5-S26 to R5-S30 limited to a formula that fits its line) and R6 (requirement text, R6-S2, R6-S3, R6-S8, R6-S9 and R6-S10 changed, new R6-S7 to R6-S12).
 
 ## Impact
 
-- `frontend/src/styles/tokens.css`, `frontend/src/ui/Content.tsx`, `Content.module.css`, `contentMarkdown.ts`, `frontend/src/ui/EditorPane.tsx` (one attribute); `frontend/e2e/fixtures/content.tsx` and `frontend/e2e/contentRender.spec.ts`; tests in `Content.test.tsx`; `.agents/design/design-code.md` (two Type sections).
+- `frontend/src/styles/tokens.css` and its test `tokens.test.ts` (R24-S1, D20), `frontend/src/ui/Content.tsx`, `Content.module.css`, `contentMarkdown.ts`, `frontend/src/ui/EditorPane.tsx` (one attribute); `frontend/e2e/fixtures/content.tsx` and `frontend/e2e/contentRender.spec.ts`; tests in `Content.test.tsx`; `.agents/design/design-code.md` (two Type sections).
 - Views that show teacher text: builder preview, lesson preview, student lesson page.
 - No backend, API or dependency change.
