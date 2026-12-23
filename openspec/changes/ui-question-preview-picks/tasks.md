@@ -10,9 +10,9 @@ A frontend-only change: no "Failing tests" section and no test review task. Desi
 
 ## 2. Numeric dialog body
 
-- [ ] 2.1 Take the "before" crop of the numeric remove dialog (shot list, 2) on the unchanged code. Verify: the image exists.
-- [ ] 2.2 Change the two `body` strings and the raw-text comparison of `[web-item-numeric/R1-S9]` in `items/numeric/Editor.test.tsx` (decision 7). Verify: the test fails on the old body.
-- [ ] 2.3 Set `items.numeric.removeDialog.body` in `en.json` and `ru.json` (U+00A0 after «и») and pass the number in `items/numeric/Editor.tsx`. Verify: the `items/numeric/` and i18n tests pass.
+- [x] 2.1 Take the "before" crop of the numeric remove dialog (shot list, 2) on the unchanged code. Verify: the image exists.
+- [x] 2.2 Change the two `body` strings and the raw-text comparison of `[web-item-numeric/R1-S9]` in `items/numeric/Editor.test.tsx` (decision 7). Verify: the test fails on the old body.
+- [x] 2.3 Set `items.numeric.removeDialog.body` in `en.json` and `ru.json` (U+00A0 after «и») and pass the number in `items/numeric/Editor.tsx`. Verify: the `items/numeric/` and i18n tests pass.
 
 ## 3. Checks
 

@@ -731,7 +731,7 @@ test.each([
   {
     ui: 'en' as const,
     title: 'Remove question 2?',
-    body: 'The question and its answer are removed. This cannot be undone.',
+    body: 'Question 2 and its answer are removed from the editor. The item changes when you save.',
     keep: 'Keep question',
     remove: 'Remove question',
     close: 'Close dialog',
@@ -739,7 +739,7 @@ test.each([
   {
     ui: 'ru' as const,
     title: 'Удалить вопрос 2?',
-    body: 'Вопрос и его ответ будут удалены. Это действие нельзя отменить.',
+    body: 'Вопрос 2 и его ответ удаляются из редактора. Задание изменится, когда вы сохраните.',
     keep: 'Оставить вопрос',
     remove: 'Удалить вопрос',
     close: ru.ui.closeDialog,
@@ -760,7 +760,11 @@ test.each([
     expect(
       within(dialog()).getByRole('heading', { name: dialogTitle }),
     ).toBeTruthy()
-    expect(within(dialog()).getByText(body)).toBeTruthy()
+    // unit tests read U+00A0 after «и» as a space (vite.config.ts); the raw file is checked
+    // in i18n/copyRules.test.ts
+    expect(
+      within(dialog()).getByText(body, { normalizer: (s) => s }),
+    ).toBeTruthy()
     const names = within(dialog())
       .getAllByRole('button')
       .map((each) => each.textContent || each.getAttribute('aria-label'))

@@ -860,7 +860,7 @@
       "removeQuestionFor": "Remove question {{number}}",
       "removeDialog": {
         "title": "Remove question {{number}}?",
-        "body": "The question and its answer are removed. This cannot be undone.",
+        "body": "Question {{number}} and its answer are removed from the editor. The item changes when you save.",
         "cancel": "Keep question",
         "confirm": "Remove question"
       },

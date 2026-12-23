@@ -348,7 +348,9 @@ export function NumericEditor({
           title: t('items.numeric.removeDialog.title', {
             number: format.format(index + 1),
           }),
-          body: t('items.numeric.removeDialog.body'),
+          body: t('items.numeric.removeDialog.body', {
+            number: format.format(index + 1),
+          }),
           cancel: t('items.numeric.removeDialog.cancel'),
           confirm: t('items.numeric.removeDialog.confirm'),
         }),
