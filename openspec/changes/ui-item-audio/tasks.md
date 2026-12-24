@@ -12,9 +12,9 @@ Frontend only: no "Failing tests" section and no test review. Each group lands i
 ## 1. Registry entry, outline text and `project` (R1-S1, R4-S1, R4-S5, web-content-items R2, R7, R12, R13)
 
 - [x] 1.1 Add `web-item-audio` to `FRONTEND_CAPABILITIES` in `scripts/check-scenario-coverage.sh` (done with the proposal; `scripts/check-scenario-coverage.sh` lists it).
-- [ ] 1.2 `items/audio/project.ts` (`mediaUrl`, `project`, `outlineText`, `limits.ts`) and a minimal `entry.tsx` (names and icon from the catalogue, `initialPayload` `null`, `draftPayload`, no `draftFocus`, a placeholder Editor and View completed in groups 2 to 4); append the entry to `ITEM_TYPES` (seventeenth). Tests: web-item-audio/R1-S1, R4-S1, R4-S5.
-- [ ] 1.3 Edit the existing unit and e2e tests of design.md "Existing tests this change edits" (web-content-items R2-S2, R2-S4, R2-S19, R2-S20, R2-S21, R7-S1, R12-S6, R12-S9, R13-S4) under its rule; name any further edit in the PR.
-- [ ] 1.4 Run lint, format check, `VITEST_MAX_WORKERS=4` unit tests of the touched files, build, `scripts/check-scenario-coverage.sh` and targeted Playwright (`items`, `russianFit`, `itemWordBox`, `itemSort`, `itemReorder`, `typeCatalogueFit`, `itemLabelPictures`, `itemEmbed`, `itemImage`) with `--workers=2`.
+- [x] 1.2 `items/audio/project.ts` (`mediaUrl`, `project`, `outlineText`, `limits.ts`) and a minimal `entry.tsx` (names and icon from the catalogue, `initialPayload` `null`, `draftPayload`, no `draftFocus`, a placeholder Editor and View completed in groups 2 to 4); append the entry to `ITEM_TYPES` (seventeenth). Tests: web-item-audio/R1-S1, R4-S1, R4-S5.
+- [x] 1.3 Edit the existing unit and e2e tests of design.md "Existing tests this change edits" (web-content-items R2-S2, R2-S4, R2-S19, R2-S20, R2-S21, R7-S1, R12-S6, R12-S9, R13-S4) under its rule; name any further edit in the PR.
+- [x] 1.4 Run lint, format check, `VITEST_MAX_WORKERS=4` unit tests of the touched files, build, `scripts/check-scenario-coverage.sh` and targeted Playwright (`items`, `russianFit`, `itemWordBox`, `itemSort`, `itemReorder`, `typeCatalogueFit`, `itemLabelPictures`, `itemEmbed`, `itemImage`) with `--workers=2`.
 
 ## 2. The Editor: upload, player, fields (R1)
 
