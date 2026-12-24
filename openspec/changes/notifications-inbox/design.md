@@ -25,20 +25,23 @@ See proposal.md, "Research angles", for the facts from the code. Behaviour is in
 | `created_at` | timestamptz | not null |
 | `read_at` | timestamptz | null |
 
-Foreign key `(teacher_id, student_id)` references `teacher_students (teacher_id, student_id)` `match full on delete cascade`. Indexes `(recipient_id, created_at desc, id desc)` for the list and `(teacher_id, student_id)` for the delete and the cascade.
+Foreign key `(teacher_id, student_id)` references `teacher_students (teacher_id, student_id)` `match full on delete cascade`. Indexes `(recipient_id, created_at desc)` for the list and `(teacher_id, student_id)` for the delete and the cascade.
 
 - `match full`: with the default match a row with one null id would pass unchecked; a half pair would never be deleted with its assignment.
 - No CHECK on `type`: #525 adds types without a migration. The Java enum `NotificationType` is the list.
+- The list index has no `id`, as in the issue: the query's `order by created_at desc, id desc` gives the tie rule, and `notifications/R2-S2` fails without it.
 - No partial unread index: a user has few rows.
-- No CHECK on `params`. PostgreSQL quotes the whole row, names included, in the DETAIL of a CHECK or NOT NULL failure, and unhandled exceptions are logged with the cause. So there is no CHECK at all, and `add` refuses a null argument in Java before any SQL, which leaves the NOT NULL columns unreachable for a producer. A failed foreign key quotes only ids.
+- No CHECK on `type` or `params`, because #525 adds types. The NOT NULL columns stay; `add` needs no null checks of its own.
 
-Migration number: `V47`, because `V44`, `V45` and `V46` belong to the ready PRs #941, #966 and #974. This change merges after them: Flyway refuses an older version applied after a newer one, so a deploy that brought them later would not start. `scripts/check-migration-order.sh` allows a gap and does not catch this. Before the code gate, fetch and check that `V47` is free and newer than every migration on `origin/main`; before `pr-ready`, check that `V44`-`V46` are on `origin/main`, else return to the main agent, which merges those PRs first or decides on a renumbering.
+Migration number: `V47`, because `V44`, `V45` and `V46` belong to the ready PRs #941, #966 and #974. This change merges after them: Flyway refuses an older version applied after a newer one, so a deploy that brought them later would not start. `scripts/check-migration-order.sh` allows a gap and does not catch this. Before the code gate, fetch and check that `V47` is free and newer than every migration on `origin/main`; The PR is marked ready while #941, #966 and #974 wait for their merge, as those PRs were; the merge order (after `V44`-`V46`) is written in the PR block "Decisions to check". No renumbering for them.
 
 ### D2 Package `com.teachdash.notifications`
 
 `api/NotificationController`, `api/dto` (item and count records, the list is `PagedResponse`), `domain/Notifications` (the service: `add`, the two deletes, list, count, mark, read-all), `domain/Notification`, `domain/NotificationType`, `domain/NotificationPair`, `persistence/NotificationRepository` over `JdbcClient`. `lessonaccess` and `enrolment` depend on it; it depends on neither. The link to `teacher_students` exists only in the database. No new dependency.
 
 `add` is `@Transactional(propagation = MANDATORY)`: a producer without a transaction fails at once instead of committing a row on its own. `params` is written as jsonb and returned as a JSON object.
+
+Precondition of `add` with a pair: the caller holds the teacher's `users` row in its transaction, as `AssignmentEnding` requires. All three producers here do. A later producer without it (#525) would race a removal and fail on the foreign key with a 500. `add`'s Javadoc states this.
 
 ### D3 Producers
 
@@ -84,6 +87,7 @@ A row committed after the statement started is not in its snapshot and stays unr
 
 Order: T, then C, then the `for key share` locks the foreign keys take on the student's `users` row (S) and on the `teacher_students` row, then notification rows in ascending id.
 
+- `add` with a pair requires T (D2), which keeps the assignment in place until the producer commits.
 - Producers hold T and C and only insert notifications; they never lock an existing notification row.
 - Other transactions that lock S take T first (share or update), and so are behind the producer at T, or take only S (password links, account email) and never wait for T. So the new edge T to S closes no cycle.
 - `teacher_students` rows are deleted only with T held, as are producers.
@@ -94,17 +98,20 @@ Order: T, then C, then the `for key share` locks the foreign keys take on the st
 | Lock | Test | Red without it because |
 |---|---|---|
 | T in the three open calls, held over the `add` | `notifications/R1-S9` | the open passes the old assignment and ends in a 500 or notifies a removed student |
-| T between two opens, with the insert's "newly opened" answer | `notifications/R1-S8` | two notifications |
 | ascending lock order of the removal's delete | `notifications/R3-S9` (removal) | the cascade holds other rows while it waits for the lowest |
 | ascending lock order of the deactivation's delete | `notifications/R3-S9` (deactivation) | the same |
 | ascending lock order of read-all | `notifications/R3-S9` | read-all holds other rows while it waits for the lowest |
 | row lock of mark-read | `notifications/R3-S9` (mark behind removal) | 204 for a row that is being deleted |
 
-R3-S9 seeds the rows with fixed ids, the lowest written last, so an unordered scan reaches other rows first. While both requests wait, a third connection selects all the other rows of the pair `for update skip locked` and must get every one. It uses `answers/support/HeldLock` (`awaitNewWaiter`); R1-S8 uses `support/Parallel`. UUID order in a test is the order of the canonical strings, not `UUID.compareTo`.
+`notifications/R1-S8` proves no lock: the primary key of `lesson_access` and the course row lock already serialize two opens. It proves that the insert's answer is read: a producer that adds without reading it gives a second notification.
+
+The ascending order of `endAll` across two pairs matters only for a recipient with rows of several pairs (a teacher; no such row is produced in this change) and has no test of its own.
+
+R3-S9 seeds the rows with fixed ids; the row with the lowest id has the oldest `created_at` and is written after the others, so neither a heap scan nor the list index reaches it first. While both requests wait, a third connection selects all the other rows of the pair `for update skip locked` and must get every one. It uses `answers/support/HeldLock` (`awaitNewWaiter`); R1-S8 uses `support/Parallel`. UUID order in a test is the order of the canonical strings, not `UUID.compareTo`.
 
 ### D8 Groups (#966)
 
-#966 is not on this branch and no scenario depends on it. Once both are merged, a lesson opened for a group gives each member for whom it was closed one `LESSON_OPENED`, and a student who joins a group gets one per lesson newly opened by the join, so a group with many open lessons gives many rows. Accepted: the issue asks for the per-member call, the join is one teacher action on one student and rare, and #607 mails a digest. Grouping them later needs only a new producer call.
+R1 says that every call that opens lessons notifies, calls that open one for several students included. #966 is not on this branch and this change does not build on its code, so no scenario here covers a group call; a follow-up issue adds the test once both are merged. Once both are merged, a lesson opened for a group gives each member for whom it was closed one `LESSON_OPENED`, and a student who joins a group gets one per lesson newly opened by the join, so a group with many open lessons gives many rows. Accepted: the issue asks for the per-member call, the join is one teacher action on one student and rare, and #607 mails a digest. Grouping them later needs only a new producer call.
 
 ### D9 Privacy, errors, access
 
@@ -128,7 +135,7 @@ R3-S9 seeds the rows with fixed ids, the lowest written last, so an unordered sc
 - [A row may point to a deleted or closed lesson] -> the link gives the usual 404; the text stays readable.
 - [Rows are never purged] -> one small row per event; a purge is out of scope.
 - [A new row between two page requests shifts a page] -> as in every other list.
-- [In pass 1 the database rules and the cascade already hold once the migration exists, so `R3-S6`, `R3-S7`, `R3-S8` and `R3-S10` can be green] -> tasks record the runs without and with it; `R1-S5` and `R3-S5` carry a positive control so that they are red.
+- [In pass 1 the database rules and the cascade already hold once the migration exists] -> `R3-S6`, `R3-S7`, `R3-S8` and `R3-S10` also read the surviving rows through `GET /api/notifications`, so they are red on the 501 stub; `R1-S5` and `R3-S5` carry a positive control; `R3-S9` is red because the calls end without waiting for the held row.
 
 ## Migration Plan
 

@@ -7,7 +7,7 @@ In-app notifications for every signed-in user: producers add them together with 
 ## ADDED Requirements
 
 ### Requirement: R1 A producer adds a notification with its event
-A notification SHALL be added only inside the producer's transaction; if adding fails, the event is undone. Opening a closed lesson (for one student, or for all of a course) SHALL give each newly opened student one `LESSON_OPENED`. Opening all lessons of a course for a student SHALL give one `LESSONS_OPENED` counting the newly opened ones, none when 0. An already open lesson and a refused call add nothing. Names and titles are stored as at the open.
+A notification SHALL be added only in the producer's transaction; if adding fails, the event is undone. Every call that opens lessons SHALL notify, also one that opens a lesson for several students: a student gets one `LESSON_OPENED` per newly opened lesson, but opening all lessons of a course for a student gives one `LESSONS_OPENED` counting the newly opened ones, none when 0. An already open lesson and a refused call add nothing. Names and titles are stored as at the open.
 
 #### Scenario: notifications/R1-S1 Opening one lesson notifies the student once
 - **GIVEN** the clock fixed, teacher "Maria Jones" with the course "English B1" (instruction "en", target "en"), its lesson "Greetings" closed, and the assigned student "Anna Smith"; teacher "Ольга Петрова" with the course "Литература 9 класс" (instruction "ru"), its lesson "Басни Крылова" closed, and the assigned student "Анна Иванова"
@@ -37,8 +37,8 @@ A notification SHALL be added only inside the producer's transaction; if adding 
 
 #### Scenario: notifications/R1-S6 A failed notification undoes the open
 - **GIVEN** teacher "Ольга Петрова" with the lesson "Басни Крылова" closed in the course "Литература 9 класс", two assigned students, and a database trigger that fails the insert into `notifications` for the student with the higher id only
-- **WHEN** the teacher opens the lesson for that student, and then opens it for all students
-- **THEN** both responses are 500, the lesson is closed for both students and no notification is stored, and neither a response body nor the log contains "Басни Крылова", "Литература 9 класс" or "Ольга Петрова"
+- **WHEN** the teacher opens the lesson for that student, then opens it for all students, and then opens all lessons of the course for that student
+- **THEN** all three responses are 500, the lesson is closed for both students and no notification is stored, and neither a response body nor the log contains "Басни Крылова", "Литература 9 класс" or "Ольга Петрова"
 - **AND** calling the internal add operation outside a transaction fails and stores nothing
 
 #### Scenario: notifications/R1-S7 A notification keeps the names of the moment of the open
@@ -67,7 +67,7 @@ A notification SHALL be added only inside the producer's transaction; if adding 
 - **AND** the count body is exactly `{count: 2}`
 
 #### Scenario: notifications/R2-S2 Pages, defaults and equal times
-- **GIVEN** a logged-in student with 25 notifications, three of which have the same `created_at` and are stored in an order other than their `id` order
+- **GIVEN** a logged-in student with 25 notifications, three of which have the same `created_at` and are stored lowest `id` first
 - **WHEN** the student lists with no parameters, with `page` 0 and `size` 20, with `size` 10 and `page` 0, 1, 2 and 3
 - **THEN** every response is 200 with `total` 25; the first two have the same 20 items; the pages of 10 hold 10, 10, 5 and 0 items, together all 25 without repeats; the order is by `created_at` descending and, for the three equal times, by `id` descending
 
@@ -83,7 +83,7 @@ A notification SHALL be added only inside the producer's transaction; if adding 
 - **THEN** each response is 200 with exactly that student's own ids in `items`, and `total` and `count` 2, 1 and 1
 
 #### Scenario: notifications/R2-S5 Admin and teacher have their own inbox
-- **GIVEN** a logged-in admin, a logged-in teacher A, a logged-in teacher B, and a student of teacher A with one notification
+- **GIVEN** a logged-in admin, a logged-in teacher A, a logged-in teacher B, and a student of teacher A with one notification that carries teacher A's pair
 - **WHEN** the admin and teacher A list and read the unread count, then a notification without a pair is added for teacher A through the internal add operation in a transaction, and all three list and count again
 - **THEN** at first both get 200 with empty `items`, `total` 0 and `count` 0
 - **AND** afterwards teacher A gets exactly that one notification with `total` 1 and `count` 1, and the admin and teacher B get none
@@ -103,13 +103,13 @@ A notification SHALL be added only inside the producer's transaction; if adding 
 - **THEN** both responses are 204 with an empty body, the list shows that item with `read` true and the others with `read` false, the count is 2, and the stored `read_at` is the first clock value
 
 #### Scenario: notifications/R3-S2 An id that is not the caller's is not found
-- **GIVEN** the logged-in students "Anna Smith" and "Борис Орлов", with one unread notification of "Борис Орлов"
-- **WHEN** "Anna Smith" calls the read endpoint with that notification's id, with an unknown id, with `not-a-uuid` and with `%20`
+- **GIVEN** a logged-in teacher A with the logged-in students "Anna Smith" and "Борис Орлов", and one unread notification of "Борис Орлов" that carries teacher A's pair
+- **WHEN** "Anna Smith" calls the read endpoint with that notification's id, with an unknown id, with `not-a-uuid` and with `%20`, and teacher A calls it with that notification's id
 - **THEN** every response is 404 with code `NOT_FOUND` and no `errors`, and the notification of "Борис Орлов" is still unread
 
 #### Scenario: notifications/R3-S3 Read all marks only the caller's unread notifications
-- **GIVEN** the clock fixed, a logged-in student with two unread notifications and one read at an earlier time, another student with an unread one, and a logged-in student with none
-- **WHEN** the first student calls read-all, the clock then advances and they call it again, and the student with none calls it
+- **GIVEN** the clock fixed, a logged-in student of a logged-in teacher A with two unread notifications and one read at an earlier time, all three carrying teacher A's pair, another student with an unread one, and a logged-in student with none
+- **WHEN** teacher A calls read-all, the first student then finds a count of 2 and calls read-all, the clock then advances and they call it again, and the student with none calls it
 - **THEN** every response is 204 with an empty body; the first student's count is 0, the two now read have the first clock value as `read_at`, the one read before keeps its `read_at`, and the other student's notification is still unread
 
 #### Scenario: notifications/R3-S4 Read all does not wait for a notification being added
@@ -127,19 +127,21 @@ A notification SHALL be added only inside the producer's transaction; if adding 
 - **GIVEN** teacher A with the students "Anna Smith" and "Борис Орлов"; notifications of the pair A and "Anna Smith" (two for the student, one for teacher A), one of the pair A and "Борис Орлов", and one for "Anna Smith" without a pair
 - **WHEN** teacher A removes "Anna Smith", and she then joins teacher A again through a join link
 - **THEN** the removal is 204 and the three notifications of her pair are gone, also after the join; the notification of "Борис Орлов" and the one without a pair remain
+- **AND** `GET /api/notifications` of the logged-in "Anna Smith" lists exactly the one without a pair, and that of the logged-in "Борис Орлов" exactly his one
 
 #### Scenario: notifications/R3-S7 Deactivating a teacher deletes the notifications of all their pairs
 - **GIVEN** teacher A with two students, notifications of both pairs (one with teacher A as recipient) and one of a student of A without a pair, and teacher B with a student and a notification of that pair
 - **WHEN** an admin deactivates teacher A and then reactivates teacher A
 - **THEN** every notification with teacher A's pair is gone, also after the reactivation; the one without a pair and teacher B's remain
+- **AND** `GET /api/notifications` of the logged-in student of A who has the one without a pair, and of teacher B's logged-in student, lists exactly that student's surviving one
 
 #### Scenario: notifications/R3-S8 A failed removal keeps the notifications
 - **GIVEN** a student without a password, assigned to teacher A, with an unused set-password link issued by teacher A, two notifications of the pair, and a database trigger that fails the update that voids this student's unused links (`one_time_tokens`) for this student only
 - **WHEN** teacher A removes the student
-- **THEN** the response is 500, the student is still assigned, and both notifications are stored unchanged
+- **THEN** the response is 500, the student is still assigned, both notifications are stored unchanged, and `GET /api/notifications` of the student lists exactly the two
 
 #### Scenario: notifications/R3-S9 Marking in parallel with a removal or a deactivation
-- **GIVEN** a student of teacher A with several unread notifications of the pair, the one with the lowest `id` stored last
+- **GIVEN** a student of teacher A with several unread notifications of the pair, the one with the lowest `id` having the oldest `created_at` and written after all the others
 - **WHEN** a transaction of the test holds the row with the lowest `id`, the student calls read-all and then teacher A removes the student (and, on fresh data, an admin deactivates teacher A instead), and both requests wait for that row
 - **THEN** while they wait, none of the other notifications of the pair is locked; after the release read-all and the removal (or the deactivation) are both 204, and no notification of the pair is left
 - **AND** when the student marks one notification read while a not yet committed removal of the student has deleted it, the call waits and, after the commit, is 404 `NOT_FOUND`
@@ -147,4 +149,4 @@ A notification SHALL be added only inside the producer's transaction; if adding 
 #### Scenario: notifications/R3-S10 The database keeps the pair and the recipient valid
 - **GIVEN** an assigned pair, a teacher and a student who are not assigned to each other, and notifications of a student, with and without a pair, and of another user
 - **WHEN** a row is inserted directly with the unassigned pair, with only a teacher id and with only a student id, and the first student's account is deleted directly
-- **THEN** each of the three inserts is refused by the database, the deleted user's notifications are gone and the other user's remain
+- **THEN** each of the three inserts is refused by the database, the deleted user's notifications are gone, the other user's remain, and `GET /api/notifications` of that other logged-in user lists exactly them
