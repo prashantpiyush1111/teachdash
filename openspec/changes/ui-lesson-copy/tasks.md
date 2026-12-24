@@ -13,10 +13,10 @@ A frontend change: no "Failing tests" section and no test review task. Every tes
 
 ## 2. Frontend: browser checks
 
-- [ ] 2.1 Add Playwright tests for R18-S2, S3 and S4 and one against the real backend for R16-S4 (copy into another course, then open it by the link); verify with a targeted `desktop-chromium` run
-- [ ] 2.2 Update the tests of `e2e/lessons.spec.ts` (R5-S9, R8-S2, R8-S3) and `e2e/courseStudentsFit.spec.ts` (web-course-students R2-S3) that `design.md` names; verify with a targeted `desktop-chromium` run of both files and a `phone-safari` run of the phone tests
-- [ ] 2.3 Take the shot list and do the live-check items of `design.md`; verify the files are in `frontend/screenshots/ui-lesson-copy/` and the live checks are recorded
-- [ ] 2.4 Run `scripts/check-scenario-coverage.sh`, `openspec validate ui-lesson-copy --strict` and the frontend lint and build; verify all pass
+- [x] 2.1 Add Playwright tests for R18-S2, S3 and S4 and one against the real backend for R16-S4 (copy into another course, then open it by the link); verify with a targeted `desktop-chromium` run
+- [x] 2.2 Update the tests of `e2e/lessons.spec.ts` (R5-S9, R8-S2, R8-S3) and `e2e/courseStudentsFit.spec.ts` (web-course-students R2-S3) that `design.md` names; verify with a targeted `desktop-chromium` run of both files and a `phone-safari` run of the phone tests
+- [x] 2.3 Take the shot list and do the live-check items of `design.md`; verify the files are in `frontend/screenshots/ui-lesson-copy/` and the live checks are recorded
+- [x] 2.4 Run `scripts/check-scenario-coverage.sh`, `openspec validate ui-lesson-copy --strict` and the frontend lint and build; verify all pass
 
 ## Workflow follow-up
 
