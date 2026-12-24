@@ -37,13 +37,13 @@
 
 ## 5a. Fixes after the slice reviews
 
-- [ ] 5a.1 Give `GroupService` its three new collaborators through the constructor, as `final` fields, and remove the `@Autowired` method; in `GroupServiceTest` the one constructor call passes three more nulls, no assertion changes (F13). Verify `GroupServiceTest` and `GroupMembershipAccessTest` pass
-- [ ] 5a.2 Write `groups/R5-S11`, `R5-S12` and `R5-S13` in `groups/api/GroupLessonAccessTest`, same rules as 1.5; verify they pass and `scripts/check-scenario-coverage.sh` passes
-- [ ] 5a.3 Mutation checks, not committed, each restored and noted in `.agents/reports/groups-assign/mutations.md`: drop the `lesson_id` condition in `GroupCourseRepository.closeLesson` (`groups/R5-S11` turns red); drop the `group_id` condition in `GroupCourseRepository.exists` (`groups/R5-S12` turns red); loop over all members in `GroupCourseService.closeLesson` (`groups/R5-S13` turns red)
+- [x] 5a.1 Give `GroupService` its three new collaborators through the constructor, as `final` fields, and remove the `@Autowired` method; in `GroupServiceTest` the one constructor call passes three more nulls, no assertion changes (F13). Verify `GroupServiceTest` and `GroupMembershipAccessTest` pass
+- [x] 5a.2 Write `groups/R5-S11`, `R5-S12` and `R5-S13` in `groups/api/GroupLessonAccessTest`, same rules as 1.5; verify they pass and `scripts/check-scenario-coverage.sh` passes
+- [x] 5a.3 Mutation checks, not committed, each restored and noted in `.agents/reports/groups-assign/mutations.md`: drop the `lesson_id` condition in `GroupCourseRepository.closeLesson` (`groups/R5-S11` turns red); drop the `group_id` condition in `GroupCourseRepository.exists` (`groups/R5-S12` turns red); loop over all members in `GroupCourseService.closeLesson` (`groups/R5-S13` turns red)
 
 ## 6. Verification (backend)
 
-- [ ] 6.1 Run `./gradlew cleanTest test`, `./gradlew spotlessCheck` and `scripts/check-scenario-coverage.sh`; verify they pass and the approved tests are unchanged
+- [x] 6.1 Run `./gradlew cleanTest test`, `./gradlew spotlessCheck` and `scripts/check-scenario-coverage.sh`; verify they pass and the approved tests are unchanged
 - [ ] 6.2 `git fetch` and check the migration number against `origin/main` when the PR is ready: PR #966 merges only after #941, with no renumbering; if another `V45` is on `main`, ask the main agent
 
 ## Workflow follow-up
