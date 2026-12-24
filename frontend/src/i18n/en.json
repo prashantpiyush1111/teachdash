@@ -197,6 +197,22 @@
     "loadFailed": "Your courses could not be loaded.",
     "listLabel": "Your courses"
   },
+  "studentHomework": {
+    "listLabel": "Your homework",
+    "empty": "You have no homework yet. Your teacher gives it.",
+    "loadFailed": "Your homework could not be loaded.",
+    "untitled": "Untitled homework",
+    "due": "Due {{date}}",
+    "overdue": "Overdue: was due {{date}}"
+  },
+  "homework": {
+    "status": {
+      "new": "New",
+      "onReview": "On review",
+      "returned": "Returned",
+      "completed": "Completed"
+    }
+  },
   "studentLessons": {
     "listLabel": "Lessons of the course",
     "empty": "This course has no lessons yet.",
@@ -365,6 +381,7 @@
   "rail": {
     "label": "Main",
     "home": "Home",
+    "homework": "Homework",
     "teachers": "Teachers",
     "courses": "Courses",
     "students": "Students",

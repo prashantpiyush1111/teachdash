@@ -60,7 +60,7 @@ keyboard.
 - **GIVEN** a course title of 200 characters without spaces and two ordinary titles
 - **WHEN** `/student` is shown 360 and 320 CSS px wide in English and Russian, with the tab bar below
 - **THEN** the long title wraps inside its row and is not clipped, the rows form a full-width band with dividers, and the page has no horizontal scroll
-- **AND** the tab bar shows three items on one row with Home («Главная») current (web-client R36-S2)
+- **AND** the tab bar shows four items on one row with Home («Главная») current (web-client R36-S2)
 
 #### Scenario: web-student-content/R1-S9 Only a student reaches the list, and a session end is handled
 - **GIVEN** a logged-in admin, a logged-in teacher and a signed-out visitor, one at a time, and a student whose "Try again" gets 401
