@@ -36,8 +36,13 @@ type MenuAction = {
   | { kind: 'radio'; checked: boolean; icon?: never; href?: never }
 ) &
   (
-    | { href: string; onSelect?: ActionHandler }
-    | { href?: never; onSelect: ActionHandler }
+    | {
+        href: string
+        /** The link leads to the current page: marked for sight and `aria-current`. */
+        current?: boolean
+        onSelect?: ActionHandler
+      }
+    | { href?: never; current?: never; onSelect: ActionHandler }
   )
 
 /** A group with a `label` is a `role="group"` named by that visible label. */
@@ -84,8 +89,10 @@ export function Menu({
   /** A custom opener component: it must render a native `<button>` with these props. */
   trigger?: ComponentType<MenuTriggerProps>
   tooltip?: string
+  /** The head's title, which names the menu. */
   name: string
-  roleLabel: string
+  /** A second, muted line in the head (the signed-in person's role). */
+  roleLabel?: string
   groups: MenuGroup[]
   placement: 'right' | 'above'
 }) {
@@ -242,7 +249,12 @@ export function Menu({
         {children}
       </button>
     ) : (
-      <a key={action.id} href={action.href} {...actionProps}>
+      <a
+        key={action.id}
+        href={action.href}
+        aria-current={action.current ? 'page' : undefined}
+        {...actionProps}
+      >
         {children}
       </a>
     )
@@ -286,7 +298,9 @@ export function Menu({
       >
         <div className={styles.heading} id={headingId}>
           <div className={styles.name}>{name}</div>
-          <div className={styles.role}>{roleLabel}</div>
+          {roleLabel !== undefined && (
+            <div className={styles.role}>{roleLabel}</div>
+          )}
         </div>
         {groups.map((group) => (
           <Fragment key={group.id}>

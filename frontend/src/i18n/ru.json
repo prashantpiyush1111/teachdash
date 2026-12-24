@@ -364,7 +364,8 @@
     "home": "Главная",
     "teachers": "Учителя",
     "courses": "Курсы",
-    "students": "Ученики"
+    "students": "Ученики",
+    "more": "Ещё"
   },
   "uiLanguage": {
     "menuLabel": "Язык интерфейса",

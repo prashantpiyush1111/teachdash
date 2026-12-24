@@ -1328,7 +1328,7 @@ A shared menu SHALL have a native opener and be named by its noninteractive head
 ### Requirement: R36 Desktop rail and Profile menu
 
 A signed-in page SHALL show a sticky rail at 64rem and wider, else a fixed bottom tab
-bar and an in-flow title bar, both with the role's links and one Profile menu, around a
+bar and an in-flow title bar, both with the role's links (R47) and one Profile menu, around a
 `main` size container. A view change the user makes SHALL focus the destination h1. Log
 out SHALL focus the Profile button while pending, then the login h1 once the session
 ends; while pending it SHALL NOT be sent again. A failure SHALL show an alert under the
@@ -1346,7 +1346,8 @@ h1 of the open signed-in page, except as web-auth R6 says.
 #### Scenario: web-client/R36-S2 Below 64rem the header stays and the rail is absent
 - **GIVEN** a logged-in admin, teacher and student in separate runs below 64rem, including at 360 CSS px in English and Russian
 - **WHEN** the corresponding landing page or `/profile` is rendered
-- **THEN** the fixed bottom bar exposes a named Main navigation with the same localized role links as desktop and an adjacent native Profile menu button, both with visible icon and text
+- **THEN** the fixed bottom bar exposes a named Main navigation with the localized role links of desktop and an adjacent native Profile menu button, both with visible icon and text
+- **AND** the bar has at most four columns: role links that would make more are under "More" (R47, R48), and no "More" is shown with the links listed here
 - **AND** the rail, wordmark, old header controls and signed-in interface language select are absent
 - **AND** there is exactly one role link for the admin, exactly two for the teacher (Courses, Students, then Profile), exactly two for the student (Home, Teachers, then Profile), and one Profile menu button, and the page has one `<main>`
 - **AND** the teacher's three items and the student's three items each share the bar's width equally (the bar has three columns) and are on one row at 360 and at 320 CSS px in English and Russian
@@ -1936,3 +1937,104 @@ The state a link passes to the student's lessons page, the results page, the les
 - **WHEN** the link is activated, and the target page is mounted with the written state while its requests are held, a second time as after a reload, and a third time after that user has logged out and logged in again
 - **THEN** every link writes the key `userId` with the signed-in user's id beside the names and titles
 - **AND** every time the target page shows the name or title of the state at once, the student's lessons page makes no students request and the student's course page no courses request for the title
+
+### Requirement: R47 The phone tab bar has at most four columns
+
+Below 64rem the bottom bar SHALL have at most four columns. When the role's links plus the Profile button make four or fewer, it SHALL show every link, then Profile. Otherwise it SHALL show the first two links in list order, then "More" (Russian «Ещё»), then Profile, with the other links only in the "More" menu (R48). At 64rem and wider the rail SHALL show every link and no "More". The columns SHALL share the width equally, on one row, with every label visible.
+
+#### Scenario: web-client/R47-S1 A list that fits is shown whole
+- **GIVEN** a signed-in page below 64rem whose role list has one, two or three links, in separate runs
+- **WHEN** the bar is rendered
+- **THEN** it shows every link in list order and then the Profile button, with as many columns as items
+- **AND** there is no "More" button and no "More" menu
+
+#### Scenario: web-client/R47-S2 A longer list keeps two links and puts the rest under More
+- **GIVEN** a signed-in page below 64rem whose role list has four links, and in a second run five, in `en` and in `ru`
+- **WHEN** the bar is rendered
+- **THEN** it shows, in this order, the first link, the second link, a "More" button (`ru` «Ещё») with the `more` icon and its visible word, and the Profile button, in four columns
+- **AND** the other links are not in the bar, and while the "More" menu is closed they are not in the accessibility tree
+- **AND** Tab moves through these four controls in that order
+
+#### Scenario: web-client/R47-S3 The desktop rail shows every link
+- **GIVEN** a signed-in page at 64rem and wider whose role list has five links
+- **WHEN** the rail is rendered
+- **THEN** it shows all five links in list order, then the Profile button, and no "More"
+
+#### Scenario: web-client/R47-S4 The real role lists show no More
+- **GIVEN** a logged-in admin, teacher and student in separate runs at 360 CSS px, with their own role lists of one, two and two links (R36-S2)
+- **WHEN** each landing page is rendered
+- **THEN** the bar shows every one of those links and then Profile, and no "More"
+
+#### Scenario: web-client/R47-S5 Four columns fit a narrow phone in both languages
+- **GIVEN** a role list of five links, the first two carrying the longest current rail labels («Учителя» and «Ученики» in Russian, the same keys in English), at 360 and at 320 CSS px, in English and in Russian
+- **WHEN** the bar is rendered
+- **THEN** its four columns have equal width and the four items are on one row
+- **AND** every label is visible in full, wrapping where it must, with nothing truncated or clipped
+- **AND** "More" (Russian «Ещё») and the Profile button are fully visible
+- **AND** the page has no horizontal scroll
+
+### Requirement: R48 The More menu holds the further links
+
+"More" SHALL be a menu button with a visible icon and word and the look of the other bar items. Its menu SHALL be titled "More" and hold the links not in the bar as links with icon and word, in list order. Choosing one SHALL navigate within the app, close the menu and focus the destination h1. Keyboard and focus SHALL follow R35. On a route of a link in the menu, "More" and that link SHALL be marked as the current page.
+
+#### Scenario: web-client/R48-S1 The More button opens a menu above the bar
+- **GIVEN** a bar with "More" below 64rem, also at 320 CSS px
+- **WHEN** "More" is activated by click, Enter or Space in separate runs
+- **THEN** the button has `aria-haspopup="menu"`, `aria-expanded` changes from false to true and `aria-controls` names the menu
+- **AND** the menu opens above the tab bar and stays inside the viewport inset
+- **AND** the button has the `more` icon and its word, no chevron and no tooltip, and while open it has the "menu open" fill
+
+#### Scenario: web-client/R48-S2 The menu holds the further links in list order
+- **GIVEN** a role list of five links below 64rem, in `en` and in `ru`
+- **WHEN** the "More" menu is opened
+- **THEN** the menu is named by its noninteractive title "More" (`ru` «Ещё»), with no name and no role line
+- **AND** it holds the third, fourth and fifth links in list order, each a link with its `href`, icon and word, and nothing else: no "Log out" and no language group
+- **AND** focus is on the first of them
+
+#### Scenario: web-client/R48-S3 Choosing a link navigates within the app
+- **GIVEN** the open "More" menu on a page that is not the chosen link's
+- **WHEN** a link is chosen by a plain click, Enter or Space in separate runs
+- **THEN** its page is shown with no reload, the menu is closed and focus is on that page's h1
+- **AND** a click with Cmd, Ctrl or the middle button is not intercepted, so the browser opens the link itself and the current page stays
+
+#### Scenario: web-client/R48-S4 Choosing the link that is already current
+- **GIVEN** the "More" menu open on the page of one of its links, and in a second run on a nested route of that link
+- **WHEN** that link is chosen
+- **THEN** the link's own page is shown with no reload, the menu is closed and focus is on its h1
+
+#### Scenario: web-client/R48-S5 Unsaved changes are asked about before a link in the menu leaves
+- **GIVEN** a page with unsaved changes and the "More" menu open
+- **WHEN** a link is chosen, then "Keep editing"; in a second run the link is chosen and then "Discard changes"
+- **THEN** the choice opens "Discard changes?" and the address does not change
+- **AND** "Keep editing" closes it with the draft kept and focus on "More"
+- **AND** "Discard changes" opens the link's page with focus on its h1
+
+#### Scenario: web-client/R48-S6 Escape, Tab, outside press and arrows follow the shared menu
+- **GIVEN** the open "More" menu with three links
+- **WHEN** a person presses ArrowDown, ArrowUp, Home or End, or Escape, Tab or Shift+Tab, or presses outside, in separate runs
+- **THEN** the arrows, Home and End move among the links only, wrapping at the ends
+- **AND** Escape closes the menu, "More" reports `aria-expanded="false"` and has focus
+- **AND** Tab and Shift+Tab close it and continue the page's focus order, and a press outside closes it and leaves focus where the press put it
+
+#### Scenario: web-client/R48-S7 The current page under More is marked in the bar and in the menu
+- **GIVEN** a bar with "More", on the route of a link in its menu, and in a second run on a nested route of it
+- **WHEN** the bar is shown and the menu is opened
+- **THEN** "More" has `aria-current="page"` and the accent bar on its top edge, also while its menu is open
+- **AND** that link in the menu has `aria-current="page"`, an accent bar on its start edge, weight 600 and an accent icon
+- **AND** the other links in the bar and the menu, and the Profile button, are not current
+- **AND** with keyboard focus on "More" or on the current menu link, the focus ring and the accent bar stay apart and both are visible
+- **AND** on the route of a link in the bar, and on `/profile`, neither "More" nor any link in its menu is current
+
+#### Scenario: web-client/R48-S8 A held press fills only the pressed button
+- **GIVEN** a bar with "More" below 64rem with a touch primary input
+- **WHEN** a press is held, then released, in separate runs: on the Profile button and on "More" on a page where "More" is not current, and on "More" on the route of a link in its menu
+- **THEN** only the held button has the `--color-tabbar-pressed` fill, not the other button and no link
+- **AND** on the route of a link in the menu, the accent bar on "More" stays visible while the press is held
+- **AND** after release no hover fill stays
+
+#### Scenario: web-client/R48-S9 Crossing 64rem closes the menu and keeps focus off the body
+- **GIVEN** a role list of five links below 64rem, with focus on "More", and in a second run on a link in its open menu
+- **WHEN** the viewport reaches 64rem
+- **THEN** the menu is closed, the rail shows every link and no "More", and focus is on the rail's Profile button
+- **AND** focus does not fall to `<body>` in either run
+- **AND** going back below 64rem shows "More" with its menu closed
