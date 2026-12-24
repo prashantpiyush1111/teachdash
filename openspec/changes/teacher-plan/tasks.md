@@ -19,9 +19,9 @@
 
 ## 3. Backend: store and initial tier
 
-- [ ] 3.1 `TeacherPlanRepository` and `PlanService.limitsOf`, `read`, `set`
-- [ ] 3.2 `InitialPlan` with the start-up check, and `teachdash.plans.initial-plan=pro` in `application.properties`
-- [ ] 3.3 `assignInitial`, called by `TeacherAdminService.createTeacher`
+- [x] 3.1 `TeacherPlanRepository` and `PlanService.limitsOf`, `read`, `set`
+- [x] 3.2 `InitialPlan` with the start-up check, and `teachdash.plans.initial-plan=pro` in `application.properties`
+- [x] 3.3 `assignInitial`, called by `TeacherAdminService.createTeacher`
 
 ## 4. Backend: endpoints
 
