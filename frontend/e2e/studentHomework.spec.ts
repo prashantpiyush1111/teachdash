@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ru from '../src/i18n/ru.json' with { type: 'json' }
-import { createTeacherAndLoginInUi } from './accounts'
+import { createTeacherAndLoginInUi, tabKey } from './accounts'
 import { settle, stableBox } from './layout'
 
 type Entry = {
@@ -238,6 +238,7 @@ test('[web-homework/R12-S5] The page works by keyboard', async ({
   page,
   playwright,
   baseURL,
+  browserName,
 }) => {
   await createTeacherAndLoginInUi(page, playwright, baseURL, 'Anna Smith')
   await page.setViewportSize({ width: 360, height: 800 })
@@ -258,12 +259,15 @@ test('[web-homework/R12-S5] The page works by keyboard', async ({
   ]
   const title = page.getByRole('heading', { name: en.rail.homework })
 
+  // plain Tab moves no focus in WebKit on macOS (links included)
+  const tab = () => page.keyboard.press(tabKey(browserName))
+
   // with the list shown, Tab from the h1 goes straight to the bar
   await page.goto('/student/homework')
   await expect(page.getByRole('listitem').first()).toBeVisible()
   await title.focus()
   for (const item of bar) {
-    await page.keyboard.press('Tab')
+    await tab()
     await expect(item).toBeFocused()
   }
 
@@ -273,12 +277,12 @@ test('[web-homework/R12-S5] The page works by keyboard', async ({
   const retry = page.getByRole('button', { name: en.ui.tryAgain })
   await expect(retry).toBeVisible()
   await title.focus()
-  await page.keyboard.press('Tab')
+  await tab()
   await expect(retry).toBeFocused()
   await expect(retry).toHaveCSS('outline-style', 'solid')
   await expect(retry).toHaveCSS('outline-width', '2px')
   for (const item of bar) {
-    await page.keyboard.press('Tab')
+    await tab()
     await expect(item).toBeFocused()
   }
   for (const key of ['Enter', 'Space']) {
@@ -297,7 +301,7 @@ test('[web-homework/R12-S5] The page works by keyboard', async ({
     page.getByRole('heading', { name: en.cabinet.student }),
   ).toBeVisible()
   await expect(async () => {
-    await page.keyboard.press('Tab')
+    await tab()
     await expect(bar[1]).toBeFocused({ timeout: 100 })
   }).toPass()
   await page.keyboard.press('Enter')
