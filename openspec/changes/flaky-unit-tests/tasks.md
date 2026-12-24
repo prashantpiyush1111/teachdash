@@ -12,17 +12,18 @@ while another clone runs e2e.
 
 ## 2. Forced order on the old tests
 
-- [ ] 2.1 With the temporary setup file of design.md, run the tests of the design table that are
-      race candidates. Proof: per test, failed or passed and the error text next to the CI error.
+- [ ] 2.1 With the temporary setup file of design.md, run the whole suite without the wrapper.
+      Proof: every failure listed with its error text, next to the CI error for the tests of the
+      design table; which table tests did not fail.
 
 ## 3. Wrapper
 
-- [ ] 3.1 Add the wrapper to `frontend/src/test-setup.ts`; repeat the same forced run. Proof: per
-      test, the result under the forced order.
+- [ ] 3.1 Add the wrapper to `frontend/src/test-setup.ts`; run the whole suite under the forced
+      order again. Proof: counts, every failure listed, and the result of each table test.
 - [ ] 3.2 Local fixes only where the decision rule needs them. Proof: each fails without the fix
       and passes with it under the forced order; "none needed" otherwise.
-- [ ] 3.3 Run the neighbour files of design.md under the forced order. Proof: counts, and each
-      failure explained.
+- [ ] 3.3 Account for the failures of 2.1 and 3.1 (rerun after 3.2 if it changed a file). Proof:
+      each failure with the wrapper is explained; none is left unexplained.
 
 ## 4. JoinPage
 

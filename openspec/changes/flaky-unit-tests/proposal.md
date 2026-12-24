@@ -24,7 +24,7 @@ removed or weaker assertions; e2e and screenshots; reformatting outside the fixe
 ## Clarifications
 
 Unattended run; the engineer was away. D1-D7 were decided by the main agent on the engineer's
-delegation, D8-D11 by the orchestrator on the same delegation.
+delegation, D8-D14 by the orchestrator on the same delegation.
 
 - D1. `skip_specs: true`. Only Vitest tests, `frontend/src/test-setup.ts` and the `test` section
   of `frontend/vite.config.ts`: no product code, no scenario. "Nothing under frontend/src" for
@@ -44,21 +44,32 @@ delegation, D8-D11 by the orchestrator on the same delegation.
 - D7. No reformatting or reordering outside the fixes. No open PR edits the files of this change
   (checked 2026-12-24 with `gh pr list`).
 - D8. The newest comment of #911 (PR #951) names two more tests. `StudentLessonPage.test.tsx`
-  web-student-content/R4-S6 (not D5's test) submits right after `await ready()`, the D2 pattern:
-  it joins the forced-order run, and is called fixed only if it fails there without the wrapper
-  and passes with it. `ui/InlineAnswerInput.props.test.tsx` is fully synchronous, so D2 cannot be
-  its cause, and no error text was recorded: no change, reported under D5's rule.
+  web-student-content/R4-S6 (not D5's test) is not the D2 race: `ready()` ends with
+  `await act(async () => {})`, which already drains, and the test passed under the forced order
+  without the wrapper. Cause unknown, expected result "not reproduced, reported".
+  `ui/InlineAnswerInput.props.test.tsx` is fully synchronous, so D2 cannot be its cause, and no
+  error text was recorded: no change, reported under D5's rule.
 - D9. JoinPage uses the existing helper `fewTimeZones()` of `frontend/src/test-timezones.ts`, no
   new stub.
 - D10. Proof of D4: the full suite under a machine zone of Pacific/Auckland, before and after;
   before, the zone-dependent failures (if any) are listed; after, none.
 - D11. The wrapper runs in every test file, so the full suite is run before and after, and its
   counts and duration are compared.
+- D12. The tests of the first issue comment join the plan: `LessonPage.test.tsx` R16-S11 and
+  R16-S12 (pass forced both ways: load timeouts, cause not proven) and the reorder
+  `Editor.test.tsx`. The forced order is run on the whole suite, without and with the wrapper,
+  not on a hand list; every failure of both runs is listed, and none with the wrapper stays
+  unexplained. This replaces the neighbour list as the proof.
+- D13. The forced-order file captures `setTimeout` at load too, so that fake timers cannot swallow
+  React's work.
+- D14. If the wrapper does not hold a test that has no local fix in the research, its local fix is
+  a `waitFor` around the same, unchanged assertion or its precondition.
 
 ## Research
 
-- Race of `findBy*`/`waitFor` with passive effects: mechanism proven in a node harness, not yet in
-  Vitest; no user-visible defect (inferred).
+- Race of `findBy*`/`waitFor` with passive effects: mechanism proven in a node harness and
+  reproduced in Vitest in the spec critic's scratch copy (5 failures without the wrapper, 25 of 25
+  selected tests passing with it); task 2 is the recorded proof. No user-visible defect (inferred).
 - JoinPage timeouts: cost of the 420-option time zone list and of the option query, measured.
 - Time zone: the Vitest config pins none.
 - Video `Editor.test.tsx:770` is fixed by #927; `ItemEditor` R7-S1 is not flaky (a failure of
