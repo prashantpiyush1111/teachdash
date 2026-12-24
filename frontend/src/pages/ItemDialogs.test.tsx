@@ -14,6 +14,7 @@ import en from '../i18n/en.json'
 import ru from '../i18n/ru.json'
 import { ApiError, setUnauthorizedHandler } from '../api/client'
 import { itemDeleteImpact } from '../api/deleteImpact'
+import { deleteItem } from '../api/items'
 import { DeleteItemDialog, DiscardChangesDialog } from './ItemDialogs'
 
 // The delete dialog of an item on its own (jsdom has no real modal, so Escape is the
@@ -135,6 +136,25 @@ test('[web-content-items/R3-S20] While the request runs the button reads "Deleti
   expect(send).toHaveBeenCalledTimes(1)
 
   await act(async () => answer())
+})
+
+test('[web-content-items/R3-S20] In Russian the failure banner reads the Russian text of the code', async () => {
+  await i18n.changeLanguage('ru')
+  vi.stubGlobal('fetch', () =>
+    Promise.resolve(
+      new Response(JSON.stringify({ code: 'INTERNAL_ERROR' }), {
+        status: 500,
+        headers: { 'Content-Type': 'application/problem+json' },
+      }),
+    ),
+  )
+  setup(() => deleteItem('c1', 'l1', 'p1', 'i1'), ru.items.types.theory.full)
+
+  fireEvent.click(screen.getByRole('button', { name: ru.items.delete.confirm }))
+
+  const alert = await screen.findByRole('alert')
+  expect(alert.textContent).toBe(ru.errors.INTERNAL_ERROR)
+  vi.unstubAllGlobals()
 })
 
 test('[web-content-items/R3-S20] A failure stays in the dialog with the message, the buttons are enabled and focus is on "Delete item"', async () => {

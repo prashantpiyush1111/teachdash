@@ -175,7 +175,8 @@ function withCreated(
 }
 
 // The person moved focus: it is on an element that is not `pressed`, not <body> or <main> and
-// not disabled, so a part that leaves or moves does not take it away (R11-S15).
+// not disabled, so a part that leaves or moves does not take it away (R11-S15). Read inside a
+// pending focus callback: after the render, an element that has left the page reads as <body>.
 function focusMoved(pressed: Element | null) {
   return !focusUnmoved(pressed) && !document.activeElement?.matches(':disabled')
 }
@@ -380,8 +381,13 @@ function LessonView({
       (result) => result.status === 'rejected' && isNotFound(result.reason),
     )
     setGone(missing)
+    // The not-found state also shows when the lessons list no longer holds this lesson.
+    const absent =
+      missing ||
+      (lessonsResult.status === 'fulfilled' &&
+        !lessonsResult.value.some((entry) => entry.id === lessonId))
     // A load that started before a dialog was opened may find the lesson gone under it.
-    if (missing && dialogOpen.current) {
+    if (absent && dialogOpen.current) {
       closeDialogs()
       pendingFocus.set(() => heading.current?.focus())
       setSettled((count) => count + 1)
@@ -425,9 +431,12 @@ function LessonView({
     const loaded = await load()
     if (!mounted.current) return
     setRetrying(false)
-    if (loaded && hadFocus && focusUnmoved(button)) {
+    if (loaded && hadFocus) {
       // The retry button is gone; "Add part" (or the h1 until it exists) takes the focus.
-      pendingFocus.set(() => (addButton.current ?? heading.current)?.focus())
+      pendingFocus.set(() => {
+        if (focusMoved(button)) return
+        ;(addButton.current ?? heading.current)?.focus()
+      })
     }
   }
 
@@ -498,9 +507,18 @@ function LessonView({
     const hadFocus = document.activeElement === button
     // A 404: the part may be gone, so the parts list is requested again (R1-S38).
     const loaded = await items.retry(partId, () => reloadPartsFor(partId))
-    if (!mounted.current || !loaded || !hadFocus || !focusUnmoved(button))
-      return
-    pendingFocus.set(() => addItems.get(partId)?.focus())
+    if (!mounted.current || !loaded || !hadFocus) return
+    pendingFocus.set(() => {
+      if (!focusMoved(button)) addItems.get(partId)?.focus()
+    })
+    setSettled((count) => count + 1)
+  }
+
+  // The list alert is leaving with the focus on its "Try again": "Add part" takes it.
+  function focusAfterListRetry(button: Element | null) {
+    pendingFocus.set(() => {
+      if (!focusMoved(button)) addButton.current?.focus()
+    })
     setSettled((count) => count + 1)
   }
 
@@ -515,10 +533,7 @@ function LessonView({
     const result = await reloadParts()
     if (!mounted.current) return
     setListRetrying(false)
-    if (hadFocus && focusUnmoved(button) && Array.isArray(result)) {
-      pendingFocus.set(() => addButton.current?.focus())
-      setSettled((count) => count + 1)
-    }
+    if (hadFocus && Array.isArray(result)) focusAfterListRetry(button)
   }
 
   // After a part is gone: the next part's head, else the previous part's, else "Add part".
@@ -549,10 +564,12 @@ function LessonView({
   // lesson, may be gone. The list is requested again as the part flows do: a part it no
   // longer holds leaves with the message and focus of R11-S11 and drops the selection of its
   // item, a lesson gone shows the not-found state (R1-S38, R1-S39, R2-S27, R3-S28). A first
-  // load (`moveFocus` false) moves only focus that is inside the leaving part. When the selected item of that part has unsaved changes (or already
-  // shows the gone state), the selection stays and the editor shows the gone state with focus
-  // on "Close item", which then focuses the head the part leaves the focus to (M27). Resolves
-  // true when the part has left the page.
+  // load (`moveFocus` false) moves only focus that is inside the leaving part, or that is on
+  // the "Try again" of the list alert, which this read takes away (R12-S11). When the
+  // selected item of that part has unsaved changes (or already shows the gone state), the
+  // selection stays and the editor shows the gone state with focus on "Close item", which
+  // then focuses the head the part leaves the focus to (M27). Resolves true when the part
+  // has left the page.
   async function reloadPartsFor(
     partId: string,
     moveFocus = true,
@@ -565,13 +582,21 @@ function LessonView({
     if (!mounted.current || !Array.isArray(result) || shown === undefined) {
       return false
     }
-    if (result.some((part) => part.id === partId)) return false
+    // Read before the render that takes the alert away.
+    const listButton = listRetry.current
+    const onListRetry =
+      listButton !== null && document.activeElement === listButton
+    if (result.some((part) => part.id === partId)) {
+      if (onListRetry) focusAfterListRetry(listButton)
+      return false
+    }
     // The part is still on screen: focus inside it goes with it, so it moves on also after a
     // first load (R1-S38).
     const inPart = document.activeElement?.closest(`[data-part-id="${partId}"]`)
     if (!keepGoneOfPart(partId, shown)) {
       dropSelectionOf(partId)
       if (moveFocus || inPart) focusAfterGone(shown, partId)
+      else if (onListRetry) focusAfterListRetry(listButton)
     }
     setStatus({ kind: 'gone' })
     setSettled((count) => count + 1)

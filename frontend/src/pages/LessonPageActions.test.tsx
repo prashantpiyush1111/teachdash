@@ -2140,32 +2140,45 @@ test('[web-content-structure/R9-S43] The not-found state closes an open item dia
 })
 
 test('[web-content-structure/R20-S30] A load that finds the lesson gone closes an open lesson dialog', async () => {
-  // given the parts failed and the lessons loaded, "Try again" pressed and held
-  const retried = held(() => problem(404))
-  let broken = true
-  backend({
-    [`GET ${PARTS}`]: () =>
-      broken ? problem(500, 'INTERNAL_ERROR') : retried.route({}),
-  })
-  open()
-  await screen.findByRole('heading', { level: 1 })
-  await within(screen.getByRole('main')).findByText(en.parts.loadFailed)
-  const retry = within(screen.getByRole('main')).getByRole('button', {
-    name: en.ui.tryAgain,
-  })
-  broken = false
-  fireEvent.click(retry)
+  // In the second run the parts fail again and the lessons answer without this lesson.
+  for (const run of ['parts 404', 'lesson not listed']) {
+    // given the parts failed and the lessons loaded, "Try again" pressed and held
+    const retried = held(() =>
+      run === 'parts 404' ? problem(404) : problem(500, 'INTERNAL_ERROR'),
+    )
+    let broken = true
+    fetchMock.mockClear()
+    backend({
+      [`GET ${PARTS}`]: () =>
+        broken ? problem(500, 'INTERNAL_ERROR') : retried.route({}),
+      ...(run === 'parts 404'
+        ? {}
+        : {
+            [`GET ${LESSONS}`]: () =>
+              json(broken ? lessonList : lessonList.slice(1)),
+          }),
+    })
+    open()
+    await screen.findByRole('heading', { level: 1 })
+    await within(screen.getByRole('main')).findByText(en.parts.loadFailed)
+    const retry = within(screen.getByRole('main')).getByRole('button', {
+      name: en.ui.tryAgain,
+    })
+    broken = false
+    fireEvent.click(retry)
 
-  // and the create dialog opened from the tree with a title typed
-  fireEvent.click(addLessonIn(tree()))
-  type('Past simple')
+    // and the create dialog opened from the tree with a title typed
+    fireEvent.click(addLessonIn(tree()))
+    type('Past simple')
 
-  // when the held parts request answers 404
-  await retried.release()
+    // when the held parts request answers
+    await retried.release()
 
-  // then the dialog closes, the not-found state shows and its h1 has focus
-  await screen.findByText(en.parts.lessonNotFound)
-  await closed()
-  await waitFor(() => expect(document.activeElement).toBe(heading()))
-  expect(calls('POST', LESSONS)).toHaveLength(0)
+    // then the dialog closes, the not-found state shows and its h1 has focus
+    await screen.findByText(en.parts.lessonNotFound)
+    await closed()
+    await waitFor(() => expect(document.activeElement).toBe(heading()))
+    expect(calls('POST', LESSONS)).toHaveLength(0)
+    cleanup()
+  }
 })

@@ -449,12 +449,16 @@
 - **THEN** no parts request is sent by the press, the button is neither `disabled` nor `aria-disabled`, and focus stays on it
 - **AND** when "Vocabulary" was deleted elsewhere and the create then answers 404 `NOT_FOUND`, the page reloads the list itself as web-content-items/R2-S27 says, "Vocabulary" leaves with its message, and no generic error banner is shown
 - **AND** in a second run the create answers 201, and a press of "Try again" after it sends the parts request
-- **AND** in a third run no create runs: the first items request of "Vocabulary" is held since the page opened, the alert comes from the delete of another part whose list reload failed, the held items request then answers 404 because "Vocabulary" was deleted elsewhere, and the parts request that follows is held: a press of the list's "Try again" sends no second parts request, and when the held one answers, "Vocabulary" leaves with its message
+- **AND** in a third run no create runs: the first items request of "Vocabulary" is held since the page opened, the alert comes from the delete of another part whose list reload failed, the held items request then answers 404 because "Vocabulary" was deleted elsewhere, and the parts request that follows is held: a press of the list's "Try again" sends no second parts request, and when the held one answers, "Vocabulary" leaves with its message, and focus, still on that "Try again" when the alert goes, moves to "Add part", never to `<body>`
+- **AND** in a fourth run, like the third, the list that answers still holds "Vocabulary": the alert is gone, "Vocabulary" stays, and focus moves from "Try again" to "Add part"
 
 #### Scenario: web-content-structure/R12-S12 Focus after a successful "Try again" of the parts list
 - **GIVEN** the list alert with "Try again" shown (R12-S8), "Try again" pressed with focus on it, and the parts request held
 - **WHEN** the request answers with the list, and in a second run the teacher first moves focus to a row of an item
 - **THEN** in both runs the alert is gone and the rows are replaced; in the first run focus is on "Add part", never on `<body>`, and in the second run it stays on the row
+- **AND** in a third run the teacher moves focus to a row of a part that the answered list no longer holds: the row leaves and focus moves to "Add part"
+- **AND** in a fourth run "Try again" is the one of a part whose items list failed after a move (web-content-items/R3-S12), and the teacher moves focus to a row that the retried items list no longer holds: the row leaves and focus moves to that part's "Add item"
+- **AND** in a fifth run "Try again" is the one of the failed page load (R9-S5, first run), and the teacher moves focus to the tree's "Try again" of the current lesson: that button leaves with the answer and focus moves to "Add part"
 
 ### Requirement: R14 Timing of the count read
 
@@ -818,6 +822,7 @@ Once lessons load, the tree SHALL show a quiet "Add lesson" below them, opening 
 - **WHEN** the held parts request answers 404 `NOT_FOUND`
 - **THEN** the dialog closes, the page shows the not-found state of R9-S6 and focus is on its `h1`, never on `<body>`
 - **AND** no create request is sent
+- **AND** in a second run the parts request fails with 500 again and the lessons request answers 200 without this lesson: the not-found state shows the same way, the dialog closes and focus is on the `h1`
 
 #### Scenario: web-content-structure/R20-S31 A choice from 64rem keeps the titles of the history entry
 - **GIVEN** the lesson page opened by the lesson's title link on the course page at 80rem and wider, and the lesson renamed to "Hello and goodbye" (R20-S16)
