@@ -16,8 +16,8 @@
 ## 3. Results per item (backend)
 
 - [x] 3.1 Add the repository statement, service and response records for results and replace its stub (design D1, D2, D4, D5); verify `GroupLessonResultsTest` passes except R7-S8 and R7-S9, which also call the members path and pass after 4.1
-- [ ] 3.2 Mutation check, not committed: split the statement so members are read first and answers in a second one; verify `groups/R7-S7` turns red, restore, and note the failure in `.agents/reports/groups-results/mutations.md`
-- [ ] 3.3 Mutation checks on the results statement and endpoint, not committed, one at a time, each restored and noted in `mutations.md` (mutation: test that turns red):
+- [x] 3.2 Mutation check, not committed: split the statement so members are read first and answers in a second one; verify `groups/R7-S7` turns red, restore, and note the failure in `.agents/reports/groups-results/mutations.md`
+- [x] 3.3 Mutation checks on the results statement and endpoint, not committed, one at a time, each restored and noted in `mutations.md` (mutation: test that turns red):
   - group not scoped by teacher: `R7-S8`
   - lesson not scoped by teacher: `R7-S8`
   - items not filtered by lesson: `R7-S1`
@@ -33,8 +33,8 @@
 ## 4. Summary per member (backend)
 
 - [x] 4.1 Add the members statement and replace its stub (design D3); verify `GroupLessonResultsTest` and `GroupLessonMembersTest` pass and no `STUB` is left in `groups`
-- [ ] 4.2 Mutation check as in 3.2 for the members statement: `groups/R8-S6` turns red
-- [ ] 4.3 Mutation checks on the members statement and endpoint, as in 3.3:
+- [x] 4.2 Mutation check as in 3.2 for the members statement: `groups/R8-S6` turns red
+- [x] 4.3 Mutation checks on the members statement and endpoint, as in 3.3:
   - group not scoped by teacher: `R7-S8`
   - lesson's course not tied to the group's teacher: `R7-S8`
   - items not filtered by lesson: `R8-S1`
@@ -50,7 +50,7 @@
 
 ## 5. Verification (backend)
 
-- [ ] 5.1 Run `./gradlew spotlessCheck test` and `scripts/check-scenario-coverage.sh`; verify they pass, the approved tests are unchanged, and `git diff origin/main --stat` touches neither `ItemRepository`, `StudentContentRepository` nor `support/ApiTest.java`
+- [x] 5.1 Run `./gradlew spotlessCheck test` and `scripts/check-scenario-coverage.sh`; verify they pass, the approved tests are unchanged, and `git diff origin/main --stat` touches neither `ItemRepository`, `StudentContentRepository` nor `support/ApiTest.java`
 
 ## Workflow follow-up
 
