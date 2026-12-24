@@ -1,6 +1,7 @@
 package com.teachdash.notifications.api;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -134,6 +135,18 @@ class NotificationEndTest extends NotificationApiTest {
 
 		// then the response is 500, the student is still assigned and both notifications are unchanged
 		removal.then().statusCode(500);
+		assertEquals(1L, jdbc.sql("select count(*) from teacher_students where teacher_id = :t and student_id = :s")
+				.param("t", teacherA)
+				.param("s", anna)
+				.query(Long.class)
+				.single());
+		assertEquals(before, readNotifications());
+		// and a deactivation of teacher A that fails at the same voiding is 500 too and changes nothing
+		deactivateTeacher(loggedInAdmin(), teacherA).then().statusCode(500);
+		assertTrue(jdbc.sql("select active from users where id = :t")
+				.param("t", teacherA)
+				.query(Boolean.class)
+				.single());
 		assertEquals(1L, jdbc.sql("select count(*) from teacher_students where teacher_id = :t and student_id = :s")
 				.param("t", teacherA)
 				.param("s", anna)

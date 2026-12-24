@@ -238,6 +238,7 @@ class NotificationReadTest extends NotificationApiTest {
 		assertUnreadCount(teacherCount, 0);
 
 		// when a notification of the pair is added for teacher A through the internal operation
+		testClock().advance(Duration.ofNanos(500_000));
 		Instant added = Instant.now(clock);
 		transaction.executeWithoutResult(status -> notifications.add(teacherA, NotificationType.LESSON_OPENED,
 				Map.of("lessonTitle", "Басни Крылова"), new NotificationPair(teacherA, anna)));
