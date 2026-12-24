@@ -44,6 +44,10 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+.tabBar[data-columns='4'] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
 .tabBar > .item {
   min-height: 0;
   padding-block: var(--space-adjacent);
@@ -144,7 +148,8 @@
 
 .tabBar > .item:active,
 .tabBar > a.item[data-touch-pressed],
-.tabBar[data-touch-pressed='profile'] > button.item {
+.tabBar[data-touch-pressed='profile'] > .item[data-item='profile'],
+.tabBar[data-touch-pressed='more'] > .item[data-item='more'] {
   background: var(--color-tabbar-pressed);
 }
 

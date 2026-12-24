@@ -80,6 +80,7 @@ The course page (web-content-structure R5) SHALL show, once the course and lesso
 - **AND** in the second run a neutral banner with `role="status"` reads "You have no students yet. Add a student on the Students page first.", followed by the link "Go to students" to `/teacher/students` and the single button "Close"
 - **AND** in the third run a neutral banner with `role="status"` reads "All your students are already assigned to this course." with the single button "Close"
 - **AND** in the second and third runs there is no select and no "Assign" button, and focus is on "Close" (not on the link, not on `<body>`); when the list answers with none or all-assigned after a retry or while focus was on "Cancel", focus is on "Close"
+- **AND** a 200 whose list holds a malformed student (a null entry, no usable id (a non-empty string or a number), or a name, email or time zone that is not a string) is the load error of the first run: no select, never a partial list of students
 
 #### Scenario: web-course-students/R1-S11 A student that no longer exists
 - **GIVEN** the assign dialog is open and the `PUT` is answered with 404 `NOT_FOUND`, the course check `GET /api/teacher/courses/c1` answers 200 and the students list no longer holds that student

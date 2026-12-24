@@ -1,4 +1,5 @@
 import { apiRequest } from './client'
+import { toId } from './toId'
 
 export type StudentCourse = {
   id: string
@@ -20,13 +21,13 @@ export type StudentLesson = {
 
 async function readList(
   response: Response,
-): Promise<Record<string, unknown>[]> {
+): Promise<(Record<string, unknown> | null)[]> {
   const body = (await response.json()) as unknown
   // A body that is not a list throws, so it is never read as "no courses" or "no lessons".
   if (!Array.isArray(body)) {
     throw new Error('Response is not a list')
   }
-  return body as Record<string, unknown>[]
+  return body as (Record<string, unknown> | null)[]
 }
 
 // The student's courses in the backend's order (newest assignment first).
@@ -34,12 +35,18 @@ export async function listMyCourses(
   signal?: AbortSignal,
 ): Promise<StudentCourse[]> {
   const items = await readList(await apiRequest('student/courses', { signal }))
-  return items.map((item) => ({
-    id: String(item.id),
-    title: String(item.title),
-    instructionLanguage: stringOrNull(item.instructionLanguage),
-    targetLanguage: stringOrNull(item.targetLanguage),
-  }))
+  return items.map((item) => {
+    const id = toId(item?.id)
+    if (id === undefined || typeof item?.title !== 'string') {
+      throw new Error('Response is not a course')
+    }
+    return {
+      id,
+      title: item.title,
+      instructionLanguage: stringOrNull(item.instructionLanguage),
+      targetLanguage: stringOrNull(item.targetLanguage),
+    }
+  })
 }
 
 // The lessons of one assigned course in position order, closed ones included. A course
@@ -54,9 +61,11 @@ export async function listMyLessons(
       { signal },
     ),
   )
-  return items.map((item) => ({
-    id: String(item.id),
-    title: String(item.title),
-    open: item.open === true,
-  }))
+  return items.map((item) => {
+    const id = toId(item?.id)
+    if (id === undefined || typeof item?.title !== 'string') {
+      throw new Error('Response is not a lesson')
+    }
+    return { id, title: item.title, open: item.open === true }
+  })
 }

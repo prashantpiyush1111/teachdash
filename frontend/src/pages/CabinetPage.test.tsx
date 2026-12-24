@@ -360,6 +360,24 @@ test('[web-student-content/R1-S6] A response that is not a list is a load error'
   }
 })
 
+test('[web-student-content/R1-S6] A list with a malformed course is a load error', async () => {
+  // given two well-formed courses and one without a title
+  backend(() => Response.json([courseList[0], { id: '12' }, courseList[2]]))
+
+  // when
+  open()
+
+  // then
+  const alert = await screen.findByRole('alert')
+  expect(alert.textContent).toBe(en.studentCourses.loadFailed)
+  expect(tryAgain()).toBeTruthy()
+  expect(screen.queryByText(courseList[0].title)).toBeNull()
+  expect(screen.queryByText(en.studentCourses.empty)).toBeNull()
+  expect(
+    screen.queryByRole('list', { name: en.studentCourses.listLabel }),
+  ).toBeNull()
+})
+
 test('[web-student-content/R1-S7] The join status stays above the list', async () => {
   // given a student who has just joined, with two courses
   backend(() => Response.json(courseList.slice(0, 2)))

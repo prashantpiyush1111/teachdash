@@ -36,6 +36,7 @@ and phones, and by keyboard.
 - **AND** while that retry is pending the alert and the "Try again" button stay, and the button is marked `aria-disabled="true"` (not natively disabled), keeps focus and ignores presses
 - **AND** a retry that fails too keeps the alert and the button, with focus still on "Try again"
 - **AND** after a successful retry focus is on the h1, not on `<body>`, unless the teacher moved focus to another control meanwhile
+- **AND** a first answer whose list holds a malformed student (a null entry, no usable id (a non-empty string or a number), or a name, email or time zone that is not a string) is the same load error: no student row and no count, never a partial list
 
 #### Scenario: web-teacher-students/R1-S5 A failed refresh keeps the last list and count
 - **GIVEN** the list and its count are shown and the teacher issues a link for a student, triggering a refresh

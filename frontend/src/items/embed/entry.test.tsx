@@ -128,7 +128,7 @@ test('[web-item-embed/R1-S1] The embed entry', async () => {
   // given the registry, when the entry is read
   const entry = entryFor('embed')!
   expect(entry).toBe(embedEntry)
-  expect(ITEM_TYPES).toHaveLength(15)
+  expect(ITEM_TYPES).toHaveLength(16)
   expect(ITEM_TYPES[13]).toBe(entry)
   expect(ITEM_TYPES[11].code).toBe('video')
   expect(ITEM_TYPES[12].code).toBe('link')
@@ -178,6 +178,7 @@ test('[web-item-embed/R1-S1] The embed entry', async () => {
       .map((button) => button.textContent),
   ).toEqual([
     expect.stringMatching(/^Theory/),
+    expect.stringMatching(/^Image/),
     expect.stringMatching(/^Video/),
     expect.stringMatching(/^Link/),
     expect.stringMatching(/^Embed/),

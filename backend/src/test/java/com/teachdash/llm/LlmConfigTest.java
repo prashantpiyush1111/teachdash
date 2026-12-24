@@ -1,9 +1,11 @@
 package com.teachdash.llm;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
@@ -43,19 +45,34 @@ class LlmConfigTest {
 	void startUpWarnsOnlyWhenNotConfigured() {
 		try (LlmLogCapture logs = new LlmLogCapture()) {
 			// given
-			LlmConfig notConfigured = new LlmConfig(properties("", "", ""));
-			LlmConfig configured = new LlmConfig(properties("https://llm.example.com/v1", "test-model", "test-key"));
+			String url = "https://llm.example.com/v1";
+			LlmConfig nothingSet = new LlmConfig(properties("", "", ""));
+			LlmConfig importOnly = new LlmConfig(properties(url, "", "key-secret-3", "", "vision-model"));
+			LlmConfig configured = new LlmConfig(properties(url, "test-model", "key-secret-3"));
 
 			// when
-			notConfigured.checkConfigured();
+			nothingSet.checkConfigured();
 			List<String> afterFirst = logs.messages(Level.WARN, "LlmConfig");
-			configured.checkConfigured();
+			importOnly.checkConfigured();
 			List<String> afterSecond = logs.messages(Level.WARN, "LlmConfig");
+			configured.checkConfigured();
+			List<String> afterThird = logs.messages(Level.WARN, "LlmConfig");
 
 			// then
 			assertEquals(1, afterFirst.size());
-			assertFalse(afterFirst.get(0).contains("http"));
-			assertEquals(afterFirst, afterSecond);
+			assertEquals(2, afterSecond.size());
+			assertEquals(afterSecond, afterThird);
+			String first = afterFirst.get(0);
+			String second = afterSecond.get(1);
+			assertAll(
+					() -> assertTrue(first.contains("translation"), first),
+					() -> assertTrue(first.contains("import"), first),
+					() -> assertTrue(second.contains("translation"), second),
+					() -> assertFalse(second.contains("import"), second));
+			for (String warn : afterThird) {
+				assertFalse(warn.contains("http"), warn);
+				assertFalse(warn.contains("key-secret-3"), warn);
+			}
 		}
 	}
 
@@ -67,7 +84,12 @@ class LlmConfigTest {
 	}
 
 	private static LlmProperties properties(String baseUrl, String model, String apiKey) {
+		return properties(baseUrl, model, apiKey, "", "");
+	}
+
+	private static LlmProperties properties(String baseUrl, String model, String apiKey, String modelTranslation,
+			String modelImport) {
 		return new LlmProperties(baseUrl, model, apiKey, java.time.Duration.ofSeconds(5),
-				java.time.Duration.ofSeconds(60), "max_tokens");
+				java.time.Duration.ofSeconds(60), "max_tokens", modelTranslation, modelImport);
 	}
 }

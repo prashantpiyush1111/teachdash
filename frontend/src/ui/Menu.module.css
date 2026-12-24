@@ -77,6 +77,25 @@
   font-weight: var(--weight-strong);
 }
 
+/* The current page: the accent bar on the start edge, not colour alone. */
+.action[aria-current='page'] {
+  position: relative;
+  font-weight: var(--weight-strong);
+}
+
+.action[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: var(--selection-bar-width);
+  background: var(--color-accent);
+}
+
+.action[aria-current='page'] svg {
+  color: var(--color-accent);
+}
+
 /* One item is filled: the keyboard-focused one, or the hovered one. A script focus after a
    pointer open is not :focus-visible. */
 .action:focus-visible {
@@ -101,6 +120,14 @@
 
 .action:focus-visible {
   outline-offset: calc(-1 * var(--border-width-strong));
+}
+
+/* Inset past the current bar, so a gap stays between the ring and the marker. */
+.action[aria-current='page']:focus-visible {
+  outline-offset: calc(
+    -1 * var(--selection-bar-width) - var(--border-width-strong) -
+      var(--focus-offset)
+  );
 }
 
 /* A busy item (Log out in flight): its icon and label are dimmed, not the item, so the focus

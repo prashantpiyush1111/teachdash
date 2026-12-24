@@ -367,7 +367,8 @@
     "home": "Home",
     "teachers": "Teachers",
     "courses": "Courses",
-    "students": "Students"
+    "students": "Students",
+    "more": "More"
   },
   "uiLanguage": {
     "menuLabel": "Interface language",
@@ -450,11 +451,36 @@
     "answersFailed": "Your earlier answers could not be loaded.",
     "sendFailed": "The answer could not be sent. Try again.",
     "tooLarge": "The answer is too large to send. Shorten it and send again.",
-    "locked": "This answer can no longer be changed.",
+    "locked": "This item is in homework you sent",
     "answerInvalid": "This item changed. Reload the lesson and answer again.",
     "reload": "Reload",
     "resultLoadFailed": "Your answer was sent, but the details of the result could not be loaded.",
     "itemChanged": "The teacher changed this item after your answer.",
+    "restart": {
+      "item": {
+        "action": "Answer again",
+        "actionFor": "Answer again: {{title}}",
+        "title": "Answer this item again?",
+        "body": "Your answer, the teacher's check and the comment will be removed. This cannot be undone. Then you can answer the item again.",
+        "failed": "The answer could not be removed. Try again.",
+        "done": "Answer removed. You can answer again."
+      },
+      "lesson": {
+        "action": "Start the lesson again",
+        "title": "Start the lesson again?",
+        "body": "All your answers in this lesson, the teacher's checks and comments will be removed. Answers of items in homework you sent are kept. This cannot be undone.",
+        "failed": "The answers could not be removed. Try again.",
+        "done": "Your answers are removed."
+      },
+      "cancel": "Cancel",
+      "confirming": "Removing…"
+    },
+    "review": {
+      "checked": "Checked by your teacher",
+      "checkedOn": "Checked by your teacher on {{date}}",
+      "comment": "Comment from your teacher",
+      "commentOn": "Comment from your teacher on {{date}}"
+    },
     "result": {
       "correct": "Correct",
       "wrong": "Not correct",
@@ -1407,6 +1433,31 @@
         "textTooLongLast": "The text after the last gap is longer than {{max}} characters. Add a gap or shorten it.",
         "textTooLongNoGap": "The text is longer than {{max}} characters. Add a gap or shorten it."
       }
+    },
+    "image": {
+      "file": "Image file",
+      "replace": "Replace image",
+      "keep": "Keep the current image",
+      "uploaded": "Image uploaded.",
+      "caption": "Caption (optional)",
+      "alt": "Alt text (optional)",
+      "altHint": "Describes the image for people who cannot see it, and shows if it does not load. Leave it empty if the caption says the same.",
+      "errors": {
+        "mediaId": {
+          "REQUIRED": "Upload an image.",
+          "INVALID_FORMAT": "Upload the image again."
+        },
+        "caption": {
+          "TOO_LONG": "The caption is longer than {{max}} characters. Shorten it."
+        },
+        "alt": {
+          "TOO_LONG": "The alt text is longer than {{max}} characters. Shorten it."
+        }
+      },
+      "openFull": "Open full size",
+      "loadFailed": "The image could not be loaded.",
+      "editorAlt": "Uploaded image",
+      "previewEmpty": "The image appears here once you upload it."
     },
     "link": {
       "urlLabel": "Web address",

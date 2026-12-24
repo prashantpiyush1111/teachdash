@@ -1,5 +1,8 @@
 package com.teachdash.llm;
 
+import java.util.List;
+import java.util.stream.Stream;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -21,9 +24,14 @@ public class LlmConfig {
 
 	@PostConstruct
 	public void checkConfigured() {
-		if (!properties.configured()) {
+		List<String> missing = Stream.of(LlmFeatures.TRANSLATION, LlmFeatures.IMPORT)
+				.filter(feature -> !properties.configured(feature))
+				.toList();
+		if (!missing.isEmpty()) {
 			log.warn(
-					"LLM is not configured: set LLM_BASE_URL, LLM_MODEL and LLM_API_KEY; LLM calls answer LLM_UNAVAILABLE");
+					"LLM is not configured for {}: set LLM_BASE_URL, LLM_API_KEY and LLM_MODEL or the feature's own"
+							+ " LLM_MODEL_TRANSLATION / LLM_MODEL_IMPORT; their calls answer LLM_UNAVAILABLE",
+					String.join(", ", missing));
 		}
 	}
 }

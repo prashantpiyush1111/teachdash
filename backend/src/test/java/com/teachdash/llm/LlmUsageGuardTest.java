@@ -107,7 +107,7 @@ class LlmUsageGuardTest {
 		// when
 		LlmProperties bound = new Binder(source).bind("teachdash.llm", Bindable.of(LlmProperties.class)).get();
 		LlmProperties empty = new LlmProperties("", "", "", java.time.Duration.ofSeconds(5),
-				java.time.Duration.ofSeconds(60), "");
+				java.time.Duration.ofSeconds(60), "", "", "");
 
 		// then
 		assertEquals("max_tokens", bound.maxTokensField());

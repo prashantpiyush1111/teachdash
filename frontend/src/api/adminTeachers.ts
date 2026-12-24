@@ -1,5 +1,6 @@
 import { apiRequest } from './client'
 import { fetchAllPages } from './pages'
+import { toId } from './toId'
 
 export type TeacherStatus = 'ACTIVE' | 'WAITING' | 'DEACTIVATED'
 
@@ -48,14 +49,6 @@ async function readLink(response: Response, key: string): Promise<string> {
     throw new Error(`Response has no ${key}`)
   }
   throw new LinkNotShownError()
-}
-
-// A usable id from the backend, as the string the frontend keys on.
-function toId(value: unknown): string | undefined {
-  return (typeof value === 'string' && value !== '') ||
-    typeof value === 'number'
-    ? String(value)
-    : undefined
 }
 
 function toTeacher(raw: unknown): Teacher {

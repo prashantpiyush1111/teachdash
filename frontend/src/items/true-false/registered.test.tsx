@@ -55,8 +55,9 @@ test.each(['en', 'ru'])(
       'link',
       'embed',
       'label-pictures',
+      'image',
     ])
-    expect(ITEM_TYPES).toHaveLength(15)
+    expect(ITEM_TYPES).toHaveLength(16)
     expect(ITEM_TYPES[7]).toBe(trueFalseEntry)
     expect(ITEM_TYPES[6].code).toBe('free-text')
     expect(entryFor('true-false')).toBe(trueFalseEntry)
@@ -109,13 +110,13 @@ test.each([
     expect(buttons[1].querySelector('svg')).not.toBeNull()
     // and the group "Order and match" follows it, holding Matching, Ordering, Sorting into columns and Picture labels
     const all = within(list).getAllByRole('button')
-    expect(all).toHaveLength(15)
+    expect(all).toHaveLength(16)
     const orderMatch = within(list).getByRole('list', {
       name: texts.items.groups.orderMatch,
     })
-    expect(orderMatch.contains(all[11])).toBe(true)
     expect(orderMatch.contains(all[12])).toBe(true)
     expect(orderMatch.contains(all[13])).toBe(true)
     expect(orderMatch.contains(all[14])).toBe(true)
+    expect(orderMatch.contains(all[15])).toBe(true)
   },
 )
