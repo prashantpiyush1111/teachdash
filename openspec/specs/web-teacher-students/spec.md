@@ -254,7 +254,7 @@ Each student row SHALL have a quiet "Password reset link" action, for students w
 - **AND** a failed create or replace shows the translated message of the error code as an alert in the panel, the buttons are enabled again, focus stays on the pressed button and the old link, if any, is still shown
 - **AND** a failed turn off shows the translated message as an alert in the open dialog, the dialog stays open and "Turn off link" and "Keep link" are enabled again
 - **AND** a 401 in any of these goes to the session-ended flow (web-auth R6)
-- **AND** after "Try again" focus stays on the same "Try again" when the load fails again, unless the teacher moved focus to another control meanwhile, which then keeps it; it moves to the link field when a link loads and to "Create link" when there is no link
+- **AND** after "Try again" focus stays on the same "Try again" when the load fails again, unless the teacher moved focus to another control meanwhile, which then keeps it; when the teacher has not moved focus meanwhile, it moves to the link field when a link loads and to "Create link" when there is no link
 
 #### Scenario: web-teacher-students/R4-S11 The panel and the password-link box do not disturb each other
 - **GIVEN** the panel shows a link and a student's "Password reset link" action has issued a link row
@@ -274,7 +274,7 @@ Each student row SHALL have a quiet "Password reset link" action, for students w
 
 #### Scenario: web-teacher-students/R4-S14 The focused link field shows the start of the link
 - **GIVEN** a link longer than its field, on desktop and phone widths, in one run with the panel open and no link, and in a second run after a failed load
-- **WHEN** the teacher presses "Create link", or "Try again" and the link loads
+- **WHEN** the teacher presses "Create link", or "Try again" and the link loads with focus not moved meanwhile
 - **THEN** the link field has focus with a caret, and no selected text, at position 0
 - **AND** the field is not scrolled sideways, so the link is read from its first character
 
@@ -303,6 +303,12 @@ Each student row SHALL have a quiet "Password reset link" action, for students w
 - **THEN** the panel has the same height while loading, on the load error, during the retry and with no link
 - **AND** the students table below the panel is at the same place in all four states
 - **AND** on the load error "Try again" can be pressed
+
+#### Scenario: web-teacher-students/R4-S19 A retried load leaves focus where the teacher moved it
+- **GIVEN** the load of the link failed and the answer to the retried load is held, answering with a link in one run and with no link in a second
+- **WHEN** the teacher presses "Try again", moves focus to "Add student" in the page header while the request runs, and the answer then arrives
+- **THEN** focus stays on "Add student"
+- **AND** the panel shows the link in the first run and "Create link" in the second
 
 ### Requirement: R5 Remove a student
 

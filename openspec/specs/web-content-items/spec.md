@@ -2189,24 +2189,24 @@ The preview page SHALL show the lesson as the student page does (web-student-con
 - **WHEN** the teacher opens the preview page
 - **THEN** while held the `h1` (the router-state title, else "Lesson") and the notice are shown with the plain loading text "Loading…" under them, and no part, no item, no empty text and no error text
 - **AND** in the second and third runs an alert "The parts could not be loaded." and a separate secondary "Try again" button are shown under the notice, with no part
-- **AND** while the retry is pending the button keeps its label, is `aria-disabled="true"`, a press sends no second request and focus stays on it; a successful retry shows the lesson and moves focus to the `h1`, a failed retry keeps the alert and focus on "Try again"
+- **AND** while the retry is pending the button keeps its label, is `aria-disabled="true"`, a press sends no second request and focus stays on it; a successful retry shows the lesson and a failed retry keeps the alert; when the teacher has not moved focus meanwhile, a success moves it to the `h1` and a failure keeps it on "Try again"
 - **AND** in the fourth run the page shows the lesson as in R22-S1 with no alert (a course failure other than 404 is tolerated, as on the lesson page), the phone parent line reads "Course" («Курс»), the `View` of each item receives no content language (an empty `lang`), the item's text and inputs carry no `lang` attribute, not even an empty one, so they inherit the document's UI language, and the code names no language (constitution section 9)
 
 #### Scenario: web-content-items/R22-S9 A missing lesson shows the teacher's not-found state
 - **GIVEN** a lesson list that does not hold the lesson `l1`, in a second run the parts request answering 404, in a third run the course request answering 404, in a fourth run a retry that answers 404, and in a fifth run, on the real backend with two teachers, teacher B opening the address of teacher A's course and lesson, and in a sixth run B opening A's lesson id under B's own course id
 - **WHEN** the teacher opens the preview page
 - **THEN** in every run the `h1` reads "Lesson" (Russian «Урок»), also when the title came in the router state, and in the fifth and sixth runs no title, part or item of A's lesson appears anywhere in the page, a danger status message "This lesson could not be found. Go back to the course and pick another lesson." with `role="alert"` and a link "Go to the course" to `/teacher/courses/c1` are shown, with no notice, no part and no item
-- **AND** the back link above the `h1` stays at 1024 CSS px and wider, and in the fourth run focus is on the `h1`
+- **AND** the back link above the `h1` stays at 1024 CSS px and wider, and in the fourth run, when the teacher has not moved focus meanwhile, focus is on the `h1`
 
 #### Scenario: web-content-items/R22-S10 One part's items fail or load slowly while the others show
 - **GIVEN** a lesson with three parts, the items request of the second held, in a second run answering 500, in a third run the items request of the third answering 404 while the parts list read again no longer holds that part, in a fourth run the same 404 while the parts list read again answers 404, in a fifth run the "Try again" of the second part ending with that part gone from the parts list read again, and in a sixth run the "Try again" of the second part answering 404 while the parts list read again still holds it
 - **WHEN** the teacher opens the preview page
 - **THEN** the first part shows its items, the second shows its `h2` and "Loading…" under it until its request answers, and the page shows no whole-page error
-- **AND** in the second run the second part shows an alert "The items could not be loaded." with its own "Try again", the other parts stay as they are, while its retry is pending the button keeps its label, is `aria-disabled="true"`, a press sends no second request and focus stays on it, and a successful "Try again" shows the items of that part and moves focus to that part's `h2` (`tabindex="-1"`), never to `<body>`
+- **AND** in the second run the second part shows an alert "The items could not be loaded." with its own "Try again", the other parts stay as they are, while its retry is pending the button keeps its label, is `aria-disabled="true"`, a press sends no second request and focus stays on it, and a successful "Try again" shows the items of that part and, when the teacher has not moved focus meanwhile, moves focus to that part's `h2` (`tabindex="-1"`), never to `<body>`
 - **AND** in the third run an items request answered 404 makes the page read the parts list again (as the lesson page does, R1-S38): the part is dropped, the other parts stay as they are and the page shows no error
 - **AND** in the fourth run the parts list read again answers 404, so the lesson is gone and the page shows the not-found state of R22-S9
-- **AND** in the fifth run the pressed "Try again" and its part are gone, so focus goes to the page `h1` (a named target, never `<body>`)
-- **AND** in the sixth run the part stays failed with its alert and its "Try again", which keeps focus; no focus move happens
+- **AND** in the fifth run the pressed "Try again" and its part are gone, so, when the teacher has not moved focus meanwhile, focus goes to the page `h1` (a named target, never `<body>`)
+- **AND** in the sixth run the part stays failed with its alert and its "Try again", which keeps focus when the teacher has not moved it meanwhile; no focus move happens
 
 #### Scenario: web-content-items/R22-S11 The content language is the course's target language, else its instruction language
 - **GIVEN** the course request returns `instructionLanguage` `ru` and `targetLanguage` `en`, in a second run `targetLanguage` `null`, and the UI language is `en`
@@ -2220,3 +2220,9 @@ The preview page SHALL show the lesson as the student page does (web-student-con
 - **WHEN** the preview page is shown 360 and 320 CSS px wide with the tab bar below
 - **THEN** the titles, the notice and the long word wrap and are not clipped, the inputs wrap with the text, and the page has no horizontal scroll
 - **AND** the title bar shows the back button and the parent line, and a focused gap input is not hidden by the tab bar (WCAG 2.4.11)
+
+#### Scenario: web-content-items/R22-S13 A retry on the preview leaves focus where the teacher moved it
+- **GIVEN** the preview page whose load failed (first two runs) or whose one part's items failed (last two), with the retried requests held: the page load answering with the lesson in one run and 404 in a second; one part's items answering 200 in a third, and in a fourth 404 while the parts list read again no longer holds that part
+- **WHEN** the teacher presses "Try again" (of the page in the first two runs, of the part in the others), moves focus to the back link above the `h1` while the request runs, and the answer then arrives
+- **THEN** focus stays on the back link
+- **AND** the first run shows the lesson, the second the not-found state of R22-S9, the third that part's items, and the fourth the other parts without that part
