@@ -22,16 +22,18 @@ changed, no new dependency.
 
 The other entries of #817 stay open and the issue is not closed:
 
-- B (`adminDialogs`, web-admin-teachers/R32-S3): already fixed by cf5f6fbff.
+- B (`adminDialogs`, web-client/R32-S3): already fixed by cf5f6fbff.
 - D (`courses` R2-S12, R3-S4, `lessons` R6-S5), E (`fieldStates` R30-S2, R30-S4) and F (`auth`
   R36-S10, `adminTeachers` R2-S1): cause unknown. D and E get at most one diagnostic run each;
   its result goes only into a comment on #817, and this change does not depend on it.
+- `joinFrame` (R43-S8) has the same two-read helper, but its held order did not fail, so it is not
+  changed (D11).
 - Product code; `fillChecked`, retries, longer timeouts, removed or weaker assertions.
 
 ## Clarifications
 
 Unattended run; the engineer was away. D1-D6 were decided by the main agent on the engineer's
-delegation, D7-D10 by the orchestrator on the same delegation.
+delegation, D7-D12 by the orchestrator on the same delegation.
 
 - D1. Fix only a test whose cause is shown with a forced order: the old test fails with the
   original kind of error, the new one passes under the same order. No `fillChecked`, retry,
@@ -59,6 +61,11 @@ delegation, D7-D10 by the orchestrator on the same delegation.
 - D10. `scripts/flow/pr-draft` always writes "Closes #817" and nobody may run `gh pr edit`: the
   line stays (PR #884 had it too and the issue stayed open). The main agent checks after the
   merge that #817 is open.
+- D11. `joinFrame` R43-S8 has the same two-read helper, but its held order did not fail
+  (phone-safari, en and ru, 1280x800 and 360x800: old and new gave the expected offset). Under D1
+  it is not changed; recorded in Out of scope and on #817.
+- D12. The one-`evaluate` `titleOffset` keeps the box check: title and band both have a non-zero
+  width and height, with the old message "the element has a box".
 
 ## Research
 

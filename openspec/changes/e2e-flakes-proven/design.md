@@ -9,8 +9,10 @@ The race: `SetPasswordPage` gives the focus back to the button in a passive effe
 400 px high window, between the two `boundingBox` calls.
 
 The fix: the heading locator runs one `evaluate`, with the banner passed in as an element handle;
-both `getBoundingClientRect` calls happen there. Getting the handle reads no position. The return
-value (title top minus band bottom) and the callers stay as they are; no assertion changes.
+both `getBoundingClientRect` calls happen there. Getting the handle reads no position. The helper
+still asserts that title and band have a box (both of non-zero width and height), with the message
+"the element has a box" (D12). The return value (title top minus band bottom) and the callers stay
+as they are; no other assertion changes.
 
 ## C. `realLesson` (`e2e/parts.spec.ts`)
 

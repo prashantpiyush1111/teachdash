@@ -12,7 +12,8 @@ how it is proven; the numbers go into the PR block "Proofs".
 ## 2. Edits (`frontend/e2e/`)
 
 - [ ] 2.1 `publicFrame.spec.ts`: `titleOffset` reads both rects in one `evaluate`. Proof: the held
-      order of 1.1 against the edited helper passes at both sizes; no assertion changed in the diff.
+      order of 1.1 against the edited helper passes at both sizes; in the diff the box check remains
+      as a non-zero width and height of title and band, and no other assertion changes.
 - [ ] 2.2 `parts.spec.ts`: `realLesson` waits for one "Add item" button per part title. Proof: the
       order of 1.1 against the edited helper passes; no assertion removed or changed in the diff.
 
@@ -30,7 +31,8 @@ how it is proven; the numbers go into the PR block "Proofs".
 - [ ] 4.1 PR blocks "Proofs" (the forced orders, the numbers, each result, and that a forced order
       does not rule out another cause of the CI failures) and "Decisions to check". Proof: the
       blocks in the PR.
-- [ ] 4.2 Comment on #817 with `scripts/flow/issue-comment`: what is fixed, what is not, the
+- [ ] 4.2 Comment on #817 with `scripts/flow/issue-comment`: what is fixed, what is not
+      (`joinFrame` R43-S8: same helper, the held order did not fail, not changed), the
       results of the D and E diagnostic runs (or that none was made). The issue stays open.
       Proof: the comment link.
 
