@@ -114,3 +114,16 @@ test('[web-item-reorder/R2-S1] The copy has no spaced dash, curly quotes in en a
   expect(en.items.reorder.mode.hint.letters).toContain('“ch a t”')
   expect(ru.items.reorder.mode.hint.letters).toContain('«ст о л»')
 })
+
+test('[web-item-reorder/R2-S39] The line about the characters joins the number and its noun by U+00A0 in both languages', async () => {
+  for (const [ui, noun] of [
+    ['en', 'characters'],
+    ['ru', 'символов'],
+  ]) {
+    await i18next.changeLanguage(ui)
+    const text = i18next.t('items.reorder.errors.totalTooLong', { max: 10000 })
+    const at = text.indexOf(noun)
+    expect(at).toBeGreaterThan(0)
+    expect(text.charCodeAt(at - 1)).toBe(0xa0)
+  }
+})

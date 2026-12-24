@@ -4,6 +4,7 @@ import {
   isOverLength,
   MAX_ENTRIES,
   MAX_HINT_LENGTH,
+  MAX_TOTAL_LENGTH,
   MAX_TOTAL_UNITS,
   MAX_UNIT_LENGTH,
   MAX_UNITS,
@@ -82,13 +83,23 @@ function unitsCode(causes: ReadonlySet<Cause>): string | undefined {
 const total = (snapshot: Snapshot) =>
   snapshot.entries.reduce((sum, entry) => sum + entry.units.length, 0)
 
+// The characters of all units as emitted: whatever stands between two units is not counted.
+export const totalLength = (
+  entries: readonly { units: readonly string[] }[],
+): number =>
+  entries.reduce(
+    (sum, entry) =>
+      entry.units.reduce((inEntry, unit) => inEntry + unit.length, sum),
+    0,
+  )
+
 // The codes the registered check finds in the payload Save would send, under the paths the
 // backend uses: `payload.mode` `REQUIRED` for a snapshot with no valid mode (unreachable from the
 // controls); one key `payload.entries[i].units` per entry at most (`REQUIRED` for no unit,
 // `TOO_SHORT` for one, `TOO_LONG` for more than 25 or a unit over the mode's limit, `INVALID_FORMAT`
-// for fewer than 2 distinct units); `payload.entries` `TOO_LONG` over 200 units in all. The hint
-// length and the entry count are the backend's. All keys come out of one pass, where the backend
-// answers in stages. `null` when nothing is found.
+// for fewer than 2 distinct units); `payload.entries` `TOO_LONG` over 200 units or 10,000
+// characters in all. The hint length and the entry count are the backend's. All keys come out of
+// one pass, where the backend answers in stages. `null` when nothing is found.
 export function reorderErrors(
   snapshot: Snapshot,
 ): Record<string, string[]> | null {
@@ -98,7 +109,12 @@ export function reorderErrors(
     const code = unitsCode(causesOf(entry.units, snapshot.mode))
     if (code !== undefined) found[`payload.entries[${at}].units`] = [code]
   })
-  if (total(snapshot) > MAX_TOTAL_UNITS) found['payload.entries'] = ['TOO_LONG']
+  if (
+    total(snapshot) > MAX_TOTAL_UNITS ||
+    totalLength(snapshot.entries) > MAX_TOTAL_LENGTH
+  ) {
+    found['payload.entries'] = ['TOO_LONG']
+  }
   return Object.keys(found).length > 0 ? found : null
 }
 
@@ -172,25 +188,39 @@ function modeMessage(code: string): Message {
     : generic(code)
 }
 
-function listMessage(code: string, snapshot: Snapshot): Message {
+// The one `TOO_LONG` of the entries stands for three caps; the snapshot says which. Over neither
+// of the totals, the units line stays.
+function tooLongMessages(snapshot: Snapshot): Message[] {
+  if (snapshot.entries.length > MAX_ENTRIES) {
+    return [
+      {
+        key: 'items.reorder.errors.entriesTooMany',
+        values: { max: MAX_ENTRIES },
+      },
+    ]
+  }
+  const units = {
+    key: 'items.reorder.errors.totalTooMany',
+    values: { max: MAX_TOTAL_UNITS },
+  }
+  if (totalLength(snapshot.entries) <= MAX_TOTAL_LENGTH) return [units]
+  const length = {
+    key: 'items.reorder.errors.totalTooLong',
+    values: { max: MAX_TOTAL_LENGTH },
+  }
+  return total(snapshot) > MAX_TOTAL_UNITS ? [units, length] : [length]
+}
+
+function listMessages(code: string, snapshot: Snapshot): Message[] {
   if (code === 'REQUIRED' || code === 'TOO_SHORT') {
-    return {
-      key: 'items.reorder.errors.entriesTooFew',
-      values: { min: MIN_ENTRIES },
-    }
+    return [
+      {
+        key: 'items.reorder.errors.entriesTooFew',
+        values: { min: MIN_ENTRIES },
+      },
+    ]
   }
-  if (code === 'TOO_LONG') {
-    return snapshot.entries.length > MAX_ENTRIES
-      ? {
-          key: 'items.reorder.errors.entriesTooMany',
-          values: { max: MAX_ENTRIES },
-        }
-      : {
-          key: 'items.reorder.errors.totalTooMany',
-          values: { max: MAX_TOTAL_UNITS },
-        }
-  }
-  return generic(code)
+  return code === 'TOO_LONG' ? tooLongMessages(snapshot) : [generic(code)]
 }
 
 function hintMessage(code: string): Message {
@@ -240,8 +270,11 @@ export function reorderMessages(
     if (!match) continue
     const [, at, field] = match
     if (at === undefined) {
-      for (const each of codes)
-        addOnce(placed.list, listMessage(each, snapshot))
+      for (const each of codes) {
+        for (const message of listMessages(each, snapshot)) {
+          addOnce(placed.list, message)
+        }
+      }
       continue
     }
     const entry = snapshot.entries[Number(at)]
