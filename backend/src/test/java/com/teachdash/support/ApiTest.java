@@ -706,6 +706,75 @@ public abstract class ApiTest {
 				.list();
 	}
 
+	/** Records a course for a group directly, both of the same teacher, assigned at the current clock time. */
+	protected void insertGroupCourse(UUID groupId, UUID courseId) {
+		insertGroupCourse(groupId, courseId, Instant.now(clock));
+	}
+
+	protected void insertGroupCourse(UUID groupId, UUID courseId, Instant assignedAt) {
+		jdbc.sql("""
+				insert into group_courses (group_id, course_id, teacher_id, assigned_at)
+				select id, :course, teacher_id, :assigned from student_groups where id = :group
+				""")
+				.param("group", groupId)
+				.param("course", courseId)
+				.param("assigned", Timestamp.from(assignedAt))
+				.update();
+	}
+
+	/** Records a lesson as open for a group directly; the lesson's course must be recorded for the group. */
+	protected void insertGroupLesson(UUID groupId, UUID lessonId) {
+		jdbc.sql("""
+				insert into group_lesson_access (group_id, course_id, lesson_id)
+				select :group, course_id, id from lessons where id = :lesson
+				""")
+				.param("group", groupId)
+				.param("lesson", lessonId)
+				.update();
+	}
+
+	/** A group course record as stored, read by direct SQL. */
+	public record GroupCourseRow(
+			UUID groupId,
+			UUID courseId,
+			UUID teacherId,
+			Instant assignedAt) {
+	}
+
+	/** Every stored group course record, ordered by group and course. */
+	protected List<GroupCourseRow> readGroupCourses() {
+		return jdbc.sql("""
+				select group_id, course_id, teacher_id, assigned_at
+				from group_courses order by group_id, course_id
+				""")
+				.query((rs, i) -> new GroupCourseRow(
+						rs.getObject("group_id", UUID.class),
+						rs.getObject("course_id", UUID.class),
+						rs.getObject("teacher_id", UUID.class),
+						rs.getTimestamp("assigned_at").toInstant()))
+				.list();
+	}
+
+	/** A group lesson record as stored, read by direct SQL. */
+	public record GroupLessonRow(
+			UUID groupId,
+			UUID courseId,
+			UUID lessonId) {
+	}
+
+	/** Every stored group lesson record, ordered by group and lesson. */
+	protected List<GroupLessonRow> readGroupLessons() {
+		return jdbc.sql("""
+				select group_id, course_id, lesson_id
+				from group_lesson_access order by group_id, lesson_id
+				""")
+				.query((rs, i) -> new GroupLessonRow(
+						rs.getObject("group_id", UUID.class),
+						rs.getObject("course_id", UUID.class),
+						rs.getObject("lesson_id", UUID.class)))
+				.list();
+	}
+
 	protected TestClient loggedInAdmin() {
 		createAdmin("admin@example.com", "admin-password-1");
 		return loggedInAs("admin@example.com");
