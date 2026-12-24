@@ -8,10 +8,10 @@
 - [x] 1.4 Admin path tests: plans/R3-S1 (with the second teacher), R3-S2 (test clock moved forward before each `PUT`, `updated_at` asserted), R3-S3, R3-S8, R3-S9, R3-S10
 - [x] 1.5 Request validation tests: plans/R3-S4, R3-S5, R3-S6, R3-S7
 - [x] 1.6 Store tests: plans/R3-S11 (wait ends on four waiting lock requests or four answers, design.md "Locks") and R3-S12 (S12 is green in pass 1: the migration carries it)
-- [ ] 1.7 Initial tier tests: plans/R4-S1, R4-S2, R4-S3, R4-S4, R4-S8 (S4 and S8 with `ApplicationContextRunner`)
-- [ ] 1.8 Default tier and change tests: plans/R4-S5, R4-S6, R4-S7
-- [ ] 1.9 Teacher path tests: plans/R5-S1, R5-S2, R5-S3, R5-S4
-- [ ] 1.10 Run the new tests and `scripts/check-scenario-coverage.sh`; every test but R3-S12 fails at its THEN step; write the stubs and the migration to `.agents/reports/teacher-plan/stubs.md`
+- [x] 1.7 Initial tier tests: plans/R4-S1, R4-S2, R4-S3, R4-S4, R4-S8 (S4 and S8 with `ApplicationContextRunner`)
+- [x] 1.8 Default tier and change tests: plans/R4-S5, R4-S6, R4-S7
+- [x] 1.9 Teacher path tests: plans/R5-S1, R5-S2, R5-S3, R5-S4
+- [x] 1.10 Run the new tests and `scripts/check-scenario-coverage.sh`; every test but R3-S12 fails at its THEN step; write the stubs and the migration to `.agents/reports/teacher-plan/stubs.md`
 
 ## 2. Test review
 

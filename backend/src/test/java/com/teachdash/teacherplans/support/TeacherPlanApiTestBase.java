@@ -2,6 +2,7 @@ package com.teachdash.teacherplans.support;
 
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -87,5 +88,26 @@ public abstract class TeacherPlanApiTestBase extends ApiTest {
 		for (int i = 0; i < count; i++) {
 			assignStudent(teacherId, createStudent(emailPrefix + i + "@example.com", "student-pass-1"));
 		}
+	}
+
+	/** Inserts an answer file row of the student; a row with a student is what makes it an answer file. */
+	protected void createAnswerFile(UUID teacherId, UUID studentId, long sizeBytes) {
+		UUID id = createLibraryFile(teacherId, sizeBytes);
+		jdbc.sql("update media_files set student_id = :student where id = :id")
+				.param("student", studentId)
+				.param("id", id)
+				.update();
+	}
+
+	/**
+	 * A second teacher whose plan, date, students, library file and answer file all differ from the scenario's, so a
+	 * read without the teacher filter shows.
+	 */
+	protected void createBystander() {
+		UUID teacher = createTeacher("bystander@example.com", "teacher-pass-1");
+		testPlans().set(teacher, "standard", LocalDate.of(2040, 12, 31));
+		createStudentsOf(teacher, "bystander", 4);
+		createLibraryFile(teacher, 77);
+		createAnswerFile(teacher, createStudent("bystander-answer@example.com", "student-pass-1"), 99);
 	}
 }
