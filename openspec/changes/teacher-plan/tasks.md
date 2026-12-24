@@ -25,9 +25,9 @@
 
 ## 4. Backend: endpoints
 
-- [ ] 4.1 The domain methods of `accounts`, `enrolment` and `media` that `teacherplans` needs, each over its existing query
-- [ ] 4.2 `GET /api/teacher/plan` and `GET /api/admin/teachers/{id}/plan` with `no-store`
-- [ ] 4.3 `PUT /api/admin/teachers/{id}/plan`: parser, both errors together, check order, upsert; no log statement
+- [x] 4.1 The domain methods of `accounts`, `enrolment` and `media` that `teacherplans` needs, each over its existing query
+- [x] 4.2 `GET /api/teacher/plan` and `GET /api/admin/teachers/{id}/plan` with `no-store`
+- [x] 4.3 `PUT /api/admin/teachers/{id}/plan`: parser, both errors together, check order, upsert; no log statement
 
 ## 5. Backfill check by hand
 

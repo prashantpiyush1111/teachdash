@@ -51,6 +51,11 @@ public class TeacherAdminService {
 				teacherList.countTeachers(pattern));
 	}
 
+	/** True for a teacher, active or not. */
+	public boolean isTeacher(UUID id) {
+		return users.existsByIdAndRole(id, Role.TEACHER);
+	}
+
 	/** Creates a teacher without a password on the initial tier; returns the id and the set-password link. */
 	@Transactional
 	public CreatedAccount createTeacher(String name, String email, String timeZone, String nativeLanguage,
