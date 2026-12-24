@@ -4,10 +4,10 @@
 
 One test per scenario with `@DisplayName("[<ID>] ...")`, in `com.teachdash.notifications`. Data is created directly or through existing endpoints.
 
-- [ ] 1.1 Add the stubs, each marked `STUB`: the four endpoints answering 501, `Notifications.add` doing nothing, `NotificationType` and `NotificationPair`; verify the backend test sources compile
-- [ ] 1.2 Add `V47__notifications.sql` (design D1), check that `V47` is free on `origin/main`, and write the database test `notifications/R3-S10`; verify that its inserts are refused and its delete cascades, and that it fails at its THEN on the list read (501)
-- [ ] 1.3 Write the producer tests `notifications/R1-S1`..`R1-S4`; verify each fails at its THEN
-- [ ] 1.4 Write the producer tests `notifications/R1-S5`..`R1-S9`; verify each fails at its THEN
+- [x] 1.1 Add the stubs, each marked `STUB`: the four endpoints answering 501, `Notifications.add` doing nothing, `NotificationType` and `NotificationPair`; verify the backend test sources compile
+- [x] 1.2 Add `V47__notifications.sql` (design D1), check that `V47` is free on `origin/main`, and write the database test `notifications/R3-S10`; verify that its inserts are refused and its delete cascades, and that it fails at its THEN on the list read (501)
+- [x] 1.3 Write the producer tests `notifications/R1-S1`..`R1-S4`; verify each fails at its THEN
+- [x] 1.4 Write the producer tests `notifications/R1-S5`..`R1-S9`; verify each fails at its THEN
 - [ ] 1.5 Write the read tests `notifications/R2-S1`..`R2-S6`; verify each fails at its THEN
 - [ ] 1.6 Write the marking tests `notifications/R3-S1`..`R3-S5`; verify each fails at its THEN
 - [ ] 1.7 Write the tests `notifications/R3-S6`..`R3-S9` of the end of an assignment and the races; verify that `R3-S6`..`R3-S8` fail at their THEN on the list read (501) and that `R3-S9` fails because a call ends without waiting for the held row
