@@ -132,7 +132,7 @@ All values live in `frontend/src/styles/tokens.css` and are the only place custo
 | `--editor-column-min` | `24rem` | the mockup's editor two-column layout (decided in the builder issues #116-#118) |
 | `--progress-height` | `0.375rem` | lesson step bar |
 | `--tree-indent` | `calc(var(--space-adjacent) + var(--row-action-size) / 2)` | the guide line sits under the centre of a lesson's chevron |
-| `--login-top-offset` | `12vh` | login form top, fixed per window (the mockup's value). From 40rem it is measured from the band's bottom edge; below 40rem the form starts `--space-section` below the band (#205) |
+| `--login-top-offset` | `12vh` | login form top, fixed per window (the mockup's value). From 40rem it is measured from the band's bottom edge; below 40rem the form starts `--space-section` below the band (#205); and a confirmation dialog's top |
 | `--name-min-width` | `8rem` | admin name on phones |
 | `--underline-offset` | `0.15em` | link underline |
 | `--size-visually-hidden` | `1px` | visually hidden text |
@@ -311,7 +311,7 @@ A block with the tone's fill and text, padding `--space-group`, `--radius`, icon
 
 ### Dialog
 
-Native `<dialog>`: width `min(var(--dialog-width), 100% - 2 * var(--space-group))`, no border, `--radius`, surface fill, `--shadow-overlay`, backdrop `--color-backdrop`. Head: the title (h2) and a close icon button pulled `--space-inline` into the right padding; body; foot: buttons right-aligned, `--space-button-gap` apart, stacked in a column when narrow. The safe choice comes first ("Keep active", then "Deactivate" with the danger fill). First focus skips the head close button and goes to the first field, or to the safe choice when there are no fields. Padding is `--space-block`. A dialog whose body is one loaded field keeps its height between loading, ready and load error: its body keeps the height of the field or of a two-line banner, whichever is taller, and a load error's "Try again" takes the primary's place in the foot. A delete dialog keeps the count line's height in every state, so its buttons never move.
+Native `<dialog>`: width `min(var(--dialog-width), 100% - 2 * var(--space-group))`, no border, `--radius`, surface fill, `--shadow-overlay`, backdrop `--color-backdrop`. Head: the title (h2) and a close icon button pulled `--space-inline` into the right padding; body; foot: buttons right-aligned, `--space-button-gap` apart, stacked in a column when narrow. The safe choice comes first ("Keep active", then "Deactivate" with the danger fill). First focus skips the head close button and goes to the first field, or to the safe choice when there are no fields. Padding is `--space-block`. A dialog whose body is one loaded field keeps its height between loading, ready and load error: its body keeps the height of the field or of a two-line banner, whichever is taller, and a load error's "Try again" takes the primary's place in the foot. A delete dialog keeps the count line's height in every state, so its buttons never move. A confirmation's body text is `--color-text` and is the dialog's description (`aria-describedby`), except the lesson, part and item delete dialogs, whose count line is a live region. A confirmation's top is anchored at `--login-top-offset` (`--space-group` where the window is shorter than 30rem), so it does not move when the content grows. Its request error is a banner under the footer buttons, `--space-block` below them, scrolled into view when the dialog scrolls; no space is reserved. Form dialogs stay centred, their errors above the footer.
 
 ### Menu
 
