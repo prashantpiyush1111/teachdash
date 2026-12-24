@@ -63,3 +63,52 @@ The lesson, part and item delete dialogs (R7, R12, web-content-items R3) SHALL r
 - **WHEN** the teacher opens each delete dialog with Enter on its "Delete" button, presses Tab through the dialog, and presses Escape
 - **THEN** focus is on the safe button when the dialog opens and stays there when the answer arrives, the line takes no focus, the Tab order inside the dialog is the one of R8-S3, R12-S9 and web-content-items/R3-S14, and Tab does not leave the dialog
 - **AND** Escape closes the idle dialog while the count still loads, no `DELETE` is sent, and focus returns to the "Delete" button that opened it, as R7-S7, R12-S2 and web-content-items/R3-S16 say
+
+### Requirement: R14 Timing of the count read
+
+The count SHALL be read on every open of a delete dialog and never cached, and the read SHALL be aborted when the dialog closes; an answer SHALL show only in the open that asked for it. Once Delete is pressed, the count's answer SHALL be held while the delete runs: dropped when the dialog closes, released whenever the confirm's run ends with the dialog still open (a failed delete is one case), so the line never stays on "Counting students…". Two gone flows SHALL never run for one dialog.
+
+#### Scenario: web-content-structure/R14-S1 Delete pressed while the count loads, and the delete succeeds
+- **GIVEN** the count request held and the delete answered 204
+- **WHEN** in each of the three delete dialogs the teacher presses the delete button while "Counting students…" is shown, and the count then answers 200 with 3 after the delete; in a second run the count answers 404 `NOT_FOUND` after the delete; in a third run the count answers 404 while the delete is still held, and the delete then answers 204
+- **THEN** one `DELETE` is sent, the line keeps "Counting students…" while the delete runs, and the delete's success runs as R7-S8, R12-S3 and web-content-items/R3-S17 say (the dialog closes, the row or part is removed, the status "Lesson “…” deleted.", "Part “…” deleted." or "Item deleted." is given)
+- **AND** in every run the count's answer is shown nowhere and runs no gone path: the messages "This lesson no longer exists. The list has been updated.", "This part no longer exists. The list has been updated." and "This item no longer exists. The list has been updated." are not shown, and focus is where R7-S8, R12-S3 and web-content-items/R3-S17 put it
+
+#### Scenario: web-content-structure/R14-S2 Delete pressed while the count loads, and the delete fails
+- **GIVEN** the count request held and the delete answered 500
+- **WHEN** in each of the three delete dialogs the teacher presses the delete button while "Counting students…" is shown, the count answers 200 with 3 while the delete runs, and then the delete answers 500; in a second run the count answers 500 while the delete runs; in a third run the count answers 200 with 3 only after the delete has failed
+- **THEN** while the delete runs the line still reads "Counting students…"
+- **AND** after the delete's 500 the dialog stays open with the error banner of R7-S9, R12-S6 and web-content-items/R3-S20, and the line reads the count sentence of R13-S2 in the first and third runs and "Could not count the students who see this." in the second, in the order body text, line, buttons, banner
+- **AND** the delete button is enabled again, focus is on "Keep lesson" and "Keep part" as today and on "Delete item" (web-content-items/R3-S20) and does not move when the answer is applied, and confirming again sends a second `DELETE` and no second count request
+
+#### Scenario: web-content-structure/R14-S3 A count 404 held during a failed delete runs the gone path once
+- **GIVEN** the count request held and the delete answered 500
+- **WHEN** in each of the three delete dialogs the teacher presses the delete button, the count answers 404 `NOT_FOUND` while the delete runs, and then the delete answers 500
+- **THEN** after the delete's 500 the held 404 runs that dialog's gone path of R15 once: the dialog closes, its gone message is shown once, and focus moves as R15 says
+- **AND** no error banner is left on the page and only one `DELETE` was sent
+
+#### Scenario: web-content-structure/R14-S4 A delete answered 404 runs one gone flow
+- **GIVEN** the count request held and the delete answered 404 `NOT_FOUND`
+- **WHEN** in each of the three delete dialogs the teacher presses the delete button, the delete answers 404 and the count then answers 404; in a second run the count answers 404 while the delete is held and the delete then answers 404
+- **THEN** in both runs the delete's own gone path runs once, as R7-S10, R12-S7 and web-content-items/R3-S21 say: the gone message is shown once and the lesson list, the part list or the part's items are requested again once
+- **AND** the count's 404 runs nothing
+
+#### Scenario: web-content-structure/R14-S5 A count that answers after the dialog closed is dropped
+- **GIVEN** the count request held
+- **WHEN** the teacher opens each of the three delete dialogs and closes it with the safe button, in a second run with Escape and in a third run with the close button, and the count then answers 200 with 3; in a fourth run it answers 404 `NOT_FOUND`
+- **THEN** the count request is aborted when the dialog closes, and the dialog closes as R7-S7, R12-S2, web-content-items/R3-S15 and R3-S16 say, with no `DELETE`
+- **AND** the late answer changes nothing: no dialog, line, alert or gone message appears, the list is not requested again, and focus stays on the "Delete" button that opened the dialog
+
+#### Scenario: web-content-structure/R14-S6 A stale answer never shows in another dialog
+- **GIVEN** every count request held, the course lists "Greetings" and "Past simple", in a second run the lesson holds the parts "Vocabulary" and "Quiz", and in a third run the part "Vocabulary" holds the items "Theory" and "Words"
+- **WHEN** the teacher opens the delete dialog of the first one ("Greetings", "Vocabulary", "Theory"), closes it with the safe button, opens the delete dialog of the second one ("Past simple", "Quiz", "Words", after selecting it), and then the first count answers 200 with 3 (in a further run 404 `NOT_FOUND`) and the second count answers 200 with 1
+- **THEN** two count requests were sent, one per open, each to its own content's endpoint, and the second dialog reads "Counting students…" until its own answer and then "1 student loses access to this lesson, and the answers in it are deleted." (the part and item sentences of R13-S3 in the other runs)
+- **AND** the first answer is never shown, and its 404 closes nothing, removes nothing and shows no gone message
+- **AND** across dialog kinds on the lesson page, with the parts "Vocabulary" (the items "Theory" and "Words") and "Quiz": in a fourth run the teacher opens the delete dialog of "Quiz", closes it with the safe button, selects "Theory" and opens its delete dialog, and the part's count then answers 404 `NOT_FOUND` (in a further run 200 with 3) and the item's count 200 with 1; in a fifth run the reverse, the item dialog of "Theory" first and then the part dialog of "Quiz", with the item's count answering 404 (in a further run 200 with 3) and the part's 200 with 1
+- **AND** in the fourth and fifth runs the first answer is never shown and its 404 runs no gone path: the open dialog stays open, no part and no row leaves, and no alert or gone message is shown; the open dialog reads "Counting students…" until its own answer and then the item or part sentence of R13-S3 for 1
+
+#### Scenario: web-content-structure/R14-S7 Reopening the same dialog reads the count again
+- **GIVEN** the count of "Past simple" answered 200 with 3 on the first read, and the second read held and then answered 200 with 0; the same for the part "Quiz" and the item "Theory"
+- **WHEN** the teacher opens its delete dialog, closes it with the safe button and opens it again
+- **THEN** a second count request is sent on the second open, the reopened dialog reads "Counting students…" and not the earlier count until its own answer arrives, and then shows no count line
+- **AND** in a second run the first read is still held when the dialog is closed and reopened, the first read's answer (3) arrives while the second open waits, and it is not shown; only the second read's answer is shown

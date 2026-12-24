@@ -28,6 +28,7 @@ Prefer the shared component. #999 (`CloseAllLessonsDialog`) and #984 (edits `des
 - D7. Row hover applies to data rows only, not the follow row; `muted` row words and "Deactivate" (danger fill) are unchanged; the pressed fill is unchanged.
 - D8. First focus, focus after a failure, `role="alert"` and all copy are unchanged.
 - D9. #999 `CloseAllLessonsDialog`: whoever merges second adapts it (pass `body` and `error`, drop its `Text` and `StatusMessage`); nothing fails without it. Not touched here.
+- D10 (2026-12-24). web-content-structure R14-S2 and web-student-content R8-S5 and R9-S4 become MODIFIED: only the order words change (body text, line, buttons, banner; the alert below its buttons), no assertion is dropped and all else in each scenario stays word for word. Reason: on main they put the alert above the buttons, against owner decision 4 ("the error stands below the footer buttons"), which web-client R50-S4 already states for these dialogs.
 
 ### Research
 
@@ -54,7 +55,8 @@ None.
 ### Modified Capabilities
 
 - `web-client`: ADDED R50 "Confirmation dialogs"; MODIFIED R38 "Data table wide layout" (new S7).
-- `web-content-structure`: MODIFIED R13 "The delete dialogs show the affected students" (the line is no longer muted; S1 and S6).
+- `web-content-structure`: MODIFIED R13 "The delete dialogs show the affected students" (the line is no longer muted; S1 and S6) and R14 "Timing of the count read" (S2: the banner comes after the buttons).
+- `web-student-content`: MODIFIED R8 "A student starts one item again, and an item in sent homework is read-only" (S5) and R9 "A student starts the lesson again, in Russian, on phones and by keyboard" (S4): the alert is below the buttons.
 
 ## Out of scope
 
@@ -72,6 +74,7 @@ Frontend only: `ui/Dialog`, `ui/Text`, `ui/DataTable`, `ui/Button.module.css`, t
 - No screen reader was run: agents check only the accessible name and description in the browser's accessibility tree. The pass with a real screen reader (VoiceOver: course delete reads title and body once, then the count; lesson delete reads no description) is the engineer's.
 - A visible change beyond the error: every confirmation now opens higher (about 170 px at 1280x800, 50 to 80 px at 360x640), also the ones with no request (D2).
 - Form dialogs keep the button shift that the #869 comment named for Add student and Assign student; follow-up issue #1004 (D3).
-- Reach: one ADDED requirement (web-client R50) covers the confirmations instead of MODIFIED on each feature requirement.
+- Reach: one ADDED requirement (web-client R50) covers the confirmations instead of MODIFIED on each feature requirement. The exceptions are the three scenarios that stated the alert's place above the buttons (D10).
+- Existing tests changed, because the alert moved below the footer: `pages/CoursePage.test.tsx`, `pages/PartDialogs.test.tsx` and `pages/ItemDialogs.test.tsx` (web-content-structure R14-S2) and `pages/StudentLessonPage.test.tsx` (web-student-content R9-S4). Only the asserted order changes; the number of assertions is the same (D10).
 - R13 and R38 had to be at most 500 characters to be MODIFIED: their detail stays in their scenarios, with no behaviour change and every scenario ID kept.
 - If #999 merges without the adaptation, "Close all lessons" stays muted, undescribed and centred, and no test fails (D9).

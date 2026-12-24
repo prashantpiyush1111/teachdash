@@ -114,6 +114,7 @@ PR #984 edits other regions of this file (its hunks start at lines 275, 319, 340
 - `frontend/src/confirmationDialogs.test.tsx` (Vitest): R50-S1, R50-S4.
 - `frontend/e2e/confirmationDialogs.spec.ts` (Playwright, stubbed requests): R50-S2, S3, S5, S6.
 - `frontend/e2e/dataTable.spec.ts`: R38-S7.
+- Existing tests changed (cbb9c3b9f), because their scenarios now put the alert after the footer buttons (proposal D10): the order assertions of `pages/CoursePage.test.tsx`, `pages/PartDialogs.test.tsx` and `pages/ItemDialogs.test.tsx` (web-content-structure R14-S2) and of `pages/StudentLessonPage.test.tsx` (web-student-content R9-S4). Same number of assertions, none loosened. The R8-S5 test asserts no order and does not change.
 - Existing tests expected to stay green: the `line.className` assertions of `CoursePage.test.tsx`, `PartDialogs.test.tsx`, `ItemDialogs.test.tsx`; their "no `aria-describedby`" assertions; `e2e/deleteDialogs.spec.ts` (the element before the buttons is still the count line); `styles/cssRules.test.ts` R27-S5 and S7 (the new rule is inside the hover block and uses no `:has`).
 
 ## Risks / Trade-offs
