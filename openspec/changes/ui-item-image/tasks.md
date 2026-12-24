@@ -31,14 +31,14 @@ Frontend only: no "Failing tests" section and no test review. Each group lands i
 
 ## 4. The student View (R3)
 
-- [ ] 4.1 `View.tsx` and `View.module.css`: the figure, `ImageFrame` states, the caption, the link, the failed state with `ErrorWithRetry`, the retry and its focus rules, the UI and content `lang` (design.md decisions 8 and 9). Tests: web-item-image/R3-S1 and R3-S4 (Vitest); R3-S2 (including the image below the fold, on `desktop-chromium` and `phone-safari`), R3-S3, R3-S5, R3-S6 and R3-S10 as Playwright tests of `itemImage.spec.ts` (sizes, ratios, the lazy load, the focus ring and the retry need a real browser).
-- [ ] 4.2 Real backend: R3-S7, R3-S8; phone projects: R3-S9.
-- [ ] 4.3 Run lint, format check, unit tests, build, `scripts/check-scenario-coverage.sh` and `itemImage` on `desktop-chromium`, then on `phone-chrome` and `phone-safari` once.
+- [x] 4.1 `View.tsx` and `View.module.css`: the figure, `ImageFrame` states, the caption, the link, the failed state with `ErrorWithRetry`, the retry and its focus rules, the UI and content `lang` (design.md decisions 8 and 9). Tests: web-item-image/R3-S1 and R3-S4 (Vitest); R3-S2 (including the image below the fold, on `desktop-chromium` and `phone-safari`), R3-S3, R3-S5, R3-S6 and R3-S10 as Playwright tests of `itemImage.spec.ts` (sizes, ratios, the lazy load, the focus ring and the retry need a real browser).
+- [x] 4.2 Real backend: R3-S7, R3-S8; phone projects: R3-S9.
+- [x] 4.3 Run lint, format check, unit tests, build, `scripts/check-scenario-coverage.sh` and `itemImage` on `desktop-chromium`, then on `phone-chrome` and `phone-safari` once.
 
 ## 5. Preview and outline row (R4)
 
-- [ ] 5.1 The preview box and the lesson preview page over `project(payload)` (the muted line for no usable image), the outline row text. Tests: web-item-image/R4-S3 (the box, a component test) and R4-S4 (Vitest over the lesson page); Playwright in `itemImage.spec.ts`: R4-S2 (80rem, two columns, the preview box) and the lesson preview page half of R4-S3 over the real backend.
-- [ ] 5.2 Run lint, format check, unit tests, build, `scripts/check-scenario-coverage.sh --strict` and `itemImage` on `desktop-chromium`.
+- [x] 5.1 The preview box and the lesson preview page over `project(payload)` (the muted line for no usable image), the outline row text. Tests: web-item-image/R4-S3 (the box, a component test) and R4-S4 (Vitest over the lesson page); Playwright in `itemImage.spec.ts`: R4-S2 (80rem, two columns, the preview box) and the lesson preview page half of R4-S3 over the real backend.
+- [x] 5.2 Run lint, format check, unit tests, build, `scripts/check-scenario-coverage.sh --strict` and `itemImage` on `desktop-chromium`.
 
 ## 6. Merge, full run, shots, live check
 

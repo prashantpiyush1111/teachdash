@@ -21,6 +21,8 @@ import { post } from './itemSetup'
 export type SeedItem = {
   type: string
   title?: string | null
+  // The payload, or a function that makes it with the teacher's page logged in (an item that
+  // needs a file in the library first).
   payload: unknown
 }
 export type SeedPart = { title: string; items: SeedItem[] }
@@ -130,7 +132,10 @@ export async function seedStudent(
       for (const item of part.items) {
         const body: Record<string, unknown> = {
           type: item.type,
-          payload: item.payload,
+          payload:
+            typeof item.payload === 'function'
+              ? await (item.payload as (page: Page) => Promise<unknown>)(page)
+              : item.payload,
         }
         if (item.title) body.title = item.title
         const made = await post(page, `${path}/${createdPart.id}/items`, body)
