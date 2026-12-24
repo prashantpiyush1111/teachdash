@@ -75,6 +75,27 @@ const students = [
 const PATH = '/teacher/courses/c1/students/s1'
 const LESSONS = 'GET teacher/courses/c1/students/s1/lessons'
 const STUDENTS = 'GET teacher/courses/c1/students'
+const PROGRESS = 'GET teacher/courses/c1/students/s1/progress'
+
+// A valid progress answer with nothing to show; the tests of the counts pass their own.
+function progressBody() {
+  return { lessons: [], total: counts(0, 0, 0, 0) }
+}
+
+function counts(
+  correct: number,
+  wrong: number,
+  unchecked: number,
+  unanswered: number,
+) {
+  return {
+    answerable: correct + wrong + unchecked + unanswered,
+    correct,
+    wrong,
+    unchecked,
+    unanswered,
+  }
+}
 
 type Route = (init: RequestInit) => Response | Promise<Response>
 
@@ -92,6 +113,9 @@ function backend(routes: Record<string, Route> = {}, role = 'TEACHER') {
     }
     if (key === STUDENTS) {
       return Promise.resolve(json(students))
+    }
+    if (key === PROGRESS) {
+      return Promise.resolve(json(progressBody()))
     }
     if (key === 'GET teacher/courses/c1') {
       return Promise.resolve(

@@ -10,7 +10,7 @@ Frontend-only change: no "Failing tests" section and no test review task (no tes
 
 ## 2. Teacher page
 
-- [ ] 2.1 Existing test change (RD13, engineer must look): add a progress route to the mock of `StudentLessonsPage.test.tsx`; no assertion removed, no THEN changed. Done when the existing tests of that file pass as before.
+- [x] 2.1 Existing test change (RD13, engineer must look): add a progress route to the mock of `StudentLessonsPage.test.tsx`; no assertion removed, no THEN changed. Done when the existing tests of that file pass as before.
 - [ ] 2.2 `StudentLessonsPage`: the own progress effect (loading, ready, failed), counts per row, the total, the loading line, the error with "Try again" and its `focusUnmoved` focus, the progress request sent in the same moment as the list's and shown only while the list is shown, a 401 and a 403 handled as the page's other requests, the list's "Try again" also asking for progress, ids in both answers only, no refresh after Open or Close; unit tests of web-course-students/R11-S1 to R11-S14 and the teacher half of web-student-content/R13-S1. Done when they and the existing tests of the file pass.
 - [ ] 2.3 Playwright (existing `studentLessonsFit` or a new spec in the same area): web-course-students/R11-S1 and R11-S5 with real counts, and the teacher half of web-student-content/R13-S2 (360 px, `en` and `ru`), R13-S3 (keyboard order) and R13-S4 (200% zoom). Done when they and the existing e2e files of the page pass on desktop-chromium.
 
