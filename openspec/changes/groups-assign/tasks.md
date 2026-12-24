@@ -33,7 +33,7 @@
 
 - [x] 5.1 Make `addMember` apply the group's courses and open lessons (design D3); verify `GroupMembershipAccessTest`, `GroupAccessRaceTest` and the existing `GroupMembersTest` and `GroupMembersCleanupTest` pass
 
-- [ ] 5.2 Mutation check as in 3.2: in `addMember`, read the group's courses before the teacher-row lock; `groups/R6-S6` turns red. Remove the transaction's rollback (each write in its own transaction): `groups/R4-S8`, `R5-S8` and `R6-S4` turn red
+- [x] 5.2 Mutation check as in 3.2: in `addMember`, read the group's courses before the teacher-row lock; `groups/R6-S6` turns red. Remove the transaction's rollback (each write in its own transaction): `groups/R4-S8`, `R5-S8` and `R6-S4` turn red
 
 ## 6. Verification (backend)
 
