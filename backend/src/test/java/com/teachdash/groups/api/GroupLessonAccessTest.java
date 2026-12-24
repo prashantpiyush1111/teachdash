@@ -570,4 +570,119 @@ class GroupLessonAccessTest extends AnswersApiTest {
 		assertEquals(lessonRecords, readGroupLessons());
 		assertEquals(access, readAccess());
 	}
+
+	@Test
+	@DisplayName("[groups/R5-S11] Closing one lesson keeps the group's other open lessons")
+	void closingOneLessonKeepsTheGroupsOtherOpenLessons() {
+		// given teacher A with a course with "Басни" and "Пушкин", both recorded as open for "Утро" and open for
+		// its member "Анна"
+		UUID teacherA = createTeacher("a@example.com", "teacher-pass-1");
+		UUID course = createCourse(teacherA, "Литература 9 класс", "ru", "ru");
+		UUID fables = createLesson(teacherA, course, "Басни", 1);
+		UUID pushkin = createLesson(teacherA, course, "Пушкин", 2);
+		UUID utro = insertGroup(teacherA, "Утро");
+		insertGroupCourse(utro, course);
+		insertGroupLesson(utro, fables);
+		insertGroupLesson(utro, pushkin);
+		UUID anna = insertOwnStudent(teacherA, "Анна", "anna@example.com");
+		insertGroupMember(utro, anna);
+		assignCourse(course, anna);
+		createAccess(course, anna, fables);
+		createAccess(course, anna, pushkin);
+		var accessToPushkin = readAccess().stream().filter(row -> row.lessonId().equals(pushkin)).toList();
+		assertEquals(1, accessToPushkin.size());
+		TestClient teacher = loggedInAs("a@example.com");
+
+		// when teacher A closes "Басни" for "Утро" and then lists the lessons for the group
+		var closed = teacher.delete(groupLessonAccessPath(utro, course, fables));
+		var listed = teacher.get(groupLessonsPath(utro, course));
+
+		// then the close is 204
+		assertDone(closed);
+		// and "Басни" has no record and is closed for "Анна", and "Пушкин" keeps its record and her access
+		assertEquals(List.of(new GroupLessonRow(utro, course, pushkin)), readGroupLessons());
+		assertEquals(accessToPushkin, readAccess());
+		// and the list has "Пушкин" alone open
+		listed.then().statusCode(200);
+		assertEquals(List.of(
+				lessonItem(fables, "Басни", 1, false),
+				lessonItem(pushkin, "Пушкин", 2, true)),
+				listed.jsonPath().<Map<String, Object>>getList("$"));
+	}
+
+	@Test
+	@DisplayName("[groups/R5-S12] A course held only by another group of the teacher is not found")
+	void aCourseHeldOnlyByAnotherGroupOfTheTeacherIsNotFound() {
+		// given teacher A with "Morning" holding "English B1", "Evening" holding "Maths" with "Algebra" open for
+		// it, and "Anna", a member of "Morning" only, assigned to both courses with "Algebra" open one by one
+		UUID teacherA = createTeacher("a@example.com", "teacher-pass-1");
+		UUID english = createCourse(teacherA, "English B1", "ru", "en");
+		UUID maths = createCourse(teacherA, "Maths", "ru", "ru");
+		UUID algebra = createLesson(teacherA, maths, "Algebra", 1);
+		UUID morning = insertGroup(teacherA, "Morning");
+		insertGroupCourse(morning, english);
+		UUID evening = insertGroup(teacherA, "Evening");
+		insertGroupCourse(evening, maths);
+		insertGroupLesson(evening, algebra);
+		UUID anna = insertOwnStudent(teacherA, "Anna", "anna@example.com");
+		insertGroupMember(morning, anna);
+		assignCourse(english, anna);
+		assignCourse(maths, anna);
+		createAccess(maths, anna, algebra);
+		var courseRecords = readGroupCourses();
+		var lessonRecords = readGroupLessons();
+		var access = readAccess();
+		assertEquals(List.of(2, 1, 1), List.of(courseRecords.size(), lessonRecords.size(), access.size()));
+		TestClient teacher = loggedInAs("a@example.com");
+
+		// when teacher A sends the open, the close and the list request for "Maths" and "Algebra" on "Morning"
+		List<Response> responses = new ArrayList<>();
+		addAll(responses, teacher, morning, maths, algebra);
+
+		// then every response is 404
+		assertEquals(3, responses.size());
+		for (Response response : responses) {
+			assertNotFound(response);
+		}
+		// and the records of both groups and the access of "Anna" are unchanged
+		assertEquals(courseRecords, readGroupCourses());
+		assertEquals(lessonRecords, readGroupLessons());
+		assertEquals(access, readAccess());
+	}
+
+	@Test
+	@DisplayName("[groups/R5-S13] Closing skips a member unassigned from the course")
+	void closingSkipsAMemberUnassignedFromTheCourse() {
+		// given teacher A with a course recorded for "Утро" with "Анна" and "Борис", both assigned, a lesson open
+		// for the group and both, and "Борис" then unassigned from the course one by one
+		UUID teacherA = createTeacher("a@example.com", "teacher-pass-1");
+		UUID course = createCourse(teacherA, "Литература 9 класс", "ru", "ru");
+		UUID fables = createLesson(teacherA, course, "Басни", 1);
+		UUID utro = insertGroup(teacherA, "Утро");
+		insertGroupCourse(utro, course);
+		insertGroupLesson(utro, fables);
+		UUID anna = insertOwnStudent(teacherA, "Анна", "anna@example.com");
+		UUID boris = insertOwnStudent(teacherA, "Борис", "boris@example.com");
+		for (UUID student : List.of(anna, boris)) {
+			insertGroupMember(utro, student);
+			assignCourse(course, student);
+			createAccess(course, student, fables);
+		}
+		TestClient teacher = loggedInAs("a@example.com");
+		assertDone(teacher.delete(studentAssignmentPath(course, boris)));
+		var assignments = readAssignments();
+		assertEquals(List.of(anna), assignments.stream().map(AssignmentRow::studentId).toList());
+		assertEquals(1, readGroupLessons().size());
+
+		// when teacher A closes the lesson for the group
+		var closed = teacher.delete(groupLessonAccessPath(utro, course, fables));
+
+		// then the close is 204
+		assertDone(closed);
+		// and the lesson is closed for "Анна" and "Борис" still has no access, and the group has no lesson record
+		assertEquals(List.of(), readAccess());
+		assertEquals(List.of(), readGroupLessons());
+		// and "Борис" still has no assignment
+		assertEquals(assignments, readAssignments());
+	}
 }
