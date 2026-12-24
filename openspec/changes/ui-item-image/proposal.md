@@ -50,6 +50,14 @@ Unattended run (orchestrator mode). The issue's Scope, Contract and Decisions (#
 - F6 fixed as the critic proposed, decided by the orchestrator in an unattended run: the first non-blank line by `isBlank`, a U+00A0 case in R4-S5, the blank-values input of R4-S4 marked mocked.
 - F7 fixed as the critic proposed, decided by the orchestrator in an unattended run: two crops added (shots 16 and 17) and the editor's loading state listed under "Not shot".
 
+### Code phase, decided by the orchestrator in an unattended run
+
+- **D22 Existing tests edited.** Under design.md "Existing tests this change edits": lists gain "Image", counts 15 to 16, picker indexes shift by one, picker viewport heights +80 px (53892192); also `gapFill/{Editor,View}.test.tsx` (picker button index 4 to 5) and `e2e/itemReorder.spec.ts` R4-S1 (Material count 4 to 5, ed435c46), not in the design list. No assertion dropped; a fresh `reviewer` checked the diff (`reviewer-1.md`, nothing weakened).
+- **D23 Code details.** `ui/EditorPane.tsx` carries `data-editor-region` for the `draftFocus` lookup; the loaded image's edge is an inset outline, not a border, so the image keeps its exact size (R3-S3); `e2e/studentSetup.ts` accepts a payload computed from the teacher's page.
+- **D24 Merge of main.** `origin/main` merged at 1ef7312d before the full run (no conflicts; main changed web-content-items R1, R3 and web-media R3, none modified here).
+- **D25 Review round 1.** code-gate-reviewer-1 F1-F5 and visual-reviewer-1 F1-F6 fixed as proposed (2a780056, d71a40a0); for visual F4 "Replace image" and "Keep the current image" start at the field edge in Image only, Picture labels keeps its inset; shots 18 and 19 added to the shot list.
+- **D26 Flaky tests seen.** `items/sort/Editor.test.tsx` R2-S11 failed once under load (comment on #969); `items.spec.ts` R2-S22 failed once under load and passed in the full run.
+
 ### Readings where the issue and the log are silent (not decisions; each is one line to change)
 
 1. An open replacement that has given no new file (canceled or failed) does not block Save: the item keeps its stored image and the `PATCH` sends it (the issue only disables Save while an upload runs; Picture labels blocks it, this type does not).
