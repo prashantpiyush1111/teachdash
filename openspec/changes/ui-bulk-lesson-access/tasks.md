@@ -20,8 +20,8 @@ A frontend change: no "Failing tests" section and no test review task. Every tes
 
 ## 3. Frontend: shots and checks
 
-- [ ] 3.1 Take the shot list and do the live-check items of `design.md`; verify the files are in `frontend/screenshots/ui-bulk-lesson-access/` and the live checks are recorded
-- [ ] 3.2 Run `scripts/check-scenario-coverage.sh`, `openspec validate ui-bulk-lesson-access --strict` and the frontend lint and build; verify all pass
+- [x] 3.1 Take the shot list and do the live-check items of `design.md`; verify the files are in `frontend/screenshots/ui-bulk-lesson-access/` and the live checks are recorded
+- [x] 3.2 Run `scripts/check-scenario-coverage.sh`, `openspec validate ui-bulk-lesson-access --strict` and the frontend lint and build; verify all pass
 
 ## Workflow follow-up
 
