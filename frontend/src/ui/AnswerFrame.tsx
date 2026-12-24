@@ -58,13 +58,13 @@ export function AnswerFrame({
   itemId: string
   content: unknown
   lang: Lang
-  // The item's title, if it has one: it names the "Start again" button.
+  // The item's title, if it has one: it names the "Answer again" button.
   title?: string | null
   // The stored entry the page read with the lesson, if the item has one.
   stored: StoredAnswer | undefined
   // The `PUT` of the answer with its body.
   send: (itemId: string, body: unknown) => Promise<SentAnswer>
-  // The `DELETE` of the answer ("Start again").
+  // The `DELETE` of the answer ("Answer again").
   remove: (itemId: string) => Promise<void>
   // The answers read again after a 200.
   reread: () => Promise<StoredAnswer[]>
