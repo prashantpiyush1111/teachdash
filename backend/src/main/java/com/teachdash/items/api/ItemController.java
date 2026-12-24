@@ -124,6 +124,26 @@ class ItemController {
 		return ItemResponse.from(items.setTeacherOnly(teacherId, courseId, lessonId, partId, itemId, false));
 	}
 
+	// STUB
+	@PutMapping("/api/teacher/courses/{courseId}/lessons/{lessonId}/parts/{partId}/items/{itemId}/hint")
+	@ResponseStatus(HttpStatus.NOT_IMPLEMENTED)
+	void setHint(
+			@PathVariable UUID courseId,
+			@PathVariable UUID lessonId,
+			@PathVariable UUID partId,
+			@PathVariable UUID itemId) {
+	}
+
+	// STUB
+	@DeleteMapping("/api/teacher/courses/{courseId}/lessons/{lessonId}/parts/{partId}/items/{itemId}/hint")
+	@ResponseStatus(HttpStatus.NOT_IMPLEMENTED)
+	void clearHint(
+			@PathVariable UUID courseId,
+			@PathVariable UUID lessonId,
+			@PathVariable UUID partId,
+			@PathVariable UUID itemId) {
+	}
+
 	@DeleteMapping("/api/teacher/courses/{courseId}/lessons/{lessonId}/parts/{partId}/items/{itemId}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void delete(

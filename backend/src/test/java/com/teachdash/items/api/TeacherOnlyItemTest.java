@@ -36,7 +36,7 @@ import com.teachdash.support.TestClient;
 /** items R8 and R9-S1: the teacher-only flag. A hidden item that is a precondition is set directly in the database. */
 class TeacherOnlyItemTest extends HomeworkReviewApiTest {
 
-	private static final Set<String> ITEM_PROPERTIES = Set.of("id", "type", "title", "payload", "teacherOnly",
+	private static final Set<String> ITEM_PROPERTIES = Set.of("id", "type", "title", "payload", "teacherOnly", "hint",
 			"position", "version", "createdAt", "updatedAt");
 
 	private static String items(Object course, Object lesson, Object part) {
