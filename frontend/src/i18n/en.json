@@ -487,6 +487,14 @@
       "unchecked": "Waiting for the teacher"
     }
   },
+  "coursePicker": {
+    "field": "Course",
+    "current": "{{title}} (this course)",
+    "placeholder": "Choose a course…",
+    "required": "Choose a course.",
+    "loadFailed": "Your courses could not be loaded.",
+    "gone": "“{{course}}” no longer exists. The list has been updated."
+  },
   "lessons": {
     "pageTitleFallback": "Course",
     "add": "Add lesson",
@@ -513,6 +521,19 @@
       "submit": "Rename",
       "submitting": "Renaming…"
     },
+    "copy": {
+      "action": "Copy",
+      "actionFor": "Copy: {{title}}",
+      "title": "Copy “{{title}}”",
+      "body": "Students do not see the copy until you open it for them.",
+      "submit": "Copy lesson",
+      "submitting": "Copying…",
+      "cancel": "Cancel",
+      "close": "Close",
+      "limit": "“{{course}}” has reached the lesson limit. Choose another course or delete a lesson there.",
+      "gone": "This lesson no longer exists.",
+      "openCourse": "Open “{{course}}”"
+    },
     "move": {
       "up": "Up",
       "upFor": "Up: {{title}}",
@@ -532,6 +553,8 @@
     },
     "created": "Lesson “{{title}}” added.",
     "renamed": "Lesson renamed to “{{title}}”.",
+    "copied": "Lesson “{{title}}” copied to the end of this course.",
+    "copiedTo": "Lesson “{{title}}” copied to “{{course}}”.",
     "deleted": "Lesson “{{title}}” deleted.",
     "moved": "“{{title}}” moved to position {{position}} of {{total}}.",
     "errors": {
