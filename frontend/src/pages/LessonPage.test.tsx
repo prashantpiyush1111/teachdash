@@ -3136,10 +3136,13 @@ test('[web-content-items/R15-S5] A second draft replaces the first and at most o
 })
 
 // The entries of web-content-items R15-S9: "Stub focus" has a `tabindex="-1"` wrapper first,
-// then the input "Value" and a button "Other"; "Stub bare" holds only a `tabindex="-1"` element.
+// then a disabled button "Off", the input "Value" and a button "Other"; "Stub bare" holds only a `tabindex="-1"` element.
 function FocusEditor({ payload, onChange }: EditorProps<DraftPayload>) {
   return (
     <div tabIndex={-1} aria-label="Zone">
+      <button type="button" disabled>
+        Off
+      </button>
       <label>
         Value
         <input
@@ -3196,6 +3199,9 @@ test.each([
     expect(seen.location?.search).toBe('?item=new')
     expect(document.activeElement).not.toBe(titleField())
     expect(document.activeElement).not.toBe(
+      within(editorPane()).getByRole('button', { name: 'Off' }),
+    )
+    expect(document.activeElement).not.toBe(
       within(editorPane()).getByLabelText('Zone'),
     )
     expect(titleField()).toBeTruthy()
@@ -3204,7 +3210,9 @@ test.each([
     // and the tab order after the head is the Title field, the Editor's controls, "Save" and
     // "Discard"
     const stops = Array.from(
-      editorPane().querySelectorAll<HTMLElement>('input, button'),
+      editorPane().querySelectorAll<HTMLElement>(
+        'input, button:not(:disabled)',
+      ),
     )
     expect(stops.map((stop) => stop.textContent || stop.tagName)).toEqual([
       'INPUT',

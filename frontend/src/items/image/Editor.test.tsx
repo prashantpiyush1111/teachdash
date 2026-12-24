@@ -545,6 +545,12 @@ test.each(['held', 'canceled', 'failed'])(
     }
     await waitFor(() => expect(saveButton().disabled).toBe(false))
     expect(pane().querySelector('input[type=file]')).not.toBeNull()
+    // the control keeps its own message
+    expect(pane().textContent).toContain(
+      run === 'canceled'
+        ? bundle().media.upload.canceled
+        : bundle().media.upload.errorNetwork,
+    )
     await press(saveButton())
     await waitFor(() => expect(writes()).toHaveLength(1))
     expect(bodyOf('PATCH').payload.mediaId).toBe(F1)

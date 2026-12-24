@@ -86,6 +86,8 @@ test.each([
     expect(anchor.firstChild?.textContent).toBe(open)
     expect(anchor.textContent).toBe(`${open} ${suffix}`)
     expect(anchor.querySelector('span')?.textContent).toBe(suffix)
+    // the visible name is "Open full size" only: the suffix is visually hidden
+    expect(anchor.querySelector('span')?.className).toMatch(/visuallyHidden/)
 
     // and the order is image, caption, link
     const before = Node.DOCUMENT_POSITION_FOLLOWING
@@ -181,4 +183,27 @@ test('[web-item-image/R3-S6] "Try again" mounts the image anew and focus goes to
   expect(screen.queryByRole('alert')).toBeNull()
   expect(screen.queryByRole('button', { name: en.ui.tryAgain })).toBeNull()
   expect(document.activeElement).toBe(link(/Open full size/))
+})
+
+test('[web-item-image/R3-S6] A retry that loads after the person moved focus leaves focus where it is', () => {
+  // given a failed image and a retry pending
+  render(
+    <>
+      {view({ url: URL1, caption: 'A red bus' })}
+      <button type="button">Elsewhere</button>
+    </>,
+  )
+  fireEvent.error(image())
+  const retry = screen.getByRole('button', { name: en.ui.tryAgain })
+  retry.focus()
+  fireEvent.click(retry)
+
+  // when the person moves focus to another control and the retry then loads
+  const elsewhere = screen.getByRole('button', { name: 'Elsewhere' })
+  elsewhere.focus()
+  fireEvent.load(image())
+
+  // then the image shows and focus stays on that control, not on the link
+  expect(screen.queryByRole('button', { name: en.ui.tryAgain })).toBeNull()
+  expect(document.activeElement).toBe(elsewhere)
 })

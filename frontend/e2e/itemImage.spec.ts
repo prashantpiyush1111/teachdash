@@ -482,6 +482,14 @@ for (const size of [
       ).toBe(40)
     }
     await expect(picture).toHaveCSS('outline-style', 'solid')
+    await expect(picture).toHaveCSS(
+      'outline-color',
+      await tokenValue(page, 'outline-color', '--color-divider'),
+    )
+    await expect(picture).toHaveCSS(
+      'border-top-left-radius',
+      await tokenValue(page, 'border-top-left-radius', '--radius'),
+    )
     await expect(picture.locator('xpath=..').locator('svg')).toHaveCount(0)
   })
 }
@@ -1019,6 +1027,14 @@ test('[web-item-image/R3-S3] A loaded image keeps its own ratio and is never wid
     expect(box.width, where).toBeLessThanOrEqual(size.width + 0.5)
     expect(Math.abs(box.x - area.x), where).toBeLessThanOrEqual(1)
     await expect(img, where).toHaveCSS('outline-style', 'solid')
+    await expect(img, where).toHaveCSS(
+      'outline-color',
+      await tokenValue(page, 'outline-color', '--color-divider'),
+    )
+    await expect(img, where).toHaveCSS(
+      'border-top-left-radius',
+      await tokenValue(page, 'border-top-left-radius', '--radius'),
+    )
   }
   await expectNoSideScroll(page, 'the student page at 1280')
 })
@@ -1079,6 +1095,8 @@ for (const run of [
       await expect(text).toHaveAttribute('lang', lang)
       const box = (await text.boundingBox())!
       expect(box.x).toBeGreaterThanOrEqual(after.x)
+      // start-aligned: the text begins at the frame's padding edge, not centred
+      expect(box.x - after.x).toBeLessThanOrEqual(14)
       expect(box.x + box.width).toBeLessThanOrEqual(after.x + after.width + 0.5)
       expect(box.y + box.height).toBeLessThanOrEqual(
         after.y + after.height + 0.5,
@@ -1456,7 +1474,11 @@ test('[web-item-image/R4-S2] The preview box follows the editor and sends no req
     if (!pathname.startsWith('/api/')) return
     if (request.method() === 'GET' && pathname.startsWith('/api/media/')) return
     // the upload control's own requests: the file and the library limits
-    if (pathname.startsWith('/api/teacher/media')) return
+    if (
+      (request.method() === 'POST' && pathname === '/api/teacher/media') ||
+      (request.method() === 'GET' && pathname === '/api/teacher/media/limits')
+    )
+      return
     sent.push(`${request.method()} ${pathname}`)
   })
 
