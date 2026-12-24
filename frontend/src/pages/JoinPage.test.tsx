@@ -18,8 +18,11 @@ import ru from '../i18n/ru.json'
 import { defaultTimeZone } from '../timeZones'
 import { waitForFocus } from '../test-focus'
 import { expectLanguageRetry, languageRequests } from '../test-language-retry'
+import { fewTimeZones } from '../test-timezones'
 
 const fetchMock = vi.fn()
+// Set by the tests that call `fewTimeZones()`.
+let zoneList: ReturnType<typeof fewTimeZones> | undefined
 
 function problem(
   status: number,
@@ -173,6 +176,7 @@ beforeEach(() => {
 
 afterEach(async () => {
   cleanup()
+  zoneList?.mockRestore()
   fetchMock.mockReset()
   vi.unstubAllGlobals()
   window.history.replaceState(null, '', '/')
@@ -637,6 +641,7 @@ test('[web-auth/R7-S12] A failed join keeps the entered values', async () => {
 })
 
 test('[web-auth/R7-S12] After a failed join focus returns to the control that had it', async () => {
+  zoneList = fewTimeZones()
   const failures = [
     () => problem(429, 'RATE_LIMITED'),
     () => problem(500, 'INTERNAL_ERROR'),
@@ -1491,6 +1496,7 @@ test('[web-auth/R7-S19] A malformed email is checked by the backend', async () =
 
 test('[web-auth/R7-S20] Native language options follow the shown names', async () => {
   // given
+  zoneList = fewTimeZones()
   backend({
     languages: () =>
       json(
@@ -1501,7 +1507,10 @@ test('[web-auth/R7-S20] Native language options follow the shown names', async (
       ),
   })
   open()
-  await screen.findByRole('option', { name: 'German' })
+  // Looked up inside the select: a role query over the whole form is slow.
+  await waitFor(() =>
+    within(form.language()).getByRole('option', { name: 'German' }),
+  )
   const select = form.language()
   const texts = () => Array.from(select.options, (option) => option.textContent)
 
