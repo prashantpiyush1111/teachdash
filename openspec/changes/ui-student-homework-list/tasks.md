@@ -16,11 +16,11 @@ Run rules for every task that runs tests: every Vitest run sets `VITEST_MAX_WORK
 
 ## 2. The homework list page
 
-- [ ] 2.1 Add the API function with its validation, the due-date formatting and overdue helper, and the strings of design.md "Copy" in `en.json` and `ru.json` (reuse `homework.status.new`, `.onReview`, `.returned` and `.completed` if they are already on `main`); verify with Vitest logic tests (including a UTC-negative zone) and the bundle parity and copy-rule tests.
-- [ ] 2.2 Add the row variant in `src/ui/ShortLinkList`, the page and the route `/student/homework` under `RequireRole STUDENT` in `AppFrame`.
-- [ ] 2.3 Vitest page tests: web-homework/R11-S1 to R11-S6, R11-S8 to R11-S15, R12-S1 and R12-S2; verify they pass with `VITEST_MAX_WORKERS=4`.
-- [ ] 2.4 Playwright `e2e/studentHomework.spec.ts`: web-homework/R11-S7 (`timezoneId` "America/New_York", fixed clock), R12-S3, R12-S4 and R12-S5; verify targeted.
-- [ ] 2.5 Run lint, format check, the Vitest files of this group, build and `scripts/check-scenario-coverage.sh --strict`.
+- [x] 2.1 Add the API function with its validation, the due-date formatting and overdue helper, and the strings of design.md "Copy" in `en.json` and `ru.json` (reuse `homework.status.new`, `.onReview`, `.returned` and `.completed` if they are already on `main`); verify with Vitest logic tests (including a UTC-negative zone) and the bundle parity and copy-rule tests.
+- [x] 2.2 Add the row variant in `src/ui/ShortLinkList`, the page and the route `/student/homework` under `RequireRole STUDENT` in `AppFrame`.
+- [x] 2.3 Vitest page tests: web-homework/R11-S1 to R11-S6, R11-S8 to R11-S15, R12-S1 and R12-S2; verify they pass with `VITEST_MAX_WORKERS=4`.
+- [x] 2.4 Playwright `e2e/studentHomework.spec.ts`: web-homework/R11-S7 (`timezoneId` "America/New_York", fixed clock), R12-S3, R12-S4 and R12-S5; verify targeted.
+- [x] 2.5 Run lint, format check, the Vitest files of this group, build and `scripts/check-scenario-coverage.sh --strict`.
 
 ## 3. After the last slice
 

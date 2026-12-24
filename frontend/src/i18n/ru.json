@@ -201,6 +201,22 @@
     "loadFailed": "Не удалось загрузить курсы.",
     "listLabel": "Ваши курсы"
   },
+  "studentHomework": {
+    "listLabel": "Ваши задания",
+    "empty": "Заданий пока нет. Их даёт учитель.",
+    "loadFailed": "Не удалось загрузить задания.",
+    "untitled": "Задание без названия",
+    "due": "Срок: {{date}}",
+    "overdue": "Просрочено. Срок: {{date}}"
+  },
+  "homework": {
+    "status": {
+      "new": "Новое",
+      "onReview": "На проверке",
+      "returned": "Возвращено",
+      "completed": "Выполнено"
+    }
+  },
   "studentLessons": {
     "listLabel": "Уроки курса",
     "empty": "В\u00a0этом курсе пока нет уроков.",
