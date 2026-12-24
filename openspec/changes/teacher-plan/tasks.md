@@ -3,7 +3,7 @@
 ## 1. Failing tests
 
 - [ ] 1.1 Add `V46__teacher_plans.sql` (table, constraints and backfill as in design.md; take the next free number if V46 is taken)
-- [ ] 1.2 Add `STUB`s: the three endpoints in `teacherplans` returning 501, `PlanService.limitsOf`/`assignInitial`/`read`/`set` (not yet called from `accounts`), and `InitialPlan` checking nothing
+- [ ] 1.2 Add `STUB`s: the three endpoints in `teacherplans` returning 501, `PlanService.limitsOf`/`assignInitial`/`read`/`set` (not yet called from `accounts`), an empty `TeacherPlanRepository` (R4-S8 stubs it), and `InitialPlan` checking nothing; the `assignInitial` stub does nothing and does not throw, so R4-S8 fails at its THEN step
 - [ ] 1.3 Test support: `ApiTest` inserts a `pro` row for teachers; add `TestPlans.set` and `TestPlans.remove`
 - [ ] 1.4 Admin path tests: plans/R3-S1 (with the second teacher), R3-S2 (test clock moved forward before each `PUT`, `updated_at` asserted), R3-S3, R3-S8, R3-S9, R3-S10
 - [ ] 1.5 Request validation tests: plans/R3-S4, R3-S5, R3-S6, R3-S7
