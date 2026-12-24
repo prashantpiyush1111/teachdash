@@ -52,6 +52,6 @@ while another clone runs e2e.
 
 ## Workflow follow-up
 
-- [ ] Code review gate
-- [ ] Archive the change in the same PR
-- [ ] Mark the PR ready for the final code owner review
+- [x] Code review gate
+- [x] Archive the change in the same PR
+- Mark the PR ready for the final code owner review
