@@ -15,12 +15,12 @@ One test per scenario with `@DisplayName("[<ID>] ...")`, in `com.teachdash.notif
 
 ## 2. Test review
 
-- [ ] 2.1 Engineer approves tests in the PR. HARD STOP
+- [x] 2.1 Engineer approves tests in the PR. HARD STOP
 
 ## 3. Production code (backend)
 
-- [ ] 3.1 `NotificationRepository` and `Notifications.add` with mandatory transaction, clock and jsonb `params`; the Javadoc of `add` states that with a pair the caller holds the teacher's row (design D2); verified by `notifications/R1-S6` (outside a transaction) and `R2-S5`
-- [ ] 3.2 `LessonAccessRepository` reports the newly opened rows and `LessonAccessService` adds the notifications in the three open methods (design D3); verified by `notifications/R1-S1`..`R1-S9`
+- [x] 3.1 `NotificationRepository` and `Notifications.add` with mandatory transaction, clock and jsonb `params`; the Javadoc of `add` states that with a pair the caller holds the teacher's row (design D2); verified by `notifications/R1-S6` (outside a transaction) and `R2-S5`
+- [x] 3.2 `LessonAccessRepository` reports the newly opened rows and `LessonAccessService` adds the notifications in the three open methods (design D3); verified by `notifications/R1-S1`..`R1-S9`
 - [ ] 3.3 List and unread count: repository queries, service, `NotificationController` and records in place of the GET stubs; verified by `notifications/R2-S1`..`R2-S6`
 - [ ] 3.4 Mark one and read all in place of the POST stubs (design D5); verified by `notifications/R3-S1`..`R3-S5`
 - [ ] 3.5 The ordered deletes and their calls in `AssignmentEnding.end` and `endAll` (design D4); verified by `notifications/R3-S6`..`R3-S10`
