@@ -696,8 +696,7 @@ test('[web-item-matching/R5-S7] A corrupt item with no left item shows the form,
   )
   open()
   await screen.findByText(en.items.editor.preview.empty)
-  // A View reports its first answer in an effect, and the frame renders it one task later.
-  await act(() => new Promise<void>((done) => setImmediate(done)))
+  await act(async () => {})
   expect(document.querySelectorAll('form')).toHaveLength(1)
 
   fireEvent.click(send())
