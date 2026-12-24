@@ -24,7 +24,7 @@ removed or weaker assertions; e2e and screenshots; reformatting outside the fixe
 ## Clarifications
 
 Unattended run; the engineer was away. D1-D7 were decided by the main agent on the engineer's
-delegation, D8-D14 by the orchestrator on the same delegation.
+delegation, D8-D16 by the orchestrator on the same delegation.
 
 - D1. `skip_specs: true`. Only Vitest tests, `frontend/src/test-setup.ts` and the `test` section
   of `frontend/vite.config.ts`: no product code, no scenario. "Nothing under frontend/src" for
@@ -44,15 +44,16 @@ delegation, D8-D14 by the orchestrator on the same delegation.
 - D7. No reformatting or reordering outside the fixes. No open PR edits the files of this change
   (checked 2026-12-24 with `gh pr list`).
 - D8. The newest comment of #911 (PR #951) names two more tests. `StudentLessonPage.test.tsx`
-  web-student-content/R4-S6 (not D5's test) is not the D2 race: `ready()` ends with
-  `await act(async () => {})`, which already drains, and the test passed under the forced order
-  without the wrapper. Cause unknown, expected result "not reproduced, reported".
+  web-student-content/R4-S6 (not D5's test) passed under the forced order without the wrapper
+  (the `await act(async () => {})` in `ready()` does not wait for a scheduled React task, so it is
+  not the reason). Not reproduced, cause unknown, reported.
   `ui/InlineAnswerInput.props.test.tsx` is fully synchronous, so D2 cannot be its cause, and no
   error text was recorded: no change, reported under D5's rule.
 - D9. JoinPage uses the existing helper `fewTimeZones()` of `frontend/src/test-timezones.ts`, no
   new stub.
-- D10. Proof of D4: the full suite under a machine zone of Pacific/Auckland, before and after;
-  before, the zone-dependent failures (if any) are listed; after, none.
+- D10. Proof of D4: the full suite under a machine zone of Pacific/Auckland, before and after.
+  The baseline had no zone-dependent failure, so the setting is a guard; a temporary test showed
+  that it takes effect (the worker reports UTC).
 - D11. The wrapper runs in every test file, so the full suite is run before and after, and its
   counts and duration are compared.
 - D12. The tests of the first issue comment join the plan: `LessonPage.test.tsx` R16-S11 and
@@ -63,7 +64,18 @@ delegation, D8-D14 by the orchestrator on the same delegation.
 - D13. The forced-order file captures `setTimeout` at load too, so that fake timers cannot swallow
   React's work.
 - D14. If the wrapper does not hold a test that has no local fix in the research, its local fix is
-  a `waitFor` around the same, unchanged assertion or its precondition.
+  a `waitFor` around the same, unchanged assertion or its precondition, except as in D15.
+- D15. `StudentLessonPage.test.tsx` web-student-content/R4-S4, `items/matching/Marks.test.tsx`
+  web-item-matching/R5-S7 and `items/reorder/Answer.test.tsx` web-item-reorder/R5-S8 fail under
+  the forced order also with the wrapper: a chain of two tasks (the View reports its first answer
+  in a passive effect, the frame re-renders one task later), and the wrapper drains one. Fix: the
+  existing `await act(async () => {})` before the action becomes an explicit drain of one
+  `setImmediate` inside `act`. Not D14's `waitFor`: the wrong body is already sent when the
+  assertion runs, and the precondition is not visible in the DOM. No assertion changed. The three
+  were never seen failing in CI.
+- D16. AdminTeachersPage web-admin-teachers/R6-S9 "A search is announced once" fails under the
+  forced order with and without the wrapper only because of the forced file (its 30 ms delay is
+  longer than the test's 20 ms response; with 10 ms it passes). No change.
 
 ## Research
 

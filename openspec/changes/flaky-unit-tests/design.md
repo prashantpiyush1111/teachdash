@@ -56,24 +56,34 @@ because of this file is reported as such, with the reason.
 The forced order runs on the **whole suite**, without and with the wrapper. Every failure of both
 runs is listed, and none with the wrapper stays unexplained.
 
+`await act(async () => {})` does not wait for a scheduled React task.
+
 ## Decision rule
 
 A test counts as **fixed** only if, under the forced order, it fails without the wrapper with the
 CI error and passes with it. If the wrapper does not hold it, it gets its local fix from the
 research and the same check (fails without, passes with); with no local fix in the research, that
-fix is a `waitFor` around the same, unchanged assertion or its precondition. If it never reproduces, it is reported
-(Proofs and the #911 comment), not claimed fixed.
+fix is a `waitFor` around the same, unchanged assertion or its precondition. Where a `waitFor`
+cannot help (the wrong request is already sent and the precondition is not visible in the DOM),
+the `act` before the action drains one `setImmediate` explicitly. If it never reproduces, it is
+reported (Proofs and the #911 comment), not claimed fixed.
 
 ## Tests
 
 | Test | Cause | How sure | Planned fix |
 |---|---|---|---|
 | `pages/StudentLessonsPage.test.tsx:1190` web-client/R49-S2 | `load()` runs in an effect; the h1 found at :1181 exists before it | mechanism proven (harness), this test inferred | wrapper; else `waitFor` around :1190 |
-| `items/sort/Editor.test.tsx:1070` and `:1097` web-item-sort/R2-S11 | `press()` right after `openSaved`; the check is registered in an effect (`Editor.tsx:178-186`) | inferred | wrapper |
-| `ruPages.test.tsx:779` and `:810` web-client/R15-S3 | `online` fires before `api/useReachability.ts:76` adds the listener | inferred | wrapper |
+| `items/sort/Editor.test.tsx:1097` web-item-sort/R2-S11 | `press()` right after `openSaved`; the check is registered in an effect (`Editor.tsx:178-186`) | inferred | wrapper |
+| `items/sort/Editor.test.tsx:1070` web-item-sort/R2-S11 | same as :1097 | inferred | covered by the wrapper, not reproduced |
+| `ruPages.test.tsx:779` web-client/R15-S3 | `online` fires before `api/useReachability.ts:76` adds the listener | inferred | wrapper |
+| `ruPages.test.tsx:810` web-client/R15-S3 | same as :779 | inferred | covered by the wrapper, not reproduced |
 | `pages/CoursePage.test.tsx:392` and `:427` web-content-structure/R5-S5 (CI error at :334) | the focus restore of the failed move lands after `retry.focus()` | inferred | wrapper; else wait for focus on that Up button first |
 | `items/free-text/StudentPage.test.tsx:184` web-item-free-text/R4-S6 | suspect `entry.tsx:133` `onAnswer('')`; 150 fuzzed runs passed | unknown | forced-order run only (D5) |
-| `pages/StudentLessonPage.test.tsx:976` web-student-content/R4-S6 | unknown: `ready()` already drains; passed forced without the wrapper | unknown | none, reported as not reproduced (D8) |
+| `pages/StudentLessonPage.test.tsx:976` web-student-content/R4-S6 | unknown: passed forced without the wrapper | unknown | none, reported as not reproduced (D8) |
+| `pages/StudentLessonPage.test.tsx:906` web-student-content/R4-S4 | chain of two tasks, the wrapper drains one (D15); never seen in CI | reproduced | explicit one-task drain in `ready()` |
+| `items/matching/Marks.test.tsx:705` web-item-matching/R5-S7 | same | reproduced | explicit one-task drain before the action |
+| `items/reorder/Answer.test.tsx:675` web-item-reorder/R5-S8 | same | reproduced | explicit one-task drain in `open()` |
+| `pages/AdminTeachersPage.test.tsx:3112` web-admin-teachers/R6-S9 | only the forced file: 30 ms delay, 20 ms response (D16) | proven (passes at 10 ms) | none |
 | `pages/JoinPage.test.tsx:639` web-auth/R7-S12 | timeout: about 420 time zone options per render (240 ms per iteration, 115 ms with 3) | proven (measured) | short zone list |
 | `pages/JoinPage.test.tsx:1492` web-auth/R7-S20 | timeout: `getByRole('option')` over the whole form, 91 ms per call | cost measured, gain inferred | short zone list, scoped option query |
 | `ui/InlineAnswerInput.props.test.tsx` | fully synchronous, no error text recorded | unknown | none, reported (D8) |
@@ -94,7 +104,9 @@ the native language select, not in the whole page. Assertions and timeouts stay 
 ## Time zone
 
 `test.env.TZ = 'UTC'` in `frontend/vite.config.ts`. CI already runs in UTC, so CI does not change.
-The existing `TZ` stub in `CourseStudents.test.tsx` stays.
+The existing `TZ` stub in `CourseStudents.test.tsx` stays. The baseline under Pacific/Auckland had
+no zone-dependent failure, so the setting is a guard; a temporary test showed that it takes effect
+(the worker reports UTC).
 
 ## Risks
 
