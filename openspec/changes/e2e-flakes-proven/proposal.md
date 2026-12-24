@@ -66,6 +66,9 @@ delegation, D7-D12 by the orchestrator on the same delegation.
   it is not changed; recorded in Out of scope and on #817.
 - D12. The one-`evaluate` `titleOffset` keeps the box check: title and band both have a non-zero
   width and height, with the old message "the element has a box".
+- D13. (code phase) In the real `parts.spec.ts` the forced order of C lost the old test's click in 4
+  of 10 runs, not 6 of 6 as in D8; with the edited helper 0 of 10. It lost none until the temporary
+  code waited for the held answers before the click and logged later: the window is about 1 ms.
 
 ## Research
 
