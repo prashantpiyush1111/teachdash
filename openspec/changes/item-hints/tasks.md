@@ -25,7 +25,7 @@ One test per new scenario; update existing tests only as design D6 says. Where a
 - [x] 4.1 Lesson read and share preview (design D3); verified by `student-content/R3-S1`, `R3-S8`, `item-wordlist/R2-S1`, `item-audio/R1-S8`, `item-image/R1-S8`, `item-label-pictures/R1-S10`, `items/R13-S14` and the share preview tests
 - [x] 4.2 Student homework read; verified by `homework/R4-S2`, `R4-S3`, `R4-S7`
 - [x] 4.3 `copyForLesson`; verified by `content-copy/R1-S8`, `content-sharing/R7-S11`
-- [ ] 4.4 Mutation checks: each mutation below is made alone in the working tree, the named test is run and must fail at its THEN, then the mutation is reverted and never committed. The report gives the command, the failing assertion and a green run after the revert. A mutation that stays green means the test is fixed (a new tests gate request), not the check dropped
+- [x] 4.4 Mutation checks: each mutation below is made alone in the working tree, the named test is run and must fail at its THEN, then the mutation is reverted and never committed. The report gives the command, the failing assertion and a green run after the revert. A mutation that stays green means the test is fixed (a new tests gate request), not the check dropped
   - the active-teacher lock of the setter replaced by a plain read: `items/R13-S12`
   - `copyForLesson` without `hint`: `content-copy/R1-S8`, `content-sharing/R7-S11`
   - `hint` null in the lesson projection: `student-content/R3-S8`
@@ -43,5 +43,5 @@ One test per new scenario; update existing tests only as design D6 says. Where a
 
 ## 5. Full suite and archive
 
-- [ ] 5.1 `git fetch`; check that `V48` is newer than every migration on `origin/main` (`scripts/check-migration-order.sh`), else renumber; run the full backend suite, `spotlessCheck` and `scripts/check-scenario-coverage.sh`; all pass
+- [x] 5.1 `git fetch`; check that `V48` is newer than every migration on `origin/main` (`scripts/check-migration-order.sh`), else renumber; run the full backend suite, `spotlessCheck` and `scripts/check-scenario-coverage.sh`; all pass
 - [ ] 5.2 Workflow follow-up: code review gate, archive in the same PR, mark the PR ready for the final code owner review
