@@ -50,7 +50,7 @@
 
 ## Workflow follow-up
 
-- [ ] Code review gate
-- [ ] Archive in the same PR
-- [ ] At archive, replace the Purpose of `openspec/specs/plans/spec.md` with: "The catalogue of tiers a teacher can be on, with the limits of each, and each teacher's plan: which tier, until when, and how much of it is used. Kept in the database; the admin reads the catalogue and sets and reads any teacher's plan, a teacher reads the catalogue and the own plan."
+- [x] Code review gate
+- [x] Archive in the same PR
+- [x] At archive, replace the Purpose of `openspec/specs/plans/spec.md` with: "The catalogue of tiers a teacher can be on, with the limits of each, and each teacher's plan: which tier, until when, and how much of it is used. Kept in the database; the admin reads the catalogue and sets and reads any teacher's plan, a teacher reads the catalogue and the own plan."
 - [ ] Mark the PR ready for the final code owner review
