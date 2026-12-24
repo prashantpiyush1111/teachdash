@@ -45,9 +45,9 @@ while another clone runs e2e.
 
 ## 7. PR
 
-- [ ] 7.1 PR blocks: "Proofs" (the forced-order file text, the numbers, each test's result) and
+- [x] 7.1 PR blocks: "Proofs" (the forced-order file text, the numbers, each test's result) and
       "Decisions to check". Proof: the blocks in the PR.
-- [ ] 7.2 Comment on #911 (`scripts/flow/issue-comment`) with what did not reproduce or was left
+- [x] 7.2 Comment on #911 (`scripts/flow/issue-comment`) with what did not reproduce or was left
       unchanged. Proof: the comment link.
 
 ## Workflow follow-up
