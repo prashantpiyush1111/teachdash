@@ -1,3 +1,4 @@
+import { configure, getConfig } from '@testing-library/react'
 import { afterEach } from 'vitest'
 import { installViewportStub, resetViewport } from './test-viewport'
 
@@ -22,3 +23,17 @@ if (typeof HTMLDialogElement !== 'undefined') {
 // `Tooltip`'s hover logic runs and sees `(hover: hover)` as false.
 installViewportStub()
 afterEach(resetViewport)
+
+// `findBy*` and `waitFor` return after React's commit but before its passive effects, and
+// under load RTL's own `setTimeout(0)` drain can run before them. One `setImmediate` more
+// lets the effects run first. It is captured here, so fake timers cannot swallow it.
+const prev = getConfig().asyncWrapper
+const later = setImmediate
+configure({
+  asyncWrapper: (cb) =>
+    prev(async () => {
+      const r = await cb()
+      await new Promise((res) => later(res))
+      return r
+    }),
+})

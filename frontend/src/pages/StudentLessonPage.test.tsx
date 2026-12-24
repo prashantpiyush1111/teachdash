@@ -776,7 +776,8 @@ const sendButtons = () =>
 // The gap-fill View reports its fitted answer in an effect after it mounts: let it settle.
 async function ready() {
   await screen.findByText('Practice')
-  await act(async () => {})
+  // A View reports its first answer in an effect, and the frame renders it one task later.
+  await act(() => new Promise<void>((done) => setImmediate(done)))
 }
 
 test('[web-student-content/R4-S1] An answerable item has a form with one Send button', async () => {

@@ -130,7 +130,8 @@ async function open() {
     { onCaughtError },
   )
   await screen.findByRole('button', { name: /^(Send|Отправить)$/ })
-  await act(async () => {})
+  // A View reports its first answer in an effect, and the frame renders it one task later.
+  await act(() => new Promise<void>((done) => setImmediate(done)))
   return view
 }
 
