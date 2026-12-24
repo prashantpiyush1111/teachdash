@@ -89,3 +89,30 @@ test('A body that is not progress throws', async () => {
   answer({ lessons: [], total: { answerable: 1 } })
   await expect(getStudentProgressForTeacher('c1', 's1')).rejects.toThrow()
 })
+
+test('A lesson entry that is not valid throws', async () => {
+  // the teacher entry misses a count
+  answer({
+    lessons: [
+      {
+        lessonId: 7,
+        title: 'Greetings',
+        position: 1,
+        open: true,
+        answerable: 5,
+        correct: 2,
+        unchecked: 1,
+        unanswered: 1,
+      },
+    ],
+    total: counts,
+  })
+  await expect(getStudentProgressForTeacher('c1', 's1')).rejects.toThrow()
+
+  // the open flag is not a boolean
+  answer({
+    lessons: [{ lessonId: 4, title: 'Numbers', position: 2, open: 'yes' }],
+    total: counts,
+  })
+  await expect(getMyProgress('c1')).rejects.toThrow()
+})
