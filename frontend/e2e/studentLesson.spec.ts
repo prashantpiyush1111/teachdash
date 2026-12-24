@@ -1627,13 +1627,13 @@ for (const width of [1280, 360, 320]) {
     await send(page)
     await expect(resultWord(page, en.studentLesson.result.wrong)).toBeVisible()
     await expect(sendButton(page)).toBeFocused()
-    // the answered item shows "Start again" after its result block (R8-S1)
+    // the answered item shows "Answer again" after its result block (R8-S1)
     await expect(
-      page.getByRole('button', { name: 'Start again: Colours', exact: true }),
+      page.getByRole('button', { name: 'Answer again: Colours', exact: true }),
     ).toBeVisible()
 
     // the focusable controls of the page are the back control (the link on a wide screen, the
-    // title bar's button below 64rem), the inputs, Send and "Start again"; the lesson has no
+    // title bar's button below 64rem), the inputs, Send and "Answer again"; the lesson has no
     // second answered item, so the lesson button is the one that follows
     const lessonAction = en.studentLesson.restart.lesson.action
     const wide = width >= 1024
@@ -1653,10 +1653,10 @@ for (const width of [1280, 360, 320]) {
       'Gap 2',
       'Gap 3',
       en.studentLesson.send,
-      'Start again: Colours',
+      'Answer again: Colours',
       lessonAction,
     ])
-    // Tab walks the inputs in order, then Send, "Start again" and the lesson button
+    // Tab walks the inputs in order, then Send, "Answer again" and the lesson button
     const key = tabKey(browserName)
     await page
       .getByRole(wide ? 'link' : 'button', { name: `Back: ${COURSE_TITLE}` })
@@ -1678,7 +1678,7 @@ for (const width of [1280, 360, 320]) {
       'Gap 2',
       'Gap 3',
       en.studentLesson.send,
-      'Start again: Colours',
+      'Answer again: Colours',
       lessonAction,
     ])
     // no result row, message or live region is a tab stop
@@ -1967,7 +1967,7 @@ async function restartPage(
 }
 
 for (const width of [1280, 360]) {
-  test(`[web-student-content/R8-S1] "Start again" stands after the result block of an answered item that is not locked, at ${width} px`, async ({
+  test(`[web-student-content/R8-S1] "Answer again" stands after the result block of an answered item that is not locked, at ${width} px`, async ({
     page,
     playwright,
     baseURL,
@@ -2028,10 +2028,10 @@ for (const width of [1280, 360]) {
 
     // the item with no stored answer, the theory item and the locked item have no such button
     await expect(
-      page.getByRole('button', { name: /^Start again/ }),
+      page.getByRole('button', { name: /^Answer again/ }),
     ).toHaveCount(2)
     await expect(
-      form(page, 2).getByRole('button', { name: /^Start again/ }),
+      form(page, 2).getByRole('button', { name: /^Answer again/ }),
     ).toHaveCount(0)
     await expect(form(page, 2).getByRole('button')).toHaveCount(1)
     await expect(form(page, 3).getByRole('button')).toHaveCount(0)
@@ -2049,7 +2049,7 @@ test('[web-student-content/R8-S3] While the delete runs the dialog stays open', 
 }) => {
   const { calls } = await restartPage(page, playwright, baseURL)
   const removal = await stubDelete(page, ITEM_DELETE, noContent, true)
-  const opener = startAgain(page, 'Start again: Colours')
+  const opener = startAgain(page, 'Answer again: Colours')
   await activate(opener)
   const dialog = page.getByRole('dialog', {
     name: en.studentLesson.restart.item.title,
@@ -2103,7 +2103,7 @@ test('[web-student-content/R8-S4] A 204 gives the item back unanswered and leave
   const before = calls.length
   const bodies = sentBodies(page)
 
-  await activate(startAgain(page, 'Start again: Colours'))
+  await activate(startAgain(page, 'Answer again: Colours'))
   const dialog = page.getByRole('dialog')
   await dialog
     .getByRole('button', { name: en.studentLesson.restart.item.action })
@@ -2119,9 +2119,9 @@ test('[web-student-content/R8-S4] A 204 gives the item back unanswered and leave
   await expect(resultWord(page, en.studentLesson.result.wrong, 0)).toHaveCount(
     0,
   )
-  await expect(frame.getByRole('button', { name: /^Start again/ })).toHaveCount(
-    0,
-  )
+  await expect(
+    frame.getByRole('button', { name: /^Answer again/ }),
+  ).toHaveCount(0)
   const send = frame.getByRole('button', { name: en.studentLesson.send })
   await expect(send).toBeEnabled()
   await expect(send).toBeFocused()
@@ -2262,7 +2262,7 @@ test('[web-student-content/R9-S3] A 204 reads the lesson and the answers again, 
   await expect(kept.getByText(en.studentLesson.locked)).toBeVisible()
   await expect(kept.getByRole('textbox')).toHaveValue('cat')
   await expect(resultWord(page, en.studentLesson.result.wrong, 3)).toBeVisible()
-  await expect(page.getByRole('button', { name: /^Start again/ })).toHaveCount(
+  await expect(page.getByRole('button', { name: /^Answer again/ })).toHaveCount(
     0,
   )
   await expect(lessonButton(page)).toHaveCount(0)
@@ -2406,7 +2406,7 @@ test('[web-student-content/R9-S7] Both restarts work by keyboard', async ({
         '',
     )
 
-  // the order on the page: the back link, each item's inputs, "Send", "Start again", then the lesson button
+  // the order on the page: the back link, each item's inputs, "Send", "Answer again", then the lesson button
   await page.getByRole('link', { name: `Back: ${COURSE_TITLE}` }).focus()
   const walked: string[] = []
   for (let step = 0; step < 8; step += 1) {
@@ -2418,10 +2418,10 @@ test('[web-student-content/R9-S7] Both restarts work by keyboard', async ({
     'Gap 2',
     'Gap 3',
     en.studentLesson.send,
-    'Start again: Colours',
+    'Answer again: Colours',
     'Gap 1',
     en.studentLesson.send,
-    'Start again: Second',
+    'Answer again: Second',
   ])
   await page.keyboard.press(key)
   expect(await active()).toBe(en.studentLesson.restart.lesson.action)
@@ -2438,7 +2438,7 @@ test('[web-student-content/R9-S7] Both restarts work by keyboard', async ({
   ).toBe(0)
 
   // the item dialog: Tab goes between its buttons and cannot leave, Escape returns focus
-  const opener = startAgain(page, 'Start again: Colours')
+  const opener = startAgain(page, 'Answer again: Colours')
   await activate(opener)
   const dialog = page.getByRole('dialog', {
     name: en.studentLesson.restart.item.title,
@@ -2576,7 +2576,7 @@ async function sentHomework(
   return { seed }
 }
 
-test('[web-student-content/R8-S8] An item in a homework the student sent is read-only with one line, no "Send" and no "Start again"', async ({
+test('[web-student-content/R8-S8] An item in a homework the student sent is read-only with one line, no "Send" and no "Answer again"', async ({
   page,
   playwright,
   baseURL,
@@ -2613,7 +2613,7 @@ test('[web-student-content/R8-S8] An item in a homework the student sent is read
   // the other answered item and the unanswered one are normal frames; one primary button each
   await expect(
     form(page, 1).getByRole('button', {
-      name: 'Start again: Second',
+      name: 'Answer again: Second',
       exact: true,
     }),
   ).toBeVisible()
@@ -2624,10 +2624,10 @@ test('[web-student-content/R8-S8] An item in a homework the student sent is read
     form(page, 2).getByRole('button', { name: en.studentLesson.send }),
   ).toBeVisible()
   await expect(
-    form(page, 2).getByRole('button', { name: /^Start again/ }),
+    form(page, 2).getByRole('button', { name: /^Answer again/ }),
   ).toHaveCount(0)
   await expect(page.locator('button[type="submit"]')).toHaveCount(2)
-  await expect(page.getByRole('button', { name: /^Start again/ })).toHaveCount(
+  await expect(page.getByRole('button', { name: /^Answer again/ })).toHaveCount(
     1,
   )
 })
@@ -2671,7 +2671,7 @@ test('[web-student-content/R9-S3] A lesson restart over the real backend keeps t
     resultWord(page, en.studentLesson.result.correct, 1),
   ).toHaveCount(0)
   await expect(lessonButton(page)).toHaveCount(0)
-  await expect(page.getByRole('button', { name: /^Start again/ })).toHaveCount(
+  await expect(page.getByRole('button', { name: /^Answer again/ })).toHaveCount(
     0,
   )
 

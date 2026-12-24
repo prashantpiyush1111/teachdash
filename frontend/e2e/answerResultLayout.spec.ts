@@ -117,7 +117,7 @@ function edges(page: Page, index: number) {
         .map((child) => child.getBoundingClientRect())
         .filter((box) => box.height > 1)
       const send = button.getBoundingClientRect()
-      // the result block is the child with the rows; "Start again" follows it (R8-S1)
+      // the result block is the child with the rows; "Answer again" follows it (R8-S1)
       const result = children.find((child) => child.querySelector('ol'))
       return {
         viewEnd: Math.max(...view.map((box) => box.bottom)),

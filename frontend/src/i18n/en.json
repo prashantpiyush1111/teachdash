@@ -448,9 +448,9 @@
     "itemChanged": "The teacher changed this item after your answer.",
     "restart": {
       "item": {
-        "action": "Start again",
-        "actionFor": "Start again: {{title}}",
-        "title": "Start this item again?",
+        "action": "Answer again",
+        "actionFor": "Answer again: {{title}}",
+        "title": "Answer this item again?",
         "body": "Your answer, the teacher's check and the comment will be removed. This cannot be undone. Then you can answer the item again.",
         "failed": "The answer could not be removed. Try again.",
         "done": "Answer removed. You can answer again."

@@ -109,7 +109,7 @@ const startAgain = (page: Page, lang: Lang = 'en', item = 0) =>
     name: copy(lang).items.wordBox.view.startAgain,
     exact: true,
   })
-// The lesson's own "Start again: <title>" button of an answered item (after "Send").
+// The lesson's own "Answer again: <title>" button of an answered item (after "Send").
 const restartItem = (page: Page, title: string, lang: Lang = 'en', item = 0) =>
   form(page, item).getByRole('button', {
     name: fill(copy(lang).studentLesson.restart.item.actionFor, { title }),
