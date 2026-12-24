@@ -1,7 +1,7 @@
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, expect, test } from 'vitest'
-import '../i18n'
+import i18n from '../i18n'
 import { ProgressCounts } from './ProgressCounts'
 import { ShortLinkList, ShortLinkStatusRow } from './ShortLinkList'
 
@@ -112,4 +112,23 @@ test('A status row with counts keeps the link name and shows the counts in the s
   expect(
     within(screen.getByText('Numbers').closest('li')!).queryByRole('list'),
   ).toBeNull()
+})
+
+test('A count of a thousand or more is grouped by the Russian rules in Russian', async () => {
+  await i18n.changeLanguage('ru')
+  try {
+    render(
+      <ProgressCounts
+        counts={{ correct: 1234, wrong: 0, unchecked: 0, unanswered: 0 }}
+        words={words}
+      />,
+    )
+
+    // a no-break space between the groups, not the comma of English
+    expect(screen.getByText('Correct').closest('li')!.textContent).toMatch(
+      /^Correct 1[\u00a0\u202f]234$/,
+    )
+  } finally {
+    await i18n.changeLanguage('en')
+  }
 })
