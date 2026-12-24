@@ -61,3 +61,8 @@
 .figure:has([data-image-failed]) .caption {
   margin-block-start: var(--space-block);
 }
+
+/* With no caption, the link is the new group after the failure block. */
+.figure:has([data-image-failed]):not(:has(.caption)) + .link {
+  margin-block-start: var(--space-block);
+}
