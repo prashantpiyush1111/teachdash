@@ -14,10 +14,11 @@ No question was put to the engineer (unattended run).
 4. What about the same unchecked casts elsewhere (`api/profile.ts:14`, `auth/AuthProvider.tsx:82`, `api/media.ts:30,45-48`, `api/adminTeachers.ts:78`)? Out of scope; they are follow-up issue #971. Decided by the main agent on the engineer's delegation.
 5. UI design and tests? `UI design: none`, because nothing rendered changes and the existing load-error states are reused; no screenshots. Vitest unit tests only, no new e2e test. Decided by the main agent on the engineer's delegation.
 6. What about the open PRs #951 (web-student-content R4, R8, R9) and #936 (R6, R7)? Both edit `frontend/src/api/studentLessons.ts`, in `listAnswers` and at the end of the file. This change should not need that file; if it does, the edit stays minimal and away from those lines. Neither PR modifies a requirement of this change. Decided by the main agent on the engineer's delegation.
+7. Did an existing test change beyond an addition? One mock did: `[web-profile/R1-S4]` in `ProfilePage.test.tsx` answered `student/courses` with the languages list, whose entries have no id or title; it now answers `[]`. No assertion changed. Decided by the main agent on the engineer's delegation.
 
 ## Research
 
-One angle, `frontend-researcher` (the parsers, their callers, the specs and the mocks): four parsers need a guard like `toTeacherStudent`; every caller already turns a rejection into its load error or a silent fallback, so no page code changes; no existing mock needs a change. The report predates #958 and #967; the requirement texts are copied from the current specs.
+One angle, `frontend-researcher` (the parsers, their callers, the specs and the mocks): four parsers need a guard like `toTeacherStudent`; every caller already turns a rejection into its load error or a silent fallback, so no page code changes; no existing mock needs a change (the implementation found one, Clarification 7). The report predates #958 and #967; the requirement texts are copied from the current specs.
 
 ## What Changes
 

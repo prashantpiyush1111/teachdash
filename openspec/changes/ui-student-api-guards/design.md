@@ -33,4 +33,4 @@ UI design: none, no rendered change: a malformed entry shows the screen's existi
 
 - [A guard stricter than the backend contract turns a legal answer into a load error] → Only fields the backend never sends as null are required (decision 1).
 - [One malformed course also loses the title and content language of the course and lesson pages, even when the opened course is fine] → Accepted: the lookup is silent and already has a fallback.
-- [A partial mock is now rejected] → Research found none by reading; task 1.5 checks it by a run and by a search of the Vitest mocks of `student/courses`, because the two lookups swallow a rejection and a passing run does not show it.
+- [A partial mock is now rejected] → Research found none by reading; task 1.5 found one (proposal Clarification 7). It checks this by a run and by a search of the Vitest mocks of `student/courses`, because the two lookups swallow a rejection and a passing run does not show it.
