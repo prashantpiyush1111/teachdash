@@ -12,7 +12,7 @@ Frontend only: no "Failing tests" section and no test review. The group lands it
 
 - [ ] 2.1 The `test-runner` role runs the full suite on all 3 projects (`desktop-chromium`, `phone-chrome`, `phone-safari`). Verify: it reports no failure of this change.
 - [x] 2.2 Take the shot of design.md "Shot list" into `frontend/screenshots/ui-item-reorder-length-cap/` by `.agents/zshots.md`; the temporary `zshots` spec is not committed. Verify: the shot exists.
-- [ ] 2.3 Write the PR "Live check" block from design.md "Live-check items". The change-orchestrator, not the implementer, also writes the "Decisions to check" block with `scripts/flow/pr-block decisions` (design.md "Risks / Trade-offs"). Verify: the PR description has both blocks.
+- [x] 2.3 Write the PR "Live check" block from design.md "Live-check items". The change-orchestrator, not the implementer, also writes the "Decisions to check" block with `scripts/flow/pr-block decisions` (design.md "Risks / Trade-offs"). Verify: the PR description has both blocks.
 
 ## Workflow follow-up
 
