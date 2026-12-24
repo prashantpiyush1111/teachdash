@@ -44,6 +44,8 @@ An earlier note of the clarify log (no `createdAt`, so a fallback without a date
 - **D12** (code phase) Two existing test files that `tasks.md` does not name change too: `StudentTeachersPage.test.tsx` `[web-student-teachers/R1-S6]` (`data-columns` 3 to 4, plus the Homework link) and `e2e/join.spec.ts` `[web-auth/R8-S7]` (the "Home" locator is `exact: true`, because "Home" also matches "Homework"; the same in `e2e/rail.spec.ts`). No assertion is removed. A fresh reviewer checks them with D11. Decided by the change-orchestrator on the engineer's delegation.
 - **D13** (code phase) `origin/main` was merged twice before the reviews. The first full Playwright run found verdict tests red on `main` itself, fixed there by #995, so `main` was merged again and the full run repeated. Decided by the change-orchestrator on the engineer's delegation.
 
+- **D14** (code review) The focus ring of the current "Homework" rail item touches its label (visual-reviewer F1, low). It needs another ring shape or a different `--rail-width`, a token decision (C5), so it is left out here and filed as #1000. Decided by the change-orchestrator on the engineer's delegation.
+
 ### Research angles
 
 Two angles, agreed under the delegation.
