@@ -13,7 +13,7 @@ See proposal.md. Current state:
 
 ## Goals / Non-Goals
 
-**Goals:** the `groups` R4-R6 behaviour on the existing single-student services, with every race giving 204 or 404.
+**Goals:** the `groups` R4-R6 behaviour on the existing single-student services, with every race giving the normal answers or 401, never 500, and leaving no orphan row.
 
 **Non-Goals:** bulk statements of its own, new live events, new limits, new error codes.
 
@@ -52,7 +52,7 @@ create index group_lesson_access_lesson_idx on group_lesson_access (lesson_id);
 - `group_lesson_access` has no `teacher_id`, as `lesson_access`: its teacher is that of its `group_courses` row, and every query goes through the teacher's group.
 - Course, lesson and group deletion delete the records by cascade. Deactivation deletes the groups (`GroupDeactivationListener`), so the records go with them. No Java cleanup is added.
 - No opening time: nothing reads it.
-- `V44` is taken by PR #941. Compare with `origin/main` before the code gate.
+- `V44` is taken by PR #941, so PR #966 merges only after #941: a lower version arriving after an applied one fails Flyway validation at start. If #941 is not on `main` when this PR is ready, renumber to the next number free on `origin/main` and rerun the backend tests. Compare with `origin/main` also before the code gate.
 
 ### D2. Endpoints and code
 
@@ -64,7 +64,7 @@ The member loop calls the existing services. Before an open or close it asks `Le
 
 ### D3. Locks
 
-Every new write and the member add take the teacher row as their first statement, before they read the group, the course or the members. The order is: teacher row, course row (taken by the single-student services), per-student rows (assignment, then access), then the group's own record. The group's record is written after the members' rows, so a foreign key `KEY SHARE` on the course never has to be upgraded to `FOR UPDATE`. Members go in ascending student id; a join goes through the group's courses in ascending id and for each assigns, then opens its open lessons.
+Every new write and the member add take the teacher row as their first statement, before they read the group, the course or the members. The order is: teacher row, course row (taken by the single-student services), per-student rows (assignment, then access), then the group's own record. The group's record is written after the members' rows, so a foreign key `KEY SHARE` on the course never has to be upgraded to `FOR UPDATE`. Members are read `order by student_id`; a join reads the group's courses `order by course_id` and for each assigns, then opens its open lessons. Both orders are those of SQL: Java's `UUID.compareTo` is signed and orders differently, so nothing sorts ids in Java.
 
 | Write | After the teacher row, checks and reads | Writes |
 |---|---|---|
@@ -74,7 +74,7 @@ Every new write and the member add take the teacher row as their first statement
 | close lesson | group, course recorded, lesson in course, member ids | per assigned member `close`; delete the record if present |
 | add member | the existing checks (a member already: 204, nothing more), the group's courses and open lessons | per course `assign`, then `open` per open lesson; insert the membership |
 
-The course and member orders are a convention: the teacher row already excludes every other writer of the same teacher, and a share-link copy holds at most one course of the teacher, so no cycle is reachable and no test is required for them. No other new lock. A teacher found inactive after the wait gets 401.
+The course and member orders are a convention: the teacher row already excludes every other teacher write of the same teacher. A share-link copy holds at most one course of the teacher, so no cycle is reachable and no test is required for them. A student's plain submit and homework send take no teacher lock and hold only their own rows, so no cycle was found with them either. Photo and voice submits, answer restarts and word adds do wait on the teacher row, so a long join stalls those student writes too (accepted). No other new lock. A teacher found inactive after the wait gets 401.
 
 ### D4. Reads
 
@@ -84,6 +84,8 @@ The course and member orders are a convention: the teacher row already excludes 
 ### D5. Tests, and how each lock test turns red
 
 Tests extend `support.ApiTest` in `groups/api/` and set up group records by direct inserts. Failures at one row come from a database trigger, as `StudentRemovalFailureTest`. The deterministic races hold the teacher's row with `answers/support/HeldLock` (`select 1 from users where id = ? for update`), wait with `awaitNewWaiter`, change data with `execute` in the holding transaction, then `commit`. The request holds no row lock that the change needs while it waits, so the change does not block on it.
+
+The lock and rollback tests (R4-S8, R4-S9, R5-S8, R5-S9) create the two students with fixed ids (`ApiTest.createUser(UUID id, ...)`) so the SQL order is known. In R4-S9 and R5-S9 "Анна" has the first id and "Boris" the second. In R4-S8 and R5-S8 the trigger fails the second student, so the first student's write came before and must be rolled back.
 
 Without the lock at the start of the group write, the write reads before it waits, or does not wait at all (the single-student services lock the teacher row later):
 
@@ -103,10 +105,10 @@ None added.
 
 ## Risks / Trade-offs
 
-- [Cost under the lock] About 5 statements per member and lesson. Open or close is at most 30 members. A join is at most 20 courses of 100 lessons, so about 10000 statements in the worst case, while the teacher's other writes wait. Accepted (Clarification 3); a bulk statement can replace the loop later without changing behaviour.
+- [Cost under the lock] About 5 statements per member and lesson. Open or close is at most 30 members. A join is at most 20 courses of 100 lessons, so about 10000 statements in the worst case, while the teacher's other writes wait, and so do some writes of the teacher's students (photo and voice submits, answer restarts, word adds). Accepted (Clarification 3); a bulk statement can replace the loop later without changing behaviour.
 - [A repeated course `PUT` opens no lesson for a re-assigned member] Accepted (Clarification 8).
 - [Cascades are invisible in code] R2-S10, R4-S3 and R4-S6 prove them; review the `V45` foreign keys.
-- [`V45` clash] Renumber; Flyway fails on a duplicate.
+- [`V45` before `V44`, or a clash] PR #966 merges only after #941. If #941 is not on `main` when this PR is ready, renumber to the next number free on `origin/main` and rerun the backend tests.
 
 Nothing here calls an external service or takes text or numbers from the caller (only path ids come in), and no log line is added.
 
@@ -116,4 +118,4 @@ Nothing here calls an external service or takes text or numbers from the caller 
 
 ## Migrations
 
-`V45__group_courses.sql`: `group_courses`, `group_lesson_access` and their indexes (D1).
+`V45__group_courses.sql`: `group_courses`, `group_lesson_access` and their indexes (D1). It goes to `main` only after `V44` of PR #941; otherwise it takes the next number free on `origin/main`, with the backend tests rerun.

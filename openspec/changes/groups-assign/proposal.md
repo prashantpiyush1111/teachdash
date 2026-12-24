@@ -15,14 +15,15 @@
 9. Adding a student who is already a member? 204, applies nothing (keeps `groups/R3-S2`; a one-by-one unassign or close is not undone). (Delegation.)
 10. What can a join change? It only adds: a lesson closed for the group stays open for a joiner who had it, and existing assignment and opening times are kept. (Delegation.)
 11. Is `groups` R2 changed? Yes, although the issue names only R3: "deletes only the group and its memberships" would be false. Its text changes and it gets the scenario R2-S10; its existing scenarios are unchanged. (Delegation. ENGINEER MUST LOOK.)
-12. Schema? Migration V45 (V44 is taken by PR #941) with `group_courses` and `group_lesson_access` as in design.md. No opening time is stored for a group's lesson: nothing reads it. (Delegation.)
+12. Schema? Migration V45 (V44 is taken by PR #941). PR #966 merges only after #941; if #941 is not on `main` when this PR is ready, the migration is renumbered to the next number free on `origin/main` and the backend tests are rerun. The migration creates `group_courses` and `group_lesson_access` as in design.md. No opening time is stored for a group's lesson: nothing reads it. (Delegation.)
 13. Order and shape of the lists? Courses by `title collate "und-x-icu"`, then id, as the existing title orders; lessons by position. Exactly the fields of the issue, bare arrays, reads take no lock. (Delegation.)
 14. Logs and errors? No new logs, no student data in any new response, only the existing 404 body and no new error code. (Delegation.)
 15. Homework for a group, frontend, group results? Not in scope: homework is excluded by the issue; the rest by delegation.
+16. An existing test's name? R2-S6 is retitled "Deleting a group keeps its members' courses, lessons and answers", because its title says a deletion removes only the group and its memberships; its GIVEN, WHEN and THEN are unchanged. The `@DisplayName` in `DeleteGroupTest` follows; no assertion changes. `openspec validate --strict` matches a scenario of a MODIFIED requirement by its title, so the delta keeps the old title and the main spec is retitled after the sync at archive. (Delegation.)
 
 Research angles (code of `main` at 78195c51; run unattended, chosen under the delegation):
 
-- Writes and locks: every teacher write takes the teacher's `users` row first, then the course row; deactivation updates the same row. No handler maps SQL states 23503 or 40P01, so "204 or 404, never 500" rests on that lock.
+- Writes and locks: every teacher write takes the teacher's `users` row first, then the course row; deactivation updates the same row. No handler maps SQL states 23503 or 40P01, so race answers without a 500 rest on that lock.
 - Events and cascades: assign, unassign, open and close publish no live event; a close removes the live participant row by cascade and the session goes on; close keeps answers and homework.
 - Data: nothing moves a lesson to another course or a course to another teacher; copies never copy assignments or access.
 - Tests: `answers/support/HeldLock` gives a deterministic race; a database trigger gives a failure at one row.
@@ -54,7 +55,7 @@ Homework for a group, group results (#456), any frontend, bulk paths of their ow
 
 ## Impact
 
-- Backend: package `com.teachdash.groups` (controller, service, repository), Flyway `V45`. It calls `CourseAssignmentService` and `LessonAccessService`, which do not change.
+- Backend: package `com.teachdash.groups` (controller, service, repository), Flyway `V45`; PR #966 merges only after #941 (Clarification 12). It calls `CourseAssignmentService` and `LessonAccessService`, which do not change.
 - No frontend change. No change to the specs of delete impact, `course-assignment`, `lesson-access`, `live-lesson` or any other capability than `groups`.
 - PR #941 (`item-teacher-only`, `V44`) is open and touches none of the specs of this change.
 - No new dependency.
