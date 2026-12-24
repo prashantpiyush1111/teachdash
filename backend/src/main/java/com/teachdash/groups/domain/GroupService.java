@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.UUID;
 
 import org.postgresql.util.PSQLException;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
@@ -43,16 +42,19 @@ public class GroupService {
 
 	private final int maxMembers;
 
-	private GroupCourseRepository groupCourses;
+	private final GroupCourseRepository groupCourses;
 
-	private CourseAssignmentService assignments;
+	private final CourseAssignmentService assignments;
 
-	private LessonAccessService lessonAccess;
+	private final LessonAccessService lessonAccess;
 
 	GroupService(
 			UserRepository users,
 			TeacherStudentRepository students,
 			GroupRepository groups,
+			GroupCourseRepository groupCourses,
+			CourseAssignmentService assignments,
+			LessonAccessService lessonAccess,
 			Clock clock,
 			@Value("${teachdash.groups.max-per-teacher}") int maxPerTeacher,
 			@Value("${teachdash.groups.max-members}") int maxMembers) {
@@ -61,20 +63,12 @@ public class GroupService {
 		this.users = users;
 		this.students = students;
 		this.groups = groups;
-		this.clock = clock;
-		this.maxPerTeacher = maxPerTeacher;
-		this.maxMembers = maxMembers;
-	}
-
-	/** What a join applies. Not in the constructor, which checks the limits and needs nothing of this. */
-	@Autowired
-	void applyOnJoin(
-			GroupCourseRepository groupCourses,
-			CourseAssignmentService assignments,
-			LessonAccessService lessonAccess) {
 		this.groupCourses = groupCourses;
 		this.assignments = assignments;
 		this.lessonAccess = lessonAccess;
+		this.clock = clock;
+		this.maxPerTeacher = maxPerTeacher;
+		this.maxMembers = maxMembers;
 	}
 
 	@Transactional
