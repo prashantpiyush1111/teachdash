@@ -145,6 +145,8 @@
 
 .partLink {
   display: flex;
+  /* A wrapped name keeps space above and below; one line stays the row's minimum height. */
+  padding-block: var(--space-adjacent);
   padding-inline-start: calc(var(--row-action-size) / 2);
   color: var(--color-text-muted);
   font-size: var(--text-small);

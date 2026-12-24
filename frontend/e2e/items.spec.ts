@@ -2499,6 +2499,13 @@ async function box(locator: Locator) {
   return result
 }
 
+// The space between "Add item" and the popover at its right.
+async function pickerGap(page: Page) {
+  const button = await box(addOf(page))
+  const panel = await box(pickerPanel(page))
+  return Math.round(panel.x - (button.x + button.width))
+}
+
 const manyItems = (count: number) =>
   Array.from({ length: count }, (_, index) =>
     item(`i${index + 1}`, `Item number ${index + 1}`, index + 1),
@@ -3005,15 +3012,51 @@ test('[web-content-items/R2-S22] The popover follows its button while the page s
     button.x + button.width + 4,
     0,
   )
-  await page.setViewportSize({ width: 1100, height: 1000 })
+  // 1440 and not lower: "Add item" must stay in view (the GIVEN of R2-S22), since a scroll
+  // while it is out of view closes the panel
+  await page.setViewportSize({ width: 1100, height: 1440 })
+  // wait for "Add item" to move as the tree leaves; until then the gap is still the old one
+  await expect.poll(async () => (await box(add)).x).toBeLessThan(button.x)
+  await expect(add).toBeInViewport()
   await expect(pickerList(page)).toBeVisible()
-  await expect
-    .poll(async () => {
-      const a = await box(add)
-      const p = await box(pickerPanel(page))
-      return Math.round(p.x - (a.x + a.width))
-    })
-    .toBe(4)
+  await expect.poll(() => pickerGap(page)).toBe(4)
+})
+
+test('[web-content-items/R2-S22] With nothing to scroll the popover is placed again when the lesson tree leaves and returns', async ({
+  page,
+}) => {
+  // no scroll event can happen, so only the resize itself can place the panel
+  const expectNothingToScroll = async () =>
+    expect(
+      await page.evaluate(
+        () =>
+          window.scrollY === 0 &&
+          document.documentElement.scrollHeight <= window.innerHeight,
+      ),
+    ).toBe(true)
+
+  await page.setViewportSize({ width: 1280, height: 1380 })
+  await openLesson(page, manyItems(2))
+  await addOf(page).click()
+  await expect(pickerList(page)).toBeVisible()
+  await expectNothingToScroll()
+  await expect.poll(() => pickerGap(page)).toBe(4)
+  const buttonX = async () => (await box(addOf(page))).x
+  const wideX = await buttonX()
+
+  // below 80rem the tree leaves the layout and "Add item" moves without changing size; the
+  // wait is for that move, since until then the gap is still the old, right one
+  await page.setViewportSize({ width: 1100, height: 1380 })
+  await expect.poll(buttonX).toBeLessThan(wideX)
+  await expect(pickerList(page)).toBeVisible()
+  await expectNothingToScroll()
+  await expect.poll(() => pickerGap(page)).toBe(4)
+
+  await page.setViewportSize({ width: 1280, height: 1380 })
+  await expect.poll(buttonX).toBe(wideX)
+  await expect(pickerList(page)).toBeVisible()
+  await expectNothingToScroll()
+  await expect.poll(() => pickerGap(page)).toBe(4)
 })
 
 test('[web-content-items/R2-S25] Crossing 64rem with the panel open closes it, popover to inline and inline to popover, focus on "Add item"', async ({
@@ -4350,7 +4393,9 @@ test('[web-content-items/R3-S20] The dialog is locked while the request runs, an
   await expect(dialogOf(page)).toBeVisible()
   held.release()
 
-  await expect(dialogOf(page).getByRole('alert')).toHaveText(en.errors.generic)
+  await expect(dialogOf(page).getByRole('alert')).toHaveText(
+    en.errors.INTERNAL_ERROR,
+  )
   await expect(confirmOf(page)).toHaveText('Delete item')
   await expect(keepOf(page)).toBeEnabled()
   await expect(confirmOf(page)).toBeFocused()

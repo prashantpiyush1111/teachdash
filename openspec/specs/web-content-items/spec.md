@@ -508,7 +508,8 @@ The lesson page SHALL show each part's items as rows under its head with the par
 - **WHEN** the teacher opens the lesson page, and then presses "Try again" after the backend recovers
 - **THEN** the body of "Vocabulary" shows an alert "The items could not be loaded." (Russian «Не удалось загрузить элементы.») with a secondary "Try again" button, no rows, no count and no "Add item", and its head shows its actions
 - **AND** "Dialogues" is unaffected
-- **AND** after "Try again" the rows, the count and "Add item" of "Vocabulary" are shown, and when focus was on "Try again" it moves to that part's "Add item"
+- **AND** after "Try again" the rows, the count and "Add item" of "Vocabulary" are shown, and when focus was on "Try again" and was not moved to another control while the request ran, it moves to that part's "Add item"
+- **AND** in a further run the teacher moves focus from "Try again" to a row of "Dialogues" while the retried request is held: after it answers, focus stays on that row
 
 #### Scenario: web-content-items/R1-S7 An empty part shows its text and "Add item"
 - **GIVEN** the items request of "Dialogues" answers an empty list
@@ -700,6 +701,8 @@ The lesson page SHALL show each part's items as rows under its head with the par
 - **AND** in the second and third runs focus, which was on "Try again", is on the head of "Dialogues", the next part (else the previous part's head, else "Add part")
 - **AND** in the fourth run the page shows the lesson not-found state of web-content-structure/R9-S6 with focus on its `h1`
 - **AND** in no run is a "Try again" left that can never succeed
+- **AND** in a further run of the first, the items request of "Words" is held while the parts are shown and focus is on a button of the head of "Words" (web-content-structure/R9-S19): after the 404, focus is on the head of "Dialogues", the next part (else the previous part's head, else "Add part"), never on `<body>`; focus on a control outside "Words" stays where it is
+- **AND** in one more such run the parts request after the 404 is held too, and focus is moved onto the head of "Words" only while it is held: when it answers, focus is on the head of "Dialogues" likewise, never on `<body>`
 
 #### Scenario: web-content-items/R1-S39 A part found gone by a create or an items request drops the selection of its item
 - **GIVEN** at 80rem and wider the items of "Dialogues" failed (so an id found in no part would be kept, R1-S30), "Words" deleted in another tab, and the item X of "Words" selected with `?item` naming X; in a second run the items A and X of "Words" with A selected, the move of A held, and X then chosen by a row press (R3-S29)
@@ -721,6 +724,13 @@ The lesson page SHALL show each part's items as rows under its head with the par
 - **WHEN** the page is shown
 - **THEN** the id is dropped as R1-S17 says: the search string is removed by replacing the history entry, no row is selected and the pane shows the prompt of R1-S18 (at 360 CSS px the outline is shown), with no message and no question
 - **AND** the word `new` is no item id, since item ids are UUIDs, so it never selects an item
+
+#### Scenario: web-content-items/R1-S42 A part found gone by its rename keeps the unsaved changes of its item
+- **GIVEN** the parts "Vocabulary", "Words" and "Dialogues" at 80rem and wider, an item X of "Words" open with its title and text typed and unsaved, and "Words" deleted in another tab; in a second run X has no unsaved changes
+- **WHEN** the teacher presses "Rename" of "Words" and submits the dialog, so the rename answers 404 `NOT_FOUND`
+- **THEN** in both runs the dialog closes, "Words" leaves the outline and "This part no longer exists. The list has been updated." is shown above the list as an alert
+- **AND** in the first run the editor pane shows the state of web-content-items/R8-S19 with the typed title and text kept, `?item` still names X and focus is on "Close item"; "Close item" sends no request, shows no second alert, clears the selection and `?item` and moves focus to the head of "Dialogues" (else the previous part's head, else "Add part"), never to `<body>`
+- **AND** in the second run `?item` is removed by replacing the history entry, the editor pane shows the prompt of R1-S18 and focus is on the head of "Dialogues", as in web-content-structure/R11-S5
 
 ### Requirement: R2 Add an item with the type picker
 
@@ -981,7 +991,7 @@ The editor head SHALL hold the word buttons "Up", "Down" and "Delete". "Up" and 
 - **GIVEN** the move answered 200 and the list request after it fails
 - **WHEN** the teacher presses "Down"
 - **THEN** the old rows stay in their order, and an alert "The items could not be loaded." with a secondary "Try again" button is shown above the rows of that part, and focus stays on the pressed button; the alert is one `--space-inline` above the first row
-- **AND** pressing "Try again" requests the list again and, once it answers, removes the alert, and focus, which was on "Try again", moves to that part's "Add item"
+- **AND** pressing "Try again" requests the list again and, once it answers, removes the alert, and focus, when it was on "Try again" and was not moved to another control while the request ran, moves to that part's "Add item"
 
 #### Scenario: web-content-items/R3-S13 An item that no longer exists when it is moved
 - **GIVEN** the move answered 404 `NOT_FOUND` and the list after it no longer holds the item
@@ -1027,7 +1037,7 @@ The editor head SHALL hold the word buttons "Up", "Down" and "Delete". "Up" and 
 - **GIVEN** the delete request held, in a second run answered with 500
 - **WHEN** the teacher confirms "Delete item"
 - **THEN** while held the confirm button reads "Deleting…" (Russian «Удаление…») with its width kept and `aria-busy="true"`, "Keep item" and the close button are disabled and Escape does not close the dialog
-- **AND** on the 500 the dialog stays open with a danger banner "Something went wrong. Please try again.", the buttons are enabled again, focus is on the confirm button "Delete item" (it was disabled and busy, so the page sets the focus), nothing is removed, and "Keep item" and Escape close it as in R3-S15 and R3-S16
+- **AND** on the 500 the dialog stays open with a danger banner holding the translated text of the answer's code, as the lesson and part delete dialogs do (for `INTERNAL_ERROR` "Something went wrong on our side. Please try again later.", Russian «Что-то пошло не так на нашей стороне. Попробуйте позже.»), the buttons are enabled again, focus is on the confirm button "Delete item" (it was disabled and busy, so the page sets the focus), nothing is removed, and "Keep item" and Escape close it as in R3-S15 and R3-S16
 
 #### Scenario: web-content-items/R3-S21 An item that is already gone when it is deleted
 - **GIVEN** the delete answered 404 `NOT_FOUND`
@@ -1037,7 +1047,7 @@ The editor head SHALL hold the word buttons "Up", "Down" and "Delete". "Up" and 
 #### Scenario: web-content-items/R3-S22 A failed reload after a delete keeps the remaining rows
 - **GIVEN** the delete answered 204 and the list request after it fails
 - **WHEN** the teacher confirms "Delete item"
-- **THEN** the rows without the deleted item stay, an alert "The items could not be loaded." with "Try again" is shown above them, and focus is on the row that the rule of R3-S17 to R3-S19 names; pressing "Try again" moves focus to that part's "Add item" once the alert is gone
+- **THEN** the rows without the deleted item stay, an alert "The items could not be loaded." with "Try again" is shown above them, and focus is on the row that the rule of R3-S17 to R3-S19 names; pressing "Try again" moves focus to that part's "Add item" once the alert is gone, unless the teacher moved focus to another control while the request ran
 
 #### Scenario: web-content-items/R3-S23 On phones a delete returns to the outline
 - **GIVEN** the editor view at 360 CSS px of the second of three items, the delete answering 204, and in a second run the item gone (404) when it is moved
