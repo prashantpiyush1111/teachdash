@@ -2,10 +2,10 @@
 
 ## 1. Failing tests
 
-- [ ] 1.1 Add migration `V45__group_courses.sql` (design D1), renumbering if `origin/main` already has a `V45`; verify the context starts on a fresh database
-- [ ] 1.2 Add stubs returning 501, marked `STUB`, for `PUT`, `DELETE` and `GET` of the group's courses and of a course's lessons and access (design D2); `addMember` stays as it is. Verify each of the six paths answers 501 to a teacher
-- [ ] 1.3 Add `ApiTest` helpers that insert and read group course and lesson records directly; verify the tests compile
-- [ ] 1.4 Write `groups/R4-S1` to `R4-S8` in `groups/api/GroupCoursesTest`, one test per scenario with the ID in `@DisplayName` and `// given`, `// when`, `// then`; WHEN only captures responses. R4-S5 includes the groups without members, where only the group's own checks decide
+- [x] 1.1 Add migration `V45__group_courses.sql` (design D1), renumbering if `origin/main` already has a `V45`; verify the context starts on a fresh database
+- [x] 1.2 Add stubs returning 501, marked `STUB`, for `PUT`, `DELETE` and `GET` of the group's courses and of a course's lessons and access (design D2); `addMember` stays as it is. Verify each of the six paths answers 501 to a teacher
+- [x] 1.3 Add `ApiTest` helpers that insert and read group course and lesson records directly; verify the tests compile
+- [x] 1.4 Write `groups/R4-S1` to `R4-S8` in `groups/api/GroupCoursesTest`, one test per scenario with the ID in `@DisplayName` and `// given`, `// when`, `// then`; WHEN only captures responses. R4-S5 includes the groups without members, where only the group's own checks decide
 - [ ] 1.5 Write `groups/R5-S1` to `R5-S8` in `groups/api/GroupLessonAccessTest`, same rules. R5-S6 and R5-S7 include the groups without members, where only the group's own checks decide
 - [ ] 1.5a In R4-S8, R4-S9, R5-S8 and R5-S9 create the two students with fixed ids (`ApiTest.createUser(UUID id, ...)`, design D5): the first in `order by student_id` comes before ("Анна" in R4-S9 and R5-S9), the second fails in R4-S8 and R5-S8
 - [ ] 1.6 Write `groups/R6-S1` to `R6-S5` in `groups/api/GroupMembershipAccessTest` and `groups/R2-S10` in `groups/api/DeleteGroupTest`, same rules. In the existing R2-S6 test only the `@DisplayName` changes, to `[groups/R2-S6] Deleting a group keeps its members' courses, lessons and answers` (Clarification 16)
