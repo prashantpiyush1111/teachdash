@@ -106,7 +106,7 @@ A kept answer of a closed member is still read through `answers` R9.
 
 New files in `com.teachdash.groups`: `api/GroupResultsController`, `api/dto/GroupResultsResponse` and `api/dto/GroupMemberResultResponse`, `domain/GroupResultsService` with its records (`GroupResults`, `GroupItemResult`, `GroupMemberResult`), `persistence/GroupResultsRepository`. Tests: `groups/api/GroupLessonResultsTest`, `groups/api/GroupLessonMembersTest` and, for shared setup, `groups/support/GroupResultsApiTest`.
 
-`ItemRepository`, `StudentContentRepository` and test `support/ApiTest.java` are not touched, because open PR #998 changes them.
+`ItemRepository`, `StudentContentRepository` and test `support/ApiTest.java` are not touched, because PR #998, open when this was written and merged since, changed them.
 
 ### D6. Indexes
 

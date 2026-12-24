@@ -21,7 +21,7 @@ Every answer is "decided by the main agent on the engineer's delegation" unless 
 15. Privacy? The results hold counts only, the member list holds no answer text. Students and other teachers get 403 or 404.
 16. Frontend? Not affected: no client calls these endpoints yet. There is no OpenAPI file or endpoint list to update.
 17. Schema, dependencies, error codes? No migration, index, dependency or new error code.
-18. Files? New files only in `groups`. `ItemRepository`, `StudentContentRepository` and `support/ApiTest.java` are not edited, because open PR #998 changes them.
+18. Files? New files only in `groups`. `ItemRepository`, `StudentContentRepository` and `support/ApiTest.java` are not edited, because PR #998, open when this was written and merged since, changed them.
 19. External calls and inputs? None external. The only inputs are path ids; control characters make a malformed id (404).
 20. Races with removing a student or deactivating the teacher? A read takes no lock: it shows the state before or after, never a 500 and never a mix.
 21. What did the spec critique change? R8-S5 has a second lesson with answers, so a missing lesson filter shows. The group of R7-S5 (and R8-S2) holds the course with the lesson recorded as open, and R7-S1 states the group without these records. R7-S9 first shows that the active teacher gets 200. R7-S3 also proves that the edit succeeds and the title is the current one. The requirements now say that `open` is the member's own access, a response shows one state and query parameters are ignored. The claim of the snapshot tests is narrowed (8).
