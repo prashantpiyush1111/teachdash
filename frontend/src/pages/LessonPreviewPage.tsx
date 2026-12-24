@@ -10,6 +10,7 @@ import { useAuth } from '../auth/AuthProvider'
 import { FrameBanner } from '../ui/AppFrame'
 import { BackLink } from '../ui/BackLink'
 import { ErrorWithRetry } from '../ui/ErrorWithRetry'
+import { focusUnmoved } from '../ui/focusUnmoved'
 import { LessonItemView } from '../ui/LessonItemView'
 import { Page, PageIntro } from '../ui/Page'
 import { Section } from '../ui/Section'
@@ -71,7 +72,7 @@ function Preview({
   // behind, never to <body> (D15).
   const { focus } = preview
   useLayoutEffect(() => {
-    if (!focus) return
+    if (!focus || !focusUnmoved(null)) return
     if (focus.target === 'page') title.current?.focus()
     else headings.current.get(focus.partId)?.focus()
   }, [focus])

@@ -735,3 +735,47 @@ test('[web-client/R49-S4] A lesson link writes the user id, and the lesson page 
     view.unmount()
   }
 })
+
+test.each([
+  ['success', lessons],
+  ['failure', failing],
+  ['404', () => problem(404, 'COURSE_NOT_FOUND')],
+] as const)(
+  '[web-student-content/R2-S15] A retry of the lessons leaves focus where the student moved it (%s)',
+  async (outcome, answer) => {
+    // given a failed load and a held retry
+    backend(failing)
+    open()
+    await screen.findByRole('alert')
+    const held = pending()
+    backend(() => held.promise)
+
+    // when the student moves to "Teachers" before the answer
+    tryAgain().focus()
+    fireEvent.click(tryAgain())
+    await waitFor(() =>
+      expect(tryAgain().getAttribute('aria-disabled')).toBe('true'),
+    )
+    const link = within(
+      screen.getByRole('navigation', { name: en.rail.label }),
+    ).getByRole('link', { name: en.rail.teachers })
+    link.focus()
+    held.finish(answer())
+
+    // then focus stays there and the answer is shown
+    if (outcome === 'success') {
+      await screen.findByRole('list', { name: en.studentLessons.listLabel })
+    } else if (outcome === 'failure') {
+      await waitFor(() =>
+        expect(tryAgain().getAttribute('aria-disabled')).toBeNull(),
+      )
+      expect(screen.getByRole('alert').textContent).toBe(
+        en.studentLessons.loadFailed,
+      )
+    } else {
+      await screen.findByText(en.studentLessons.notFound)
+      expect(screen.queryByRole('button', { name: en.ui.tryAgain })).toBeNull()
+    }
+    expect(document.activeElement).toBe(link)
+  },
+)

@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next'
 import { listMyTeachers, type StudentTeacher } from '../api/studentTeachers'
 import { FrameBanner } from '../ui/AppFrame'
 import { ErrorWithRetry } from '../ui/ErrorWithRetry'
+import { focusUnmoved } from '../ui/focusUnmoved'
 import { LiveStatus } from '../ui/LiveStatus'
 import { Page } from '../ui/Page'
 import { Text } from '../ui/Text'
@@ -59,6 +60,7 @@ export function StudentTeachersPage() {
   }, [load])
 
   useLayoutEffect(() => {
+    if (!focusUnmoved(retryButton.current)) return
     if (settled === 'title') title.current?.focus()
     if (settled === 'retry') retryButton.current?.focus()
   }, [settled])

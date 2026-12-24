@@ -41,8 +41,8 @@ keyboard.
 - **WHEN** the student opens `/student`
 - **THEN** an alert "Your courses could not be loaded." (Russian «Не удалось загрузить курсы.») and a separate secondary "Try again" button are shown under the h1, with no list
 - **AND** while the retry is pending the alert and the button stay, the button keeps its label, is marked `aria-disabled="true"` (not natively disabled), a press sends no second request, and focus stays on it
-- **AND** a successful retry shows the list or the empty text and moves focus to the h1, not to `<body>`
-- **AND** a failed retry keeps the alert and the button, and focus is on "Try again"
+- **AND** a successful retry shows the list or the empty text and, when the student has not moved focus meanwhile, moves focus to the h1, not to `<body>`
+- **AND** a failed retry keeps the alert and the button, and, when the student has not moved focus meanwhile, focus is on "Try again"
 
 #### Scenario: web-student-content/R1-S6 A response that is not a list is a load error
 - **GIVEN** the backend answers 200 with a body that is not a list
@@ -66,6 +66,12 @@ keyboard.
 - **WHEN** each opens `/student`, and the student presses "Try again"
 - **THEN** the admin and the teacher go where the guard sends their role, the visitor goes to the login page, and no courses request is sent
 - **AND** the student's 401 shows the login page with the translated "your session has ended" message
+
+#### Scenario: web-student-content/R1-S10 A retry of the courses leaves focus where the student moved it
+- **GIVEN** the courses request failed and the retried one is held, succeeding in one run and failing in a second
+- **WHEN** the student presses "Try again", moves focus to the "Teachers" link of the rail or tab bar while the request runs, and the answer then arrives
+- **THEN** focus stays on "Teachers"
+- **AND** the first run shows the course list and the second the load-error alert with "Try again"
 
 ### Requirement: R2 The lesson list of one course
 
@@ -106,7 +112,7 @@ keyboard.
 - **GIVEN** the lessons request answers 404 (a course not assigned to the student, an unknown id or a malformed id)
 - **WHEN** the student opens `/student/courses/<id>`
 - **THEN** the page shows the h1 "Course" (Russian «Курс»), also when the student came from the course link with a title in the router state, a danger status message "This course could not be found." (Russian «Курс не найден.») with `role="alert"` and a link "Go to Home" (Russian «На главную») to `/student`, and no list
-- **AND** the same state is shown when a retry answers 404, with focus on the h1
+- **AND** the same state is shown when a retry answers 404, and then, when the student has not moved focus meanwhile, focus is on the h1
 
 #### Scenario: web-student-content/R2-S7 A course with no lessons
 - **GIVEN** the lessons request returns `[]`
@@ -123,7 +129,7 @@ keyboard.
 - **WHEN** the student opens the course
 - **THEN** an alert "The lessons could not be loaded." (Russian «Не удалось загрузить уроки.») and a separate secondary "Try again" button are shown, with no list
 - **AND** while the retry is pending the alert and the button stay, the button keeps its label, is `aria-disabled="true"`, a press sends no second request, and focus stays on it
-- **AND** a successful retry shows the list or the empty text and moves focus to the h1; a failed retry keeps focus on "Try again"
+- **AND** a successful retry shows the list or the empty text and, when the student has not moved focus meanwhile, moves focus to the h1; a failed retry keeps the alert and, on the same condition, focus on "Try again"
 - **AND** a 200 whose body is not a list is the same load error, never the empty text
 
 #### Scenario: web-student-content/R2-S10 The page fits a phone screen and has a back button
@@ -155,6 +161,12 @@ keyboard.
 - **WHEN** the rows are shown
 - **THEN** the hovered open row has the `--color-surface-sunken` fill only where the device can hover, the row has `--radius`, and the focused row shows the focus ring of the course rows (`--border-width-strong`, `--color-focus-ring`, inset by `--border-width-strong`), whole and not clipped by the list
 - **AND** the closed row "Numbers" has no hover fill and no focus ring, and at 360 CSS px the link row is as wide as the band and at least `--control-height` high
+
+#### Scenario: web-student-content/R2-S15 A retry of the lessons leaves focus where the student moved it
+- **GIVEN** the lessons request failed and the retried one is held, answering 200 in one run, 500 in a second and 404 in a third
+- **WHEN** the student presses "Try again", moves focus to the "Teachers" link of the rail or tab bar while the request runs, and the answer then arrives
+- **THEN** focus stays on "Teachers"
+- **AND** the first run shows the lesson list, the second the load-error alert with "Try again", and the third the not-found state of R2-S6
 
 ### Requirement: R3 The lesson page reads a lesson through the registry views
 

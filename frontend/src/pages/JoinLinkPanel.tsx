@@ -66,9 +66,13 @@ export function JoinLinkPanel({
       if (mounted.current && !signal?.aborted) {
         setLink(loaded)
         if (focusTarget.current === 'loaded') {
-          // A retried load: the link field, or "Create link" when there is no link.
-          focusTarget.current = loaded === null ? 'create' : undefined
-          setFocusField(loaded !== null)
+          // A retried load: the link field, or "Create link" when there is no link, unless
+          // focus has moved elsewhere. "Try again" is still in the panel here.
+          const stayed = focusUnmoved(
+            root.current?.querySelector('button') ?? null,
+          )
+          focusTarget.current = stayed && loaded === null ? 'create' : undefined
+          setFocusField(stayed && loaded !== null)
         }
       }
     } catch {

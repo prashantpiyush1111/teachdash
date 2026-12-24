@@ -131,6 +131,7 @@ const paths = {
   parts: P,
   items: (id: string) => `${P}/${id}/items`,
 }
+const oneAndTwo = () => [part('p1', 'One', 1), part('p2', 'Two', 2)]
 const ADDRESS = '/teacher/courses/c1/lessons/l1/preview'
 const LESSON_ADDRESS = '/teacher/courses/c1/lessons/l1'
 
@@ -1199,3 +1200,58 @@ test("[web-client/R49-S2] The preview takes nothing from another teacher's state
     view.unmount()
   }
 })
+
+test.each([
+  ['page success', 'page', () => Response.json(oneAndTwo())],
+  ['page 404', 'page', () => problem(404, 'NOT_FOUND')],
+  ['part success', 'part', () => Response.json([gap('i2')])],
+  ['part gone', 'part', () => problem(404, 'NOT_FOUND')],
+] as const)(
+  '[web-content-items/R22-S13] A retry on the preview leaves focus where the teacher moved it (%s)',
+  async (run, retried, answer) => {
+    // given a failed page load or a failed part, and a held retry
+    const path = retried === 'page' ? paths.parts : paths.items('p2')
+    const parts = () => Response.json(oneAndTwo())
+    backend({ [paths.parts]: parts, [path]: failing })
+    open()
+    await screen.findByRole('alert')
+    const held = gate(answer)
+    backend({
+      [paths.parts]:
+        run === 'part gone'
+          ? () => Response.json(oneAndTwo().slice(0, 1))
+          : parts,
+      [path]: held.route,
+    })
+
+    // when the teacher moves to the back link before the answer
+    tryAgain().focus()
+    fireEvent.click(tryAgain())
+    await waitFor(() =>
+      expect(tryAgain().getAttribute('aria-disabled')).toBe('true'),
+    )
+    const back = screen.getByRole('link', { name: 'Back: Present Simple' })
+    back.focus()
+    await held.release()
+
+    // then focus stays there and the answer is shown
+    if (run === 'page success') {
+      await screen.findByRole('heading', { level: 2, name: 'Two' })
+    } else if (run === 'page 404') {
+      await screen.findByText(en.parts.lessonNotFound)
+    } else if (run === 'part success') {
+      await screen.findByRole('textbox')
+    } else {
+      await waitFor(() =>
+        expect(
+          screen.queryByRole('heading', { level: 2, name: 'Two' }),
+        ).toBeNull(),
+      )
+      expect(
+        screen.getByRole('heading', { level: 2, name: 'One' }),
+      ).toBeTruthy()
+    }
+    expect(screen.queryByRole('button', { name: en.ui.tryAgain })).toBeNull()
+    expect(document.activeElement).toBe(back)
+  },
+)
