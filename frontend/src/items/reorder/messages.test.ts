@@ -290,3 +290,22 @@ test('[web-item-reorder/R2-S40] the characters are those of the units as emitted
   expect(reorderErrors(snap('sentences', emoji))).toBeNull()
   expect(reorderErrors(snap('sentences', [...emoji, 'a']))).toEqual(over)
 })
+
+test('[web-item-reorder/R2-S42] over 200 units and exactly 10,000 characters give the units line alone', () => {
+  // 201 units: 199 of 50 characters and 2 of 25
+  const units = [
+    ...Array.from({ length: 199 }, () => 'a'.repeat(50)),
+    'b'.repeat(25),
+    'c'.repeat(25),
+  ]
+  const entries = Array.from({ length: 9 }, (_, at) =>
+    units.slice(at * 25, (at + 1) * 25),
+  )
+  const placed = reorderMessages(
+    { 'payload.entries': ['TOO_LONG'] },
+    snap('sentences', ...entries),
+  )
+  expect(placed.list).toEqual([
+    { key: 'items.reorder.errors.totalTooMany', values: { max: 200 } },
+  ])
+})

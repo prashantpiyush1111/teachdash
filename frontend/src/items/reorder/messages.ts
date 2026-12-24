@@ -97,9 +97,9 @@ export const totalLength = (
 // backend uses: `payload.mode` `REQUIRED` for a snapshot with no valid mode (unreachable from the
 // controls); one key `payload.entries[i].units` per entry at most (`REQUIRED` for no unit,
 // `TOO_SHORT` for one, `TOO_LONG` for more than 25 or a unit over the mode's limit, `INVALID_FORMAT`
-// for fewer than 2 distinct units); `payload.entries` `TOO_LONG` over 200 units or 10,000 characters in all. The hint
-// length and the entry count are the backend's. All keys come out of one pass, where the backend
-// answers in stages. `null` when nothing is found.
+// for fewer than 2 distinct units); `payload.entries` `TOO_LONG` over 200 units or 10,000
+// characters in all. The hint length and the entry count are the backend's. All keys come out of
+// one pass, where the backend answers in stages. `null` when nothing is found.
 export function reorderErrors(
   snapshot: Snapshot,
 ): Record<string, string[]> | null {
