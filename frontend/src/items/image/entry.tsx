@@ -1,5 +1,7 @@
 import { catalogueRowOf } from '../catalogue'
-import type { EditorProps, ItemTypeEntry, ViewProps } from '../registry'
+import type { ItemTypeEntry, ViewProps } from '../registry'
+import { ImageEditor } from './Editor'
+import { ImageFrame } from './ImageFrame'
 import {
   outlineText,
   project,
@@ -7,18 +9,12 @@ import {
   type ImagePayload,
 } from './project'
 
-// The Editor and the View are placeholders until the upload, the fields and the student's view
-// are built (web-item-image R1 and R3).
-function ImageEditor(props: EditorProps<ImagePayload>) {
-  void props
-  return null
-}
-
+// The View is a placeholder until the student's view is built (web-item-image R3).
 function ImageView({ content, lang }: ViewProps<ImageContent, unknown>) {
   if (content.url === undefined) return null
   return (
     <figure lang={lang || undefined}>
-      <img src={content.url} alt={content.alt ?? ''} />
+      <ImageFrame url={content.url} alt={content.alt} lazy />
       {content.caption !== undefined && (
         <figcaption>{content.caption}</figcaption>
       )}

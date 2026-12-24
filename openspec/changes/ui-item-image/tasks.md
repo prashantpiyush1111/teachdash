@@ -19,9 +19,9 @@ Frontend only: no "Failing tests" section and no test review. Each group lands i
 
 ## 2. The Editor: upload, image, fields (R1)
 
-- [ ] 2.1 The copy keys of the copy table in `en.json` and `ru.json`; `ImageFrame` (placeholder, loaded, failed with a retry, reset by URL); the upload area (control, "Replace image", "Keep the current image", the announcement and the focus rules, `onBusy` only from handlers, design.md decision 5); the Caption and Alt text fields with the hint; the payload (blank dropped, nothing trimmed) and the reset on Discard and "Load saved version". Tests: web-item-image/R1-S2, R1-S4, R1-S6 to R1-S12, R1-S15 (Vitest); R1-S3 and R1-S13 are Playwright tests of 2.2.
-- [ ] 2.2 `frontend/e2e/itemImage.spec.ts`: against the real backend R1-S5, and R1-S14 on the phone projects; with routed (held, answered or failed) file requests and a fake upload R1-S3 (paste and drop; a synthetic event, the real clipboard is LC1) and R1-S13 (sizes, ratios, `--thumbnail-width`).
-- [ ] 2.3 Run lint, format check, unit tests of the touched files (`VITEST_MAX_WORKERS=4`), build, `scripts/check-scenario-coverage.sh` and `itemImage` on `desktop-chromium` with `--workers=2`.
+- [x] 2.1 The copy keys of the copy table in `en.json` and `ru.json`; `ImageFrame` (placeholder, loaded, failed with a retry, reset by URL); the upload area (control, "Replace image", "Keep the current image", the announcement and the focus rules, `onBusy` only from handlers, design.md decision 5); the Caption and Alt text fields with the hint; the payload (blank dropped, nothing trimmed) and the reset on Discard and "Load saved version". Tests: web-item-image/R1-S2, R1-S4, R1-S6 to R1-S12, R1-S15 (Vitest); R1-S3 and R1-S13 are Playwright tests of 2.2.
+- [x] 2.2 `frontend/e2e/itemImage.spec.ts`: against the real backend R1-S5, and R1-S14 on the phone projects; with routed (held, answered or failed) file requests and a fake upload R1-S3 (paste and drop; a synthetic event, the real clipboard is LC1) and R1-S13 (sizes, ratios, `--thumbnail-width`).
+- [x] 2.3 Run lint, format check, unit tests of the touched files (`VITEST_MAX_WORKERS=4`), build, `scripts/check-scenario-coverage.sh` and `itemImage` on `desktop-chromium` with `--workers=2`.
 
 ## 3. Errors (R2)
 

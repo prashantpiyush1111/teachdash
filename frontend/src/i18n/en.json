@@ -1397,6 +1397,31 @@
         "textTooLongNoGap": "The text is longer than {{max}} characters. Add a gap or shorten it."
       }
     },
+    "image": {
+      "file": "Image file",
+      "replace": "Replace image",
+      "keep": "Keep the current image",
+      "uploaded": "Image uploaded.",
+      "caption": "Caption (optional)",
+      "alt": "Alt text (optional)",
+      "altHint": "Describes the image for people who cannot see it, and shows if it does not load. Leave it empty if the caption says the same.",
+      "errors": {
+        "mediaId": {
+          "REQUIRED": "Upload an image.",
+          "INVALID_FORMAT": "Upload the image again."
+        },
+        "caption": {
+          "TOO_LONG": "The caption is longer than {{max}} characters. Shorten it."
+        },
+        "alt": {
+          "TOO_LONG": "The alt text is longer than {{max}} characters. Shorten it."
+        }
+      },
+      "openFull": "Open full size",
+      "loadFailed": "The image could not be loaded.",
+      "editorAlt": "Uploaded image",
+      "previewEmpty": "The image appears here once you upload it."
+    },
     "link": {
       "urlLabel": "Web address",
       "urlHint": "Starts with http:// or https://",
