@@ -61,7 +61,7 @@ Candidates left unchanged because their text stays true:
 - `content-sharing` R4 and R5: they return the student projection (`student-content` R3, `student-content/R3-S8`).
 - `content-sharing` R9: the same deep copy of items; `content-sharing/R7-S11` covers the course copy.
 - `answers`: the snapshot holds type, title and payload only, and no answer read gains a property (`items/R13-S14`).
-- `vocabulary`: entries hold words of the item, and none can come from a hint.
+- `vocabulary`: a manual add is free text and needs no change.
 - `live-lesson`: setting a hint publishes nothing and the live state holds no item content (`items/R13-S14`).
 - `homework` R7: the teacher's items keep their six properties and `answer` (`homework/R4-S7`).
 

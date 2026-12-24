@@ -34,7 +34,7 @@ The database check is never stricter than the app: `varchar(500)` counts charact
 | `shiftRange`, `closeGap`, `setPayload` (copy rewrite), `replaceMedia` | not written | positions, payload and links only |
 | `copyForLesson` | in | the one insert behind lesson copy, share lesson copy and course copy; a missed column loses the hint silently |
 | `findInPart`, `findByPart`, `findByLesson` | out to the response | teacher responses, admin lesson read, copies |
-| `StudentContentRepository` `LESSON_SELECT` / `LESSON_ROW` | out to the response | student lesson, share preview, homework projection; teacher-only items are already filtered out |
+| `StudentContentRepository` `LESSON_SELECT` / `LESSON_ROW` | out to the response | student lesson, share preview, homework projection; `findItems` has no `teacher_only` filter, homework passes it only visible ids (`HomeworkRepository.findStudentItems`) |
 | `StudentContentRepository` `ITEM_SELECT` / `ITEM_ROW` | selected, not sent | the same `StudentItem` record serves translate, which returns no item and searches no hint |
 | `StudentHomeworkService`, `StudentHomeworkItem`, `StudentHomeworkItemResponse`, the mapping in `StudentHomeworkController` | out to the response, taken from the projection | so it is null exactly when `content` is (closed lesson) |
 | teacher homework reads | not sent | they carry no payload either |

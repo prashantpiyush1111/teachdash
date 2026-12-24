@@ -65,9 +65,9 @@
 - **THEN** the response is 401 `UNAUTHENTICATED` and the item has no hint
 
 #### Scenario: items/R13-S13 Setting a hint racing a delete or an edit of the item
-- **GIVEN** items of teacher A, one for each run, and the test holding the teacher row
-- **WHEN** the hint `PUT` and a delete of the item are sent in both orders, and the hint `PUT` and an edit of the item (R4) in both orders, each waiting at the held row before the next is sent, and the row is released
-- **THEN** with the delete first it is 204 and the `PUT` 404 `NOT_FOUND`; with the `PUT` first it is 200 and the delete 204; in both edit orders both calls are 200 and the stored item has the new payload, the new hint and `version` 2; never a 500
+- **GIVEN** items of teacher A, one for each run, each in its own course, and the test holding the teacher row
+- **WHEN** the hint `PUT` and a delete (in separate runs of the item, its part, its lesson and its course) are sent in both orders, and the hint `PUT` and an edit of the item (R4) in both orders, each waiting at the held row before the next is sent, and the row is released
+- **THEN** with the delete first it succeeds and the `PUT` is 404 `NOT_FOUND`; with the `PUT` first it is 200 and the delete succeeds; in both edit orders both calls are 200 and the stored item has the new payload, the new hint and `version` 2; never a 500
 
 #### Scenario: items/R13-S14 A hint is not part of an answer, sends no live event and adds no translatable words
 - **GIVEN** an open English lesson (instruction "en", target "en") of teacher A with a gap-fill item without the word "chimney", a student with the native language "ru" whose answer to it is stored, a `new` homework holding it, and the student's and the teacher's live event streams open for that lesson
@@ -77,7 +77,7 @@
 #### Scenario: items/R13-S15 Only ids reach the log
 - **GIVEN** the log output captured and an item of teacher A
 - **WHEN** teacher A sets a hint with a distinctive text, clears it, and is refused with `TOO_LONG` for 501 units that hold the distinctive text
-- **THEN** the log holds no part of the hint texts
+- **THEN** the responses are 200, 200 and 400 `VALIDATION_FAILED` with `TOO_LONG`, the log has a line with the teacher id and the item id for the set and for the clear, and it holds no part of the hint texts
 
 ## MODIFIED Requirements
 
