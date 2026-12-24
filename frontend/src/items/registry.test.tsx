@@ -17,6 +17,7 @@ import { embedEntry } from './embed/entry'
 import { labelPicturesEntry } from './labelPictures/entry'
 import { freeTextEntry } from './free-text/entry'
 import { gapFillEntry } from './gapFill/entry'
+import { imageEntry } from './image/entry'
 import { linkEntry } from './link/entry'
 import { matchingEntry } from './matching/entry'
 import { numericEntry } from './numeric/entry'
@@ -75,6 +76,7 @@ test('[web-content-items/R7-S8] The entry type accepts every part of the contrac
     initialPayload: (): GapPayload | null => null,
     draftPayload: () => ({ items: [{ text: '' }] }),
   }
+  const focused = { ...drafted, draftFocus: 'editor' as const }
   const answered = {
     ...common,
     initialPayload: () => ({ items: [] }),
@@ -86,9 +88,11 @@ test('[web-content-items/R7-S8] The entry type accepts every part of the contrac
   // then they are accepted
   expect(accept<GapPayload, GapContent, GapAnswer>(plain)).toBe(plain)
   expect(accept<GapPayload, GapContent, GapAnswer>(drafted)).toBe(drafted)
+  expect(accept<GapPayload, GapContent, GapAnswer>(focused)).toBe(focused)
   expect(accept<GapPayload, GapContent, GapAnswer>(answered)).toBe(answered)
   expectTypeOf(plain).toExtend<ItemTypeEntry<GapPayload, GapContent>>()
   expectTypeOf(drafted).toExtend<ItemTypeEntry<GapPayload, GapContent>>()
+  expectTypeOf(focused).toExtend<ItemTypeEntry<GapPayload, GapContent>>()
   expectTypeOf(answered).toExtend<
     ItemTypeEntry<GapPayload, GapContent, GapAnswer>
   >()
@@ -154,7 +158,7 @@ test.each([
     // when the Theory entry is read
     const theory = entryFor('theory')
 
-    // then it is the first of the fifteen entries, with its code, name keys and the Theory type icon
+    // then it is the first of the sixteen entries, with its code, name keys and the Theory type icon
     expect(ITEM_TYPES.map((entry) => entry.code)).toEqual([
       'theory',
       'gap-fill',
@@ -171,6 +175,7 @@ test.each([
       'link',
       'embed',
       'label-pictures',
+      'image',
     ])
     expect(theory).toBe(theoryEntry)
     expect(theory?.code).toBe('theory')
@@ -202,6 +207,25 @@ test.each([
     expect(theory?.AnswerResult).toBeUndefined()
   },
 )
+
+test("[web-content-items/R7-S18] An entry may ask for the Editor's first control to take the focus of its draft", () => {
+  // given the application's registry, when the entries are read for draftFocus
+  const asking = ITEM_TYPES.filter((entry) => 'draftFocus' in entry)
+
+  // then the only entry with draftFocus is image, whose value is 'editor'
+  expect(asking.map((entry) => entry.code)).toEqual(['image'])
+  expect(asking[0]).toBe(imageEntry)
+  expect(imageEntry.draftFocus).toBe('editor')
+  for (const entry of ITEM_TYPES.filter((each) => each !== imageEntry)) {
+    expect((entry as { draftFocus?: unknown }).draftFocus).toBeUndefined()
+  }
+
+  // and the field is optional on the type: an entry without it is accepted
+  expectTypeOf(theoryEntry).toExtend<AnyItemTypeEntry>()
+  expectTypeOf<ItemTypeEntry['draftFocus']>().toEqualTypeOf<
+    'editor' | undefined
+  >()
+})
 
 test('A type with no entry has none', () => {
   expect(entryFor('unregistered-type')).toBeUndefined()
@@ -271,6 +295,7 @@ test.each([
         'Labels',
         'The student gives each picture its label.',
       ],
+      image: ['Image', 'Image', 'A picture with a caption.'],
     },
   },
   {
@@ -336,6 +361,7 @@ test.each([
         'Подписи',
         'Ученик подписывает каждую картинку.',
       ],
+      image: ['Изображение', 'Картинка', 'Картинка с подписью.'],
     },
   },
 ])(
@@ -344,7 +370,7 @@ test.each([
     // given the application's registry and the UI language
     await i18next.changeLanguage(ui)
 
-    // when the entries of theory, gap-fill, dropdown, matching, test, numeric, free-text, true-false, reorder, sort, gap-fill-word-box, video, link, embed and label-pictures are read
+    // when the entries of theory, gap-fill, dropdown, matching, test, numeric, free-text, true-false, reorder, sort, gap-fill-word-box, video, link, embed, label-pictures and image are read
     for (const entry of [
       theoryEntry,
       gapFillEntry,
@@ -361,6 +387,7 @@ test.each([
       linkEntry,
       embedEntry,
       labelPicturesEntry,
+      imageEntry,
     ]) {
       const row = catalogueRowOf(entry.code)
 
@@ -375,7 +402,7 @@ test.each([
       ]).toEqual(texts[entry.code as keyof typeof texts])
     }
 
-    // and the keys stay items.types.theory.*, items.types.gapFill.* items.types.dropdown.*, items.types.matching.*, items.types.test.*, items.types.numeric.*, items.types.freeText.*, items.types.trueFalse.*, items.types.reorder.*, items.types.sort.*, items.types.gapFillWordBox.*, items.types.video.*, items.types.link.*, items.types.embed.* and items.types.labelPictures.*
+    // and the keys stay items.types.theory.*, items.types.gapFill.* items.types.dropdown.*, items.types.matching.*, items.types.test.*, items.types.numeric.*, items.types.freeText.*, items.types.trueFalse.*, items.types.reorder.*, items.types.sort.*, items.types.gapFillWordBox.*, items.types.video.*, items.types.link.*, items.types.embed.*, items.types.labelPictures.* and items.types.image.*
     expect(theoryEntry.names).toEqual({
       short: 'items.types.theory.short',
       full: 'items.types.theory.full',
@@ -450,6 +477,11 @@ test.each([
       short: 'items.types.labelPictures.short',
       full: 'items.types.labelPictures.full',
       description: 'items.types.labelPictures.description',
+    })
+    expect(imageEntry.names).toEqual({
+      short: 'items.types.image.short',
+      full: 'items.types.image.full',
+      description: 'items.types.image.description',
     })
   },
 )
