@@ -111,7 +111,7 @@ R3-S9 seeds the rows with fixed ids; the row with the lowest id has the oldest `
 
 ### D8 Groups (#966)
 
-R1 says that every call that opens lessons notifies, calls that open one for several students included. #966 is not on this branch and this change does not build on its code, so no scenario here covers a group call; a follow-up issue adds the test once both are merged. Once both are merged, a lesson opened for a group gives each member for whom it was closed one `LESSON_OPENED`, and a student who joins a group gets one per lesson newly opened by the join, so a group with many open lessons gives many rows. Accepted: the issue asks for the per-member call, the join is one teacher action on one student and rare, and #607 mails a digest. Grouping them later needs only a new producer call.
+R1 says that every call that opens lessons notifies, calls that open one for several students included. #966 is not on this branch and this change does not build on its code, so no scenario here covers a group call; #981 adds the test once both are merged. Once both are merged, a lesson opened for a group gives each member for whom it was closed one `LESSON_OPENED`, and a student who joins a group gets one per lesson newly opened by the join, so a group with many open lessons gives many rows. Accepted: the issue asks for the per-member call, the join is one teacher action on one student and rare, and #607 mails a digest. Grouping them later needs only a new producer call.
 
 ### D9 Privacy, errors, access
 
@@ -135,7 +135,7 @@ R1 says that every call that opens lessons notifies, calls that open one for sev
 - [A row may point to a deleted or closed lesson] -> the link gives the usual 404; the text stays readable.
 - [Rows are never purged] -> one small row per event; a purge is out of scope.
 - [A new row between two page requests shifts a page] -> as in every other list.
-- [In pass 1 the database rules and the cascade already hold once the migration exists] -> `R3-S6`, `R3-S7`, `R3-S8` and `R3-S10` also read the surviving rows through `GET /api/notifications`, so they are red on the 501 stub; `R1-S5` and `R3-S5` carry a positive control; `R3-S9` is red because the calls end without waiting for the held row.
+- [In pass 1 the database rules and the cascade already hold once the migration exists] -> `R3-S6`, `R3-S7`, `R3-S8` and `R3-S10` also read the surviving rows through `GET /api/notifications`, so they are red on the 501 stub; `R1-S5` and `R3-S5` carry a positive control; `R3-S9` is red because read-all ends without waiting for the held row.
 
 ## Migration Plan
 

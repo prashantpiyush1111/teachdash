@@ -35,6 +35,6 @@ One test per scenario with `@DisplayName("[<ID>] ...")`, in `com.teachdash.notif
 ## Workflow follow-up
 
 - Code review gate.
-- A follow-up issue for the test of R1 on the group calls, once #966 and this change are merged (design D8).
+- #981: the test of R1 on the group calls, once #966 and this change are merged (design D8).
 - Archive in the same PR.
 - Mark the PR ready for the final code owner review.
