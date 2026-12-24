@@ -23,6 +23,8 @@ Unattended run. Decided by the main agent on the engineer's delegation, unless m
 17. (decided by the change-orchestrator) The focus move to "Send" after a details retry in `ui/AnswerFrame.tsx` is a comment on #700; PR #936 changes that file.
 18. (decided by the change-orchestrator) All findings of spec critic round 1 are fixed as proposed, with these choices: no leave guard while the not-found state shows (the typed text is already gone); the parts list's "Try again" is ignored both while the item guard is held and while the page reads the parts list after an items 404; a lesson rename answered while the phone editor view is shown is announced in the hidden status region only and sets no visible status, "shown" being read when the answer arrives; web-content-structure R14 is modified in wording only.
 19. (decided by the change-orchestrator) One PR, no split.
+20. (decided by the change-orchestrator) web-content-structure R11-S15 has a run for a disabled focused element, which counts as not moved (design decision 2).
+21. (decided by the change-orchestrator) The three existing assertions of point D changed exactly as design.md lists. The scenario web-content-items/R3-S20 states the new text and no assertion is dropped; a fresh reviewer checks that test diff.
 
 ### Where every point of #568 ends
 
@@ -81,7 +83,7 @@ None.
 - `frontend/src/pages/LessonPage.tsx`, `frontend/src/pages/ItemDialogs.tsx`, `frontend/src/ui/LessonTree.module.css`.
 - Tests: `LessonPage.test.tsx`, `LessonPageActions.test.tsx`, `ItemDialogs.test.tsx`, `frontend/e2e/lessonMarks.spec.ts`, and one assertion of `frontend/e2e/items.spec.ts` (R3-S20).
 - No backend, API, dependency or database change.
-- Overlap: PR #940 (`items.spec.ts`, `ItemPicker`), #932 (web-content-items R2 and R7; also `items` i18n and editor files), #935 (rail, menu, web-client), #936 (student lesson page): no shared requirement. The only shared file is `items.spec.ts` (one line).
+- Overlap: PR #940 (`items.spec.ts`, `ItemPicker`), #932 (web-content-items R2 and R7; also `items` i18n and editor files), #935 (rail, menu, web-client), #936 (student lesson page): no shared requirement. The only shared file is `items.spec.ts` (one assertion).
 
 ## Research conclusions
 

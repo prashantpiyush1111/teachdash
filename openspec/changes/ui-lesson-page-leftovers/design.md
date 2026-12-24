@@ -64,7 +64,9 @@ All three assert the old text of the item delete banner (decision 3 of the propo
 
 - `ItemDialogs.test.tsx`, "[web-content-items/R3-S20] A failure stays in the dialog…": `en.errors.generic` becomes `en.errors.INTERNAL_ERROR`.
 - Same file, "[web-content-structure/R14-S2] Delete pressed in the item dialog while the count loads, and the delete fails": the stand-in's `ApiError` gets the message `en.errors.INTERNAL_ERROR` (the client translates it before it reaches the dialog), and the assertion expects it.
-- `frontend/e2e/items.spec.ts`, "[web-content-items/R3-S20] The dialog is locked…": one line, `en.errors.generic` becomes `en.errors.INTERNAL_ERROR`. PRs #940 and #932 edit this file, so nothing else in it changes.
+- `frontend/e2e/items.spec.ts`, "[web-content-items/R3-S20] The dialog is locked…": one assertion, `en.errors.generic` becomes `en.errors.INTERNAL_ERROR`. PRs #940 and #932 edit this file, so nothing else in it changes.
+
+The other edits of existing tests only add: the R20-S27 test of `LessonPageActions.test.tsx` gains an assertion on the hidden status region, and that file's `open()` helper takes an optional item-type registry and history state, its probe also recording the navigation type.
 
 ## UI design
 

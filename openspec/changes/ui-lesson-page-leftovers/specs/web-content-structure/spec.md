@@ -376,6 +376,7 @@
 - **THEN** in both runs focus stays on the chosen row and `?item` names it; the rows, the status of R11-S7 or the message of R11-S11 and the list request are as those scenarios say
 - **AND** in a third run the "Add item" create in "Dialogues" is held, the same row is chosen, and the create answers 404 with the part gone from the list (web-content-items/R2-S27): the part leaves with its message and focus stays on the row
 - **AND** in a fourth run the position request answers 200 and the list request that follows is held; the row is chosen only then, and the list then answers 200: focus stays on the row
+- **AND** in a fifth run "Down" is pressed on "Vocabulary" with the position request held, and focus is moved to "Up" of "Dialogues", which the new order disables: after the answer focus is on the pressed "Down" of "Vocabulary", as R11-S7 to R11-S9 say
 - **AND** "the person moved" means that focus is on an element that is still in the page and not disabled, is not the pressed button and is neither `<body>` nor `main`; in every other case focus goes where R11-S7 to R11-S9, R11-S11 and R11-S12 say
 
 ### Requirement: R12 Delete a part
