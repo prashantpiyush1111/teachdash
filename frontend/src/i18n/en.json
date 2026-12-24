@@ -204,6 +204,15 @@
     "notFound": "This course could not be found.",
     "toHome": "Go to Home"
   },
+  "courseProgress": {
+    "unanswered": "Not answered",
+    "total": {
+      "teacher": "Total for the course",
+      "student": "Total for open lessons"
+    },
+    "loading": "Loading progress…",
+    "loadFailed": "The progress could not be loaded."
+  },
   "students": {
     "add": "Add student",
     "table": "Students",
