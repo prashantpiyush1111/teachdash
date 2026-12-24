@@ -72,8 +72,11 @@
   min-inline-size: 0;
   max-inline-size: 100%;
   block-size: auto;
-  border: var(--border-width) solid var(--color-divider);
   border-radius: var(--radius);
+  /* The hairline edge lies over the image's own edge and takes no room, so the box keeps the
+     ratio of the file. */
+  outline: var(--border-width) solid var(--color-divider);
+  outline-offset: calc(-1 * var(--border-width));
 }
 
 /* The wrapper of the loaded image: no frame, only the image. */

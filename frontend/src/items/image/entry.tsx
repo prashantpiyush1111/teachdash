@@ -1,26 +1,13 @@
 import { catalogueRowOf } from '../catalogue'
-import type { ItemTypeEntry, ViewProps } from '../registry'
+import type { ItemTypeEntry } from '../registry'
 import { ImageEditor } from './Editor'
-import { ImageFrame } from './ImageFrame'
 import {
   outlineText,
   project,
   type ImageContent,
   type ImagePayload,
 } from './project'
-
-// The View is a placeholder until the student's view is built (web-item-image R3).
-function ImageView({ content, lang }: ViewProps<ImageContent, unknown>) {
-  if (content.url === undefined) return null
-  return (
-    <figure lang={lang || undefined}>
-      <ImageFrame url={content.url} alt={content.alt} lazy />
-      {content.caption !== undefined && (
-        <figcaption>{content.caption}</figcaption>
-      )}
-    </figure>
-  )
-}
+import { ImageView } from './View'
 
 const IMAGE = catalogueRowOf('image')
 
