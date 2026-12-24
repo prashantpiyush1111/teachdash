@@ -89,7 +89,7 @@ The preview page SHALL show the lesson as the student page does (web-student-con
 - **AND** the title bar shows the back button and the parent line, and a focused gap input is not hidden by the tab bar (WCAG 2.4.11)
 
 #### Scenario: web-content-items/R22-S13 A retry on the preview leaves focus where the teacher moved it
-- **GIVEN** the preview page with a failed "Try again" load and the retried requests held: the page load answering with the lesson in one run and 404 in a second; one part's items answering 200 in a third, and in a fourth 404 while the parts list read again no longer holds that part
+- **GIVEN** the preview page whose load failed (first two runs) or whose one part's items failed (last two), with the retried requests held: the page load answering with the lesson in one run and 404 in a second; one part's items answering 200 in a third, and in a fourth 404 while the parts list read again no longer holds that part
 - **WHEN** the teacher presses "Try again" (of the page in the first two runs, of the part in the others), moves focus to the back link above the `h1` while the request runs, and the answer then arrives
 - **THEN** focus stays on the back link
 - **AND** the first run shows the lesson, the second the not-found state of R22-S9, the third that part's items, and the fourth the other parts without that part

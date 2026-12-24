@@ -8,7 +8,7 @@ See proposal.md, "Why". `ui/focusUnmoved.ts` answers whether focus is nowhere, o
 
 **Goals:** one `focusUnmoved` condition per page in `frontend/src/pages/`, proven by a test.
 
-**Non-Goals:** a shared retry-focus hook, or any change to the helper, the focus targets or what is rendered. StudentLessonPage is left out (proposal decision 3). No new dependency, no Flyway migration.
+**Non-Goals:** a shared retry-focus hook, or any change to the helper, the focus targets or what is rendered. StudentLessonPage is left out and tracked in #968 (proposal decision 3). No new dependency, no Flyway migration.
 
 ## Decisions
 
@@ -30,7 +30,6 @@ See proposal.md, "Why". `ui/focusUnmoved.ts` answers whether focus is nowhere, o
 
 - [A person who used the skip link during a retry is still moved, as `<main>` counts as unmoved] → accepted, the helper's meaning (decision 8).
 - [A person who moved away is not taken to the new content] → intended. StudentTeachersPage and AdminTeacherPage still announce it in their status region.
-- [jsdom is not WebKit] → a mouse press in WebKit leaves focus on `<body>`, which counts as not moved.
 
 ## Tests
 

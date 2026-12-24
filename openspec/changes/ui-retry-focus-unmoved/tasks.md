@@ -24,6 +24,6 @@ Frontend-only change: no "Failing tests" section and no test review task. Two sl
 - Run the code review.
 - The main agent then runs the full Playwright suite on all 3 projects, once, before the code gate.
 - Code gate.
-- In the PR block "Decisions to check" record that the change is over the one-page limit of `openspec/workflow.md` (proposal decision 2) and that StudentLessonPage is left out (decision 3).
+- In the PR block "Decisions to check" record that the change is over the one-page limit of `openspec/workflow.md` (proposal decision 2) and that StudentLessonPage is left out and tracked in #968 (decision 3).
 - Archive the change in the same PR, sync the deltas and verify scenario coverage.
 - Mark the PR ready for the final code owner review. The PR closes #900.

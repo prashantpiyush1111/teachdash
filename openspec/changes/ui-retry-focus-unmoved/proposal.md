@@ -10,7 +10,7 @@ Decided by the main agent on the engineer's delegation:
 
 1. One PR for all pages. After a retry answers, focus moves only if the user has not moved it meanwhile (`frontend/src/ui/focusUnmoved.ts`, already used by StudentsPage, CoursesPage, CoursePage, AdminTeachersPage). One condition per page, no redesign.
 2. Pages: JoinLinkPanel (the two success branches), StudentResultsPage, LessonPreviewPage, StudentTeachersPage, StudentCoursePage, StudentLessonsPage, CabinetPage, AdminTeacherPage. This is over the one-page limit of `openspec/workflow.md`; accepted because each is the same one-line condition (goes to "Decisions to check").
-3. StudentLessonPage is left out: open PR #936 changes its test and AnswerFrame, open PR #951 changes the page, its test and web-student-content R4. LessonPage was done in #568 (PR #958). AnswerFrame "Send" is in #700. The stale preview title is #957.
+3. StudentLessonPage is left out: open PR #936 changes its test and AnswerFrame, open PR #951 changes the page, its test and web-student-content R4. Its retries are tracked in #968 (depends on #900, #936, #951). LessonPage was done in #568 (PR #958). AnswerFrame "Send" is in #700. The stale preview title is #957.
 4. Only MODIFIED requirements, no ADDED ones. New scenario ids continue after the last on main.
 5. Unit tests only, no new e2e. `UI design: none`, no screenshots.
 6. Open PRs of andreilebedevops checked by the orchestrator on 2026-12-24: #959 modifies web-content-items R2, R7, R12, R13, R15; #951 modifies web-student-content R4 and adds R8, R9; #936 adds web-student-content R6, R7; #935 web-client. None changes a requirement or page file of the eight pages, so no further page is left out.
@@ -32,7 +32,7 @@ One angle, `frontend-researcher`: where the unconditional move is, which spec se
 
 ## Out of scope
 
-- StudentLessonPage, LessonPage, the "Send" focus of AnswerFrame and the preview title (decision 3).
+- StudentLessonPage (#968), LessonPage, the "Send" focus of AnswerFrame and the preview title (decision 3).
 - Focus moves at the press itself, and moves after other actions than "Try again".
 - Any change to `focusUnmoved` or to what is shown.
 
