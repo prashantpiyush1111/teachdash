@@ -465,8 +465,19 @@ test('[web-student-content/R3-S6] A slow or failing courses lookup never blocks 
   cleanup()
   fetchMock.mockReset()
 
-  // and a failing lookup and one without the course add nothing and show no message
-  for (const lookup of [failing, () => Response.json([])]) {
+  // and a failing lookup and one without the course add nothing and show no message;
+  // a malformed entry fails the lookup, though the opened course is well formed
+  const malformed = () =>
+    Response.json([
+      {
+        id: '11',
+        title: 'English B1',
+        instructionLanguage: 'ru',
+        targetLanguage: 'ru',
+      },
+      { id: '12' },
+    ])
+  for (const lookup of [failing, () => Response.json([]), malformed]) {
     backend(lesson, { 'student/courses': lookup })
     const view = open(direct)
     await screen.findByText('Warm-up')
@@ -474,6 +485,7 @@ test('[web-student-content/R3-S6] A slow or failing courses lookup never blocks 
     await new Promise((resolve) => setTimeout(resolve, 20))
     expect(screen.queryByRole('alert')).toBeNull()
     expect(screen.getByRole('link', { name: 'Back: Course' })).toBeTruthy()
+    expect(screen.getAllByRole('textbox')[0].getAttribute('lang')).toBe('en')
     view.unmount()
     fetchMock.mockReset()
   }

@@ -1141,6 +1141,29 @@ test('[web-course-students/R1-S10] The student list of the dialog cannot be load
   expect(document.activeElement).toBe(assignButton())
 })
 
+test('[web-course-students/R1-S10] A list with a malformed student is the load error of the dialog', async () => {
+  // given the teacher's students with one that has no name
+  assignBackend({
+    [`GET ${LIST}`]: () =>
+      page([...everyone, { ...everyone[1], id: 's5', name: null }]),
+  })
+  open()
+  await studentsLoaded()
+
+  // when
+  const { dialog } = await openAssign()
+
+  // then the load error with "Try again", and no select
+  expect((await within(dialog).findByRole('alert')).textContent).toBe(
+    ad.loadFailed,
+  )
+  expect(
+    within(dialog).getByRole('button', { name: en.ui.tryAgain }),
+  ).toBeTruthy()
+  expect(within(dialog).queryByRole('combobox')).toBeNull()
+  expect(within(dialog).queryByRole('button', { name: ad.submit })).toBeNull()
+})
+
 test('[web-course-students/R1-S11] A student that no longer exists', async () => {
   const gone = () => problem(404, 'NOT_FOUND')
   let lists = 0

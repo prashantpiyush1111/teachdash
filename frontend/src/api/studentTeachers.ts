@@ -1,4 +1,5 @@
 import { apiRequest } from './client'
+import { toId } from './toId'
 
 export type StudentTeacher = {
   id: string
@@ -16,7 +17,11 @@ export async function listMyTeachers(
     throw new Error('Response is not a list')
   }
   return body.map((raw) => {
-    const item = raw as Record<string, unknown>
-    return { id: String(item.id), name: String(item.name) }
+    const item = raw as Record<string, unknown> | null
+    const id = toId(item?.id)
+    if (id === undefined || typeof item?.name !== 'string') {
+      throw new Error('Response is not a teacher')
+    }
+    return { id, name: item.name }
   })
 }

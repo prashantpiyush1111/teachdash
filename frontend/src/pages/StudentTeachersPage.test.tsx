@@ -376,6 +376,21 @@ test('[web-student-teachers/R1-S9] A response that is not a list is a load error
   }
 })
 
+test('[web-student-teachers/R1-S9] A list with a malformed teacher is a load error', async () => {
+  // given a teacher without a name
+  backend(() => Response.json([{ id: '5' }]))
+
+  // when
+  open()
+
+  // then
+  const alert = await screen.findByRole('alert')
+  expect(alert.textContent).toBe(en.studentTeachers.loadFailed)
+  expect(tryAgain()).toBeTruthy()
+  expect(within(screen.getByRole('main')).queryByText('undefined')).toBeNull()
+  expect(screen.queryByText(en.studentTeachers.empty)).toBeNull()
+})
+
 test('[web-student-teachers/R1-S10] A failed Log out shows the banner on the page', async () => {
   for (const wide of [true, false]) {
     // given
