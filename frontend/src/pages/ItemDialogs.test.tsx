@@ -154,7 +154,7 @@ test('[web-content-items/R3-S20] A failure stays in the dialog with the message,
   fireEvent.click(confirm)
 
   const alert = await screen.findByRole('alert')
-  expect(alert.textContent).toBe(en.errors.generic)
+  expect(alert.textContent).toBe(en.errors.INTERNAL_ERROR)
   expect(
     (screen.getByRole('button', { name: 'Keep item' }) as HTMLButtonElement)
       .disabled,
@@ -263,7 +263,7 @@ function heldDeletes() {
           if (ending === 'failed') {
             reject(
               new ApiError({
-                message: 'server',
+                message: en.errors.INTERNAL_ERROR,
                 status: 500,
                 code: 'INTERNAL_ERROR',
               }),
@@ -671,7 +671,7 @@ test('[web-content-structure/R14-S2] Delete pressed in the item dialog while the
 
     const dialog = dialogOf()
     expect(within(dialog).getByRole('alert').textContent, run).toBe(
-      en.errors.generic,
+      en.errors.INTERNAL_ERROR,
     )
     expect(lineOf(), run).toBe(
       run === 'failed while held' ? en.deleteImpact.failed : itemLine(3),
