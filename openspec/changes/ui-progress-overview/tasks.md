@@ -4,9 +4,9 @@ Frontend-only change: no "Failing tests" section and no test review task (no tes
 
 ## 1. Client and counts component
 
-- [ ] 1.1 `frontend/src/api/progress.ts`: the types and the two functions of design.md "Client", with unit tests of the paths, of the optional count properties of a closed lesson and of `lessonId` converted to a string. Done when they pass.
-- [ ] 1.2 `frontend/src/ui/ProgressCounts` (item look, `size` small and base, `<ul>`, `aria-hidden` icon, `Intl.NumberFormat`), the `DataTable.module.css` indent rule for a numbered row's `detail`, and the `counts` prop of `ShortLinkStatusRow` with its line; unit tests of the component (order, zeros, text with number, no colour-only meaning). Done when they and the existing tests of `DataTable` and `ShortLinkList` pass.
-- [ ] 1.3 i18n: the five `courseProgress.*` keys of design.md in `en.json` and `ru.json`. Done when the i18n key-parity test passes.
+- [x] 1.1 `frontend/src/api/progress.ts`: the types and the two functions of design.md "Client", with unit tests of the paths, of the optional count properties of a closed lesson and of `lessonId` converted to a string. Done when they pass.
+- [x] 1.2 `frontend/src/ui/ProgressCounts` (item look, `size` small and base, `<ul>`, `aria-hidden` icon, `Intl.NumberFormat`), the `DataTable.module.css` indent rule for a numbered row's `detail`, and the `counts` prop of `ShortLinkStatusRow` with its line; unit tests of the component (order, zeros, text with number, no colour-only meaning). Done when they and the existing tests of `DataTable` and `ShortLinkList` pass.
+- [x] 1.3 i18n: the five `courseProgress.*` keys of design.md in `en.json` and `ru.json`. Done when the i18n key-parity test passes.
 
 ## 2. Teacher page
 
