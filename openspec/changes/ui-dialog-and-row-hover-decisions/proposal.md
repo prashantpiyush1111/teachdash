@@ -21,7 +21,7 @@ Prefer the shared component. #999 (`CloseAllLessonsDialog`) and #984 (edits `des
 
 - D1. `Dialog` gets `body?: string | string[]` (rendered first, `--color-text`, the description target, switches on the anchored top), `describeBody?: boolean` (default true) and `error?: string` (danger banner after the children, under the footer). Reason: a new confirmation gets decisions 1, 2 and 4 by passing `body`. Rejected: a bare `describedBy` id (easy to forget), a new `ConfirmDialog` (larger refactor).
 - D2. The anchor is CSS only: top at the existing `--login-top-offset` (12vh), `--space-group` in a window shorter than 30rem, `max-height` adjusted. The token's value and name do not change; its Use cell gains the confirmation dialog. A confirmation opens about 170 px higher at 1280x800. Rejected: a JS pin at the centred place (layout code, resize handling). All confirmations are anchored, also those without a request error, so they look the same.
-- D3. Form dialogs (Add student, Assign student, Copy lesson, create and rename, Add teacher) are not confirmations: unchanged, centred, errors above the footer. Anchoring them as they are would double their button shift. The #869 comment names Add student and Assign student, so a follow-up issue is filed.
+- D3. Form dialogs (Add student, Assign student, Copy lesson, create and rename, Add teacher) are not confirmations: unchanged, centred, errors above the footer. Anchoring them as they are would double their button shift. The #869 comment names Add student and Assign student, so follow-up issue #1004 is filed. No scenario pins the forms' present place, because #1004 may change it.
 - D4. In a window too short for the dialog with the error the dialog scrolls and the error is scrolled into view; only there may the buttons move with the scroll. Being seen wins over not moving.
 - D5. The count line of the delete dialogs takes `--color-text` with the body (web-content-structure R13, S1 and S6 say "muted", so they are MODIFIED; S7 is unchanged).
 - D6. Course delete is described by its body paragraph only; its count live region stays outside the description.
@@ -70,7 +70,7 @@ Frontend only: `ui/Dialog`, `ui/Text`, `ui/DataTable`, `ui/Button.module.css`, t
 ## Decisions to check
 
 - A visible change beyond the error: every confirmation now opens higher (about 170 px at 1280x800, 50 to 80 px at 360x640), also the ones with no request (D2).
-- Form dialogs keep the button shift that the #869 comment named for Add student and Assign student; a follow-up issue goes to milestone `14 Teaching comfort` (D3).
+- Form dialogs keep the button shift that the #869 comment named for Add student and Assign student; follow-up issue #1004 (D3).
 - Reach: one ADDED requirement (web-client R50) covers the confirmations instead of MODIFIED on each feature requirement.
 - R13 and R38 had to be at most 500 characters to be MODIFIED: their detail stays in their scenarios, with no behaviour change and every scenario ID kept.
 - If #999 merges without the adaptation, "Close all lessons" stays muted, undescribed and centred, and no test fails (D9).

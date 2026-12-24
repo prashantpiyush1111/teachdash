@@ -8,9 +8,10 @@ A frontend-only change: no "Failing tests" section and no test review task. Each
 - [ ] 1.2 Every caller of the table in design.md decision 1 passes `body`, `describeBody` and `error` as listed and drops its own `Text` and `StatusMessage`. Verified by 1.3 and 1.4.
 - [ ] 1.3 `src/confirmationDialogs.test.tsx`: `[web-client/R50-S1]` and `[web-client/R50-S4]` pass for every dialog the scenarios name.
 - [ ] 1.4 The existing `[web-content-structure/R13-*]` tests pass unchanged in `pages/CoursePage.test.tsx`, `pages/PartDialogs.test.tsx`, `pages/ItemDialogs.test.tsx` and `e2e/deleteDialogs.spec.ts`: the changed words of R13-S1 and S6 (not muted) are proven by their class equality with the body text together with `[web-client/R50-S2]`. Any other test that fails because the body or the alert moved is updated without dropping or loosening an assertion and is logged under "Engineer must look".
-- [ ] 1.5 `e2e/confirmationDialogs.spec.ts`: `[web-client/R50-S2]`, `-S3`, `-S5`, `-S6` and `-S7` pass on `desktop-chromium`; `e2e/deleteDialogs.spec.ts`, `lessons.spec.ts`, `courseStudentsFit.spec.ts` and `studentLesson.spec.ts` pass.
-- [ ] 1.6 `design-code.md` edits 1 and 4 of design.md decision 6.
-- [ ] 1.7 Lint, format check, unit tests, `styles/cssRules.test.ts` included, and build pass.
+- [ ] 1.5 `e2e/confirmationDialogs.spec.ts`: `[web-client/R50-S2]`, `-S3`, `-S5` and `-S6` pass on `desktop-chromium`; `e2e/deleteDialogs.spec.ts`, `lessons.spec.ts`, `courseStudentsFit.spec.ts` and `studentLesson.spec.ts` pass.
+- [ ] 1.6 A Vitest test without a scenario ID: a `Dialog` without `body` has no `aria-describedby` and not the confirmation class (form dialogs stay as they are, D3).
+- [ ] 1.7 `design-code.md` edits 1 and 4 of design.md decision 6.
+- [ ] 1.8 Lint, format check, unit tests, `styles/cssRules.test.ts` included, and build pass.
 
 ## 2. Hover in a data row
 
@@ -28,7 +29,6 @@ A frontend-only change: no "Failing tests" section and no test review task. Each
 ## Workflow follow-up
 
 - Code review gate with `code-gate-reviewer` and `visual-reviewer`.
-- File the follow-up issue for the button shift of form dialogs (D3), milestone `14 Teaching comfort`.
-- If #999 is already merged, adapt `CloseAllLessonsDialog` (design.md decision 7); otherwise note it on #999.
+- If #999 is already merged, adapt `CloseAllLessonsDialog` (design.md decision 7); otherwise it stands in "Decisions to check".
 - Archive the change in the same PR after code approval, after confirming every scenario ID has a matching test.
 - Mark the PR ready for the final code owner review.

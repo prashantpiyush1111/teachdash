@@ -116,7 +116,7 @@ PR #984 edits other regions of this file (its hunks start at lines 275, 319, 340
 - [#999 merges unadapted] -> design decision 7 and "Decisions to check"; nothing fails by itself.
 - [A later `tr` hover rule without the data-row marker makes follow-row buttons invisible on white] -> the marker is the only selector the button rule uses.
 - [On a phone in landscape the error is below the fold] -> decision 4.
-- [Form dialogs keep the button jump] -> follow-up issue (D3).
+- [Form dialogs keep the button jump] -> follow-up issue #1004 (D3).
 - [Geometry was measured by the researcher on a static Chromium page for two dialogs, the short-window rule not at all] -> R50-S3, S5 and S6 run on all 3 projects.
 
 ## UI design

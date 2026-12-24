@@ -42,11 +42,6 @@ A confirmation dialog (one that asks before an action and has no fields) SHALL h
 - **WHEN** the teacher presses "Delete lesson"
 - **THEN** the alert is scrolled into view and is wholly visible inside the dialog, also after focus is back on the dialog's button
 
-#### Scenario: web-client/R50-S7 A form dialog keeps its place
-- **GIVEN** the "Add student" dialog at 1280x800 and a create request that answers 500
-- **WHEN** the teacher submits the form
-- **THEN** the dialog has no `aria-describedby`, stays vertically centred in the window, and shows the alert above its footer buttons
-
 ## MODIFIED Requirements
 
 ### Requirement: R38 Data table wide layout
