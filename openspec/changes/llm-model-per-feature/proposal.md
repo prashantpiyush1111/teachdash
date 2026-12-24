@@ -39,6 +39,13 @@ The brief's decisions D1-D9, each decided by the main agent on the engineer's de
   `infra/docker-compose.yml`, `.env.example` and `docs/deployment.md` name both variables, and a check proves that they
   reach the container configuration. Reason: a variable missing from either mapping is silently ignored.
 
+Added after spec critique round 1:
+
+- **D10** (decided by the main agent on the engineer's delegation): all four low findings are accepted. A blank key or
+  base URL gets its own case with both feature models set (llm/R3-S7); an untrimmed model value is proven (llm/R7-S3);
+  D2 is stated in llm R7 and proven (llm/R7-S1); the test configuration pins both feature models empty, so a
+  developer's shell cannot change a test result.
+
 ## Research
 
 One angle, agreed by the main agent on the engineer's delegation: who reads the model name and what depends on it.

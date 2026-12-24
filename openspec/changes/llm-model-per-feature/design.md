@@ -66,7 +66,7 @@ import model does not touch the cache.
 The two record components are added at the end of `LlmProperties` in pass 1, so that tests compile, with
 `modelFor(feature)` returning `model` and `configured(feature)` returning `configured()`, both marked `STUB`. No call
 site, `application.properties` line or warning text changes in pass 1, so every new or changed test fails at its THEN
-step.
+step. llm/R3-S7 fails only on the WARN, which does not name the features yet.
 
 ### Existing tests that change mechanically
 
@@ -75,10 +75,13 @@ step.
 | `llm/support/LlmTestData.java` | `properties(...)` passes two empty strings to the constructor; an overload takes the feature models | the record has two more components; helper callers are unchanged |
 | `llm/LlmConfigTest.java` | its `properties` helper passes the new components; the llm/R3-S2 test follows the new scenario | the constructor, and R3-S2 is modified: the assertions that there is one WARN without a URL stay, and names and key are asserted too |
 | `llm/LlmUsageGuardTest.java` | the `new LlmProperties(...)` of the blank max-tokens-field test passes two empty strings | the constructor; its assertions are unchanged |
+| `backend/src/test/resources/application-test.properties` | `teachdash.llm.model-translation` and `teachdash.llm.model-import` are set empty | a `LLM_MODEL_*` value exported in a developer's shell must not reach the tests: cache-key tests and llm/R7-S4 would miss |
+| `translation/support/RestartedApplication.java` | passes both properties empty, as it does the URL and key; a test's own values still win | it starts without the test profile, so the shell's values would reach it |
 
 No other existing test changes: `HttpLlmClientNotConfiguredTest` and `LlmUsageTestBase` use the helper,
 `support/FakeLlmClient` ignores the model, and the translation tests that read `llmProperties.model()` or
-`teachdash.llm.model` run without a translation override, where that is the resolved model.
+`teachdash.llm.model` run without a translation override, where that is the resolved model. llm/R7-S5 does not use the
+two pinned files: its context runner has no test profile and no system environment, as llm/R5-S9 does.
 
 ## Risks / Trade-offs
 

@@ -2,11 +2,13 @@
 
 ## 1. Failing tests
 
-- [ ] 1.1 Add the pass 1 stubs of design.md ("Pass 1 stubs") and the mechanical constructor changes of
-  `llm/support/LlmTestData.java`, `llm/LlmConfigTest.java` and `llm/LlmUsageGuardTest.java`; verify that test sources
-  compile and the existing tests pass.
-- [ ] 1.2 Tests with the stub server or a fake client for llm/R3-S5, llm/R3-S6, llm/R7-S1 and llm/R7-S3, and the
-  changed llm/R3-S2; each fails at its THEN step.
+- [ ] 1.1 Add the pass 1 stubs of design.md ("Pass 1 stubs"), the mechanical constructor changes of
+  `llm/support/LlmTestData.java`, `llm/LlmConfigTest.java` and `llm/LlmUsageGuardTest.java`, and set both
+  `teachdash.llm.model-*` properties empty in `application-test.properties` and in
+  `translation/support/RestartedApplication.java`, so that a developer's `LLM_MODEL_*` values do not reach the tests;
+  verify that test sources compile and the existing tests pass.
+- [ ] 1.2 Tests with the stub server or a fake client for llm/R3-S5, llm/R3-S6, llm/R3-S7, llm/R7-S1 (configured
+  token-limit field) and llm/R7-S3 (untrimmed value), and the changed llm/R3-S2; each fails at its THEN step.
 - [ ] 1.3 Tests for llm/R7-S2 (usage rows), llm/R7-S4 (translation cache, restarted application against the stub
   server) and llm/R7-S5 (environment variables through `application.properties`); each fails at its THEN step.
 - [ ] 1.4 Verify with `scripts/check-scenario-coverage.sh` that every scenario has a test, and write the stubs to
