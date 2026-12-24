@@ -327,6 +327,68 @@ test('[web-item-audio/R1-S3] A dropped M4A is uploaded at once as audio/mp4', as
   await expect(replace(page)).toBeVisible()
 })
 
+test('[web-item-audio/R1-S3] A picked PDF is sent as given, the control shows its own message after a 415 and a Save sends no POST', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  const { itemsPath, url } = await setup(page, playwright, baseURL)
+  const bodies: string[] = []
+  await page.route('**/api/teacher/media', async (route) => {
+    if (route.request().method() !== 'POST') {
+      await route.fallback()
+      return
+    }
+    bodies.push(route.request().postDataBuffer()?.toString('latin1') ?? '')
+    await route.fulfill({
+      status: 415,
+      contentType: 'application/problem+json',
+      body: JSON.stringify({ status: 415, code: 'UNSUPPORTED_FILE_TYPE' }),
+    })
+  })
+  const created: string[] = []
+  page.on('request', (request) => {
+    if (
+      request.method() === 'POST' &&
+      request.url().includes(`/api/${itemsPath}`)
+    ) {
+      created.push(request.url())
+    }
+  })
+  await openDraft(page, url)
+  await pane(page)
+    .locator('input[type=file]')
+    .setInputFiles({
+      name: 'notes.pdf',
+      mimeType: 'application/pdf',
+      buffer: pad(Buffer.from('%PDF-1.4')),
+    })
+
+  // the file is sent as the browser gives it, and the control's own message shows
+  await expect.poll(() => bodies.length).toBe(1)
+  expect(bodies[0]).toContain('filename="notes.pdf"')
+  expect(bodies[0]).toContain('Content-Type: application/pdf')
+  await expect(
+    groups(page)
+      .last()
+      .getByText(copy('en').media.upload.errorUnsupportedAudio),
+  ).toBeVisible()
+
+  // and no player and no "Replace audio" appear, the draft stays without a file
+  await expect(pane(page).locator('audio')).toHaveCount(0)
+  await expect(replace(page)).toHaveCount(0)
+  await expect(choose(page)).toBeVisible()
+
+  // and a following "Save" sends no POST: the client check stops it
+  await saveButton(page).click()
+  await expect(
+    groups(page)
+      .first()
+      .getByText(copy('en').items.audio.errors.mediaId.REQUIRED),
+  ).toBeVisible()
+  expect(created).toEqual([])
+})
+
 // ---- R1-S9: a successful replacement swaps the player ----------------------------------------
 
 test('[web-item-audio/R1-S9] A successful replacement detaches the old audio element and attaches a new one', async ({
@@ -578,5 +640,189 @@ for (const lang of ['en', 'ru'] as const) {
         width === 360 ? 360 : (await contentWidth()) + 1,
       )
     }
+  })
+}
+
+// ---- R2: missing files and server errors ------------------------------------------------------
+
+// The messages of a control, by its `aria-describedby`.
+async function messagesOf(control: Locator) {
+  return control.evaluate((element) =>
+    (element.getAttribute('aria-describedby') ?? '')
+      .split(' ')
+      .map((id) => document.getElementById(id))
+      .filter(
+        (each) =>
+          each !== null &&
+          (each.tagName === 'UL' || each.id.endsWith('-error')),
+      )
+      .map((each) => each!.textContent ?? ''),
+  )
+}
+// "20,000" in English, "20 000" with U+00A0 in Russian
+const limit = (lang: Lang, text: string, max: number) =>
+  text.replace(
+    '{{max}}',
+    new Intl.NumberFormat(lang).format(max).replace('\u202f', '\u00a0'),
+  )
+
+for (const lang of ['en', 'ru'] as const) {
+  test(`[web-item-audio/R2-S1] Save with no file sends nothing, the message is in the danger text and the group has focus (${lang})`, async ({
+    page,
+    playwright,
+    baseURL,
+  }) => {
+    const { itemsPath, url } = await setup(page, playwright, baseURL, lang)
+    const created: string[] = []
+    page.on('request', (request) => {
+      if (
+        request.method() === 'POST' &&
+        request.url().includes(`/api/${itemsPath}`)
+      ) {
+        created.push(request.url())
+      }
+    })
+    await openDraft(page, url, lang)
+    await scriptField(page, lang).fill('Hello')
+    await saveButton(page, lang).click()
+
+    const area = groups(page, lang).first()
+    const message = copy(lang).items.audio.errors.mediaId.REQUIRED
+    const line = area.getByText(message)
+    await expect(line).toBeVisible()
+    await expect(area).toHaveAttribute('aria-invalid', 'true')
+    await expect(area).toBeFocused()
+    expect(await messagesOf(area)).toEqual([message])
+    await expect(line).toHaveCSS(
+      'color',
+      await tokenValue(page, 'color', '--color-danger-text'),
+    )
+    await expect(line.locator('..').locator('svg')).toBeVisible()
+    await expect(
+      page.getByText(copy(lang).errors.VALIDATION_FAILED),
+    ).toHaveCount(0)
+    await expect(scriptField(page, lang)).toHaveValue('Hello')
+    expect(created).toEqual([])
+  })
+}
+
+for (const lang of ['en', 'ru'] as const) {
+  test(`[web-item-audio/R2-S3] A 400 puts the script message at the script, against the real backend (${lang})`, async ({
+    page,
+    playwright,
+    baseURL,
+  }) => {
+    const { itemsPath, url } = await setup(page, playwright, baseURL, lang)
+    await openDraft(page, url, lang)
+    await pane(page, lang).locator('input[type=file]').setInputFiles(mp3())
+    await expect(replace(page, lang)).toBeVisible()
+    await scriptField(page, lang).fill('a'.repeat(20001))
+
+    const answer = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'POST' &&
+        response.url().includes(itemsPath),
+    )
+    await saveButton(page, lang).click()
+    const response = await answer
+    expect(response.status()).toBe(400)
+    const body = (await response.json()) as {
+      code: string
+      errors: { field: string; code: string }[]
+    }
+    expect(body.code).toBe('VALIDATION_FAILED')
+    expect(body.errors).toEqual(
+      expect.arrayContaining([{ field: 'payload.script', code: 'TOO_LONG' }]),
+    )
+
+    const field = scriptField(page, lang)
+    await expect(field).toBeFocused()
+    await expect(field).toHaveAttribute('aria-invalid', 'true')
+    expect(await messagesOf(field)).toEqual([
+      limit(lang, copy(lang).items.audio.errors.script.TOO_LONG, 20000),
+    ])
+    await expect(groups(page, lang).first()).not.toHaveAttribute('aria-invalid')
+    await expect(field).toHaveValue('a'.repeat(20001))
+    await expect(
+      page.getByText(copy(lang).errors.VALIDATION_FAILED),
+    ).toHaveCount(0)
+  })
+}
+
+for (const lang of ['en', 'ru'] as const) {
+  test(`[web-item-audio/R2-S6] The messages fit 360 px, UI language ${lang}`, async ({
+    page,
+    playwright,
+    baseURL,
+  }) => {
+    const { itemsPath, url } = await setup(page, playwright, baseURL, lang, 360)
+    const mediaId = await uploadAudio(page)
+    const stored = await post(page, itemsPath, {
+      type: 'audio',
+      payload: { mediaId, script: 'Hello', scriptHidden: true },
+    })
+    await page.route(`**/api/${itemsPath}/${stored.id}`, (route) =>
+      route.request().method() === 'PATCH'
+        ? route.fulfill({
+            status: 400,
+            contentType: 'application/problem+json',
+            body: JSON.stringify({
+              status: 400,
+              code: 'VALIDATION_FAILED',
+              errors: [
+                { field: 'payload.mediaId', code: 'INVALID_FORMAT' },
+                { field: 'payload.script', code: 'TOO_LONG' },
+                { field: 'payload.scriptHidden', code: 'INVALID_TYPE' },
+              ],
+            }),
+          })
+        : route.continue(),
+    )
+    await page.goto(`${url}?item=${stored.id}`)
+    await expect(replace(page, lang)).toBeVisible()
+    await scriptField(page, lang).fill('Hello again')
+    await saveButton(page, lang).click()
+    await expect(groups(page, lang).first()).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    )
+    await expect(scriptField(page, lang)).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    )
+    await expect(hideBox(page, lang)).toHaveAttribute('aria-invalid', 'true')
+    await settle(page)
+
+    // every message sits inside the viewport, wraps whole and is not clipped
+    const items = pane(page, lang).locator('ul > li, [id$="-error"]')
+    const count = await items.count()
+    expect(count).toBeGreaterThanOrEqual(3)
+    for (let at = 0; at < count; at++) {
+      const item = items.nth(at)
+      const box = (await item.boundingBox())!
+      expect(box.x, `message ${at}`).toBeGreaterThanOrEqual(0)
+      expect(box.x + box.width, `message ${at}`).toBeLessThanOrEqual(360)
+      expect(
+        await item.evaluate(
+          (element) => element.scrollWidth - element.clientWidth,
+        ),
+        `message ${at}`,
+      ).toBeLessThanOrEqual(0)
+    }
+    const errors = copy(lang).items.audio.errors
+    await expect(
+      pane(page, lang).getByText(errors.mediaId.INVALID_FORMAT),
+    ).toBeVisible()
+    await expect(
+      pane(page, lang).getByText(limit(lang, errors.script.TOO_LONG, 20000)),
+    ).toBeVisible()
+    await expect(
+      pane(page, lang).getByText(copy(lang).fieldErrors.INVALID_TYPE),
+    ).toHaveCount(1)
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      ),
+    ).toBeLessThanOrEqual(0)
   })
 }

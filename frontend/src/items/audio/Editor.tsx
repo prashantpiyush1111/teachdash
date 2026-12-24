@@ -1,16 +1,18 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { UploadedMedia } from '../../api/media'
 import { jsonEqual } from '../../pages/useItemDraft'
 import { Button } from '../../ui/Button'
 import buttonStyles from '../../ui/Button.module.css'
 import { Choice } from '../../ui/Choice'
+import { FieldErrors } from '../../ui/FieldErrors'
 import { LiveStatus } from '../../ui/LiveStatus'
 import { MediaUpload } from '../../ui/MediaUpload'
 import { TextArea } from '../../ui/TextArea'
 import { isBlank } from '../isBlank'
 import type { EditorProps } from '../registry'
 import { nextStatus } from '../reorder/status'
+import { audioErrors, audioMessages, type Message } from './messages'
 import { mediaUrl, type AudioPayload } from './project'
 import styles from './Editor.module.css'
 
@@ -52,9 +54,12 @@ export function AudioEditor({
   onChange,
   lang,
   onBusy,
+  errors,
   registerCheck,
 }: EditorProps<AudioPayload>) {
   const { t, i18n } = useTranslation()
+  const fileErrorId = useId()
+  const hiddenErrorId = useId()
   const [fields, setFields] = useState(() => fieldsOf(payload))
   const derived = fieldsOf(payload)
   if (!jsonEqual(payloadOf(derived), payloadOf(fields))) setFields(derived)
@@ -66,11 +71,32 @@ export function AudioEditor({
   useEffect(() => {
     latest.current = fields
   })
-  // The check of the Save press comes with the errors (group 3); until then it finds nothing.
   useEffect(() => {
-    registerCheck(() => null)
+    registerCheck(() => audioErrors(latest.current.mediaId))
     return () => registerCheck(null)
   }, [registerCheck])
+  // The set of errors whose message at the upload area a new file has removed.
+  const [removed, setRemoved] = useState<typeof errors | null>(null)
+  // Built once per set of errors (and UI language); a later edit changes nothing. A code with
+  // no message of its own and none of `fieldErrors` marks nothing, so the footer banner says it.
+  const shown = useMemo(() => {
+    const text = (message: Message | undefined) =>
+      message === undefined || !i18n.exists(message.key)
+        ? undefined
+        : t(message.key, {
+            max: new Intl.NumberFormat(i18n.language).format(
+              Number(message.values.max),
+            ),
+          })
+    const placed = audioMessages(errors)
+    return {
+      mediaId: text(placed.mediaId),
+      script: text(placed.script),
+      scriptHidden: text(placed.scriptHidden),
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [errors, i18n.language])
+  const fileMessage = removed === errors ? undefined : shown.mediaId
 
   const area = useRef<HTMLDivElement>(null)
   const replaceButton = useRef<HTMLButtonElement>(null)
@@ -104,6 +130,7 @@ export function AudioEditor({
     ) {
       pending.current = 'replace'
     }
+    setRemoved(errors)
     setReplacing(false)
     setStatus((before) => nextStatus(before, t('items.audio.uploaded')))
     change({ ...latest.current, mediaId: media.id })
@@ -121,6 +148,8 @@ export function AudioEditor({
           role="group"
           tabIndex={-1}
           aria-label={t('media.upload.labelAudio')}
+          aria-invalid={fileMessage === undefined ? undefined : true}
+          aria-describedby={fileMessage === undefined ? undefined : fileErrorId}
           className={styles.upload}
           ref={area}
         >
@@ -162,6 +191,10 @@ export function AudioEditor({
               </Button>
             </div>
           ) : null}
+          <FieldErrors
+            id={fileErrorId}
+            messages={fileMessage === undefined ? [] : [fileMessage]}
+          />
         </div>
         {hasFile ? (
           <audio
@@ -180,16 +213,29 @@ export function AudioEditor({
         rows={8}
         label={t('items.audio.script')}
         value={script}
+        error={shown.script}
         lang={contentLang}
         onChange={(value) => change({ ...latest.current, script: value })}
       />
-      <Choice
-        type="checkbox"
-        checked={hidden}
-        onChange={(checked) => change({ ...latest.current, hidden: checked })}
-      >
-        {t('items.audio.hide')}
-      </Choice>
+      <div className={styles.hide}>
+        <Choice
+          type="checkbox"
+          checked={hidden}
+          invalid={shown.scriptHidden !== undefined}
+          describedBy={
+            shown.scriptHidden === undefined ? undefined : hiddenErrorId
+          }
+          onChange={(checked) => change({ ...latest.current, hidden: checked })}
+        >
+          {t('items.audio.hide')}
+        </Choice>
+        <FieldErrors
+          id={hiddenErrorId}
+          messages={
+            shown.scriptHidden === undefined ? [] : [shown.scriptHidden]
+          }
+        />
+      </div>
       <LiveStatus message={status} />
     </div>
   )

@@ -24,9 +24,9 @@ Frontend only: no "Failing tests" section and no test review. Each group lands i
 
 ## 3. Errors (R2)
 
-- [ ] 3.1 `messages.ts`: the registered check (`payload.mediaId` `REQUIRED`), the 400 mapping of design.md decision 5, the group wrapper with `aria-invalid` and `aria-describedby`, the focus target, the removal of the file message on a new file. Tests: web-item-audio/R2-S1, R2-S2, R2-S4, R2-S5 (mocked 400s for R2-S4 and R2-S5; the danger text colour of R2-S1 is not computed in jsdom, so it is a targeted Playwright assertion of 3.2).
-- [ ] 3.2 Real backend: R2-S3; phone projects: R2-S6; the danger text colour of the R2-S1 message (`desktop-chromium`).
-- [ ] 3.3 Run lint, format check, unit tests, build, `scripts/check-scenario-coverage.sh` and `itemAudio` on `desktop-chromium`.
+- [x] 3.1 `messages.ts`: the registered check (`payload.mediaId` `REQUIRED`), the 400 mapping of design.md decision 5, the group wrapper with `aria-invalid` and `aria-describedby`, the focus target, the removal of the file message on a new file. Tests: web-item-audio/R2-S1, R2-S2, R2-S4, R2-S5 (mocked 400s for R2-S4 and R2-S5; the danger text colour of R2-S1 is not computed in jsdom, so it is a targeted Playwright assertion of 3.2).
+- [x] 3.2 Real backend: R2-S3; phone projects: R2-S6; the danger text colour of the R2-S1 message (`desktop-chromium`).
+- [x] 3.3 Run lint, format check, unit tests, build, `scripts/check-scenario-coverage.sh` and `itemAudio` on `desktop-chromium`.
 
 ## 4. The student View (R3)
 

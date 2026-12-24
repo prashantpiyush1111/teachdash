@@ -38,3 +38,11 @@
   max-inline-size: var(--content-width);
   min-inline-size: 0;
 }
+
+/* The checkbox and its message under it, `--space-adjacent` apart as a field and its message. */
+.hide {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-adjacent);
+  min-inline-size: 0;
+}
