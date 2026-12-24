@@ -482,7 +482,11 @@ function ItemForm({
         inputRef={titleRef}
         error={errors?.title === undefined ? undefined : t(errors.title)}
       />
-      <div ref={editorRegion} className={styles.editorRegion}>
+      <div
+        ref={editorRegion}
+        className={styles.editorRegion}
+        data-editor-region
+      >
         <Editor
           key={resets}
           payload={draft.payload}

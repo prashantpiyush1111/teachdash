@@ -106,6 +106,12 @@ beforeAll(() => {
     'test.stubDraft.short': 'Stub',
     'test.stubDraft.full': 'Stub draft',
     'test.stubDraft.description': 'Starts with no payload.',
+    'test.stubFocus.short': 'Focus',
+    'test.stubFocus.full': 'Stub focus',
+    'test.stubFocus.description': 'Asks for the focus of its Editor.',
+    'test.stubBare.short': 'Bare',
+    'test.stubBare.full': 'Stub bare',
+    'test.stubBare.description': 'Asks for it, with no control to take it.',
   })
 })
 
@@ -2975,6 +2981,120 @@ test('[web-content-items/R15-S5] A second draft replaces the first and at most o
   ).toBeTruthy()
   expect(screen.queryByRole('list', { name: en.items.picker.label })).toBeNull()
 })
+
+// The entries of web-content-items R15-S9: "Stub focus" has a `tabindex="-1"` wrapper first,
+// then the input "Value" and a button "Other"; "Stub bare" holds only a `tabindex="-1"` element.
+function FocusEditor({ payload, onChange }: EditorProps<DraftPayload>) {
+  return (
+    <div tabIndex={-1} aria-label="Zone">
+      <label>
+        Value
+        <input
+          value={payload.value}
+          onChange={(event) => onChange({ value: event.target.value })}
+        />
+      </label>
+      <button type="button">Other</button>
+    </div>
+  )
+}
+function BareEditor() {
+  return <div tabIndex={-1} aria-label="Zone" />
+}
+const focusRegistry: readonly AnyItemTypeEntry[] = [
+  ...draftRegistry,
+  {
+    ...stubEntry('stub-focus', 'stubFocus', null),
+    draftFocus: 'editor',
+    Editor: FocusEditor,
+  } as AnyItemTypeEntry,
+  {
+    ...stubEntry('stub-bare', 'stubBare', null),
+    draftFocus: 'editor',
+    Editor: BareEditor,
+  } as AnyItemTypeEntry,
+]
+
+test.each([
+  { width: 1280, phone: false },
+  { width: 360, phone: true },
+])(
+  '[web-content-items/R15-S9] A draft of an entry with draftFocus focuses the first control of its Editor (width $width)',
+  async ({ width, phone }) => {
+    // given the test registry of R15-S1 with "Stub focus" and "Stub bare"
+    setViewport(width)
+    draftBackend()
+    open(lessonPath, linkState, focusRegistry)
+    await rowsOfPart('Vocabulary')
+    fireEvent.click(addItem('Vocabulary'))
+    const sent = requests()
+
+    // when the teacher activates "Stub focus"
+    fireEvent.click(pickerEntry(/Stub focus/))
+
+    // then no request is sent, the draft opens as R15-S1 and R15-S3 say, and focus is on the
+    // input "Value", not on the wrapper before it, with the Title field above and not focused
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        within(editorPane()).getByRole('textbox', { name: 'Value' }),
+      ),
+    )
+    expect(requests()).toBe(sent)
+    expect(seen.location?.search).toBe('?item=new')
+    expect(document.activeElement).not.toBe(titleField())
+    expect(document.activeElement).not.toBe(
+      within(editorPane()).getByLabelText('Zone'),
+    )
+    expect(titleField()).toBeTruthy()
+    expect(draftRows()).toHaveLength(phone ? 0 : 1)
+
+    // and the tab order after the head is the Title field, the Editor's controls, "Save" and
+    // "Discard"
+    const stops = Array.from(
+      editorPane().querySelectorAll<HTMLElement>('input, button'),
+    )
+    expect(stops.map((stop) => stop.textContent || stop.tagName)).toEqual([
+      'INPUT',
+      'INPUT',
+      'Other',
+      en.items.editor.save,
+      en.items.editor.discard,
+    ])
+
+    // and for "Stub bare" focus is on the Title field, and for "Stub draft" too
+    cleanup()
+    fetchMock.mockReset()
+    draftBackend()
+    open(lessonPath, linkState, focusRegistry)
+    await rowsOfPart('Vocabulary')
+    fireEvent.click(addItem('Vocabulary'))
+    fireEvent.click(pickerEntry(/Stub bare/))
+    await waitFor(() => expect(document.activeElement).toBe(titleField()))
+    cleanup()
+    fetchMock.mockReset()
+    draftBackend()
+    open(lessonPath, linkState, focusRegistry)
+    await rowsOfPart('Vocabulary')
+    fireEvent.click(addItem('Vocabulary'))
+    fireEvent.click(pickerEntry(/Stub draft/))
+    await waitFor(() => expect(document.activeElement).toBe(titleField()))
+
+    // and a second draft over an untouched one takes its focus from its own entry
+    // (the outline is hidden on phones, so the second draft is a step of the wide run)
+    if (!phone) {
+      fireEvent.click(addItem('Dialogues'))
+      fireEvent.click(pickerEntry(/Stub focus/))
+      await waitFor(() =>
+        expect(document.activeElement).toBe(
+          within(editorPane()).getByRole('textbox', { name: 'Value' }),
+        ),
+      )
+      fireEvent.click(addItem('Vocabulary'))
+      fireEvent.click(pickerEntry(/Stub draft/))
+      await waitFor(() => expect(document.activeElement).toBe(titleField()))
+    }
+  },
+)
 
 test("[web-content-items/R15-S6] An open draft keeps its part's head actions shown", async () => {
   // given three parts with items, the heads hidden, no item selected, at 80rem and wider

@@ -180,6 +180,26 @@ function without(list: Part[], goneId: string) {
     .map((part, index) => ({ ...part, position: index + 1 }))
 }
 
+// The first control of the Editor's region (the element after the Title field in its form)
+// that the Tab key reaches: natively focusable, `tabindex` not `-1`, not disabled, not hidden.
+// A `tabindex="-1"` wrapper before it is skipped.
+function firstEditorControl(
+  title: HTMLInputElement | null,
+): HTMLElement | null {
+  const region = title?.form?.querySelector<HTMLElement>('[data-editor-region]')
+  const controls = region?.querySelectorAll<HTMLElement>(
+    'button, input:not([type="hidden"]), select, textarea, a[href], [tabindex]',
+  )
+  return (
+    Array.from(controls ?? []).find(
+      (control) =>
+        control.tabIndex >= 0 &&
+        !control.matches(':disabled') &&
+        control.closest('[hidden], [inert]') === null,
+    ) ?? null
+  )
+}
+
 export function LessonPage() {
   const { courseId = '', lessonId = '' } = useParams()
   // Another lesson or course starts a fresh page state.
@@ -1109,7 +1129,11 @@ function LessonView({
     setMoveFailedFor(undefined)
     reveal.markAction(partId)
     pickers.finish()
-    focusItem.current = { id: 'new', on: 'title' }
+    focusItem.current = {
+      id: 'new',
+      on:
+        entryFor(type, itemTypes)?.draftFocus === 'editor' ? 'editor' : 'title',
+    }
     const params = new URLSearchParams(location.search)
     params.set('item', 'new')
     if (wide) {
@@ -1498,7 +1522,9 @@ function LessonView({
   // R2-S15), on phones a tapped row on its heading (R1-S37). The address and the item arrive
   // in renders of their own, after a closing picker or alert, so a flag would be cleared too
   // early (R1-S37); the id is cleared only once the item has taken focus.
-  const focusItem = useRef<{ id: string; on: 'title' | 'heading' }>(undefined)
+  const focusItem = useRef<{ id: string; on: 'title' | 'editor' | 'heading' }>(
+    undefined,
+  )
   // The editor heading of `id` takes focus once it is shown.
   function focusHeadingOf(id: string) {
     focusItem.current = { id, on: 'heading' }
@@ -1515,8 +1541,13 @@ function LessonView({
       editorHeading.current
     ) {
       focusItem.current = undefined
+      // A draft of an entry with `draftFocus` takes the first tabbable control of its Editor
+      // (R15-S9); with none, as with no such field, the Title field.
       ;(
-        (target.on === 'title' ? titleInput.current : null) ??
+        (target.on === 'editor'
+          ? firstEditorControl(titleInput.current)
+          : null) ??
+        (target.on !== 'heading' ? titleInput.current : null) ??
         editorHeading.current
       ).focus()
     }
