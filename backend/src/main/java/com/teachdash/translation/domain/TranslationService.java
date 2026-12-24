@@ -20,6 +20,7 @@ import com.teachdash.accounts.persistence.UserRepository;
 import com.teachdash.common.ApiException;
 import com.teachdash.common.FieldErrorCodes;
 import com.teachdash.common.FieldErrorDetail;
+import com.teachdash.llm.LlmFeatures;
 import com.teachdash.llm.LlmProperties;
 import com.teachdash.llm.LlmRequest;
 import com.teachdash.llm.MeteredLlmClient;
@@ -39,7 +40,7 @@ public class TranslationService {
 
 	private static final Logger log = LoggerFactory.getLogger(TranslationService.class);
 
-	private static final String FEATURE = "translation";
+	private static final String FEATURE = LlmFeatures.TRANSLATION;
 
 	private static final int MAX_TRANSLATION_LENGTH = 500;
 
@@ -122,7 +123,7 @@ public class TranslationService {
 		boolean hit = false;
 		try {
 			byte[] key = TranslationCacheKey.of(
-					source, target, llmProperties.model(), text.selection(), text.context());
+					source, target, llmProperties.modelFor(FEATURE), text.selection(), text.context());
 			Optional<String> cached = cache.find(key, clock.instant().minus(properties.cacheTtl()));
 			hit = cached.isPresent();
 			String translation;

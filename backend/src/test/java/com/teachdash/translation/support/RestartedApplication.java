@@ -42,6 +42,8 @@ public class RestartedApplication {
 		// never a real provider, whatever the machine's environment holds
 		all.put("teachdash.llm.base-url", "");
 		all.put("teachdash.llm.api-key", "");
+		all.put("teachdash.llm.model-translation", "");
+		all.put("teachdash.llm.model-import", "");
 		all.put("teachdash.translation.cleanup.enabled", "false");
 		all.putAll(properties);
 		List<String> arguments = new ArrayList<>();

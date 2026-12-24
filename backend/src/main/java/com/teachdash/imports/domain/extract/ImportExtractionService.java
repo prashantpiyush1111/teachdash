@@ -19,6 +19,7 @@ import com.teachdash.imports.domain.ImportService;
 import com.teachdash.items.domain.ItemPayloadValidator;
 import com.teachdash.items.domain.ItemTypeRegistry;
 import com.teachdash.llm.LlmBadAnswerException;
+import com.teachdash.llm.LlmFeatures;
 import com.teachdash.llm.LlmImage;
 import com.teachdash.llm.LlmRequest;
 import com.teachdash.llm.LlmResponse;
@@ -33,7 +34,7 @@ public class ImportExtractionService {
 
 	private static final Logger log = LoggerFactory.getLogger(ImportExtractionService.class);
 
-	private static final String FEATURE = "import";
+	private static final String FEATURE = LlmFeatures.IMPORT;
 
 	private final ItemExtractorRegistry extractors;
 	private final ImportService imports;
