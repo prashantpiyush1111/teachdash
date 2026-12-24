@@ -46,7 +46,7 @@ public abstract class TeacherPlanApiTestBase extends ApiTest {
 	}
 
 	/** The view of a tier as JSON reads it: a small number is an Integer and a large one a Long. */
-	protected static Map<String, Object> view(String tier, String validUntil, int students, int mediaBytes) {
+	protected static Map<String, Object> view(String tier, String validUntil, int students, long mediaBytes) {
 		Map<String, Object> plan = switch (tier) {
 			case "free" -> plan("free", 5, 1073741824, 200000);
 			case "standard" -> plan("standard", 30, 5368709120L, 500000);
@@ -56,7 +56,8 @@ public abstract class TeacherPlanApiTestBase extends ApiTest {
 		Map<String, Object> view = new LinkedHashMap<>();
 		view.put("plan", plan);
 		view.put("validUntil", validUntil);
-		view.put("usage", Map.of("students", students, "mediaBytes", mediaBytes));
+		Number bytes = mediaBytes <= Integer.MAX_VALUE ? (Number) (int) mediaBytes : (Number) mediaBytes;
+		view.put("usage", Map.of("students", students, "mediaBytes", bytes));
 		return view;
 	}
 

@@ -60,11 +60,39 @@ class TeacherPlanLimitsTest extends TeacherPlanApiTestBase {
 			limits.add(limitsOf(id));
 		}
 		Response read = admin.get(planPath(teacher));
+		Response ownRead = loggedInAs("teacher@example.com").get(OWN_PLAN);
+		Limits moved = limitsWithStandardAsDefault(teacher);
 
 		// then each of the four gets free
 		assertEquals(List.of(FREE, FREE, FREE, FREE), limits);
 		// and the read answers 200 with those free values, validUntil null
 		read.then().statusCode(200).body("$", equalTo(view("free", null, 0, 0)));
+		// and so does the teacher's own read
+		ownRead.then().statusCode(200).body("$", equalTo(view("free", null, 0, 0)));
+		// and it is the tier marked default that applies, not the one named free
+		assertEquals(STANDARD, moved);
+	}
+
+	/** The limits while standard is marked default. Truncation keeps plans, so the seed is restored here. */
+	private Limits limitsWithStandardAsDefault(UUID id) {
+		try {
+			// only the tier of rank 1 may be the default, and ranks are unique
+			rank("free", 4);
+			rank("standard", 1);
+			return limitsOf(id);
+		}
+		finally {
+			rank("standard", 2);
+			rank("free", 1);
+		}
+	}
+
+	private void rank(String code, int rank) {
+		jdbc.sql("update plans set rank = :rank, is_default = :first where code = :code")
+				.param("rank", rank)
+				.param("first", rank == 1)
+				.param("code", code)
+				.update();
 	}
 
 	@Test

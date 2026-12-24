@@ -36,14 +36,17 @@
 ## 6. Final checks
 
 - [ ] 6.1 Full backend suite (`spotlessCheck test`) and `scripts/check-scenario-coverage.sh` pass
-- [ ] 6.2 Check by reading the diff: the three handlers log nothing and read no query parameter, `plans` depends on `common` only, usage adds no query, `createTeacher` names no tier code
+- [ ] 6.2 Check by reading the diff: the three handlers log nothing and read no query parameter, `plans` depends on `common` only, usage adds no query, `createTeacher` names no tier code, the `PUT` answer is built from the written values and not from a second read
 - [ ] 6.3 Compare the migration number with `origin/main`
 - [ ] 6.4 Mutation checks, each break made alone, the named tests run and seen red, then restored; the results go into the report, no mutation is committed:
-  - `createTeacher` without the `assignInitial` call, and `assignInitial` in its own transaction or after the commit: R4-S1, R4-S2 and R4-S3
+  - `createTeacher` without the `assignInitial` call: R4-S1, R4-S2 and R4-S3
+  - `assignInitial` in its own transaction: R4-S1 and R4-S2 (foreign key, the user is not committed; R4-S3 stays green); after the commit: R4-S3 only
   - `InitialPlan` without the check, with a trimmed value, and with a case-insensitive comparison: R4-S4; a hard-coded `pro`: R4-S8
   - the `PUT` and the admin `GET` without the teacher check, and with the check before the body checks: R3-S8
   - `GET /api/teacher/plan` taking the id from a query parameter, and the plan or either usage number read without the teacher filter: R5-S2, R3-S1
   - `set` as select then insert or update: R3-S11; `limitsOf` without the default tier: R4-S5
+  - `on conflict` not updating `updated_at`: R3-S2; a cached `limitsOf`: R4-S6; `limitsOf` reading `valid_until`: R4-S7
+  - the `validUntil` parser without the pattern or without the year bound: R3-S4
 
 ## Workflow follow-up
 

@@ -78,11 +78,15 @@ class OwnTeacherPlanTest extends TeacherPlanApiTestBase {
 		createBystander();
 		TestClient own = loggedInAs("teacher@example.com");
 
-		// when the teacher reads the own plan
+		// when the teacher reads the own plan, then again with a file above 2 GiB, stored as a row only
 		Response read = own.get(OWN_PLAN);
+		createLibraryFile(teacher, 3_000_000_000L);
+		Response large = own.get(OWN_PLAN);
 
 		// then usage is exactly 3 students and 1234 bytes
 		read.then().statusCode(200).body("usage", equalTo(Map.of("students", 3, "mediaBytes", 1234)));
+		// and the sum above 2 GiB is whole
+		large.then().statusCode(200).body("$", equalTo(view("pro", null, 3, 3_000_001_234L)));
 	}
 
 	@Test
