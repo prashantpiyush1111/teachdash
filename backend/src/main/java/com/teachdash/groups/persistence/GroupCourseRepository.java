@@ -9,6 +9,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 import com.teachdash.groups.domain.GroupCourse;
+import com.teachdash.groups.domain.GroupLesson;
 
 @Repository
 public class GroupCourseRepository {
@@ -57,6 +58,64 @@ public class GroupCourseRepository {
 						rs.getObject("id", UUID.class),
 						rs.getString("title"),
 						rs.getTimestamp("assigned_at").toInstant()))
+				.list();
+	}
+
+	public boolean exists(UUID groupId, UUID courseId, UUID teacherId) {
+		return jdbc.sql("""
+				select 1 from group_courses
+				where group_id = :groupId and course_id = :courseId and teacher_id = :teacherId
+				""")
+				.param("groupId", groupId)
+				.param("courseId", courseId)
+				.param("teacherId", teacherId)
+				.query(Integer.class)
+				.optional()
+				.isPresent();
+	}
+
+	/** The caller has checked that the group is the teacher's and has the course. */
+	public void openLessonIfAbsent(UUID groupId, UUID courseId, UUID lessonId) {
+		jdbc.sql("""
+				insert into group_lesson_access (group_id, course_id, lesson_id)
+				values (:groupId, :courseId, :lessonId)
+				on conflict (group_id, lesson_id) do nothing
+				""")
+				.param("groupId", groupId)
+				.param("courseId", courseId)
+				.param("lessonId", lessonId)
+				.update();
+	}
+
+	/** The caller has checked that the group is the teacher's and has the course. */
+	public void closeLesson(UUID groupId, UUID courseId, UUID lessonId) {
+		jdbc.sql("""
+				delete from group_lesson_access
+				where group_id = :groupId and course_id = :courseId and lesson_id = :lessonId
+				""")
+				.param("groupId", groupId)
+				.param("courseId", courseId)
+				.param("lessonId", lessonId)
+				.update();
+	}
+
+	public List<GroupLesson> findLessons(UUID groupId, UUID courseId, UUID teacherId) {
+		return jdbc.sql("""
+				select l.id, l.title, l.position, a.lesson_id is not null as open
+				from group_courses gc
+				join lessons l on l.course_id = gc.course_id
+				left join group_lesson_access a on a.group_id = gc.group_id and a.lesson_id = l.id
+				where gc.group_id = :groupId and gc.course_id = :courseId and gc.teacher_id = :teacherId
+				order by l.position
+				""")
+				.param("groupId", groupId)
+				.param("courseId", courseId)
+				.param("teacherId", teacherId)
+				.query((rs, rowNum) -> new GroupLesson(
+						rs.getObject("id", UUID.class),
+						rs.getString("title"),
+						rs.getInt("position"),
+						rs.getBoolean("open")))
 				.list();
 	}
 }

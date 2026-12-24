@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.teachdash.groups.api.dto.GroupCourseResponse;
+import com.teachdash.groups.api.dto.GroupLessonResponse;
 import com.teachdash.groups.domain.GroupCourseService;
 
 @RestController
@@ -42,21 +43,24 @@ class GroupCourseController {
 		return groupCourses.list(teacherId, groupId).stream().map(GroupCourseResponse::from).toList();
 	}
 
-	// STUB
 	@PutMapping("/api/teacher/groups/{groupId}/courses/{courseId}/lessons/{lessonId}/access")
-	@ResponseStatus(HttpStatus.NOT_IMPLEMENTED)
-	void openLesson(@PathVariable UUID groupId, @PathVariable UUID courseId, @PathVariable UUID lessonId) {
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void openLesson(@PathVariable UUID groupId, @PathVariable UUID courseId, @PathVariable UUID lessonId,
+			Principal principal) {
+		groupCourses.openLesson(UUID.fromString(principal.getName()), groupId, courseId, lessonId);
 	}
 
-	// STUB
 	@DeleteMapping("/api/teacher/groups/{groupId}/courses/{courseId}/lessons/{lessonId}/access")
-	@ResponseStatus(HttpStatus.NOT_IMPLEMENTED)
-	void closeLesson(@PathVariable UUID groupId, @PathVariable UUID courseId, @PathVariable UUID lessonId) {
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void closeLesson(@PathVariable UUID groupId, @PathVariable UUID courseId, @PathVariable UUID lessonId,
+			Principal principal) {
+		groupCourses.closeLesson(UUID.fromString(principal.getName()), groupId, courseId, lessonId);
 	}
 
-	// STUB
 	@GetMapping("/api/teacher/groups/{groupId}/courses/{courseId}/lessons")
-	@ResponseStatus(HttpStatus.NOT_IMPLEMENTED)
-	void listLessons(@PathVariable UUID groupId, @PathVariable UUID courseId) {
+	List<GroupLessonResponse> listLessons(@PathVariable UUID groupId, @PathVariable UUID courseId,
+			Principal principal) {
+		UUID teacherId = UUID.fromString(principal.getName());
+		return groupCourses.listLessons(teacherId, groupId, courseId).stream().map(GroupLessonResponse::from).toList();
 	}
 }
