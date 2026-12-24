@@ -19,7 +19,7 @@ Frontend only: no "Failing tests" section and no test review. Each group lands i
 ## 2. The Editor: upload, player, fields (R1)
 
 - [x] 2.1 The copy keys of the copy table in `en.json` and `ru.json`; the upload area (control, "Replace audio", "Keep the current audio", the announcement and the focus rules, `onBusy` only from handlers, design.md decision 4); the player (`key={mediaId}`); the "Script (optional)" field and the checkbox; the payload (blank dropped, nothing trimmed, `scriptHidden` only as `true`) and the reset on Discard and "Load saved version". Tests: web-item-audio/R1-S2, R1-S4, R1-S6 to R1-S12, R1-S14 (Vitest; the disabled opacity of R1-S10 is not computed in jsdom, so it is a targeted Playwright assertion of 2.2); R1-S3 and R1-S9 are Playwright tests of 2.2.
-- [x] 2.2 `frontend/e2e/itemAudio.spec.ts`: against the real backend R1-S5, and R1-S13 on the phone projects; with routed file requests and a fake upload R1-S3 and R1-S9 (the old `<audio>` detached, a new one attached with the new `src`) and the disabled opacity of R1-S10.
+- [x] 2.2 `frontend/e2e/itemAudio.spec.ts`: against the real backend R1-S5, and R1-S13 on the phone projects; with routed file requests and a fake upload R1-S3 and R1-S9 (the old `<audio>` detached, a new one attached with the new `src`) and the disabled opacity of R1-S10; the R1-S3 test asserts the reworded THEN (a routed 415 for a non-audio file, D18).
 - [x] 2.3 Run lint, format check, unit tests of the touched files (`VITEST_MAX_WORKERS=4`), build, `scripts/check-scenario-coverage.sh` and `itemAudio` on `desktop-chromium` with `--workers=2`.
 
 ## 3. Errors (R2)
