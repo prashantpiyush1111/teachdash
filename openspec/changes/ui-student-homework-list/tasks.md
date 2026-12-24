@@ -25,9 +25,9 @@ Run rules for every task that runs tests: every Vitest run sets `VITEST_MAX_WORK
 ## 3. After the last slice
 
 - [x] 3.1 If `origin/main` moved, merge it with a plain merge commit; a mechanical conflict keeps both sides, a clash of behaviour is reported, not guessed. Verify lint and build pass.
-- [ ] 3.2 Full test run: all unit tests (`VITEST_MAX_WORKERS=4`, under the unit lock), then the `test-runner` runs the full 3-project Playwright suite under the e2e lock, in the background; all green.
-- [ ] 3.3 Final shots of design.md "Shot list" from a temporary zshots spec, not committed; verify the files exist and the spec is deleted.
-- [ ] 3.4 Write the live-check items of design.md for the PR.
+- [x] 3.2 Full test run: all unit tests (`VITEST_MAX_WORKERS=4`, under the unit lock), then the `test-runner` runs the full 3-project Playwright suite under the e2e lock, in the background; all green.
+- [x] 3.3 Final shots of design.md "Shot list" from a temporary zshots spec, not committed; verify the files exist and the spec is deleted.
+- [x] 3.4 Write the live-check items of design.md for the PR.
 
 ## Workflow follow-up
 
