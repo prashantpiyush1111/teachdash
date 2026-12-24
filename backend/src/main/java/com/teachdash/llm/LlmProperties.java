@@ -5,7 +5,10 @@ import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
-/** The provider's base URL, model and key; blank values mean not configured. maxTokensField is max_tokens or max_completion_tokens. */
+/**
+ * The provider's base URL, models and key. A feature is configured when the base URL, the key and its model
+ * ({@link #modelFor}) are not blank. maxTokensField is max_tokens or max_completion_tokens.
+ */
 @ConfigurationProperties("teachdash.llm")
 public record LlmProperties(
 		@DefaultValue("") String baseUrl,
@@ -28,17 +31,19 @@ public record LlmProperties(
 		}
 	}
 
-	public boolean configured() {
-		return !baseUrl.isBlank() && !model.isBlank() && !apiKey.isBlank();
-	}
-
-	// STUB
+	/** The feature's own model if not blank, else model; values are not trimmed, they are part of cache keys. */
 	public String modelFor(String feature) {
-		return model;
+		String own = "";
+		if (LlmFeatures.TRANSLATION.equals(feature)) {
+			own = modelTranslation;
+		}
+		else if (LlmFeatures.IMPORT.equals(feature)) {
+			own = modelImport;
+		}
+		return own.isBlank() ? model : own;
 	}
 
-	// STUB
 	public boolean configured(String feature) {
-		return configured();
+		return !baseUrl.isBlank() && !modelFor(feature).isBlank() && !apiKey.isBlank();
 	}
 }

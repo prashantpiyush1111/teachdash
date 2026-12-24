@@ -41,6 +41,6 @@ public class MeteredLlmClient {
 
 	private void record(LlmRequest request, int inputTokens, int outputTokens) {
 		String feature = request.feature() == null ? "unknown" : request.feature();
-		usage.record(request.userId(), feature, properties.model(), inputTokens, outputTokens);
+		usage.record(request.userId(), feature, properties.modelFor(request.feature()), inputTokens, outputTokens);
 	}
 }

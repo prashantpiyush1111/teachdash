@@ -31,9 +31,11 @@ services:
       MAIL_USERNAME: ${MAIL_USERNAME:-}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-}
-      # Optional; empty means the LLM is not configured and LLM calls answer LLM_UNAVAILABLE
+      # Optional; empty means not configured and LLM calls answer LLM_UNAVAILABLE; an empty LLM_MODEL_* means LLM_MODEL
       LLM_BASE_URL: ${LLM_BASE_URL:-}
       LLM_MODEL: ${LLM_MODEL:-}
+      LLM_MODEL_TRANSLATION: ${LLM_MODEL_TRANSLATION:-}
+      LLM_MODEL_IMPORT: ${LLM_MODEL_IMPORT:-}
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_MAX_TOKENS_FIELD: ${LLM_MAX_TOKENS_FIELD:-max_tokens}
       # Optional daily token limits; empty means the backend's defaults (docs/deployment.md, LLM)

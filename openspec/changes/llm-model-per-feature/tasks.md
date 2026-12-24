@@ -20,23 +20,23 @@
 
 ## 3. Backend
 
-- [ ] 3.1 `LlmProperties.modelFor` and `configured(feature)` as in design.md, replacing the stubs and `configured()`,
+- [x] 3.1 `LlmProperties.modelFor` and `configured(feature)` as in design.md, replacing the stubs and `configured()`,
   and `llm/LlmFeatures`; used by `HttpLlmClient`, `MeteredLlmClient`, `LlmConfig` (WARN naming the features),
   `TranslationService` (cache key) and `ImportExtractionService` (feature constant). Verify with the tests of group 1
   except llm/R7-S5, and that no `STUB` comment is left in the `llm` package.
 
 ## 4. Configuration and documentation
 
-- [ ] 4.1 `application.properties`: `teachdash.llm.model-translation=${LLM_MODEL_TRANSLATION:}` and
+- [x] 4.1 `application.properties`: `teachdash.llm.model-translation=${LLM_MODEL_TRANSLATION:}` and
   `teachdash.llm.model-import=${LLM_MODEL_IMPORT:}`, with the comment updated; verify with llm/R7-S5 and the full
   backend test suite.
-- [ ] 4.2 `infra/docker-compose.yml`: pass `LLM_MODEL_TRANSLATION` and `LLM_MODEL_IMPORT` to the backend. Prove it with
+- [x] 4.2 `infra/docker-compose.yml`: pass `LLM_MODEL_TRANSLATION` and `LLM_MODEL_IMPORT` to the backend. Prove it with
   `docker compose config`, giving dummy values in a temporary env file (with `infra/dev.env` for the other required
   variables) so that no real key is read; both variables appear with the dummy values in the backend's environment.
   Record the command and those lines in the PR. No provider call.
-- [ ] 4.3 `.env.example`: both variables, empty, and the comment says that a feature is unconfigured when the base URL,
+- [x] 4.3 `.env.example`: both variables, empty, and the comment says that a feature is unconfigured when the base URL,
   the key or its resolved model is empty. Verify by reading the diff.
-- [ ] 4.4 `docs/deployment.md`, LLM: table rows for both variables; the `LLM_MODEL` row and the text "When any of the
+- [x] 4.4 `docs/deployment.md`, LLM: table rows for both variables; the `LLM_MODEL` row and the text "When any of the
   first three is blank" rewritten per feature; `LLM_MAX_TOKENS_FIELD` applies to both models; the Azure note covers the
   deployment name in all three model variables; a new translation model misses the cache. Verify by reading the diff.
 
