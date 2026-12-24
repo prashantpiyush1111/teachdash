@@ -21,6 +21,10 @@
 /* The native marker stays; the row is a touch target and the text is body text. */
 .summary {
   min-block-size: var(--row-action-size);
+  box-sizing: border-box;
+  padding-block: calc(
+    (var(--row-action-size) - var(--text-base) * var(--line-height)) / 2
+  );
   color: var(--color-text);
   font-size: var(--text-base);
   font-weight: var(--weight-strong);
