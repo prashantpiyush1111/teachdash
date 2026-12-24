@@ -1403,3 +1403,65 @@ test('[web-student-content/R13-S1] The counts read in Russian on the student pag
   )
   expect(screen.getByRole('button', { name: ru.ui.tryAgain })).toBeTruthy()
 })
+
+// The look of the counts, read from the style files like the R2-S1 test of the course page.
+function countsCss() {
+  const read = (name: string) =>
+    `\n${readFileSync(join(import.meta.dirname, '../ui', name), 'utf8')}`
+  const rule = (css: string, selector: string) =>
+    new RegExp(`\\n\\.${selector} \\{([^}]*)\\}`).exec(css)![1]
+  const counts = read('ProgressCounts.module.css')
+  const total = read('ProgressTotal.module.css')
+  return { counts, total, rule }
+}
+
+test('[web-student-content/R12-S1] The counts line of a row is small, the words muted and the numbers strong', async () => {
+  backend(lessons, { [PROGRESS]: progress(shown()) })
+  open()
+  const row = await rowOf('Greetings')
+  await waitFor(() => expect(row.querySelector('ul')).not.toBeNull())
+  const list = row.querySelector('ul') as HTMLElement
+  const first = list.querySelector('li')!
+  const word = first.querySelector('span:first-of-type')!
+  const number = first.querySelector('span:last-of-type')!
+
+  // then the line is the small one, the word is muted and the number is strong
+  expect(list.className).toContain('small')
+  expect(list.className).not.toContain('base')
+  expect(word.textContent).toBe('Correct')
+  expect(word.className).toContain('word')
+  expect(number.className).toContain('number')
+  const { counts, rule } = countsCss()
+  expect(rule(counts, 'small')).toContain('font-size: var(--text-small)')
+  expect(rule(counts, 'small')).toContain(
+    'line-height: var(--line-height-small)',
+  )
+  expect(rule(counts, 'word')).toContain('color: var(--color-text-muted)')
+  expect(rule(counts, 'number')).toContain('font-weight: var(--weight-strong)')
+})
+
+test('[web-student-content/R12-S4] The total is a plain base-size line before the list', async () => {
+  backend(lessons, { [PROGRESS]: progress(shown()) })
+  open()
+  const row = await rowOf('Greetings')
+  await waitFor(() => expect(row.querySelector('ul')).not.toBeNull())
+  const total = await screen.findByRole('list', {
+    name: en.courseProgress.total.student,
+  })
+  const label = screen.getByText(en.courseProgress.total.student)
+
+  // then the list is the base one and the line has no box
+  expect(total.className).toContain('base')
+  expect(total.className).not.toContain('small')
+  const { counts, total: totalCss, rule } = countsCss()
+  expect(rule(counts, 'base')).toContain('font-size: var(--text-base)')
+  for (const css of [rule(totalCss, 'total'), rule(totalCss, 'label')]) {
+    expect(css).not.toMatch(/background|border|box-shadow|padding/)
+  }
+  expect(rule(totalCss, 'label')).toContain('font-size: var(--text-base)')
+  // and it comes before the list
+  const list = screen.getByRole('list', { name: en.studentLessons.listLabel })
+  expect(
+    label.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy()
+})
