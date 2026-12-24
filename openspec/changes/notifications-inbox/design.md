@@ -48,11 +48,11 @@ Precondition of `add` with a pair: the caller holds the teacher's `users` row in
 | Producer | Callers | Locks held at the `add` | Adds |
 |---|---|---|---|
 | `LessonAccessService.open` | `LessonAccessController`; group open and member add after #966 | teacher row T, course row C (`lockTeacherAndCourse`) | one `LESSON_OPENED` if `insertIfAbsent` inserted |
-| `LessonAccessService.openAllLessons` | `LessonAccessController` | T, C | one `LESSONS_OPENED` if the insert returned rows, `count` = their number |
+| `LessonAccessService.openAllLessons` | `LessonAccessController` | T, C | one `LESSONS_OPENED` if the insert added rows, `count` = their number |
 | `LessonAccessService.openLessonForAll` | `LessonAccessController` | T, C | one `LESSON_OPENED` per returned student, ascending student id |
 
-- `insertIfAbsent` returns whether it inserted; the two bulk statements use `returning`, and the all-students one orders the returned student ids in the database.
-- Names are read in the same transaction, after the insert, and copied into `params` (a snapshot). A join at read time was rejected: see "Rejected".
+- `insertIfAbsent` returns whether it inserted; the one-student insert of all lessons returns the number of inserted rows; the all-students insert uses `returning` and orders the returned student ids in the database.
+- The teacher's name comes from the locked teacher row and the title is read after the insert, in the same transaction; both are copied into `params` (a snapshot). A join at read time was rejected: see "Rejected".
 - `open(UUID teacherId, UUID courseId, UUID studentId, UUID lessonId)` keeps its signature for #966.
 
 ### D4 End of an assignment

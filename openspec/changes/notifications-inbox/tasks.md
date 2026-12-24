@@ -39,9 +39,9 @@ One test per scenario with `@DisplayName("[<ID>] ...")`, in `com.teachdash.notif
 
 ## 4. Before the code gate
 
-- [ ] 4.1 `git fetch` and check that `V47` is still free and newer than every migration on `origin/main`, else renumber and rerun the backend tests; do not merge `main` unless files conflict; verify with `scripts/check-migration-order.sh`
-- [ ] 4.2 Write the merge order (after `V44`, `V45` and `V46` of #941, #966, #974) into the PR block "Decisions to check"; the PR is marked ready while they wait, without renumbering (design D1); verify in the PR description
-- [ ] 4.3 Put the "LOOK" rows of the proposal (4 and 7) into the PR block "Decisions to check"; verify in the PR description
+- [x] 4.1 `git fetch` and check that `V47` is still free and newer than every migration on `origin/main`, else renumber and rerun the backend tests; do not merge `main` unless files conflict; verify with `scripts/check-migration-order.sh`
+- [x] 4.2 Write the merge order (after `V44`, `V45` and `V46` of #941, #966, #974) into the PR block "Decisions to check"; the PR is marked ready while they wait, without renumbering (design D1); verify in the PR description
+- [x] 4.3 Put the "LOOK" rows of the proposal (4 and 7) into the PR block "Decisions to check"; verify in the PR description
 
 ## Workflow follow-up
 
