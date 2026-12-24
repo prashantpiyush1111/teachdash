@@ -6,41 +6,41 @@ while another clone runs e2e.
 
 ## 1. Baseline
 
-- [ ] 1.1 Before any change: full Vitest; full Vitest with `TZ=Pacific/Auckland`; `JoinPage.test.tsx`
+- [x] 1.1 Before any change: full Vitest; full Vitest with `TZ=Pacific/Auckland`; `JoinPage.test.tsx`
       timings. Proof: file and test counts and duration, the list of zone-dependent failures (or
       "none"), the durations of web-auth/R7-S12 and R7-S20.
 
 ## 2. Forced order on the old tests
 
-- [ ] 2.1 With the temporary setup file of design.md, run the whole suite without the wrapper.
+- [x] 2.1 With the temporary setup file of design.md, run the whole suite without the wrapper.
       Proof: every failure listed with its error text, next to the CI error for the tests of the
       design table; which table tests did not fail.
 
 ## 3. Wrapper
 
-- [ ] 3.1 Add the wrapper to `frontend/src/test-setup.ts`; run the whole suite under the forced
+- [x] 3.1 Add the wrapper to `frontend/src/test-setup.ts`; run the whole suite under the forced
       order again. Proof: counts, every failure listed, and the result of each table test.
-- [ ] 3.2 Local fixes only where the decision rule needs them. Proof: each fails without the fix
+- [x] 3.2 Local fixes only where the decision rule needs them. Proof: each fails without the fix
       and passes with it under the forced order; "none needed" otherwise.
-- [ ] 3.3 Account for the failures of 2.1 and 3.1 (rerun after 3.2 if it changed a file). Proof:
+- [x] 3.3 Account for the failures of 2.1 and 3.1 (rerun after 3.2 if it changed a file). Proof:
       each failure with the wrapper is explained; none is left unexplained.
 
 ## 4. JoinPage
 
-- [ ] 4.1 `fewTimeZones()` in web-auth/R7-S12 and R7-S20 with restore in `afterEach`; scoped option
+- [x] 4.1 `fewTimeZones()` in web-auth/R7-S12 and R7-S20 with restore in `afterEach`; scoped option
       query in R7-S20. Proof: the file passes, durations of both next to the baseline, the diff
       removes no assertion and raises no timeout.
 
 ## 5. Time zone
 
-- [ ] 5.1 `test.env.TZ = 'UTC'` in `frontend/vite.config.ts`. Proof: the full suite with
+- [x] 5.1 `test.env.TZ = 'UTC'` in `frontend/vite.config.ts`. Proof: the full suite with
       `TZ=Pacific/Auckland` has no zone-dependent failure.
 
 ## 6. Checks
 
-- [ ] 6.1 Full Vitest, `npm run lint`, type check (`npm run build`),
+- [x] 6.1 Full Vitest, `npm run lint`, type check (`npm run build`),
       `scripts/check-scenario-coverage.sh`. Proof: results; counts and duration next to 1.1.
-- [ ] 6.2 The forced-order file and its config lines are gone. Proof: `git status` and
+- [x] 6.2 The forced-order file and its config lines are gone. Proof: `git status` and
       `git diff origin/main` show neither.
 
 ## 7. PR
