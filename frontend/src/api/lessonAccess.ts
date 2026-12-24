@@ -76,3 +76,22 @@ export async function closeLesson(
     method: 'DELETE',
   })
 }
+
+// Every lesson of the course at once, for one student. Both answer 204 with no body.
+export async function openAllLessons(
+  courseId: string,
+  studentId: string,
+): Promise<void> {
+  await apiRequest(`${lessonsPath(courseId, studentId)}/access`, {
+    method: 'PUT',
+  })
+}
+
+export async function closeAllLessons(
+  courseId: string,
+  studentId: string,
+): Promise<void> {
+  await apiRequest(`${lessonsPath(courseId, studentId)}/access`, {
+    method: 'DELETE',
+  })
+}

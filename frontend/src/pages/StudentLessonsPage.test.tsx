@@ -484,12 +484,17 @@ test('[web-course-students/R3-S12] The phone back button leads to the course', a
 
   // then the title bar shows the back button with the course title as its parent line
   const back = screen.getByRole('button', { name: /^Back/ })
-  // (the row buttons of the table are the only other buttons)
-  expect(
-    within(screen.getByRole('main'))
-      .getAllByRole('button')
-      .filter((button) => !button.closest('table')),
-  ).toHaveLength(1)
+  // (besides "Open all" and "Close all" in the header, the row buttons of the table are the
+  // only other buttons)
+  const outside = within(screen.getByRole('main'))
+    .getAllByRole('button')
+    .filter((button) => !button.closest('table'))
+  expect(outside).toHaveLength(3)
+  expect(outside.slice(1).map((button) => button.textContent)).toEqual([
+    a.openAll.action,
+    a.closeAll.action,
+  ])
+  expect(outside[0]).toBe(back)
   expect(screen.getByText('English B1')).toBeTruthy()
 
   // when it is pressed
@@ -627,7 +632,7 @@ test('[web-course-students/R3-S1] The lessons of one student are listed with the
       .textContent,
   ).toBe(a.close.action)
 
-  // and the page has no switch, checkbox, bulk button, count or aria-pressed, and no link
+  // and the page has no switch, checkbox, open-lesson count or aria-pressed, and no link
   // back: the only links in the page body are the three Results links
   expect(
     within(screen.getByRole('main'))
@@ -640,8 +645,14 @@ test('[web-course-students/R3-S1] The lessons of one student are listed with the
   ])
   expect(within(screen.getByRole('main')).queryByRole('switch')).toBeNull()
   expect(within(screen.getByRole('main')).queryByRole('checkbox')).toBeNull()
-  expect(within(screen.getByRole('main')).getAllByRole('button')).toHaveLength(
-    3,
+  const buttons = within(screen.getByRole('main')).getAllByRole('button')
+  expect(buttons).toHaveLength(5)
+  expect(buttons.slice(0, 2).map((button) => button.textContent)).toEqual([
+    a.openAll.action,
+    a.closeAll.action,
+  ])
+  expect(buttons.slice(0, 2).some((button) => button.closest('table'))).toBe(
+    false,
   )
   expect(document.querySelector('[aria-pressed]')).toBeNull()
 })
