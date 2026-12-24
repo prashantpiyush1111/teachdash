@@ -42,7 +42,7 @@ import { Text } from '../ui/Text'
 import { TextLink } from '../ui/TextLink'
 import { TitleBar } from '../ui/TitleBar'
 import { ownLinkState } from './linkState'
-import { RestartDialog } from './RestartDialog'
+import { RestartDialog } from '../ui/RestartDialog'
 
 // A title the course page passed in the navigation state: only a non-empty string counts.
 function stateText(state: unknown, key: 'title' | 'courseTitle') {

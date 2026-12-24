@@ -1,10 +1,10 @@
 import { useRef, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../api/client'
-import { Button } from '../ui/Button'
-import { Dialog, DialogActions } from '../ui/Dialog'
-import { StatusMessage } from '../ui/StatusMessage'
-import { Text } from '../ui/Text'
+import { Button } from './Button'
+import { Dialog, DialogActions } from './Dialog'
+import { StatusMessage } from './StatusMessage'
+import { Text } from './Text'
 import { useRefocusAfterError, useSubmit } from './useSubmit'
 
 // The texts of each kind. The body is a list of paragraphs, so a later change adds one by
@@ -55,7 +55,7 @@ export function RestartDialog({
   const { t } = useTranslation()
   const keep = useRef<HTMLButtonElement>(null)
   const confirm = useRef<HTMLButtonElement>(null)
-  const { submitting, inFlight, run } = useSubmit()
+  const { submitting, inFlight, mounted, run } = useSubmit()
   const [failed, setFailed] = useState(false)
   const text = texts[kind]
   const message = failed ? t(text.failed) : undefined
@@ -69,13 +69,13 @@ export function RestartDialog({
     } catch (failure) {
       const status = failure instanceof ApiError ? failure.status : undefined
       if (status === 409 && onLocked) {
-        onLocked()
+        if (mounted.current) onLocked()
         return
       }
       if (status === 404 && (await onMissing())) return
       throw failure
     }
-    onDone()
+    if (mounted.current) onDone()
   }
 
   function onConfirm() {

@@ -13,7 +13,7 @@ import {
   type StoredAnswer,
 } from '../api/studentLessons'
 import type { AnyItemTypeEntry, Lang } from '../items/registry'
-import { RestartDialog } from '../pages/RestartDialog'
+import { RestartDialog } from './RestartDialog'
 import styles from './AnswerFrame.module.css'
 import { Button } from './Button'
 import { ButtonRow } from './ButtonRow'
@@ -196,6 +196,8 @@ export function AnswerFrame({
     if (sendFocus > 0) sendButton.current?.focus()
   }, [sendFocus])
 
+  const locked = conflict || shown?.locked === true
+
   // The one place a failed send is handled (design.md decision 3): the typed answer stays
   // in every case; an `answer` code wins over unit codes; a 400 that shows nothing is the
   // generic banner.
@@ -225,14 +227,18 @@ export function AnswerFrame({
     }
   }
 
+  // True when the re-read found the item locked while the frame was not (the homework was sent
+  // elsewhere between the answer and the read): it acts like a 409 (R8-S9).
   function apply(answers: StoredAnswer[]) {
     const fresh = answers.find((answer) => answer.itemId === itemId)
+    const newlyLocked = fresh?.locked === true && !locked
     setShown(fresh)
     setPartial(null)
     if (fresh) onStoredChange?.(itemId, fresh.locked ? 'locked' : 'answered')
     if (fresh && ['correct', 'wrong', 'unchecked'].includes(fresh.result)) {
       setStatus(t(`studentLesson.result.${fresh.result}`))
     }
+    return newlyLocked
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -270,7 +276,7 @@ export function AnswerFrame({
       }
       try {
         const answers = await reread()
-        if (mounted.current) apply(answers)
+        if (mounted.current && apply(answers)) lockedByConflict.current = true
       } catch {
         if (mounted.current) setPartial(sent)
       }
@@ -292,8 +298,8 @@ export function AnswerFrame({
     try {
       const answers = await reread()
       if (!mounted.current) return
-      apply(answers)
-      setSendFocus((count) => count + 1)
+      if (apply(answers)) setLockFocus((count) => count + 1)
+      else setSendFocus((count) => count + 1)
     } catch (failure) {
       if (
         mounted.current &&
@@ -338,7 +344,6 @@ export function AnswerFrame({
     return true
   }
 
-  const locked = conflict || shown?.locked === true
   const AnswerResult = entry.AnswerResult
   return (
     <form ref={form} className={styles.form} onSubmit={(e) => void submit(e)}>
@@ -415,7 +420,13 @@ export function AnswerFrame({
           ) : null}
         </div>
       ) : null}
-      {shown && !partial && !locked && !held && !busy && !retrying ? (
+      {shown &&
+      !partial &&
+      !locked &&
+      !held &&
+      !busy &&
+      !retrying &&
+      !reloading ? (
         <ButtonRow flush startEdge>
           <Button
             variant="muted"
