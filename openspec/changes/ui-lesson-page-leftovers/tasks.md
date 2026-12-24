@@ -20,7 +20,7 @@ Frontend-only change: no "Failing tests" section and no test review task. Two sl
 
 - [x] 3.1 Run lint, the format check, the unit tests, the build and `scripts/check-scenario-coverage.sh --strict`. Done when all pass.
 - [x] 3.2 Run the targeted e2e files (`lessonMarks`, `items`, `parts`) on desktop-chromium. Done when they pass.
-- [ ] 3.3 Take the final shots (design.md "Shot list") and carry out the four live-check items. Done when the PNGs exist and each item's result is recorded.
+- [x] 3.3 Take the final shots (design.md "Shot list") and carry out the four live-check items. Done when the PNGs exist and each item's result is recorded.
 
 ## Workflow follow-up
 
