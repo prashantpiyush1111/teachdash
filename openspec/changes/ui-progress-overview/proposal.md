@@ -30,6 +30,7 @@ Decided by the orchestrator on the engineer's delegation (unattended run), optio
 - RD15. **Engineer must look.** One change across two pages and two capabilities (above the one-page limit of a frontend change), kept because the issue defines one feature and reserves R11 to R13; a split would break the numbers.
 - RD16. Routine: a course whose lessons are all theory shows no total and no counts (as RD4).
 - RD17. Routine: the design-code line about the counts line is not added in this change; it was sent as a point on issue #816.
+- RD18. **Engineer must look.** Decided by the orchestrator on the engineer's delegation (unattended run, code phase): the existing e2e `frontend/e2e/studentLesson.spec.ts` tests R2-S1 and R2-S2 select the lesson rows as the list's direct children (`list.locator(':scope > li')` instead of `list.getByRole('listitem')`, 4 lines), because the counts list of R12-S1 adds nested list items to an open row; every assertion and expected value is unchanged. Undo: revert commit 7d288fd1 (and drop the nested counts list).
 
 Scope note: the issue defines the scope as one feature, the same counts on the teacher's lesson list and on the student's lesson list, so both pages are in one change (two capabilities, three requirements). The progress request is sent in the same moment as the lessons request, and its states are shown only while the list is shown.
 
