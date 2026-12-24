@@ -6,7 +6,7 @@ A frontend change: no "Failing tests" section and no test review task. Every tes
 
 - [ ] 1.1 Before the first production-code change, take the "before" crop of one lesson row into `frontend/screenshots/ui-lesson-copy/before/` (`.agents/zshots.md`); verify the file exists
 - [ ] 1.2 Add `copyLesson` to `api/lessons.ts` and the `en` and `ru` keys of `design.md` "Copy"; verify with a Vitest test of the request path and body in `api/lessons.test.ts` and the i18n key tests
-- [ ] 1.3 Add `pages/useMatchingCourses.ts` and `pages/CopyLessonDialog.tsx`, and wire "Copy" into `CoursePage.tsx` (button, dialog state, statuses and link, focus); verify with Vitest tests for R16-S1, S2, S3, S4, S5, S6, S13 and S16
+- [ ] 1.3 Add `pages/useMatchingCourses.ts` and `pages/CopyLessonDialog.tsx`, and wire "Copy" into `CoursePage.tsx` (button, dialog state, statuses and link, focus); verify with Vitest tests for R16-S1, S2, S3, S4, S5, S6, S13, S16, S17 and S18
 - [ ] 1.4 Add the failures: lesson limit, the classification of a 404, the failed re-read, current course gone, other failures and 401; verify with Vitest tests for R16-S7, S8, S9, S10, S11, S12, S14 and S15
 - [ ] 1.5 Add the Vitest test for R18-S1 (all Russian texts); verify it passes
 - [ ] 1.6 Update the two tests of `CoursePage.test.tsx` that `design.md` names (R5-S2, R8-S1) for the five buttons; verify `npm --prefix frontend run test` passes
@@ -21,7 +21,7 @@ A frontend change: no "Failing tests" section and no test review task. Every tes
 ## Workflow follow-up
 
 - The `test-runner` role runs the full suite on all 3 projects after the last slice.
-- Put the `design-code.md` wording of `design.md` into the PR block "Decisions to check".
+- Put the `design-code.md` wording and the "Routine" items of `design.md` into the PR block "Decisions to check".
 - Code review gate.
 - Archive in the same PR; add "copying" of lessons to the Purpose of `openspec/specs/web-content-structure/spec.md`.
 - Mark the PR ready for the final code owner review.

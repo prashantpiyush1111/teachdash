@@ -51,6 +51,7 @@ The other tests that press course-page row buttons find them by name and do not 
 - [The answer is lost after the server committed, and a second press makes a second copy] → accepted; the duplicate is visible and deletable.
 - [A copy into the current course while an older list load is pending drops the new row] → `supersedeLoad()`, as for a created lesson.
 - [Five Russian buttons take their own line more often] → the existing `primary-fit` table and `ButtonRow` wrap; live checks at 360, 1024 and 1280.
+- [On a long list the success banner (above the table) or the appended row (below) can be out of view, and a second press would make a second copy] → accepted; no scroll and no focus change, as for the other row actions.
 - [A native select clips a long course title] → the browser's behaviour; the full title is in the banner and the link.
 
 ## UI design
@@ -79,13 +80,13 @@ The teacher's course page `/teacher/courses/{courseId}` (lesson rows, the status
 
 | State | What shows |
 |---|---|
-| Dialog, loading | "Loading…" in `FieldSpace`; submit disabled; focus on Cancel |
-| Dialog, load error | danger banner in `FieldSpace`; "Try again" (secondary) in the primary's place, `ariaDisabled` while retrying |
+| Dialog, loading | body line; "Loading…" in `FieldSpace`; submit disabled; focus on Cancel |
+| Dialog, load error | body line; danger banner in `FieldSpace`; "Try again" (secondary) in the primary's place, `ariaDisabled` while retrying |
 | Dialog, ready | body line, select with the current course, Cancel and "Copy lesson" |
-| Dialog, busy | "Copying…" at the reserved width; select, Cancel and close disabled; Escape blocked |
-| Dialog, lesson limit or other failure | danger banner above the foot; select usable; a choice change clears the banner |
-| Dialog, target gone | banner; select with the placeholder; a submit with no choice shows the field error |
-| Dialog, lesson gone | banner; no select; foot holds only "Close" (focused) |
+| Dialog, busy | body line; "Copying…" at the reserved width; select, Cancel and close disabled; Escape blocked |
+| Dialog, lesson limit or other failure | body line; danger banner above the foot; select usable; a choice change clears the banner |
+| Dialog, target gone | body line; banner; select with the placeholder; a submit with no choice shows the field error |
+| Dialog, lesson gone | no body line; banner; no select; foot holds only "Close" (focused) |
 | Page, success | success banner; for another course a text link under it |
 | Page, lesson gone after close | the existing danger status and the reloaded list |
 | Page, current course gone | the existing not-found state |
@@ -147,6 +148,7 @@ Dialog, ready
 
 Dialog, loading and load error
 
+- The body line "Students do not see the copy…" shows in every dialog state but lesson gone (also ready, busy, limit, generic, course gone).
 - `FieldSpace` holds "Loading…" or the danger banner, so title and foot do not move; primary disabled while loading, replaced by secondary "Try again" (`ariaDisabled` while retrying) on error.
 
 Dialog, busy
@@ -157,7 +159,7 @@ Dialog, errors
 
 - Limit or generic: danger banner above the foot, select stays usable, choice change clears the banner.
 - Target gone: banner above the foot, select with placeholder; no choice: field error under the select.
-- Source gone: banner, foot holds only secondary "Close" (focused); no select.
+- Source gone: no body line; banner, foot holds only secondary "Close" (focused); no select.
 
 Tokens and components: all existing (`Dialog`, `Select`, `FieldSpace`, `Form`, `StatusMessage`, `Text`, `TextLink`, `Button`). No new token, component, icon or CSS; pages set no `className`.
 
@@ -204,8 +206,15 @@ Desktop 1280x800, `en`, by `.agents/zshots.md`; `ru` and 360 px are live-check i
 | 5 | `copy-dialog-load-error.png` | crop: load error with "Try again" | dialog state |
 | 6 | `copy-dialog-limit.png` | crop: limit banner | dialog state, long message |
 | 7 | `copy-dialog-gone.png` | crop: lesson gone with "Close" | dialog state with another foot |
+| 8 | `copy-dialog-course-gone.png` | crop: target gone, banner, placeholder and field error "Choose a course." | dialog state with a field error |
+| 9 | `copy-dialog-loading.png` | crop: loading | dialog state |
+| 10 | `copy-dialog-busy.png` | crop: busy, "Copying…" | dialog state |
 
-## Decisions to check (for the PR, part "Engineer must look")
+The generic failure has no shot: it shares the layout of the limit banner (6).
+
+## Decisions to check (for the PR)
+
+### Engineer must look
 
 `.agents/design/design-code.md` is not edited by this change. To be proposed there:
 
@@ -213,3 +222,10 @@ Desktop 1280x800, `en`, by `.agents/zshots.md`; `ru` and 360 px are live-check i
 - The same paragraph: replace "(four on the lesson list, Unassign on the students rows)" with "(five on the lesson list, Unassign on the students rows)".
 - The same section, the "Narrow" bullet: replace "lesson list: the number and the title, then the four buttons on their own line, on two lines in Russian when needed" with "lesson list: the number and the title, then the five buttons on their own line, wrapping when needed".
 - "Layout and screens", the course screen bullet: replace "each row has Rename, Up, Down and Delete as muted words" with "each row has Rename, Copy, Up, Down and Delete as muted words".
+
+### Routine
+
+- A course list that cannot be read after a 404 shows the dialog's load error with "Try again" (Clarification 9).
+- After "Close" on a gone lesson the page shows the existing "This lesson no longer exists. The list has been updated." (Clarification 10).
+- The two identical 404s are told apart by one read of the course list, not of the lesson list (Clarification 11).
+- The success banner or the appended row can be out of view on a long list; no scroll and no focus change (Clarification 12).
