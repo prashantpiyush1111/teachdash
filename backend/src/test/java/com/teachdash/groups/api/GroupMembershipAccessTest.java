@@ -43,8 +43,9 @@ class GroupMembershipAccessTest extends AnswersApiTest {
 	void aJoinerGetsTheGroupsCoursesAndOpenLessonsOnly() {
 		// given teacher A with "Morning" holding "English B1" ("Greetings" open for the group, "Food" and "Travel"
 		// closed), "Литература 9 класс" ("Басни Крылова" open) and "Maths" (only "Algebra", closed), with the member
-		// "Борис" without assignment and access; "Вечер" holding "English B1" with "Travel" open and "History" with
-		// "Rome" open; "Анна", assigned to "English B1" at T with "Food" open since T, and the clock later
+		// "Борис", assigned only to "English B1" at T and without access; "Вечер" holding "English B1" with "Travel"
+		// open and "History" with "Rome" open; "Анна", assigned to "English B1" at T with "Food" open since T, and
+		// the clock later
 		UUID teacherA = createTeacher("a@example.com", "teacher-pass-1");
 		UUID english = createCourse(teacherA, "English B1", "ru", "en");
 		UUID greetings = createLesson(teacherA, english, "Greetings", 1);
@@ -71,6 +72,7 @@ class GroupMembershipAccessTest extends AnswersApiTest {
 		insertGroupLesson(vecher, rome);
 		UUID anna = insertOwnStudent(teacherA, "Анна", "anna@example.com");
 		Instant before = Instant.now(clock).minus(Duration.ofDays(1));
+		assignCourse(english, boris, before);
 		assignCourse(english, anna, before);
 		createAccess(english, anna, food, before);
 		TestClient teacher = loggedInAs("a@example.com");
@@ -87,9 +89,10 @@ class GroupMembershipAccessTest extends AnswersApiTest {
 				new GroupMemberRow(group, anna, teacherA, time)),
 				Set.copyOf(readGroupMembers()));
 		// and she is assigned to "English B1" since T and to "Литература 9 класс" and "Maths" since the fixed time,
-		// not to "History", and nothing is assigned to "Борис"
-		assertEquals(3, readAssignments().size());
+		// not to "History", and "Борис" still has only his assignment to "English B1" since T
+		assertEquals(4, readAssignments().size());
 		assertEquals(Set.of(
+				new AssignmentRow(english, boris, teacherA, before),
 				new AssignmentRow(english, anna, teacherA, before),
 				new AssignmentRow(literature, anna, teacherA, time),
 				new AssignmentRow(maths, anna, teacherA, time)),
