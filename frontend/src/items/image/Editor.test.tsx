@@ -751,3 +751,216 @@ test('[web-item-image/R1-S15] Every string of the type exists in both languages'
   )
   expect(raw.items.image).toEqual(texts.ru)
 })
+
+// ---- R2: missing images and server errors ---------------------------------------------------
+
+const patchPath = `PATCH ${itemsPath}/l`
+const invalid = (errors: { field: string; code: string }[]) =>
+  new Response(
+    JSON.stringify({ status: 400, code: 'VALIDATION_FAILED', errors }),
+    { status: 400, headers: { 'Content-Type': 'application/problem+json' } },
+  )
+const nb = (text: string) => text.replace(/(\d) (?=\S)/, '$1\u00a0')
+// the message list of a control, by its aria-describedby
+const messageOf = (control: HTMLElement) =>
+  (control.getAttribute('aria-describedby') ?? '')
+    .split(' ')
+    .map((id) => document.getElementById(id))
+    .filter((each) => each?.tagName === 'UL' || each?.id.endsWith('-error'))
+    .map((each) => each!.textContent)
+    .join('|')
+const marked = () =>
+  [area(), caption(), altText()].map(
+    (control) => control.getAttribute('aria-invalid') === 'true',
+  )
+const bannerText = () => bundle().errors.VALIDATION_FAILED
+const THREE = [
+  { field: 'payload.mediaId', code: 'INVALID_FORMAT' },
+  { field: 'payload.caption', code: 'TOO_LONG' },
+  { field: 'payload.alt', code: 'TOO_LONG' },
+]
+
+test.each(['en', 'ru'])(
+  '[web-item-image/R2-S1] Save with no image sends nothing and focuses the upload area, UI language %s',
+  async (ui) => {
+    // given the draft with the caption "A bus" typed and no file
+    await openDraft(ui)
+    type(caption(), 'A bus')
+    const before = writes().length
+
+    // when "Save" is pressed
+    await press(saveButton())
+
+    // then no request is sent and the message stands under the control in the marked group
+    expect(writes()).toHaveLength(before)
+    const message = copy().errors.mediaId.REQUIRED
+    expect(area().getAttribute('aria-invalid')).toBe('true')
+    expect(area().getAttribute('tabindex')).toBe('-1')
+    expect(messageOf(area())).toBe(message)
+    expect(
+      within(area()).getByText(message).closest('li')!.querySelector('svg'),
+    ).not.toBeNull()
+    await waitFor(() => expect(document.activeElement).toBe(area()))
+
+    // and no banner, the caption stays, the note says "Not saved yet"
+    expect(within(pane()).queryByText(bannerText())).toBeNull()
+    expect(caption().value).toBe('A bus')
+    expect(footer()).toContain(bundle().items.draft.notSaved)
+
+    // and the message has no alert role, and a second press shows it once
+    expect(within(pane()).queryByRole('alert')).toBeNull()
+    await press(saveButton())
+    expect(within(pane()).getAllByText(message)).toHaveLength(1)
+    expect(writes()).toHaveLength(before)
+  },
+)
+
+test.each(['stored', 'draft'])(
+  '[web-item-image/R2-S2] The image message goes when a file arrives, the field messages stay until the next Save (%s)',
+  async (kind) => {
+    const second = vi.fn(savesAs)
+    if (kind === 'stored') {
+      let sent = 0
+      await openStored(stored(), {
+        [patchPath]: (init) =>
+          ++sent === 1 ? invalid(THREE.map((each) => each)) : second(init),
+      })
+      type(caption(), 'Edited')
+      await press(saveButton())
+      await waitFor(() => expect(marked()).toEqual([true, true, true]))
+      await press(replace())
+    } else {
+      await openDraft('en', { [`POST ${itemsPath}`]: () => json({}, 500) })
+      await press(saveButton())
+      await waitFor(() => expect(marked()[0]).toBe(true))
+    }
+
+    // when a file is uploaded, then the caption is typed
+    pick()
+    await succeed(F2)
+    // then the message at the area is gone, the field messages are still shown
+    await waitFor(() => expect(marked()[0]).toBe(false))
+    expect(messageOf(area())).toBe('')
+    type(caption(), 'Edited again')
+    if (kind === 'stored') {
+      expect(marked()).toEqual([false, true, true])
+      expect(messageOf(caption())).toContain('1,000')
+
+      // and a switch of the UI language does not bring the area message back
+      await act(async () => {
+        await i18next.changeLanguage('ru')
+      })
+      expect(marked()).toEqual([false, true, true])
+      expect(messageOf(caption())).toContain(nb('1 000'))
+      await act(async () => {
+        await i18next.changeLanguage('en')
+      })
+
+      // and the next Save removes the field messages and sends again
+      await press(saveButton())
+      await waitFor(() => expect(second).toHaveBeenCalledTimes(1))
+      expect(JSON.parse(String(second.mock.calls[0][0]?.body)).payload).toEqual(
+        { mediaId: F2, caption: 'Edited again', alt: 'Old alt' },
+      )
+      await waitFor(() => expect(marked()).toEqual([false, false, false]))
+    } else {
+      await act(async () => {
+        await i18next.changeLanguage('ru')
+      })
+      expect(marked()[0]).toBe(false)
+      expect(messageOf(area())).toBe('')
+    }
+  },
+)
+
+test.each([
+  { ui: 'en', errors: THREE },
+  { ui: 'en', errors: THREE.slice(0, 1) },
+  { ui: 'ru', errors: THREE },
+])(
+  '[web-item-image/R2-S4] payload.mediaId INVALID_FORMAT says to upload the image again, $ui with $errors.length error(s)',
+  async ({ ui, errors }) => {
+    // given a stored item whose caption was edited and a mocked 400
+    await openStored(stored(), { [patchPath]: () => invalid(errors) }, ui)
+    type(caption(), 'Edited caption')
+
+    // when "Save" is pressed
+    await press(saveButton())
+
+    // then the upload area shows its message and focus, and the limits show at their controls
+    await waitFor(() =>
+      expect(messageOf(area())).toBe(copy().errors.mediaId.INVALID_FORMAT),
+    )
+    expect(document.activeElement).toBe(area())
+    expect(within(pane()).queryByText(bannerText())).toBeNull()
+    if (errors.length === 3) {
+      expect(marked()).toEqual([true, true, true])
+      expect(messageOf(caption())).toBe(
+        copy().errors.caption.TOO_LONG.replace(
+          '{{max}}',
+          ui === 'ru' ? nb('1 000') : '1,000',
+        ),
+      )
+      expect(messageOf(altText())).toBe(
+        copy().errors.alt.TOO_LONG.replace('{{max}}', '300'),
+      )
+    } else {
+      expect(marked()).toEqual([true, false, false])
+    }
+
+    // and "Replace image" is reachable in the marked group and opens the control,
+    expect(within(area()).getByRole('button', { name: copy().replace })).toBe(
+      replace(),
+    )
+    await press(replace())
+    await waitFor(() => expect(document.activeElement).toBe(choose()))
+
+    // and a file uploaded through it removes the message of the area
+    pick()
+    await succeed(F2)
+    await waitFor(() => expect(marked()[0]).toBe(false))
+
+    // and the typed values are kept and the note reads "Unsaved changes"
+    expect(caption().value).toBe('Edited caption')
+    expect(altText().value).toBe('Old alt')
+    expect(footer()).toContain(bundle().items.editor.note.unsaved)
+  },
+)
+
+test('[web-item-image/R2-S5] Other codes use the shared messages', async () => {
+  // given the stored item and a mocked 400 with other codes
+  await openStored(stored(), {
+    [patchPath]: () =>
+      invalid([
+        { field: 'payload.caption', code: 'REQUIRED' },
+        { field: 'payload.alt', code: 'INVALID_TYPE' },
+        { field: 'payload.mediaId', code: 'TOO_SHORT' },
+      ]),
+  })
+  type(caption(), 'Edited')
+
+  // when "Save" is pressed, then each control shows its shared message and no banner shows
+  await press(saveButton())
+  await waitFor(() => expect(marked()).toEqual([true, true, true]))
+  expect(messageOf(caption())).toBe('Fill this in.')
+  expect(messageOf(altText())).toBe('This value is not valid. Check it.')
+  expect(messageOf(area())).toBe('This value is too short.')
+  expect(within(pane()).queryByText(bannerText())).toBeNull()
+})
+
+test.each([
+  { field: 'payload', code: 'UNKNOWN_FIELD' },
+  { field: 'payload.caption', code: 'NO_SUCH_CODE' },
+])(
+  '[web-item-image/R2-S5] An error no control shows goes to the footer banner, $field $code',
+  async (error) => {
+    await openStored(stored(), { [patchPath]: () => invalid([error]) })
+    type(caption(), 'Edited')
+    await press(saveButton())
+
+    expect(await within(pane()).findByText(bannerText())).toBeTruthy()
+    expect(marked()).toEqual([false, false, false])
+    expect(messageOf(caption())).toBe('')
+    expect(caption().value).toBe('Edited')
+  },
+)

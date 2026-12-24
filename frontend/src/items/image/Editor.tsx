@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { UploadedMedia } from '../../api/media'
 import { jsonEqual } from '../../pages/useItemDraft'
 import { Button } from '../../ui/Button'
+import { FieldErrors } from '../../ui/FieldErrors'
 import { LiveStatus } from '../../ui/LiveStatus'
 import { MediaUpload } from '../../ui/MediaUpload'
 import { TextArea } from '../../ui/TextArea'
@@ -10,6 +11,7 @@ import { isBlank } from '../isBlank'
 import type { EditorProps } from '../registry'
 import { nextStatus } from '../reorder/status'
 import { ImageFrame } from './ImageFrame'
+import { imageErrors, imageMessages, type Message } from './messages'
 import { mediaUrl, type ImagePayload } from './project'
 import styles from './Editor.module.css'
 
@@ -53,8 +55,11 @@ export function ImageEditor({
   onChange,
   lang,
   onBusy,
+  errors,
+  registerCheck,
 }: EditorProps<ImagePayload>) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const fileErrorId = useId()
   const [fields, setFields] = useState(() => fieldsOf(payload))
   const derived = fieldsOf(payload)
   if (!jsonEqual(payloadOf(derived), payloadOf(fields))) setFields(derived)
@@ -66,6 +71,32 @@ export function ImageEditor({
   useEffect(() => {
     latest.current = fields
   })
+  useEffect(() => {
+    registerCheck(() => imageErrors(latest.current.mediaId))
+    return () => registerCheck(null)
+  }, [registerCheck])
+  // The set of errors whose message at the upload area a new file has removed.
+  const [removed, setRemoved] = useState<typeof errors | null>(null)
+  // Built once per set of errors (and UI language); a later edit changes nothing. A code with
+  // no message of its own and none of `fieldErrors` marks nothing, so the footer banner says it.
+  const shown = useMemo(() => {
+    const text = (message: Message | undefined) =>
+      message === undefined || !i18n.exists(message.key)
+        ? undefined
+        : t(message.key, {
+            max: new Intl.NumberFormat(i18n.language).format(
+              Number(message.values.max),
+            ),
+          })
+    const placed = imageMessages(errors)
+    return {
+      mediaId: text(placed.mediaId),
+      caption: text(placed.caption),
+      alt: text(placed.alt),
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [errors, i18n.language])
+  const fileMessage = removed === errors ? undefined : shown.mediaId
   const area = useRef<HTMLDivElement>(null)
   const replaceButton = useRef<HTMLButtonElement>(null)
   const pending = useRef<Pending>(null)
@@ -98,6 +129,7 @@ export function ImageEditor({
     ) {
       pending.current = 'replace'
     }
+    setRemoved(errors)
     setReplacing(false)
     setStatus((before) => nextStatus(before, t('items.image.uploaded')))
     change({ ...latest.current, mediaId: media.id })
@@ -115,6 +147,8 @@ export function ImageEditor({
           role="group"
           tabIndex={-1}
           aria-label={t('items.image.file')}
+          aria-invalid={fileMessage === undefined ? undefined : true}
+          aria-describedby={fileMessage === undefined ? undefined : fileErrorId}
           className={styles.upload}
           ref={area}
         >
@@ -154,6 +188,10 @@ export function ImageEditor({
               {t('items.image.keep')}
             </Button>
           ) : null}
+          <FieldErrors
+            id={fileErrorId}
+            messages={fileMessage === undefined ? [] : [fileMessage]}
+          />
         </div>
         {hasFile ? (
           <ImageFrame
@@ -176,6 +214,7 @@ export function ImageEditor({
         rows={3}
         label={t('items.image.caption')}
         value={caption}
+        error={shown.caption}
         lang={contentLang}
         onChange={(value) => change({ ...latest.current, caption: value })}
       />
@@ -185,6 +224,7 @@ export function ImageEditor({
         label={t('items.image.alt')}
         hint={t('items.image.altHint')}
         value={alt}
+        error={shown.alt}
         lang={contentLang}
         onChange={(value) => change({ ...latest.current, alt: value })}
       />
