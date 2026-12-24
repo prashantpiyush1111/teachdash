@@ -1,11 +1,17 @@
 import { expect, test, type Page } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ru from '../src/i18n/ru.json' with { type: 'json' }
-import { chooseLanguage, createTeacherAndLoginInUi } from './accounts'
+import {
+  chooseLanguage,
+  createTeacherAndLoginInUi,
+  loginInUi,
+} from './accounts'
 import { settle } from './layout'
+import { seedProgress } from './progressSeed'
 
 // The counts of the teacher's lessons page (web-course-students R11, web-student-content R13).
-// The backend of the page is mocked; the counts are the numbers of the mock.
+// R11-S1 and R11-S5 run against the real backend; the phone, keyboard and zoom tests mock the
+// page's requests, because they need counts of three digits and held or failing requests.
 test.use({ timezoneId: 'UTC' })
 
 const LONG_TITLE = 'Ю'.repeat(60)
@@ -189,22 +195,24 @@ async function focusedName(page: Page) {
   })
 }
 
-test('[web-course-students/R11-S1] Each row shows the four counts, and [R11-S5] a closed lesson its counts too', async ({
+test('[web-course-students/R11-S1] Each row shows the four counts, and [R11-S5] a closed lesson its counts too (real backend)', async ({
   page,
   playwright,
   baseURL,
 }) => {
-  const state = backend()
-  await start(page, playwright, baseURL, state, 'en', {
-    width: 1280,
-    height: 900,
-  })
-  await openPage(page, 'en')
+  // given answers made through the real backend and the teacher on the student's page
+  const seeded = await seedProgress(page, playwright, baseURL)
+  await page.context().clearCookies()
+  await loginInUi(page, seeded.teacher, /\/teacher$/)
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto(
+    `/teacher/courses/${seeded.courseId}/students/${seeded.studentId}`,
+  )
 
   const table = page.getByRole('table', { name: en.lessonAccess.tableLabel })
   const first = table.getByRole('row').nth(1)
   await expect(first.getByRole('listitem')).toHaveText([
-    /^Correct\s*2$/,
+    /^Correct\s*1$/,
     /^Not correct\s*1$/,
     /^Waiting for the teacher\s*1$/,
     /^Not answered\s*1$/,
@@ -216,17 +224,27 @@ test('[web-course-students/R11-S1] Each row shows the four counts, and [R11-S5] 
   const listBox = (await list.boundingBox())!
   expect(listBox.y).toBeGreaterThanOrEqual(titleBox.y + titleBox.height - 1)
   expect(Math.abs(listBox.x - titleBox.x)).toBeLessThanOrEqual(1)
-  // R11-S5: the closed lesson shows the badge and counts
+  // R11-S5: the lesson the teacher closed shows the badge and its counts
   const second = table.getByRole('row').nth(2)
   await expect(second.getByText(en.lessonAccess.state.closed)).toBeVisible()
-  await expect(second.getByRole('listitem').first()).toHaveText(/Correct\s*2/)
+  await expect(second.getByRole('listitem')).toHaveText([
+    /^Correct\s*1$/,
+    /^Not correct\s*0$/,
+    /^Waiting for the teacher\s*0$/,
+    /^Not answered\s*0$/,
+  ])
   // the lesson with nothing to answer shows none
   await expect(table.getByRole('row').nth(3).getByRole('list')).toHaveCount(0)
-  // the total stands before the table
+  // the total counts both lessons and stands before the table
   const total = page.getByRole('list', {
     name: en.courseProgress.total.teacher,
   })
-  await expect(total.getByRole('listitem')).toHaveCount(4)
+  await expect(total.getByRole('listitem')).toHaveText([
+    /^Correct\s*2$/,
+    /^Not correct\s*1$/,
+    /^Waiting for the teacher\s*1$/,
+    /^Not answered\s*1$/,
+  ])
   const totalBox = (await total.boundingBox())!
   expect(totalBox.y).toBeLessThan((await table.boundingBox())!.y)
 })

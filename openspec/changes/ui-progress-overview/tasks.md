@@ -18,11 +18,11 @@ Frontend-only change: no "Failing tests" section and no test review task (no tes
 
 - [x] 3.1 Existing test change (RD13, engineer must look): add a progress route to the mock of `StudentCoursePage.test.tsx`; no assertion removed, no THEN changed. Done when the existing tests of that file pass as before.
 - [x] 3.2 `StudentCoursePage`: the same progress effect and states for the student's list, counts on open rows only (the list's own open state decides), the total for open lessons, the loading line and error in the intro block, the retry focus; unit tests of web-student-content/R12-S1 to R12-S13 and the student half of R13-S1. Done when they and the existing tests of the file pass.
-- [ ] 3.3 Playwright (existing `studentCourses` or `studentLessonsFit` area): web-student-content/R12-S1 and R12-S5 with real counts (a closed lesson with answers shows none), and the student half of R13-S2, R13-S3 and R13-S4 (the 360 and 320 px widths, `en` and `ru`). Done when they and the existing e2e files of the page pass on desktop-chromium.
+- [x] 3.3 Playwright (existing `studentCourses` or `studentLessonsFit` area): web-student-content/R12-S1 and R12-S5 with real counts (a closed lesson with answers shows none), and the student half of R13-S2, R13-S3 and R13-S4 (the 360 and 320 px widths, `en` and `ru`). Done when they and the existing e2e files of the page pass on desktop-chromium.
 
 ## 4. Verification
 
-- [ ] 4.1 Run lint, the format check, the unit tests of both pages, the build and `scripts/check-scenario-coverage.sh --strict`. Done when all pass.
+- [x] 4.1 Run lint, the format check, the unit tests of both pages, the build and `scripts/check-scenario-coverage.sh --strict`. Done when all pass.
 - [ ] 4.2 The test-runner runs the full Playwright suite on all 3 projects (desktop-chromium, phone-chrome, phone-safari) once, after the last slice, in the background through `lockf -k /tmp/teachdash-e2e.lock`. Done when it is green or each failure is explained.
 - [ ] 4.3 Final shots at 1280x800 per the shot list of design.md (13 shots, en), checked by the visual-reviewer against "UI design", and the live check of the items in design.md ("Live-check items") in a real browser. Done when the shots are attached to the PR and each live-check item is reported.
 
