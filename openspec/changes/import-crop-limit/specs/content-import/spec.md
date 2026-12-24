@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: R17 A teacher saves a rectangle of an imported page as a library image
-`POST /api/teacher/imports/{importId}/pages/{n}/crop` (teacher, CSRF), body `{rect: {x, y, width, height}}` in page fractions, SHALL store the rectangle as a JPEG library file, 201. Order: body 400, the teacher's import and page 404, a teacher's third running crop 429 `RATE_LIMITED` (page unopened), header unreadable 422 `PAGE_UNREADABLE`, under 32 px 400, pixels unreadable 422, media limits 413/409. A refusal stores nothing. Every import is `ready`, unchecked. Logs: ids, sizes, outcomes only.
+`POST /api/teacher/imports/{importId}/pages/{n}/crop` (teacher, CSRF), body `{rect: {x, y, width, height}}` in page fractions, SHALL store the rectangle as a JPEG library file, 201 `{id, kind, contentType, sizeBytes}`. Order: body 400, own import and page 404, limit 429 (R19), missing bytes 404, header unreadable 422 `PAGE_UNREADABLE`, under 32 px 400, pixels unreadable 422, media limits 413/409. A refusal stores nothing. Every import is `ready`, unchecked. Logs: ids, sizes, outcomes only.
 
 #### Scenario: content-import/R17-S1 A crop becomes a library image and the import does not change
 - **GIVEN** a logged-in teacher A with an import of a 400 by 200 pixel PNG page and a lesson part
@@ -53,22 +53,27 @@
 - **WHEN** teacher A crops {x 0.1234567, y 0.2345671, width 0.3456712, height 0.4567123} of each
 - **THEN** one line names the import id and the new media id, one names the import id of the cut-off page and `PAGE_UNREADABLE`, and no line holds one of the four numbers, a `width` or `height` key, a size in the form `<w>x<h>`, a storage key, or bytes of the page or the crop in hexadecimal or base64
 
-#### Scenario: content-import/R17-S11 A third running crop of one teacher is refused
+## ADDED Requirements
+
+### Requirement: R19 At most 2 crops of one teacher run at once
+A teacher SHALL have at most 2 running crops (R17); a further one SHALL be 429 `RATE_LIMITED` with `Retry-After` 30. The limit SHALL be checked after the 404 of the teacher's import and page and before the page is opened, so before the 404 of missing bytes. A crop runs until its image is stored; every outcome SHALL give the place back. Crops and extractions (R8) count separately.
+
+#### Scenario: content-import/R19-S1 A third running crop of one teacher is refused
 - **GIVEN** a logged-in teacher A with a readable page, a cut-off page and an import whose stored bytes are removed, teacher B with a readable page, and page streams of A's readable import that block on their first read until released
 - **WHEN** teacher A has two crops of the readable page held; A then posts a third, one of the cut-off page, one with a rectangle under 32 px and one of the import with no bytes, then one for a random import id, one for page 2 of the readable import and one for teacher B's import, and one with the body `{}`; teacher B posts a crop of B's page; and after the release A posts again
 - **THEN** while A's two are held, the third, the cut-off page, the small rectangle and the import with no bytes are each 429 `RATE_LIMITED` with `Retry-After` 30, the random id, page 2 and B's import are 404 `NOT_FOUND`, `{}` is 400 `VALIDATION_FAILED`, none of these adds a `media_files` row or a stored file, and B's crop is not refused; after the release B's crop, A's two held ones and A's last are 201
 
-#### Scenario: content-import/R17-S12 A crop counts as running until its image is stored
+#### Scenario: content-import/R19-S2 A crop counts as running until its image is stored
 - **GIVEN** a logged-in teacher A with a readable page, and another database transaction that holds the lock of A's `users` row, so that a crop of A can be decoded but not stored
 - **WHEN** teacher A posts two crops, and when both wait for that lock a third; then the lock is released and A posts again
 - **THEN** the third is 429 `RATE_LIMITED` with `Retry-After` 30 while the two still wait; after the release the two and the last are 201, and A has exactly three `media_files` rows
 
-#### Scenario: content-import/R17-S13 Every outcome frees the place of the crop
+#### Scenario: content-import/R19-S3 Every outcome frees the place of the crop
 - **GIVEN** the test media limits (image 1000 bytes, quota 5000), a logged-in teacher A with a readable one-colour page, a noise page of 100 by 100 pixels, a page of the 3 bytes `FF D8 FF`, a page cut off in its pixel data and an import whose stored bytes are removed
 - **WHEN** teacher A crops one after another: a 32 by 32 pixel rectangle of the one-colour page, the 3-byte page, the cut-off page, a rectangle under 32 px, the import with no bytes, the whole noise page, a 32 by 32 pixel rectangle with the library holding 4900 bytes, and, with that filler removed, one whose image cannot be written to the media storage; then A has two crops held at once and posts a third
 - **THEN** the answers are 201, 422 `PAGE_UNREADABLE`, 422 `PAGE_UNREADABLE`, 400 `VALIDATION_FAILED`, 404 `NOT_FOUND`, 413 `FILE_TOO_LARGE`, 409 `MEDIA_QUOTA_EXCEEDED` and 500 `INTERNAL_ERROR`; both held ones are 201 after the release and the third is 429 `RATE_LIMITED`
 
-#### Scenario: content-import/R17-S14 Crops and extractions of a teacher count separately
+#### Scenario: content-import/R19-S4 Crops and extractions of a teacher count separately
 - **GIVEN** a logged-in teacher A with a course and two imports of readable pages, provider calls that can be held, and page streams of the first import that can be made to block on their first read
 - **WHEN** teacher A has two extractions held at the provider and crops twice; after their release A has two crops of the first import held on the page stream, posts a third crop and an extraction of the second import, and the stream is released
 - **THEN** the two crops during the held extractions are 201, and those extractions are 200; the third crop is 429 `RATE_LIMITED`; the extraction is not refused while the two crops are held and is 200 after the release, and the held crops are 201

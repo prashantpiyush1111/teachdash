@@ -33,6 +33,10 @@ The decisions of the clarify step, as given.
   `ExtractionPermits`; no new property.
 - **D9** (decided by the orchestrator in the unattended run): a 429 of a crop writes no new log line; R17's log rule is
   unchanged.
+- **D10** (decided by the orchestrator in the unattended run): the limit gets its own ADDED requirement content-import
+  R19, and its scenarios are R19-S1 to R19-S4; R17 stays MODIFIED for the order only and keeps its answer shape.
+  Reason: the rules of the limit do not fit R17 under 500 characters (spec critic, round 1). This deviates from the
+  first plan (R17 MODIFIED only).
 
 ## Research
 
@@ -52,6 +56,8 @@ content-import. Not checked: how long a crop takes and the proxy timeouts.
 
 - A bound on the crops of all teachers together, a timeout or bounded wait at the cropper, a shared counter across
   application instances (D6).
+- Removing the delay of other teachers: one teacher can still fill both cropper places with 2 crops and, with 2
+  extractions, have 4 cuts in flight, so the delay of others is bounded and not removed.
 - A new setting for the limit or the wait time (D8).
 - Frontend: the error text for the new 429 belongs to #594, which gets a comment.
 
@@ -63,8 +69,8 @@ None.
 
 ### Modified Capabilities
 
-- `content-import`: R17 (saving a rectangle of a page as a library image) gets the per-teacher limit and its place in
-  the order of the checks. R8 and R18 do not change.
+- `content-import`: new R19 (at most 2 running crops of one teacher); R17 (saving a rectangle of a page as a library
+  image) names the limit in the order of the checks. R8 and R18 do not change.
 
 ## Impact
 

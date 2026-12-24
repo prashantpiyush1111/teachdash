@@ -40,7 +40,7 @@ The bound is not in `cut()`: extraction calls it while it holds its own place, s
 change. It is not in the controller either: the service already owns the order of the checks.
 
 Extraction is unchanged because nothing on its path changes except where `ExtractionPermits` keeps its count. Proof:
-the existing tests of content-import R8 and R18 pass without an edit, and R17-S14 shows that the two counts do not
+the existing tests of content-import R8 and R18 pass without an edit, and R19-S4 shows that the two counts do not
 affect each other.
 
 ### The page is looked up twice
@@ -54,18 +54,18 @@ already does the same. Passing the looked-up page into `cut()` was rejected: it 
 
 - One held key at a time is enough in `BlockingImportStorageConfig`: A's two held crops are of the same import. It needs
   one addition, a way for a test to see that a page of a given key was opened while the gate is on another key. A crop of
-  teacher B (R17-S11) and an extraction (R17-S14) wait at the cropper behind the two held crops, so they read nothing;
+  teacher B (R19-S1) and an extraction (R19-S4) wait at the cropper behind the two held crops, so they read nothing;
   the open of their page is the proof that the limit let them through. The test waits for the open or for the answer,
   whichever comes first, before it releases the gate. `reset()` also clears the new state.
 - A call that should be answered while others are held is sent from another thread and waited for with a bound, so that
   in pass 1 (where it queues at the cropper or at the row lock) the test fails at its THEN step and does not hang.
-- R17-S12 is deterministic: the test locks A's `users` row with `com.teachdash.answers.support.HeldLock` (already used
+- R19-S2 is deterministic: the test locks A's `users` row with `com.teachdash.answers.support.HeldLock` (already used
   by tests of other features) and waits until each crop is seen waiting behind that lock
   (`MediaService.insertWithinQuota`), so both are past the decoder before the third is posted. The test pool has 8
   connections; the lock, the two crops, the third request and the waiter query need at most 5.
-- R17-S13 uses the test media limits (no raised limits) with `BlockingImportStorageConfig` and the existing
+- R19-S3 uses the test media limits (no raised limits) with `BlockingImportStorageConfig` and the existing
   `media/support/LeakyStorageConfig`, whose failing put gives the 500.
-- R17-S14 extends `ImportExtractApiTest` (held provider) with `BlockingImportStorageConfig`, and crops a rectangle small
+- R19-S4 extends `ImportExtractApiTest` (held provider) with `BlockingImportStorageConfig`, and crops a rectangle small
   enough for the test media limits.
 
 ### Pass 1 stubs
@@ -76,6 +76,8 @@ None: the tests use only the HTTP API and test support.
 
 - [Many teachers together can still queue at the cropper, without a timeout] -> accepted (D6); each holds at most 2
   threads with crops.
+- [One teacher can still fill both cropper places with 2 crops and, with 2 extractions, have 4 cuts in flight] -> the
+  delay of others is bounded and not removed.
 - [The counter is per application instance] -> accepted (D6), as for extractions; there is one instance.
 - [A teacher's own third crop from a second tab is refused] -> the answer carries `Retry-After`.
 - A client that disconnects does not interrupt the servlet thread, so the call ends and frees its place (inferred, not
