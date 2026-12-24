@@ -2586,7 +2586,7 @@ test('[web-student-content/R8-S1] No "Answer again" while Reload runs', async ()
   await act(async () => {})
 })
 
-test('[web-student-content/R8-S1] A restart confirmed during Reload reports nothing to the new frame', async () => {
+async function restartConfirmedDuringReload(answer: () => Response) {
   // given the dialog open on an answered item (the only one) whose send got the banner
   document.cookie = 'XSRF-TOKEN=tok'
   onTestFinished(() => {
@@ -2629,7 +2629,7 @@ test('[web-student-content/R8-S1] A restart confirmed during Reload reports noth
   )
   slow.finish(restartLesson())
   await act(async () => {})
-  held.finish(noContent())
+  held.finish(answer())
   await act(async () => {})
 
   // then the new frame is untouched: the item still has its button and the lesson button stands
@@ -2641,6 +2641,15 @@ test('[web-student-content/R8-S1] A restart confirmed during Reload reports noth
     }),
   ).toBeTruthy()
   expect(screen.queryByRole('dialog')).toBeNull()
+  expect(within(fresh).queryByText(en.studentLesson.locked)).toBeNull()
+}
+
+test('[web-student-content/R8-S1] A restart confirmed during Reload reports nothing to the new frame', async () => {
+  await restartConfirmedDuringReload(noContent)
+})
+
+test('[web-student-content/R8-S1] A restart confirmed during Reload reports nothing to the new frame when the delete answers 409', async () => {
+  await restartConfirmedDuringReload(() => problem(409, 'HOMEWORK_LOCKED'))
 })
 
 test('[web-student-content/R8-S2] The dialog names what is removed, and Cancel, Escape and close change nothing', async () => {
