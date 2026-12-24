@@ -203,7 +203,10 @@ function firstEditorControl(
       (control) =>
         control.tabIndex >= 0 &&
         !control.matches(':disabled') &&
-        control.closest('[hidden], [inert]') === null,
+        control.closest('[hidden], [inert]') === null &&
+        // jsdom has no checkVisibility
+        (typeof control.checkVisibility !== 'function' ||
+          control.checkVisibility({ visibilityProperty: true })),
     ) ?? null
   )
 }

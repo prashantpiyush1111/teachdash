@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ErrorWithRetry } from '../../ui/ErrorWithRetry'
+import { focusUnmoved } from '../../ui/focusUnmoved'
 import { icons } from '../../ui/icons'
 import styles from './ImageFrame.module.css'
 
@@ -45,10 +46,12 @@ export function ImageFrame({
   // The Editor's thumbnail: at most `--thumbnail-width` wide.
   capped?: boolean
   lazy?: boolean
-  // The retry loaded the file: the owner moves focus off "Try again", which then goes.
+  // The retry loaded the file: the owner moves focus off "Try again", which then goes. Only
+  // while focus has not been moved elsewhere by the person.
   onRetried?: () => void
 }) {
   const { t } = useTranslation()
+  const retryButton = useRef<HTMLButtonElement>(null)
   const [state, setState] = useState<State>({
     url,
     attempt: 0,
@@ -72,7 +75,9 @@ export function ImageFrame({
         ? { ...before, status: next, retrying: false }
         : before,
     )
-    if (next === 'loaded' && retrying) onRetried?.()
+    if (next === 'loaded' && retrying && focusUnmoved(retryButton.current)) {
+      onRetried?.()
+    }
   }
 
   return (
@@ -105,11 +110,12 @@ export function ImageFrame({
         </div>
       </div>
       {failed ? (
-        <div lang={uiLang}>
+        <div lang={uiLang} data-image-failed>
           <ErrorWithRetry
             message={t('items.image.loadFailed')}
             retryVariant="secondary"
             busy={retrying}
+            retryRef={retryButton}
             onRetry={() =>
               setState((before) => ({
                 ...before,

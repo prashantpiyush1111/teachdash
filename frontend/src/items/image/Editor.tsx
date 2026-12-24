@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { UploadedMedia } from '../../api/media'
 import { jsonEqual } from '../../pages/useItemDraft'
 import { Button } from '../../ui/Button'
+import buttonStyles from '../../ui/Button.module.css'
 import { FieldErrors } from '../../ui/FieldErrors'
 import { LiveStatus } from '../../ui/LiveStatus'
 import { MediaUpload } from '../../ui/MediaUpload'
@@ -164,29 +165,33 @@ export function ImageEditor({
               />
             </div>
           ) : (
-            <Button
-              variant="quiet"
-              ref={replaceButton}
-              onClick={() => {
-                pending.current = 'choose'
-                setReplacing(true)
-              }}
-            >
-              {t('items.image.replace')}
-            </Button>
+            <div className={buttonStyles.startEdge}>
+              <Button
+                variant="quiet"
+                ref={replaceButton}
+                onClick={() => {
+                  pending.current = 'choose'
+                  setReplacing(true)
+                }}
+              >
+                {t('items.image.replace')}
+              </Button>
+            </div>
           )}
           {open && hasFile ? (
-            <Button
-              variant="quiet"
-              onClick={() => {
-                // the control's running upload ends with it, unreported
-                onBusy(false)
-                pending.current = 'replace'
-                setReplacing(false)
-              }}
-            >
-              {t('items.image.keep')}
-            </Button>
+            <div className={buttonStyles.startEdge}>
+              <Button
+                variant="quiet"
+                onClick={() => {
+                  // the control's running upload ends with it, unreported
+                  onBusy(false)
+                  pending.current = 'replace'
+                  setReplacing(false)
+                }}
+              >
+                {t('items.image.keep')}
+              </Button>
+            </div>
           ) : null}
           <FieldErrors
             id={fileErrorId}

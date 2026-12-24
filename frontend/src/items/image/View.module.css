@@ -56,3 +56,8 @@
   line-height: var(--line-height);
   text-wrap: pretty;
 }
+
+/* After a failure block (message and "Try again") the caption is a new group, not part of it. */
+.figure:has([data-image-failed]) .caption {
+  margin-block-start: var(--space-block);
+}

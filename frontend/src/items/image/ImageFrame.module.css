@@ -51,6 +51,7 @@
   font-size: var(--text-base);
   line-height: var(--line-height);
   color: var(--color-text);
+  align-self: stretch;
   text-align: start;
   overflow-wrap: anywhere;
 }
