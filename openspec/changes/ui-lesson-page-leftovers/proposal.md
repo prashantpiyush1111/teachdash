@@ -25,6 +25,7 @@ Unattended run. Decided by the main agent on the engineer's delegation, unless m
 19. (decided by the change-orchestrator) One PR, no split.
 20. (decided by the change-orchestrator) web-content-structure R11-S15 has a run for a disabled focused element, which counts as not moved (design decision 2).
 21. (decided by the change-orchestrator) The three existing assertions of point D changed exactly as design.md lists. The scenario web-content-items/R3-S20 states the new text and no assertion is dropped; a fresh reviewer checks that test diff.
+22. (decided by the change-orchestrator) Code review round 1: the focus and dialog gaps in the retries, the ignored list retry and `load()` are fixed here, with new runs of R12-S11, R12-S12 and R20-S30. Moved out: a late create or save answer after not-found (#962), editor focus when the window crosses 64rem (#963, also on main), space around a wrapped lesson name (comment on #946).
 
 ### Where every point of #568 ends
 
