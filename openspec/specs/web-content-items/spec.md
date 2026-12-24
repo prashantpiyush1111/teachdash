@@ -508,7 +508,8 @@ The lesson page SHALL show each part's items as rows under its head with the par
 - **WHEN** the teacher opens the lesson page, and then presses "Try again" after the backend recovers
 - **THEN** the body of "Vocabulary" shows an alert "The items could not be loaded." (Russian «Не удалось загрузить элементы.») with a secondary "Try again" button, no rows, no count and no "Add item", and its head shows its actions
 - **AND** "Dialogues" is unaffected
-- **AND** after "Try again" the rows, the count and "Add item" of "Vocabulary" are shown, and when focus was on "Try again" it moves to that part's "Add item"
+- **AND** after "Try again" the rows, the count and "Add item" of "Vocabulary" are shown, and when focus was on "Try again" and was not moved to another control while the request ran, it moves to that part's "Add item"
+- **AND** in a further run the teacher moves focus from "Try again" to a row of "Dialogues" while the retried request is held: after it answers, focus stays on that row
 
 #### Scenario: web-content-items/R1-S7 An empty part shows its text and "Add item"
 - **GIVEN** the items request of "Dialogues" answers an empty list
@@ -700,6 +701,8 @@ The lesson page SHALL show each part's items as rows under its head with the par
 - **AND** in the second and third runs focus, which was on "Try again", is on the head of "Dialogues", the next part (else the previous part's head, else "Add part")
 - **AND** in the fourth run the page shows the lesson not-found state of web-content-structure/R9-S6 with focus on its `h1`
 - **AND** in no run is a "Try again" left that can never succeed
+- **AND** in a further run of the first, the items request of "Words" is held while the parts are shown and focus is on a button of the head of "Words" (web-content-structure/R9-S19): after the 404, focus is on the head of "Dialogues", the next part (else the previous part's head, else "Add part"), never on `<body>`; focus on a control outside "Words" stays where it is
+- **AND** in one more such run the parts request after the 404 is held too, and focus is moved onto the head of "Words" only while it is held: when it answers, focus is on the head of "Dialogues" likewise, never on `<body>`
 
 #### Scenario: web-content-items/R1-S39 A part found gone by a create or an items request drops the selection of its item
 - **GIVEN** at 80rem and wider the items of "Dialogues" failed (so an id found in no part would be kept, R1-S30), "Words" deleted in another tab, and the item X of "Words" selected with `?item` naming X; in a second run the items A and X of "Words" with A selected, the move of A held, and X then chosen by a row press (R3-S29)
@@ -722,6 +725,13 @@ The lesson page SHALL show each part's items as rows under its head with the par
 - **THEN** the id is dropped as R1-S17 says: the search string is removed by replacing the history entry, no row is selected and the pane shows the prompt of R1-S18 (at 360 CSS px the outline is shown), with no message and no question
 - **AND** the word `new` is no item id, since item ids are UUIDs, so it never selects an item
 
+#### Scenario: web-content-items/R1-S42 A part found gone by its rename keeps the unsaved changes of its item
+- **GIVEN** the parts "Vocabulary", "Words" and "Dialogues" at 80rem and wider, an item X of "Words" open with its title and text typed and unsaved, and "Words" deleted in another tab; in a second run X has no unsaved changes
+- **WHEN** the teacher presses "Rename" of "Words" and submits the dialog, so the rename answers 404 `NOT_FOUND`
+- **THEN** in both runs the dialog closes, "Words" leaves the outline and "This part no longer exists. The list has been updated." is shown above the list as an alert
+- **AND** in the first run the editor pane shows the state of web-content-items/R8-S19 with the typed title and text kept, `?item` still names X and focus is on "Close item"; "Close item" sends no request, shows no second alert, clears the selection and `?item` and moves focus to the head of "Dialogues" (else the previous part's head, else "Add part"), never to `<body>`
+- **AND** in the second run `?item` is removed by replacing the history entry, the editor pane shows the prompt of R1-S18 and focus is on the head of "Dialogues", as in web-content-structure/R11-S5
+
 ### Requirement: R2 Add an item with the type picker
 
 Each part SHALL offer the quiet button "Add item", opening the type picker: a popover right of it from 64rem, an inline panel under it below. A pick of a type with a starting payload (Theory and Written answer) creates it at once, appends it last, selects it and focuses its Title field (unless unsaved, R2-S26); a type with none opens a draft (R15). A failed create shows a banner in the picker; a 404 reloads the parts list; while a create runs the panel is locked and other requests ignored.
@@ -736,7 +746,7 @@ Each part SHALL offer the quiet button "Add item", opening the type picker: a po
 - **GIVEN** the lesson page at 80rem and wider, "Add item" of a part high enough in the viewport that the panel fits below its top edge
 - **WHEN** the teacher presses "Add item"
 - **THEN** the button has `aria-expanded="true"`, and a panel named "Item type" opens with its left edge one `--space-adjacent` right of the button and its top edge level with the button's top edge, over the editor pane, with the overlay shadow
-- **AND** it holds four groups in this order: the muted group label "Material" (Russian «Материал») over a list with the entries "Theory" (600), "Video" (600), "Link" (600) and "Embed" (600) in that order, the group label "Gaps" («Пропуски») over a list with the entries "Gap fill" (600), "List choice" (600) and "Gap fill with a word box" (600) in that order, the group label "Questions" («Вопросы») over a list with the entries "Multiple choice" (600), "True or false" (600), "Number answer" (600) and "Written answer" (600) in that order, and the group label "Order and match" («Порядок и соответствие») over a list with the entries "Matching" (600), "Ordering" (600), "Sorting into columns" (600) and "Picture labels" (600) in that order, each with its muted line, "Explanation or text to read.", "A YouTube video.", "A link to a page on another site.", "A Wordwall game or a LearningApps app inside the lesson.", "The student types the missing words.", "The student picks the word for each gap from a list.", "The student fills the gaps from a box of words.", "Questions with one or more right options.", "Statements the student marks true or false.", "A question with a number as the answer.", "The student writes an answer, the teacher reads it.", "The student matches left and right items.", "The student puts words, sentences or letters in order.", "The student sorts words into columns." and "The student gives each picture its label." (Russian «Теория», «Объяснение или текст для чтения.», «Видео», «Видео с YouTube.», «Ссылка», «Ссылка на страницу другого сайта.», «Вставка», «Игра Wordwall или приложение LearningApps внутри урока.», «Пропуски», «Ученик вписывает пропущенные слова.», «Выбор из списка», «Ученик выбирает слово для каждого пропуска из списка.», «Пропуски со списком слов», «Ученик заполняет пропуски словами из набора.», «Тест с вариантами», «Вопросы с одним или несколькими верными вариантами.», «Верно или неверно», «Утверждения, которые ученик отмечает верными или неверными.», «Числовой ответ», «Вопрос, ответ на который число.», «Письменный ответ», «Ученик пишет ответ, учитель читает его.», «Соответствие» with «Ученик соотносит элементы левой и правой колонок.», «Расстановка по порядку» with «Ученик расставляет слова, предложения или буквы по порядку.», «Сортировка по столбцам» with «Ученик раскладывает слова по столбцам.» and «Подписи к картинкам» with «Ученик подписывает каждую картинку.»), each entry a native button with its type icon, and no label for a group with no registered type (R2-S30)
+- **AND** it holds four groups in this order: the muted group label "Material" (Russian «Материал») over a list with the entries "Theory" (600), "Image" (600), "Video" (600), "Link" (600) and "Embed" (600) in that order, the group label "Gaps" («Пропуски») over a list with the entries "Gap fill" (600), "List choice" (600) and "Gap fill with a word box" (600) in that order, the group label "Questions" («Вопросы») over a list with the entries "Multiple choice" (600), "True or false" (600), "Number answer" (600) and "Written answer" (600) in that order, and the group label "Order and match" («Порядок и соответствие») over a list with the entries "Matching" (600), "Ordering" (600), "Sorting into columns" (600) and "Picture labels" (600) in that order, each with its muted line, "Explanation or text to read.", "A picture with a caption.", "A YouTube video.", "A link to a page on another site.", "A Wordwall game or a LearningApps app inside the lesson.", "The student types the missing words.", "The student picks the word for each gap from a list.", "The student fills the gaps from a box of words.", "Questions with one or more right options.", "Statements the student marks true or false.", "A question with a number as the answer.", "The student writes an answer, the teacher reads it.", "The student matches left and right items.", "The student puts words, sentences or letters in order.", "The student sorts words into columns." and "The student gives each picture its label." (Russian «Теория», «Объяснение или текст для чтения.», «Изображение», «Картинка с подписью.», «Видео», «Видео с YouTube.», «Ссылка», «Ссылка на страницу другого сайта.», «Вставка», «Игра Wordwall или приложение LearningApps внутри урока.», «Пропуски», «Ученик вписывает пропущенные слова.», «Выбор из списка», «Ученик выбирает слово для каждого пропуска из списка.», «Пропуски со списком слов», «Ученик заполняет пропуски словами из набора.», «Тест с вариантами», «Вопросы с одним или несколькими верными вариантами.», «Верно или неверно», «Утверждения, которые ученик отмечает верными или неверными.», «Числовой ответ», «Вопрос, ответ на который число.», «Письменный ответ», «Ученик пишет ответ, учитель читает его.», «Соответствие» with «Ученик соотносит элементы левой и правой колонок.», «Расстановка по порядку» with «Ученик расставляет слова, предложения или буквы по порядку.», «Сортировка по столбцам» with «Ученик раскладывает слова по столбцам.» and «Подписи к картинкам» with «Ученик подписывает каждую картинку.»), each entry a native button with its type icon, and no label for a group with no registered type (R2-S30)
 - **AND** focus is on that first entry, shown with the inset focus ring
 
 #### Scenario: web-content-items/R2-S3 The popover flips up when there is no room below
@@ -745,9 +755,9 @@ Each part SHALL offer the quiet button "Add item", opening the type picker: a po
 - **THEN** the panel's bottom edge is level with the button's bottom edge, its left edge is as in R2-S2, and the panel is inside the viewport with the viewport inset `--space-inline` kept
 
 #### Scenario: web-content-items/R2-S4 A panel taller than the viewport scrolls inside
-- **GIVEN** the placement function for the popover, given a panel height greater than the viewport height minus twice the viewport inset (the real panel with its fifteen entries and four group labels is taller than one with three entries, so a browser reaches this only with a viewport shorter than the panel plus twice the inset)
+- **GIVEN** the placement function for the popover, given a panel height greater than the viewport height minus twice the viewport inset (the real panel with its sixteen entries and four group labels is taller than one with three entries, so a browser reaches this only with a viewport shorter than the panel plus twice the inset)
 - **WHEN** it places the panel
-- **THEN** the panel's height is limited to the viewport height minus twice the viewport inset with an inner scroll (`overflow-y: auto`, `overscroll-behavior: contain`), and its top edge is held inside the viewport (proven by a unit test of `placePicker`, as R2-S5; a browser reaches it only with a viewport shorter than the panel, for information the panel with eleven entries measured 765.9 CSS px in `en` and 802.2 in `ru` at 320 CSS px wide, both more than the 704 usable at 1280 x 720, and the twelfth to the fifteenth entries make it taller)
+- **THEN** the panel's height is limited to the viewport height minus twice the viewport inset with an inner scroll (`overflow-y: auto`, `overscroll-behavior: contain`), and its top edge is held inside the viewport (proven by a unit test of `placePicker`, as R2-S5; a browser reaches it only with a viewport shorter than the panel, for information the panel with eleven entries measured 765.9 CSS px in `en` and 802.2 in `ru` at 320 CSS px wide, both more than the 704 usable at 1280 x 720, and the twelfth to the sixteenth entries make it taller)
 
 #### Scenario: web-content-items/R2-S5 A panel that would pass the right edge is clamped
 - **GIVEN** the placement function for the popover, given an anchor rectangle, the panel size and a viewport width in which the panel placed right of the anchor would end past the viewport's right edge minus the inset
@@ -805,6 +815,7 @@ Each part SHALL offer the quiet button "Add item", opening the type picker: a po
 - **THEN** the panel closes, a third row is appended last, the part's count reads "3 items", and the new row is selected with `?item=` set by replacing the history entry
 - **AND** the editor pane shows the head "Item 3 of 3 in “Vocabulary”", the empty field "Title (optional)", the placeholder text in the textarea and the footer note "Saved", and focus is on the Title field
 - **AND** a hidden status "Item added." (Russian «Элемент добавлен.») is announced, with no visible success banner, and the part is the part of the last action (web-content-structure/R9-S24)
+- **AND** a type with a starting payload always focuses the Title field: the entry field `draftFocus` is read only for a draft (R15-S9), and no such type sets it
 
 #### Scenario: web-content-items/R2-S15 On phones a created item opens the editor view
 - **GIVEN** the picker open at 360 CSS px and the create answering 201
@@ -832,19 +843,19 @@ Each part SHALL offer the quiet button "Add item", opening the type picker: a po
 #### Scenario: web-content-items/R2-S19 The picker in Russian and on a phone fits
 - **GIVEN** the UI language `ru` at 360 CSS px, and in a second run at 80rem and wider
 - **WHEN** the teacher opens the picker
-- **THEN** "Add item" reads «Добавить элемент», the panel is named «Тип элемента», and the group labels read «Материал», «Пропуски», «Вопросы» and «Порядок и соответствие» and the entries show «Теория» with «Объяснение или текст для чтения.», «Видео» with «Видео с YouTube.», «Ссылка» with «Ссылка на страницу другого сайта.», «Вставка» with «Игра Wordwall или приложение LearningApps внутри урока.», «Пропуски» with «Ученик вписывает пропущенные слова.», «Выбор из списка» with «Ученик выбирает слово для каждого пропуска из списка.», «Пропуски со списком слов» with «Ученик заполняет пропуски словами из набора.», «Тест с вариантами» with «Вопросы с одним или несколькими верными вариантами.», «Верно или неверно» with «Утверждения, которые ученик отмечает верными или неверными.», «Числовой ответ» with «Вопрос, ответ на который число.», «Письменный ответ» with «Ученик пишет ответ, учитель читает его.» and «Соответствие» with «Ученик соотносит элементы левой и правой колонок.», «Расстановка по порядку» with «Ученик расставляет слова, предложения или буквы по порядку.», «Сортировка по столбцам» with «Ученик раскладывает слова по столбцам.» and «Подписи к картинкам» with «Ученик подписывает каждую картинку.» without clipping or horizontal scroll
+- **THEN** "Add item" reads «Добавить элемент», the panel is named «Тип элемента», and the group labels read «Материал», «Пропуски», «Вопросы» and «Порядок и соответствие» and the entries show «Теория» with «Объяснение или текст для чтения.», «Изображение» with «Картинка с подписью.», «Видео» with «Видео с YouTube.», «Ссылка» with «Ссылка на страницу другого сайта.», «Вставка» with «Игра Wordwall или приложение LearningApps внутри урока.», «Пропуски» with «Ученик вписывает пропущенные слова.», «Выбор из списка» with «Ученик выбирает слово для каждого пропуска из списка.», «Пропуски со списком слов» with «Ученик заполняет пропуски словами из набора.», «Тест с вариантами» with «Вопросы с одним или несколькими верными вариантами.», «Верно или неверно» with «Утверждения, которые ученик отмечает верными или неверными.», «Числовой ответ» with «Вопрос, ответ на который число.», «Письменный ответ» with «Ученик пишет ответ, учитель читает его.» and «Соответствие» with «Ученик соотносит элементы левой и правой колонок.», «Расстановка по порядку» with «Ученик расставляет слова, предложения или буквы по порядку.», «Сортировка по столбцам» with «Ученик раскладывает слова по столбцам.» and «Подписи к картинкам» with «Ученик подписывает каждую картинку.» without clipping or horizontal scroll
 - **AND** the banner of R2-S16 and R2-S17 wraps inside the panel
 
 #### Scenario: web-content-items/R2-S20 Keyboard order around the picker
 - **GIVEN** the lesson page at 80rem and wider with focus on the last row of a part
 - **WHEN** the teacher presses Tab, then Enter, then Tab, and so on
-- **THEN** focus goes to "Add item", Enter opens the picker with focus on its first entry, "Theory" (the panel follows the button in the DOM), the next Tab moves to "Video", the one after it to "Link", the next to "Embed", the one after that to "Gap fill", then to "List choice", the next to "Gap fill with a word box", the one after that to "Multiple choice", the next to "True or false", the next to "Number answer", the one after that to "Written answer", the next to "Matching", the one after that to "Ordering", the one after that to "Sorting into columns" and the next to "Picture labels" with the panel still open, and the Tab after that, from the last entry, closes the panel and moves on to the next control after the panel: the next part's first row when its head is hidden (web-content-structure/R9-S33), its "Delete" when the head is revealed, and "Add part" after the last part
+- **THEN** focus goes to "Add item", Enter opens the picker with focus on its first entry, "Theory" (the panel follows the button in the DOM), the next Tab moves to "Image", the one after it to "Video", the next to "Link", the next to "Embed", the one after that to "Gap fill", then to "List choice", the next to "Gap fill with a word box", the one after that to "Multiple choice", the next to "True or false", the next to "Number answer", the one after that to "Written answer", the next to "Matching", the one after that to "Ordering", the one after that to "Sorting into columns" and the next to "Picture labels" with the panel still open, and the Tab after that, from the last entry, closes the panel and moves on to the next control after the panel: the next part's first row when its head is hidden (web-content-structure/R9-S33), its "Delete" when the head is revealed, and "Add part" after the last part
 - **AND** no key handler other than Escape exists on the entries: Enter and Space activate the native button
 
 #### Scenario: web-content-items/R2-S21 A panel that fits neither below nor above is clamped to the top inset
 - **GIVEN** the placement function for the popover, given an anchor in the middle of a 200 CSS px high viewport and a panel 150 CSS px high
 - **WHEN** it places the panel
-- **THEN** the panel is flipped up and its top edge is then held at the viewport inset `--space-inline`, so it is inside the viewport (proven by a unit test of `placePicker` with the sizes given; the real panel with fifteen entries and four group labels reaches this state only on a viewport of a few hundred CSS px or less)
+- **THEN** the panel is flipped up and its top edge is then held at the viewport inset `--space-inline`, so it is inside the viewport (proven by a unit test of `placePicker` with the sizes given; the real panel with sixteen entries and four group labels reaches this state only on a viewport of a few hundred CSS px or less)
 
 #### Scenario: web-content-items/R2-S22 The popover follows its button while the page scrolls
 - **GIVEN** the popover open at 80rem and wider with "Add item" still in view
@@ -981,7 +992,7 @@ The editor head SHALL hold the word buttons "Up", "Down" and "Delete". "Up" and 
 - **GIVEN** the move answered 200 and the list request after it fails
 - **WHEN** the teacher presses "Down"
 - **THEN** the old rows stay in their order, and an alert "The items could not be loaded." with a secondary "Try again" button is shown above the rows of that part, and focus stays on the pressed button; the alert is one `--space-inline` above the first row
-- **AND** pressing "Try again" requests the list again and, once it answers, removes the alert, and focus, which was on "Try again", moves to that part's "Add item"
+- **AND** pressing "Try again" requests the list again and, once it answers, removes the alert, and focus, when it was on "Try again" and was not moved to another control while the request ran, moves to that part's "Add item"
 
 #### Scenario: web-content-items/R3-S13 An item that no longer exists when it is moved
 - **GIVEN** the move answered 404 `NOT_FOUND` and the list after it no longer holds the item
@@ -1027,7 +1038,7 @@ The editor head SHALL hold the word buttons "Up", "Down" and "Delete". "Up" and 
 - **GIVEN** the delete request held, in a second run answered with 500
 - **WHEN** the teacher confirms "Delete item"
 - **THEN** while held the confirm button reads "Deleting…" (Russian «Удаление…») with its width kept and `aria-busy="true"`, "Keep item" and the close button are disabled and Escape does not close the dialog
-- **AND** on the 500 the dialog stays open with a danger banner "Something went wrong. Please try again.", the buttons are enabled again, focus is on the confirm button "Delete item" (it was disabled and busy, so the page sets the focus), nothing is removed, and "Keep item" and Escape close it as in R3-S15 and R3-S16
+- **AND** on the 500 the dialog stays open with a danger banner holding the translated text of the answer's code, as the lesson and part delete dialogs do (for `INTERNAL_ERROR` "Something went wrong on our side. Please try again later.", Russian «Что-то пошло не так на нашей стороне. Попробуйте позже.»), the buttons are enabled again, focus is on the confirm button "Delete item" (it was disabled and busy, so the page sets the focus), nothing is removed, and "Keep item" and Escape close it as in R3-S15 and R3-S16
 
 #### Scenario: web-content-items/R3-S21 An item that is already gone when it is deleted
 - **GIVEN** the delete answered 404 `NOT_FOUND`
@@ -1037,7 +1048,7 @@ The editor head SHALL hold the word buttons "Up", "Down" and "Delete". "Up" and 
 #### Scenario: web-content-items/R3-S22 A failed reload after a delete keeps the remaining rows
 - **GIVEN** the delete answered 204 and the list request after it fails
 - **WHEN** the teacher confirms "Delete item"
-- **THEN** the rows without the deleted item stay, an alert "The items could not be loaded." with "Try again" is shown above them, and focus is on the row that the rule of R3-S17 to R3-S19 names; pressing "Try again" moves focus to that part's "Add item" once the alert is gone
+- **THEN** the rows without the deleted item stay, an alert "The items could not be loaded." with "Try again" is shown above them, and focus is on the row that the rule of R3-S17 to R3-S19 names; pressing "Try again" moves focus to that part's "Add item" once the alert is gone, unless the teacher moved focus to another control while the request ran
 
 #### Scenario: web-content-items/R3-S23 On phones a delete returns to the outline
 - **GIVEN** the editor view at 360 CSS px of the second of three items, the delete answering 204, and in a second run the item gone (404) when it is moved
@@ -1100,14 +1111,14 @@ The editor head SHALL hold the word buttons "Up", "Down" and "Delete". "Up" and 
 
 ### Requirement: R7 Item type registry, editor contract and the Theory editor
 
-The client SHALL keep a registry of item types, one entry per type with `code`, names, icon, `initialPayload(lang)` (or `null` and then `draftPayload(lang)`, sent only by the first Save), `outlineText`, `Editor`, `project`, `View`, an optional `answerBody` and, for answerable types, `AnswerResult`. An `Editor` may register a check that stops Save with payload errors. A payload error shown by fewer controls than keys also shows the footer banner. The entries are the registered types.
+The client SHALL keep a registry of item types, each with `code`, names, icon, `initialPayload(lang)` (or `null` and `draftPayload(lang)`, sent only by the first Save), `draftFocus` (optional, R15), `outlineText`, `Editor`, `project`, `View`, an optional `answerBody` and, for answerable types, `AnswerResult`. An `Editor` may register a check that stops Save with payload errors. A payload error shown by fewer controls than keys also shows the footer banner. The entries are the registered types.
 
 #### Scenario: web-content-items/R7-S1 The picker lists the registered types
 - **GIVEN** the picker rendered with a test registry of two entries, "Stub A" and "Stub B" in that order, whose codes are in no catalogue group, each with an icon, a full name and a description (a component test), and in a second run the application's registry
 - **WHEN** the teacher opens the picker, and in the first run picks "Stub B"
 - **THEN** the first run shows two entries in the registry's order under no group label (R7-S17), each with its icon, its full name and its description, and the pick sends one `POST` whose `type` is the entry's `code` and whose `payload` is the entry's `initialPayload(lang)` called with the content language (R1-S22)
-- **AND** in the second run the picker holds the group "Material" with the entries "Theory", "Video", "Link" and "Embed", the group "Gaps" with the entries "Gap fill", "List choice" and "Gap fill with a word box", the group "Questions" with the entries "Multiple choice", "True or false", "Number answer" and "Written answer" and the group "Order and match" with the entries "Matching", "Ordering", "Sorting into columns" and "Picture labels", as web-content-items/R2-S2 says, the picker taking its order from the catalogue
-- **AND** in the second run the registry holds exactly the entries Theory, gap fill, List choice, Matching, Multiple choice, Number answer, Written answer, True or false, Ordering, Sorting into columns, Gap fill with a word box, Video, Link, Embed and Picture labels (codes `theory`, `gap-fill`, `dropdown`, `matching`, `test`, `numeric`, `free-text`, `true-false`, `reorder`, `sort`, `gap-fill-word-box`, `video`, `link`, `embed`, `label-pictures`, in that order), and no other
+- **AND** in the second run the picker holds the group "Material" with the entries "Theory", "Image", "Video", "Link" and "Embed", the group "Gaps" with the entries "Gap fill", "List choice" and "Gap fill with a word box", the group "Questions" with the entries "Multiple choice", "True or false", "Number answer" and "Written answer" and the group "Order and match" with the entries "Matching", "Ordering", "Sorting into columns" and "Picture labels", as web-content-items/R2-S2 says, the picker taking its order from the catalogue
+- **AND** in the second run the registry holds exactly the entries Theory, gap fill, List choice, Matching, Multiple choice, Number answer, Written answer, True or false, Ordering, Sorting into columns, Gap fill with a word box, Video, Link, Embed, Picture labels and Image (codes `theory`, `gap-fill`, `dropdown`, `matching`, `test`, `numeric`, `free-text`, `true-false`, `reorder`, `sort`, `gap-fill-word-box`, `video`, `link`, `embed`, `label-pictures`, `image`, in that order), and no other
 
 #### Scenario: web-content-items/R7-S2 A row takes its icon, short name and outline text from the entry
 - **GIVEN** a part holding an item of the type `stub`, with a test registry entry `stub` whose icon is the Theory type icon, whose short name is "Stub" and whose `outlineText` returns "3 gaps" for the item's payload (a component test), and a theory item whose text is "\n\nFirst line\nSecond line"
@@ -1154,7 +1165,7 @@ The client SHALL keep a registry of item types, one entry per type with `code`, 
 #### Scenario: web-content-items/R7-S8 The entry type accepts every part of the contract
 - **GIVEN** the registry entry type, checked by a type test (`expectTypeOf` and `@ts-expect-error` in Vitest)
 - **WHEN** test entries are type-checked
-- **THEN** an entry whose `initialPayload` returns a payload, an entry whose `initialPayload` may return `null` and that has a `draftPayload`, an entry with an `answerBody` and an `AnswerResult`, and the Theory entry are accepted
+- **THEN** an entry whose `initialPayload` returns a payload, an entry whose `initialPayload` may return `null` and that has a `draftPayload`, with or without `draftFocus: 'editor'`, an entry with an `answerBody` and an `AnswerResult`, and the Theory entry are accepted
 - **AND** an entry whose `initialPayload` may return `null` and that has no `draftPayload` is rejected
 - **AND** the `View` props take `content` and `lang` and the optional `answer`, `onAnswer`, `disabled` and `errors` (the error codes of each unit, by the unit's index: `Readonly<Record<number, readonly string[]>>`); the `Editor` props are `payload`, `onChange`, `errors`, `lang`, `onBusy` and `registerCheck`; the `AnswerResult` props are `content`, `answer`, `marks`, `acceptedAnswers` and `lang`
 
@@ -1222,6 +1233,12 @@ The client SHALL keep a registry of item types, one entry per type with `code`, 
 - **WHEN** the teacher opens the picker
 - **THEN** the groups "Material" and "Gaps" are shown as in R2-S30, and the stub entry follows them as one more item of the outer list, in a nested list under no label
 - **AND** the application's registry holds no such entry: it is a way of testing only (R12-S9)
+
+#### Scenario: web-content-items/R7-S18 An entry may ask for the Editor's first control to take the focus of its draft
+- **GIVEN** the application's registry (a unit test) and the test registry of web-content-items/R15-S9
+- **WHEN** the entries are read for `draftFocus`
+- **THEN** the only entry of the application's registry with `draftFocus` is `image`, whose value is `'editor'`, and every other entry has none
+- **AND** the field is read only when the entry's type is picked as a draft (R15-S9): picking a type with a starting payload never reads it (R2-S14), and an entry with no `draftFocus` has the draft behaviour of R15-S1 unchanged
 
 ### Requirement: R8 Saving an item, leaving with unsaved changes and the student preview
 
@@ -1548,13 +1565,13 @@ From 64rem, while an item or a draft is selected and the editor pane shows its h
 
 ### Requirement: R15 A pick of a type with no starting payload opens a local draft
 
-A pick in the type picker of a type whose `initialPayload(lang)` returns `null` SHALL send no request and open a local draft: one row, last in its part and selected, with `?item=new` in the address, and in the editor pane the type's `Editor` over `draftPayload(lang)`, the Title field and a footer. At most one draft exists. In a part of 50 items the pick shows the picker's limit banner at once and opens no draft.
+A pick in the type picker of a type whose `initialPayload(lang)` returns `null` SHALL send no request and open a local draft: one row, last in its part and selected, with `?item=new` in the address, and in the editor pane the type's `Editor` over `draftPayload(lang)`, the Title field and a footer. At most one draft exists. The Title field starts focused unless the entry sets `draftFocus`. A part of 50 items shows the picker's limit banner at once and opens no draft.
 
 #### Scenario: web-content-items/R15-S1 A pick opens the draft, sends no request and focuses the Title field
 - **GIVEN** a test registry (a component test) with the entries "Stub ready" (`initialPayload` returns a payload) and "Stub draft" (short name "Stub", full name "Stub draft", `initialPayload` returns `null`, `draftPayload` returns `{"value": ""}`, an `Editor` with one text input "Value"), the part "Vocabulary" with two theory items, the picker open at 80rem and wider, and the course language `en`
 - **WHEN** the teacher activates the entry "Stub draft"
 - **THEN** no request of any kind is sent and the entry shows no busy state, the panel closes, and a third row is placed last in "Vocabulary" as web-content-items/R1-S40 says, selected, with `?item=new` set by replacing the history entry (the history length does not grow)
-- **AND** the editor pane shows the draft as R15-S2 says, the `Editor` having received `draftPayload("en")` as its payload (the content language, R1-S22), and focus is on the Title field
+- **AND** the editor pane shows the draft as R15-S2 says, the `Editor` having received `draftPayload("en")` as its payload (the content language, R1-S22), and focus is on the Title field, since "Stub draft" has no `draftFocus` (R15-S9 for an entry that has one)
 - **AND** the part's count still reads "2 items", and no status is announced
 
 #### Scenario: web-content-items/R15-S2 The pane of a draft shows its head, its fields and its footer
@@ -1569,7 +1586,7 @@ A pick in the type picker of a type whose `initialPayload(lang)` returns `null` 
 - **GIVEN** the picker open at 360 CSS px with the test registry of R15-S1
 - **WHEN** the teacher activates "Stub draft"
 - **THEN** no request is sent, `?item=new` is set by adding a history entry that carries the page's marker in its state (as R1-S24 says for a row), and the editor view of the draft replaces the outline with the title bar's back button named "Back: " followed by the lesson title
-- **AND** focus is on the Title field in the editor view, the pane shows the draft as R15-S2 says with the type's name on the muted line above the "How students see it" heading as R8-S33 says, and no draft row is shown, since the outline is not shown
+- **AND** focus is on the Title field in the editor view (for an entry without `draftFocus`, R15-S9), the pane shows the draft as R15-S2 says with the type's name on the muted line above the "How students see it" heading as R8-S33 says, and no draft row is shown, since the outline is not shown
 - **AND** the page has no horizontal scroll
 
 #### Scenario: web-content-items/R15-S4 A pick in a part of 50 items shows the limit banner and opens no draft
@@ -1582,7 +1599,7 @@ A pick in the type picker of a type whose `initialPayload(lang)` returns `null` 
 #### Scenario: web-content-items/R15-S5 A second draft replaces the first and at most one draft exists
 - **GIVEN** a draft of "Stub draft" open in "Vocabulary" at 80rem and wider and untouched, and a second part "Dialogues"; in a second run the draft with its Title field typed in
 - **WHEN** the teacher presses "Add item" of "Dialogues" and picks "Stub draft", and in a further run picks "Stub ready"
-- **THEN** in the first run the picker opens at once with no dialog, and the pick drops the untouched draft silently and opens a new one, last in "Dialogues", so the page holds one draft row, with `?item=new` unchanged, an empty Title field and focus on it
+- **THEN** in the first run the picker opens at once with no dialog, and the pick drops the untouched draft silently and opens a new one, last in "Dialogues", so the page holds one draft row, with `?item=new` unchanged, an empty Title field and focus on it (the entry "Stub draft" has no `draftFocus`)
 - **AND** in the further run the pick of "Stub ready" drops the untouched draft silently and creates that item as R2-S14 says
 - **AND** in the second run the press of "Add item" asks "Discard changes?" first as R17-S4 says, and the picker does not open before the answer
 
@@ -1604,6 +1621,14 @@ A pick in the type picker of a type whose `initialPayload(lang)` returns `null` 
 - **WHEN** the keys `items.draft.notSaved`, `items.draft.preview` and `items.editor.positionDraft` are read
 - **THEN** each exists in both bundles with a non-empty text, the English texts being "Not saved yet", "Appears here after you save the item." and "New item in “{{part}}”", and the Russian texts «Ещё не сохранено», «Появится здесь после сохранения элемента.» and «Новый элемент в части «{{part}}»», with ё written as ё
 - **AND** `items.created`, `items.editor.saved` and `errors.ITEM_LIMIT_REACHED` keep their texts, and no other message for the draft is added
+
+#### Scenario: web-content-items/R15-S9 A draft of an entry with `draftFocus` focuses the first control of its Editor
+- **GIVEN** the test registry of R15-S1 with one more entry "Stub focus" (`initialPayload` returns `null`, `draftPayload` returns `{"value": ""}`, `draftFocus` `'editor'`, an `Editor` with a wrapper element with `tabindex="-1"` first, then the text input "Value" and a button "Other" after it), and in a further run an entry "Stub bare" with `draftFocus` `'editor'` whose `Editor` holds no tabbable control (only an element with `tabindex="-1"`); the picker open at 80rem and wider, and in a second run at 360 CSS px
+- **WHEN** the teacher activates "Stub focus", and in further runs "Stub bare" and "Stub draft"
+- **THEN** in both widths no request is sent, the draft opens as R15-S1 and R15-S3 say (row, `?item=new`, head, footer, "Not saved yet"), and focus is on the input "Value", the first tabbable control inside the `Editor`'s region (natively focusable, `tabindex` not `-1`, not disabled, visible), and not on the `tabindex="-1"` wrapper before it, with the Title field still shown above it and not focused
+- **AND** the tab order after the head is still the Title field, the `Editor`'s controls, "Save" and "Discard" (R15-S2): only the starting focus differs
+- **AND** for "Stub bare" focus is on the Title field, and for "Stub draft" (no `draftFocus`) it is on the Title field as R15-S1 says
+- **AND** a second draft opened over an untouched one (R15-S5) takes its focus from its own entry: "Stub focus" over "Stub draft" focuses "Value", "Stub draft" over "Stub focus" focuses the Title field
 
 ### Requirement: R16 The first Save of a draft creates the item
 
@@ -1995,9 +2020,9 @@ The client SHALL keep one catalogue of the 19 item types in the picker's order, 
 
 #### Scenario: web-content-items/R12-S6 The registry entries take their parts from the catalogue
 - **GIVEN** the application's registry (a unit test), the UI language `en` and in a second run `ru`
-- **WHEN** the entries of `theory`, `gap-fill`, `dropdown`, `matching`, `test`, `numeric`, `free-text`, `true-false`, `reorder`, `sort`, `gap-fill-word-box`, `video`, `link`, `embed` and `label-pictures` are read
-- **THEN** each entry's name keys, description key and icon are the catalogue's for its code, so the full name, short name and description are the texts of R12-S3 and R12-S4 ("Theory", "Theory", "Explanation or text to read."; "Gap fill", "Gaps", "The student types the missing words."; "List choice", "List", "The student picks the word for each gap from a list."; "Matching", "Match", "The student matches left and right items."; "Multiple choice", "Test", "Questions with one or more right options."; "Number answer", "Value", "A question with a number as the answer."; "Written answer", "Text", "The student writes an answer, the teacher reads it."; "True or false", "T / F", "Statements the student marks true or false."; "Ordering", "Order", "The student puts words, sentences or letters in order."; "Sorting into columns", "Sort", "The student sorts words into columns."; "Gap fill with a word box", "Words", "The student fills the gaps from a box of words."; "Video", "Video", "A YouTube video."; "Link", "Link", "A link to a page on another site."; "Embed", "Embed", "A Wordwall game or a LearningApps app inside the lesson."; "Picture labels", "Labels", "The student gives each picture its label.")
-- **AND** the keys of Theory and Gap fill stay `items.types.theory.*` and `items.types.gapFill.*`, those of the list choice are `items.types.dropdown.*`, those of the matching are `items.types.matching.*` and those of the multiple choice are `items.types.test.*` and those of the number answer are `items.types.numeric.*` and those of the written answer are `items.types.freeText.*` and those of the true or false are `items.types.trueFalse.*` those of the ordering are `items.types.reorder.*` and those of the sorting are `items.types.sort.*` and those of the word box are `items.types.gapFillWordBox.*` and those of the video are `items.types.video.*` and those of the link are `items.types.link.*` and those of the embed are `items.types.embed.*` and those of the picture labels are `items.types.labelPictures.*`
+- **WHEN** the entries of `theory`, `gap-fill`, `dropdown`, `matching`, `test`, `numeric`, `free-text`, `true-false`, `reorder`, `sort`, `gap-fill-word-box`, `video`, `link`, `embed`, `label-pictures` and `image` are read
+- **THEN** each entry's name keys, description key and icon are the catalogue's for its code, so the full name, short name and description are the texts of R12-S3 and R12-S4 ("Theory", "Theory", "Explanation or text to read."; "Gap fill", "Gaps", "The student types the missing words."; "List choice", "List", "The student picks the word for each gap from a list."; "Matching", "Match", "The student matches left and right items."; "Multiple choice", "Test", "Questions with one or more right options."; "Number answer", "Value", "A question with a number as the answer."; "Written answer", "Text", "The student writes an answer, the teacher reads it."; "True or false", "T / F", "Statements the student marks true or false."; "Ordering", "Order", "The student puts words, sentences or letters in order."; "Sorting into columns", "Sort", "The student sorts words into columns."; "Gap fill with a word box", "Words", "The student fills the gaps from a box of words."; "Video", "Video", "A YouTube video."; "Link", "Link", "A link to a page on another site."; "Embed", "Embed", "A Wordwall game or a LearningApps app inside the lesson."; "Picture labels", "Labels", "The student gives each picture its label."; "Image", "Image", "A picture with a caption."; «Изображение», «Картинка», «Картинка с подписью.» in `ru`)
+- **AND** the keys of Theory and Gap fill stay `items.types.theory.*` and `items.types.gapFill.*`, those of the list choice are `items.types.dropdown.*`, those of the matching are `items.types.matching.*` and those of the multiple choice are `items.types.test.*` and those of the number answer are `items.types.numeric.*` and those of the written answer are `items.types.freeText.*` and those of the true or false are `items.types.trueFalse.*` those of the ordering are `items.types.reorder.*` and those of the sorting are `items.types.sort.*` and those of the word box are `items.types.gapFillWordBox.*` and those of the video are `items.types.video.*` and those of the link are `items.types.link.*` and those of the embed are `items.types.embed.*` and those of the picture labels are `items.types.labelPictures.*` and those of the image are `items.types.image.*`
 
 #### Scenario: web-content-items/R12-S7 The picker shows the group names in both languages
 - **GIVEN** the picker with an entry for a type of each of the five groups (a component test), in an English UI and in a second run in Russian
@@ -2016,7 +2041,7 @@ The client SHALL keep one catalogue of the 19 item types in the picker's order, 
 - **WHEN** the teacher opens the picker
 - **THEN** the first run shows "Material" with "Theory" and "Gaps" with "Gap fill"
 - **AND** the second run shows "Video" in "Material" after "Theory", with its catalogue description, its icon and no other change: no group, label, string or order was edited for it
-- **AND** the application's registry holds the entries of `theory`, `gap-fill`, `dropdown`, `matching`, `test`, `numeric`, `free-text`, `true-false`, `reorder`, `sort`, `gap-fill-word-box`, `video`, `link`, `embed` and `label-pictures` only, in that order, so no test entry reaches the production picker
+- **AND** the application's registry holds the entries of `theory`, `gap-fill`, `dropdown`, `matching`, `test`, `numeric`, `free-text`, `true-false`, `reorder`, `sort`, `gap-fill-word-box`, `video`, `link`, `embed`, `label-pictures` and `image` only, in that order, so no test entry reaches the production picker
 
 ### Requirement: R13 Short names, full names and group labels fit at 360 px and wider in both languages
 
@@ -2045,8 +2070,8 @@ Every type's short name SHALL fit on one line in the type column of an outline r
 #### Scenario: web-content-items/R13-S4 The test-only setup does not reach production
 - **GIVEN** the production registry, the sources under `frontend/src` and the built application (`frontend/dist` after `npm run build`)
 - **WHEN** the registry's codes are listed, the imports of `frontend/src` are read and `dist` is searched for the marker string of the fixture registry
-- **THEN** the codes are `theory`, `gap-fill`, `dropdown`, `matching`, `test`, `numeric`, `free-text`, `true-false`, `reorder`, `sort`, `gap-fill-word-box`, `video`, `link`, `embed` and `label-pictures` only, and no file under `frontend/src` imports from `frontend/e2e/` (a unit test)
-- **AND** the search of `dist` finds no marker (a grep step run after the build), so the fixtures that register the other 4 types, which live under `frontend/e2e/`, are not part of the application bundle
+- **THEN** the codes are `theory`, `gap-fill`, `dropdown`, `matching`, `test`, `numeric`, `free-text`, `true-false`, `reorder`, `sort`, `gap-fill-word-box`, `video`, `link`, `embed`, `label-pictures` and `image` only, and no file under `frontend/src` imports from `frontend/e2e/` (a unit test)
+- **AND** the search of `dist` finds no marker (a grep step run after the build), so the fixtures that register the other 3 types, which live under `frontend/e2e/`, are not part of the application bundle
 
 #### Scenario: web-content-items/R13-S5 Every full name wraps in the editor head
 - **GIVEN** the editor head of a title-less item of each of the 19 types, mounted through the same test-only setup (a stub editor), in `en` and in `ru`, at 360 CSS px and at 1280 CSS px (a browser test)
@@ -2179,24 +2204,24 @@ The preview page SHALL show the lesson as the student page does (web-student-con
 - **WHEN** the teacher opens the preview page
 - **THEN** while held the `h1` (the router-state title, else "Lesson") and the notice are shown with the plain loading text "Loading…" under them, and no part, no item, no empty text and no error text
 - **AND** in the second and third runs an alert "The parts could not be loaded." and a separate secondary "Try again" button are shown under the notice, with no part
-- **AND** while the retry is pending the button keeps its label, is `aria-disabled="true"`, a press sends no second request and focus stays on it; a successful retry shows the lesson and moves focus to the `h1`, a failed retry keeps the alert and focus on "Try again"
+- **AND** while the retry is pending the button keeps its label, is `aria-disabled="true"`, a press sends no second request and focus stays on it; a successful retry shows the lesson and a failed retry keeps the alert; when the teacher has not moved focus meanwhile, a success moves it to the `h1` and a failure keeps it on "Try again"
 - **AND** in the fourth run the page shows the lesson as in R22-S1 with no alert (a course failure other than 404 is tolerated, as on the lesson page), the phone parent line reads "Course" («Курс»), the `View` of each item receives no content language (an empty `lang`), the item's text and inputs carry no `lang` attribute, not even an empty one, so they inherit the document's UI language, and the code names no language (constitution section 9)
 
 #### Scenario: web-content-items/R22-S9 A missing lesson shows the teacher's not-found state
 - **GIVEN** a lesson list that does not hold the lesson `l1`, in a second run the parts request answering 404, in a third run the course request answering 404, in a fourth run a retry that answers 404, and in a fifth run, on the real backend with two teachers, teacher B opening the address of teacher A's course and lesson, and in a sixth run B opening A's lesson id under B's own course id
 - **WHEN** the teacher opens the preview page
 - **THEN** in every run the `h1` reads "Lesson" (Russian «Урок»), also when the title came in the router state, and in the fifth and sixth runs no title, part or item of A's lesson appears anywhere in the page, a danger status message "This lesson could not be found. Go back to the course and pick another lesson." with `role="alert"` and a link "Go to the course" to `/teacher/courses/c1` are shown, with no notice, no part and no item
-- **AND** the back link above the `h1` stays at 1024 CSS px and wider, and in the fourth run focus is on the `h1`
+- **AND** the back link above the `h1` stays at 1024 CSS px and wider, and in the fourth run, when the teacher has not moved focus meanwhile, focus is on the `h1`
 
 #### Scenario: web-content-items/R22-S10 One part's items fail or load slowly while the others show
 - **GIVEN** a lesson with three parts, the items request of the second held, in a second run answering 500, in a third run the items request of the third answering 404 while the parts list read again no longer holds that part, in a fourth run the same 404 while the parts list read again answers 404, in a fifth run the "Try again" of the second part ending with that part gone from the parts list read again, and in a sixth run the "Try again" of the second part answering 404 while the parts list read again still holds it
 - **WHEN** the teacher opens the preview page
 - **THEN** the first part shows its items, the second shows its `h2` and "Loading…" under it until its request answers, and the page shows no whole-page error
-- **AND** in the second run the second part shows an alert "The items could not be loaded." with its own "Try again", the other parts stay as they are, while its retry is pending the button keeps its label, is `aria-disabled="true"`, a press sends no second request and focus stays on it, and a successful "Try again" shows the items of that part and moves focus to that part's `h2` (`tabindex="-1"`), never to `<body>`
+- **AND** in the second run the second part shows an alert "The items could not be loaded." with its own "Try again", the other parts stay as they are, while its retry is pending the button keeps its label, is `aria-disabled="true"`, a press sends no second request and focus stays on it, and a successful "Try again" shows the items of that part and, when the teacher has not moved focus meanwhile, moves focus to that part's `h2` (`tabindex="-1"`), never to `<body>`
 - **AND** in the third run an items request answered 404 makes the page read the parts list again (as the lesson page does, R1-S38): the part is dropped, the other parts stay as they are and the page shows no error
 - **AND** in the fourth run the parts list read again answers 404, so the lesson is gone and the page shows the not-found state of R22-S9
-- **AND** in the fifth run the pressed "Try again" and its part are gone, so focus goes to the page `h1` (a named target, never `<body>`)
-- **AND** in the sixth run the part stays failed with its alert and its "Try again", which keeps focus; no focus move happens
+- **AND** in the fifth run the pressed "Try again" and its part are gone, so, when the teacher has not moved focus meanwhile, focus goes to the page `h1` (a named target, never `<body>`)
+- **AND** in the sixth run the part stays failed with its alert and its "Try again", which keeps focus when the teacher has not moved it meanwhile; no focus move happens
 
 #### Scenario: web-content-items/R22-S11 The content language is the course's target language, else its instruction language
 - **GIVEN** the course request returns `instructionLanguage` `ru` and `targetLanguage` `en`, in a second run `targetLanguage` `null`, and the UI language is `en`
@@ -2210,3 +2235,9 @@ The preview page SHALL show the lesson as the student page does (web-student-con
 - **WHEN** the preview page is shown 360 and 320 CSS px wide with the tab bar below
 - **THEN** the titles, the notice and the long word wrap and are not clipped, the inputs wrap with the text, and the page has no horizontal scroll
 - **AND** the title bar shows the back button and the parent line, and a focused gap input is not hidden by the tab bar (WCAG 2.4.11)
+
+#### Scenario: web-content-items/R22-S13 A retry on the preview leaves focus where the teacher moved it
+- **GIVEN** the preview page whose load failed (first two runs) or whose one part's items failed (last two), with the retried requests held: the page load answering with the lesson in one run and 404 in a second; one part's items answering 200 in a third, and in a fourth 404 while the parts list read again no longer holds that part
+- **WHEN** the teacher presses "Try again" (of the page in the first two runs, of the part in the others), moves focus to the back link above the `h1` while the request runs, and the answer then arrives
+- **THEN** focus stays on the back link
+- **AND** the first run shows the lesson, the second the not-found state of R22-S9, the third that part's items, and the fourth the other parts without that part

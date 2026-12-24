@@ -41,6 +41,7 @@ import { BuilderHeader } from '../ui/BuilderHeader'
 import { Button } from '../ui/Button'
 import { ButtonLink } from '../ui/ButtonLink'
 import { ErrorWithRetry } from '../ui/ErrorWithRetry'
+import { focusUnmoved } from '../ui/focusUnmoved'
 import { LessonTree, type TreeParts } from '../ui/LessonTree'
 import {
   EDITOR_HEADING_ID,
@@ -173,11 +174,41 @@ function withCreated(
   )
 }
 
+// The person moved focus: it is on an element that is not `pressed`, not <body> or <main> and
+// not disabled, so a part that leaves or moves does not take it away (R11-S15). Read inside a
+// pending focus callback: after the render, an element that has left the page reads as <body>.
+function focusMoved(pressed: Element | null) {
+  return !focusUnmoved(pressed) && !document.activeElement?.matches(':disabled')
+}
+
 // The backend numbers positions 1..n without gaps, so a local removal renumbers the rest.
 function without(list: Part[], goneId: string) {
   return list
     .filter((part) => part.id !== goneId)
     .map((part, index) => ({ ...part, position: index + 1 }))
+}
+
+// The first control of the Editor's region (the element after the Title field in its form)
+// that the Tab key reaches: natively focusable, `tabindex` not `-1`, not disabled, not hidden.
+// A `tabindex="-1"` wrapper before it is skipped.
+function firstEditorControl(
+  title: HTMLInputElement | null,
+): HTMLElement | null {
+  const region = title?.form?.querySelector<HTMLElement>('[data-editor-region]')
+  const controls = region?.querySelectorAll<HTMLElement>(
+    'button, input:not([type="hidden"]), select, textarea, a[href], [tabindex]',
+  )
+  return (
+    Array.from(controls ?? []).find(
+      (control) =>
+        control.tabIndex >= 0 &&
+        !control.matches(':disabled') &&
+        control.closest('[hidden], [inert]') === null &&
+        // jsdom has no checkVisibility
+        (typeof control.checkVisibility !== 'function' ||
+          control.checkVisibility({ visibilityProperty: true })),
+    ) ?? null
+  )
 }
 
 export function LessonPage() {
@@ -251,6 +282,24 @@ function LessonView({
     part: Part
     opener: HTMLButtonElement
   }>()
+  // The item whose delete dialog is open, with what the dialog shows (frozen at the press).
+  const [deletingItem, setDeletingItem] = useState<{
+    itemId: string
+    partId: string
+    index: number
+    heading: string
+    total: number
+    partTitle: string
+    opener: HTMLElement | null
+  }>()
+  // The "Discard changes?" dialog of the open item (design.md decision 6): the control that
+  // opened it and what "Discard changes" then does. It closes when the selection changes. One
+  // dialog serves "Discard", "Load saved version" and every guarded way out (`ask`).
+  const [discarding, setDiscarding] = useState<{
+    itemId: string
+    opener: HTMLElement | null
+    proceed: () => void
+  }>()
   // The create-lesson dialog opened from the tree's "Add lesson" (in place or in the drawer).
   const [creatingLesson, setCreatingLesson] = useState<{
     opener: HTMLButtonElement
@@ -264,6 +313,10 @@ function LessonView({
   // The lesson dialog that is open (`creatingLesson` or `renamingLesson`). The not-found state
   // clears it when it closes the dialog, so an answer that comes after that changes nothing.
   const lessonDialog = useRef<object>(undefined)
+  // Whether a dialog is open and whether the not-found state shows, as last rendered: answers
+  // that arrive later read them.
+  const dialogOpen = useRef(false)
+  const notFoundShown = useRef(false)
   // The hidden status region inside the open drawer: the page behind it is inert (R20-S9).
   const [drawerAnnouncement, setDrawerAnnouncement] = useState('')
   // Bumped when focus must be set after the render that follows an answer.
@@ -293,6 +346,8 @@ function LessonView({
   // The "Add item" buttons of the parts whose items are shown, by part id.
   const [addItems] = useState(() => new Map<string, HTMLButtonElement>())
   const listRetry = useRef<HTMLButtonElement>(null)
+  // The reads of the parts list after an items request answered 404 that still run.
+  const partListReads = useRef(0)
   const showButton = useRef<HTMLButtonElement>(null)
   const hideButton = useRef<HTMLButtonElement>(null)
   const currentLink = useRef<HTMLAnchorElement>(null)
@@ -303,6 +358,18 @@ function LessonView({
   const [partButtons] = useState(() => new Map<string, HTMLButtonElement>())
   // Focus to give once the render that follows has finished.
   const pendingFocus = usePendingFocus()
+
+  // The not-found state takes away everything a dialog acts on.
+  function closeDialogs() {
+    setCreating(undefined)
+    setRenaming(undefined)
+    setDeleting(undefined)
+    lessonDialog.current = undefined
+    setCreatingLesson(undefined)
+    setRenamingLesson(undefined)
+    setDeletingItem(undefined)
+    setDiscarding(undefined)
+  }
 
   // The course, the lessons and the parts load together. A 404 from any is the not-found
   // state, any other failure of the lessons or the parts is the load error, and a failure of
@@ -337,6 +404,17 @@ function LessonView({
       (result) => result.status === 'rejected' && isNotFound(result.reason),
     )
     setGone(missing)
+    // The not-found state also shows when the lessons list no longer holds this lesson.
+    const absent =
+      missing ||
+      (lessonsResult.status === 'fulfilled' &&
+        !lessonsResult.value.some((entry) => entry.id === lessonId))
+    // A load that started before a dialog was opened may find the lesson gone under it.
+    if (absent && dialogOpen.current) {
+      closeDialogs()
+      pendingFocus.set(() => heading.current?.focus())
+      setSettled((count) => count + 1)
+    }
     if (lessonsResult.status === 'fulfilled') {
       // A lesson created after this load started is kept; a load that started after a create
       // answered is the backend's word on it.
@@ -369,14 +447,19 @@ function LessonView({
   async function retry() {
     if (retrying) return
     acted.current = true
-    const hadFocus = document.activeElement === retryButton.current
+    // Taken at the press: the ref is empty once the button has gone.
+    const button = retryButton.current
+    const hadFocus = document.activeElement === button
     setRetrying(true)
     const loaded = await load()
     if (!mounted.current) return
     setRetrying(false)
     if (loaded && hadFocus) {
       // The retry button is gone; "Add part" (or the h1 until it exists) takes the focus.
-      pendingFocus.set(() => (addButton.current ?? heading.current)?.focus())
+      pendingFocus.set(() => {
+        if (focusMoved(button)) return
+        ;(addButton.current ?? heading.current)?.focus()
+      })
     }
   }
 
@@ -391,12 +474,7 @@ function LessonView({
     loadSeq.current++
     partsSeq.current++
     pendingFocus.set(() => heading.current?.focus())
-    setCreating(undefined)
-    setRenaming(undefined)
-    setDeleting(undefined)
-    lessonDialog.current = undefined
-    setCreatingLesson(undefined)
-    setRenamingLesson(undefined)
+    closeDialogs()
     setGone(true)
     setSettled((count) => count + 1)
   }
@@ -448,36 +526,47 @@ function LessonView({
   // "Try again" of a part whose items failed. The button is gone once they are back: focus
   // that was on it goes to that part's "Add item".
   async function retryItems(partId: string) {
-    const hadFocus = document.activeElement === itemRetries.get(partId)
+    const button = itemRetries.get(partId) ?? null
+    const hadFocus = document.activeElement === button
     // A 404: the part may be gone, so the parts list is requested again (R1-S38).
     const loaded = await items.retry(partId, () => reloadPartsFor(partId))
     if (!mounted.current || !loaded || !hadFocus) return
-    pendingFocus.set(() => addItems.get(partId)?.focus())
+    pendingFocus.set(() => {
+      if (!focusMoved(button)) addItems.get(partId)?.focus()
+    })
+    setSettled((count) => count + 1)
+  }
+
+  // The list alert is leaving with the focus on its "Try again": "Add part" takes it.
+  function focusAfterListRetry(button: Element | null) {
+    pendingFocus.set(() => {
+      if (!focusMoved(button)) addButton.current?.focus()
+    })
     setSettled((count) => count + 1)
   }
 
   // The list reload that "Try again" runs under the alert; focus on the button moves to
-  // "Add part" once the alert is gone.
+  // "Add part" once the alert is gone. Ignored while an item request runs or the list is read
+  // after an items 404: a second read would drop the answer they wait for (R12-S11).
   async function retryList() {
-    if (listRetrying) return
-    const hadFocus = document.activeElement === listRetry.current
+    if (listRetrying || items.busy() || partListReads.current > 0) return
+    const button = listRetry.current
+    const hadFocus = document.activeElement === button
     setListRetrying(true)
     const result = await reloadParts()
     if (!mounted.current) return
     setListRetrying(false)
-    if (hadFocus && Array.isArray(result)) {
-      pendingFocus.set(() => addButton.current?.focus())
-      setSettled((count) => count + 1)
-    }
+    if (hadFocus && Array.isArray(result)) focusAfterListRetry(button)
   }
 
   // After a part is gone: the next part's head, else the previous part's, else "Add part".
   function focusAfterGone(list: Part[], goneId: string) {
     const index = list.findIndex((part) => part.id === goneId)
     const neighbour = list[index + 1] ?? list[index - 1]
-    pendingFocus.set(() =>
-      ((neighbour && heads.get(neighbour.id)) || addButton.current)?.focus(),
-    )
+    pendingFocus.set(() => {
+      if (focusMoved(null)) return
+      ;((neighbour && heads.get(neighbour.id)) || addButton.current)?.focus()
+    })
   }
 
   // Removes a part that the backend no longer has and says so; the caller reloads the list.
@@ -498,24 +587,39 @@ function LessonView({
   // lesson, may be gone. The list is requested again as the part flows do: a part it no
   // longer holds leaves with the message and focus of R11-S11 and drops the selection of its
   // item, a lesson gone shows the not-found state (R1-S38, R1-S39, R2-S27, R3-S28). A first
-  // load moves no focus. When the selected item of that part has unsaved changes (or already
-  // shows the gone state), the selection stays and the editor shows the gone state with focus
-  // on "Close item", which then focuses the head the part leaves the focus to (M27). Resolves
-  // true when the part has left the page.
+  // load (`moveFocus` false) moves only focus that is inside the leaving part, or that is on
+  // the "Try again" of the list alert, which this read takes away (R12-S11). When the
+  // selected item of that part has unsaved changes (or already shows the gone state), the
+  // selection stays and the editor shows the gone state with focus on "Close item", which
+  // then focuses the head the part leaves the focus to (M27). Resolves true when the part
+  // has left the page.
   async function reloadPartsFor(
     partId: string,
     moveFocus = true,
   ): Promise<boolean> {
     const shown = parts
+    partListReads.current++
     const result = await reloadParts()
+    partListReads.current--
     if (result === 'gone') return true
     if (!mounted.current || !Array.isArray(result) || shown === undefined) {
       return false
     }
-    if (result.some((part) => part.id === partId)) return false
+    // Read before the render that takes the alert away.
+    const listButton = listRetry.current
+    const onListRetry =
+      listButton !== null && document.activeElement === listButton
+    if (result.some((part) => part.id === partId)) {
+      if (onListRetry) focusAfterListRetry(listButton)
+      return false
+    }
+    // The part is still on screen: focus inside it goes with it, so it moves on also after a
+    // first load (R1-S38).
+    const inPart = document.activeElement?.closest(`[data-part-id="${partId}"]`)
     if (!keepGoneOfPart(partId, shown)) {
       dropSelectionOf(partId)
-      if (moveFocus) focusAfterGone(shown, partId)
+      if (moveFocus || inPart) focusAfterGone(shown, partId)
+      else if (onListRetry) focusAfterListRetry(listButton)
     }
     setStatus({ kind: 'gone' })
     setSettled((count) => count + 1)
@@ -553,13 +657,18 @@ function LessonView({
   }
 
   // Delete answered 404 or rename answered 404: the part is already gone.
-  function onPartGone(goneId: string, close: () => void) {
+  function onPartGone(goneId: string, close: () => void, renamed = false) {
     if (!mounted.current) return
     lock.current = 'reload'
     // An edited draft of the part is no row the delete answer takes: it shows the gone state
     // with its typed text (R17-S10).
-    dropSelectionOf(goneId, true)
+    if (!renamed) dropSelectionOf(goneId, true)
     dropGone(goneId)
+    // A rename takes no item away: an edited one keeps its text in the gone state, whose
+    // focus replaces the head's (web-content-items R1-S42).
+    if (renamed && !(parts && keepGoneOfPart(goneId, parts))) {
+      dropSelectionOf(goneId)
+    }
     close()
     void reloadParts()
     void releaseLock('reload')
@@ -653,6 +762,7 @@ function LessonView({
       const other = direction === 'up' ? 'down' : 'up'
       pendingFocus.set(() => {
         const pressed = partButton(direction, part.id)
+        if (focusMoved(pressed ?? null)) return
         ;(pressed && !pressed.disabled
           ? pressed
           : (partButton(other, part.id) ?? addButton.current)
@@ -1109,13 +1219,17 @@ function LessonView({
     setMoveFailedFor(undefined)
     reveal.markAction(partId)
     pickers.finish()
-    focusItem.current = { id: 'new', on: 'title' }
+    focusItem.current = {
+      id: 'new',
+      on:
+        entryFor(type, itemTypes)?.draftFocus === 'editor' ? 'editor' : 'title',
+    }
     const params = new URLSearchParams(location.search)
     params.set('item', 'new')
     if (wide) {
       void navigate(
         { pathname: location.pathname, search: params.toString() },
-        { replace: true },
+        { replace: true, state: withoutMarker(location.state) },
       )
     } else {
       void navigate(
@@ -1200,7 +1314,10 @@ function LessonView({
     if (wide) {
       void navigate(
         { pathname: location.pathname, search: params.toString() },
-        { replace: true },
+        {
+          replace: true,
+          state: withoutMarker(latestLocation.current.state),
+        },
       )
     } else {
       void navigate(
@@ -1314,16 +1431,6 @@ function LessonView({
     setSettled((count) => count + 1)
   }
 
-  // The item whose delete dialog is open, with what the dialog shows (frozen at the press).
-  const [deletingItem, setDeletingItem] = useState<{
-    itemId: string
-    partId: string
-    index: number
-    heading: string
-    total: number
-    partTitle: string
-    opener: HTMLElement | null
-  }>()
   // The editor head's "Delete": the dialog's opener, and its focus fallback when the head was
   // rebuilt by a layout switch while the dialog was open.
   const deleteHead = useRef<HTMLButtonElement | null>(null)
@@ -1411,6 +1518,11 @@ function LessonView({
       itemGone = true
     }
     if (!mounted.current) return
+    // The not-found state has closed the dialog: the late answer changes nothing.
+    if (notFoundShown.current) {
+      started.release()
+      return
+    }
     await finishItemDelete(target, started.neighbour, itemGone, started.release)
   }
 
@@ -1448,13 +1560,13 @@ function LessonView({
     params.set('item', item.id)
     reveal.holdPosition(row)
     // Below 64rem the entry is marked, so the back button knows it may go back (R1-S25); a
-    // replace carries no state, so no marker (R1-S36). The editor view's heading of this
-    // item takes focus once it is shown (R1-S37).
+    // replace keeps the entry's state without the marker (R1-S36, R20-S31). The editor view's
+    // heading of this item takes focus once it is shown (R1-S37).
     if (!wide) focusItem.current = { id: item.id, on: 'heading' }
     void navigate(
       { pathname: location.pathname, search: params.toString() },
       wide
-        ? { replace: true }
+        ? { replace: true, state: withoutMarker(location.state) }
         : {
             // The frame moves no focus for a query change of the page's own (the heading
             // takes it below).
@@ -1473,6 +1585,12 @@ function LessonView({
     !notFound &&
     !loadError &&
     !unknownSelection
+
+  // Read when a lesson rename answers, which may be after the width changed.
+  const editorShownNow = useRef(false)
+  useLayoutEffect(() => {
+    editorShownNow.current = editorShown
+  })
 
   // The back button: one entry back when this one carries the marker, else the outline
   // address replaces it (a deep link, or a choice made at 64rem and wider then narrowed).
@@ -1498,7 +1616,9 @@ function LessonView({
   // R2-S15), on phones a tapped row on its heading (R1-S37). The address and the item arrive
   // in renders of their own, after a closing picker or alert, so a flag would be cleared too
   // early (R1-S37); the id is cleared only once the item has taken focus.
-  const focusItem = useRef<{ id: string; on: 'title' | 'heading' }>(undefined)
+  const focusItem = useRef<{ id: string; on: 'title' | 'editor' | 'heading' }>(
+    undefined,
+  )
   // The editor heading of `id` takes focus once it is shown.
   function focusHeadingOf(id: string) {
     focusItem.current = { id, on: 'heading' }
@@ -1515,8 +1635,13 @@ function LessonView({
       editorHeading.current
     ) {
       focusItem.current = undefined
+      // A draft of an entry with `draftFocus` takes the first tabbable control of its Editor
+      // (R15-S9); with none, as with no such field, the Title field.
       ;(
-        (target.on === 'title' ? titleInput.current : null) ??
+        (target.on === 'editor'
+          ? firstEditorControl(titleInput.current)
+          : null) ??
+        (target.on !== 'heading' ? titleInput.current : null) ??
         editorHeading.current
       ).focus()
     }
@@ -1533,14 +1658,6 @@ function LessonView({
     row?.focus()
   })
 
-  // The "Discard changes?" dialog of the open item (design.md decision 6): the control that
-  // opened it and what "Discard changes" then does. It closes when the selection changes. One
-  // dialog serves "Discard", "Load saved version" and every guarded way out (`ask`).
-  const [discarding, setDiscarding] = useState<{
-    itemId: string
-    opener: HTMLElement | null
-    proceed: () => void
-  }>()
   if (discarding && discarding.itemId !== selectedItemId) {
     setDiscarding(undefined)
   }
@@ -1597,7 +1714,22 @@ function LessonView({
     else proceed()
   }
 
-  useLeaveGuardRegistration(leaveGuarded, ask)
+  // The not-found state shows no typed text any more, so leaving it asks nothing (R9-S43).
+  useLeaveGuardRegistration(leaveGuarded && !notFound, ask)
+
+  const anyDialog = Boolean(
+    creating ||
+    renaming ||
+    deleting ||
+    creatingLesson ||
+    renamingLesson ||
+    deletingItem ||
+    discarding,
+  )
+  useLayoutEffect(() => {
+    dialogOpen.current = anyDialog
+    notFoundShown.current = notFound
+  })
 
   // Whether the item open now (the latest `?item`) has unsaved changes: a create answering 201
   // then leaves it open (R2-S26).
@@ -2416,7 +2548,13 @@ function LessonView({
         entry.id === renamed.id ? { ...entry, ...renamed } : entry,
       ),
     )
-    setStatus({ kind: 'lessonRenamed', title: renamed.title })
+    // The phone editor view shows no status line: the hidden region announces it, and no
+    // line appears later in the outline.
+    if (editorShownNow.current) {
+      setAnnouncement(t('lessons.renamed', { title: renamed.title }))
+    } else {
+      setStatus({ kind: 'lessonRenamed', title: renamed.title })
+    }
     const current = latestLocation.current
     // Another account's titles and part are not adopted under this user's id.
     const kept = ownLinkState(current.state, userId)
@@ -2558,6 +2696,9 @@ function LessonView({
                 onClick={(event) => {
                   // As the part buttons do, so the same status text after the rename is new.
                   setStatus(undefined)
+                  // The region is in the page before a rename answered in the phone editor
+                  // view fills it (R20-S27).
+                  setAnnouncement('')
                   const dialog = { lesson, opener: event.currentTarget }
                   lessonDialog.current = dialog
                   setRenamingLesson(dialog)
@@ -2669,7 +2810,10 @@ function LessonView({
               />
             ) : null}
             {parts.length === 0 ? (
-              <Text>{t('parts.empty')}</Text>
+              // Under the load alert the list is not known to be empty (R12-S10).
+              listError ? null : (
+                <Text>{t('parts.empty')}</Text>
+              )
             ) : (
               <PartList
                 label={t('parts.listLabel')}
@@ -2907,7 +3051,7 @@ function LessonView({
             onCancel={() => setRenaming(undefined)}
             onRenamed={onRenamed}
             onGone={() =>
-              onPartGone(renaming.part.id, () => setRenaming(undefined))
+              onPartGone(renaming.part.id, () => setRenaming(undefined), true)
             }
           />
         ) : null}

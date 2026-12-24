@@ -8,7 +8,7 @@ and Russian, on desktop and phones, and by keyboard.
 
 ### Requirement: R1 The student's teachers page
 
-`/student/teachers`, opened by students from the Teachers item (web-client R36), SHALL show the heading "Teachers" and the teacher from `GET /api/student/teachers` (at most one entry with id and name) as one plain line of text with no box, count, email, action or back button. It SHALL render the logout-error banner under the heading (web-client R36-S11); a response that is not a list is a load error. The cabinet at `/student` is unchanged.
+`/student/teachers`, opened by students from the Teachers item (web-client R36), SHALL show the heading "Teachers" and the teacher from `GET /api/student/teachers` (at most one entry with id and name) as one plain line of text with no box, count, email, action or back button. It SHALL render the logout-error banner under the heading (web-client R36-S11); a response that is not a list, or holds a malformed teacher, is a load error. The cabinet at `/student` is unchanged.
 
 #### Scenario: web-student-teachers/R1-S1 The student's teacher is shown
 - **GIVEN** the backend returns `[{id, name: "Anna Smith"}]` for a logged-in student
@@ -34,8 +34,8 @@ and Russian, on desktop and phones, and by keyboard.
 - **WHEN** the student opens `/student/teachers`
 - **THEN** an alert "Your teacher could not be loaded." (Russian «Не удалось загрузить учителя.») and a separate secondary "Try again" button are shown under the heading
 - **AND** while the retry is pending the alert and the "Try again" button stay on the page, the button keeps its label, is marked `aria-disabled="true"` (not natively disabled), a press sends no second request, and focus stays on that same button
-- **AND** a successful retry shows the name or the empty text and moves focus to the h1, not to `<body>`
-- **AND** a failed retry keeps the alert and the button, and focus is on "Try again", not on `<body>`
+- **AND** a successful retry shows the name or the empty text and, when the student has not moved focus meanwhile, moves focus to the h1, not to `<body>`
+- **AND** a failed retry keeps the alert and the button, and, when the student has not moved focus meanwhile, focus is on "Try again", not on `<body>`
 - **AND** also a mouse press on the pending button in WebKit keeps focus on it
 
 #### Scenario: web-student-teachers/R1-S5 The result is announced
@@ -62,8 +62,15 @@ and Russian, on desktop and phones, and by keyboard.
 - **GIVEN** the backend answers 200 with a body that is not a list
 - **WHEN** the student opens `/student/teachers`
 - **THEN** the page shows the load-error alert and "Try again" of R1-S4, never the empty text or a name
+- **AND** a list that holds a malformed teacher (a null entry, no usable id (a non-empty string or a number), or a name that is not a string) is the same load error: no name is shown
 
 #### Scenario: web-student-teachers/R1-S10 A failed Log out shows the banner on the page
 - **GIVEN** the Teachers page is shown and the logout request fails
 - **WHEN** the student chooses "Log out" in the Profile menu
 - **THEN** the danger banner of web-client R36-S11 is shown under the h1, and focus is on the Profile button
+
+#### Scenario: web-student-teachers/R1-S11 A retry leaves focus where the student moved it
+- **GIVEN** the teacher request failed and the retried one is held, succeeding in one run and failing in a second
+- **WHEN** the student presses "Try again", moves focus to the "Home" link of the rail or tab bar while the request runs, and the answer then arrives
+- **THEN** focus stays on "Home"
+- **AND** the first run shows the teacher and the second the load-error alert with "Try again"

@@ -1013,3 +1013,45 @@ test('[web-client/R36-S11] A failed Log out shows an error on the admin teacher 
     }
   }
 })
+
+test.each([
+  ['success', some],
+  ['failure', failing],
+  ['404', gone],
+] as const)(
+  '[web-admin-teachers/R7-S16] A retry leaves focus where the admin moved it (%s)',
+  async (outcome, answer) => {
+    // given a failed load and a held retry
+    backend(failing)
+    await openFromRow()
+    await screen.findByRole('alert')
+    const held = pending()
+    backend(() => held.promise)
+
+    // when the admin moves to "Teachers" before the answer
+    tryAgain().focus()
+    fireEvent.click(tryAgain())
+    await waitFor(() =>
+      expect(tryAgain().getAttribute('aria-disabled')).toBe('true'),
+    )
+    const link = within(
+      screen.getByRole('navigation', { name: en.rail.label }),
+    ).getByRole('link', { name: en.rail.teachers })
+    link.focus()
+    held.finish(answer())
+
+    // then focus stays there and the answer is shown
+    if (outcome === 'success') {
+      await screen.findByRole('table', { name: en.students.table })
+    } else if (outcome === 'failure') {
+      await waitFor(() =>
+        expect(tryAgain().getAttribute('aria-disabled')).toBeNull(),
+      )
+      expect(screen.getByRole('alert').textContent).toBe(en.students.loadFailed)
+    } else {
+      await screen.findByText(en.adminTeacher.notFound)
+      expect(screen.queryByRole('button', { name: en.ui.tryAgain })).toBeNull()
+    }
+    expect(document.activeElement).toBe(link)
+  },
+)

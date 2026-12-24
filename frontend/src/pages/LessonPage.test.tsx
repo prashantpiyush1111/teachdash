@@ -16,7 +16,15 @@ import {
   useNavigationType,
   type InitialEntry,
 } from 'react-router'
-import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest'
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  expect,
+  onTestFinished,
+  test,
+  vi,
+} from 'vitest'
 import '../i18n'
 import { App } from '../App'
 import en from '../i18n/en.json'
@@ -106,6 +114,12 @@ beforeAll(() => {
     'test.stubDraft.short': 'Stub',
     'test.stubDraft.full': 'Stub draft',
     'test.stubDraft.description': 'Starts with no payload.',
+    'test.stubFocus.short': 'Focus',
+    'test.stubFocus.full': 'Stub focus',
+    'test.stubFocus.description': 'Asks for the focus of its Editor.',
+    'test.stubBare.short': 'Bare',
+    'test.stubBare.full': 'Stub bare',
+    'test.stubBare.description': 'Asks for it, with no control to take it.',
   })
 })
 
@@ -503,6 +517,78 @@ test('[web-content-structure/R9-S5] A failed load can be retried', async () => {
   fireEvent.click(inTree)
   await screen.findByRole('list', { name: en.parts.listLabel })
   await waitForFocus(() => treeButton('Show parts: Greetings'))
+})
+
+test('[web-content-structure/R9-S5] A successful retry leaves focus where the teacher moved it', async () => {
+  for (const failing of [
+    'teacher/courses/c1/lessons/l1/parts',
+    'teacher/courses/c1/lessons',
+  ]) {
+    // given the parts (or the lessons) failed, "Try again" pressed and the request held
+    const retried = held(() =>
+      json(failing.endsWith('parts') ? partsOfL1 : lessonList),
+    )
+    let broken = true
+    backend({
+      [failing]: () =>
+        broken ? problem(500, 'INTERNAL_ERROR') : retried.route(),
+    })
+    open(lessonPath, linkState)
+    await screen.findByRole('heading', { level: 1 })
+    const retry = await within(main()).findByRole('button', {
+      name: en.ui.tryAgain,
+    })
+    broken = false
+    retry.focus()
+    fireEvent.click(retry)
+
+    // when the teacher moves focus to "Hide" before the request answers
+    const hide = treeButton(en.tree.hide)
+    hide.focus()
+    await retried.release()
+
+    // then the page loads and focus stays on "Hide"
+    expect(
+      await screen.findByRole('list', { name: en.parts.listLabel }),
+    ).toBeTruthy()
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    expect(document.activeElement).toBe(hide)
+    cleanup()
+  }
+})
+
+test('[web-content-structure/R12-S12] Focus moved to the tree\'s "Try again", which the page retry takes away, goes to "Add part"', async () => {
+  // given the parts failed, the page's "Try again" pressed with the request held
+  const retried = held(() => json(partsOfL1))
+  let broken = true
+  backend({
+    'teacher/courses/c1/lessons/l1/parts': () =>
+      broken ? problem(500, 'INTERNAL_ERROR') : retried.route(),
+  })
+  open(lessonPath, linkState)
+  await screen.findByRole('heading', { level: 1 })
+  const retry = await within(main()).findByRole('button', {
+    name: en.ui.tryAgain,
+  })
+  broken = false
+  retry.focus()
+  fireEvent.click(retry)
+
+  // when the teacher moves focus to the tree's "Try again" and the request answers
+  const inTree = within(tree()).getByRole('button', { name: en.ui.tryAgain })
+  inTree.focus()
+  await retried.release()
+
+  // then that button has left and "Add part" has focus
+  await screen.findByRole('list', { name: en.parts.listLabel })
+  expect(inTree.isConnected).toBe(false)
+  await waitFor(() =>
+    expect(document.activeElement).toBe(
+      within(main()).getByRole('button', { name: en.parts.add }),
+    ),
+  )
 })
 
 test('[web-content-structure/R9-S5] On a phone the parent line reads "Course" when only the course request fails', async () => {
@@ -1202,6 +1288,39 @@ test('[web-content-items/R1-S6] A part whose items failed shows an alert and rec
       within(first).getByRole('button', { name: en.items.add }),
     ),
   )
+})
+
+test('[web-content-items/R1-S6] A retried part leaves focus where the teacher moved it', async () => {
+  // given "Vocabulary" failed, "Try again" pressed and its request held
+  const retried = held(() => json([]))
+  let sent = 0
+  backend({
+    [itemsOf('p1')]: () => {
+      sent++
+      return sent === 1 ? problem(500, 'INTERNAL_ERROR') : retried.route()
+    },
+    [itemsOf('p2')]: () => json([theory('i3', 'C')]),
+  })
+  open(lessonPath, linkState)
+  const row = (await rowsOfPart('Dialogues'))[0]
+  const retry = await within(partItem('Vocabulary')).findByRole('button', {
+    name: en.ui.tryAgain,
+  })
+  retry.focus()
+  fireEvent.click(retry)
+
+  // when the teacher moves focus to a row of "Dialogues" and the request answers
+  row.focus()
+  await retried.release()
+
+  // then "Add item" is back and focus stays on the row
+  await within(partItem('Vocabulary')).findByRole('button', {
+    name: en.items.add,
+  })
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0))
+  })
+  expect(document.activeElement).toBe(row)
 })
 
 test('[web-content-items/R3-S26] A part move holds the item retry, and an item retry holds the part actions', async () => {
@@ -2171,6 +2290,54 @@ test('[web-content-items/R1-S38] A first items request answered 404 reloads the 
   expect(document.activeElement).toBe(focused)
 })
 
+test('[web-content-items/R1-S38] Focus inside a part that leaves after its first items load goes to the next head', async () => {
+  for (const run of ['button', 'outside', 'head while listing']) {
+    // given "Words" deleted elsewhere, its first items request held, and in the last run the
+    // parts request after the 404 held too
+    const words = held(() => problem(404))
+    const list = held(() =>
+      json([row('p1', 'Vocabulary', 1), row('p3', 'Dialogues', 2)]),
+    )
+    let lists = 0
+    backend({
+      'teacher/courses/c1/lessons/l1/parts': () => {
+        lists++
+        if (lists === 1) return json(wordsParts)
+        if (run === 'head while listing') return list.route()
+        return json([row('p1', 'Vocabulary', 1), row('p3', 'Dialogues', 2)])
+      },
+      [itemsOf('p1')]: () => json([theory('i1', 'A')]),
+      [itemsOf('p2')]: words.route,
+      [itemsOf('p3')]: () => json([theory('i3', 'C')]),
+    })
+    open(lessonPath, linkState)
+    const rows = await rowsOfPart('Dialogues')
+
+    // when focus is on a button of the head of "Words", or outside "Words", and the items
+    // request answers 404
+    const outside = rows[0]
+    if (run === 'button') headButton('Words', 'Rename')!.focus()
+    if (run === 'outside') outside.focus()
+    await words.release()
+    if (run === 'head while listing') {
+      await waitFor(() => expect(lists).toBe(2))
+      h2('Words')!.focus()
+      expect(document.activeElement).toBe(h2('Words'))
+      await list.release()
+    }
+
+    // then "Words" leaves; focus inside it is on the head of "Dialogues", else it stays
+    await waitFor(() => expect(h2('Words')).toBeNull())
+    expect(within(main()).getByText(en.parts.errors.gone)).toBeTruthy()
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        run === 'outside' ? outside : h2('Dialogues'),
+      ),
+    )
+    cleanup()
+  }
+})
+
 test('[web-content-items/R1-S38] "Try again" of a part answered 404 reloads the parts list: the part leaves, or the lesson is not found', async () => {
   for (const lessonGone of [false, true]) {
     // given the items of "Words" failed with 500, then "Words" (or the lesson) deleted
@@ -2975,6 +3142,147 @@ test('[web-content-items/R15-S5] A second draft replaces the first and at most o
   ).toBeTruthy()
   expect(screen.queryByRole('list', { name: en.items.picker.label })).toBeNull()
 })
+
+// The entries of web-content-items R15-S9: "Stub focus" has a `tabindex="-1"` wrapper first,
+// then a disabled button "Off", a button "Hidden" with `display: none`, the input "Value" and a button "Other"; "Stub bare" holds only a `tabindex="-1"` element.
+function FocusEditor({ payload, onChange }: EditorProps<DraftPayload>) {
+  return (
+    <div tabIndex={-1} aria-label="Zone">
+      <button type="button" disabled>
+        Off
+      </button>
+      <button
+        type="button"
+        ref={(button) => button?.style.setProperty('display', 'none')}
+      >
+        Hidden
+      </button>
+      <label>
+        Value
+        <input
+          value={payload.value}
+          onChange={(event) => onChange({ value: event.target.value })}
+        />
+      </label>
+      <button type="button">Other</button>
+    </div>
+  )
+}
+function BareEditor() {
+  return <div tabIndex={-1} aria-label="Zone" />
+}
+const focusRegistry: readonly AnyItemTypeEntry[] = [
+  ...draftRegistry,
+  {
+    ...stubEntry('stub-focus', 'stubFocus', null),
+    draftFocus: 'editor',
+    Editor: FocusEditor,
+  } as AnyItemTypeEntry,
+  {
+    ...stubEntry('stub-bare', 'stubBare', null),
+    draftFocus: 'editor',
+    Editor: BareEditor,
+  } as AnyItemTypeEntry,
+]
+
+test.each([
+  { width: 1280, phone: false },
+  { width: 360, phone: true },
+])(
+  '[web-content-items/R15-S9] A draft of an entry with draftFocus focuses the first control of its Editor (width $width)',
+  async ({ width, phone }) => {
+    // given the test registry of R15-S1 with "Stub focus" and "Stub bare"; jsdom has no
+    // `checkVisibility`, so the test defines it for the run
+    Object.defineProperty(HTMLElement.prototype, 'checkVisibility', {
+      configurable: true,
+      value(this: HTMLElement) {
+        return getComputedStyle(this).display !== 'none'
+      },
+    })
+    onTestFinished(() => {
+      Reflect.deleteProperty(HTMLElement.prototype, 'checkVisibility')
+    })
+    setViewport(width)
+    draftBackend()
+    open(lessonPath, linkState, focusRegistry)
+    await rowsOfPart('Vocabulary')
+    fireEvent.click(addItem('Vocabulary'))
+    const sent = requests()
+
+    // when the teacher activates "Stub focus"
+    fireEvent.click(pickerEntry(/Stub focus/))
+
+    // then no request is sent, the draft opens as R15-S1 and R15-S3 say, and focus is on the
+    // input "Value", not on the wrapper before it, with the Title field above and not focused
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        within(editorPane()).getByRole('textbox', { name: 'Value' }),
+      ),
+    )
+    expect(requests()).toBe(sent)
+    expect(seen.location?.search).toBe('?item=new')
+    expect(document.activeElement).not.toBe(titleField())
+    expect(document.activeElement).not.toBe(
+      within(editorPane()).getByRole('button', { name: 'Off' }),
+    )
+    expect(document.activeElement).not.toBe(
+      within(editorPane()).getByText('Hidden'),
+    )
+    expect(document.activeElement).not.toBe(
+      within(editorPane()).getByLabelText('Zone'),
+    )
+    expect(titleField()).toBeTruthy()
+    expect(draftRows()).toHaveLength(phone ? 0 : 1)
+
+    // and the tab order after the head is the Title field, the Editor's controls, "Save" and
+    // "Discard"
+    const stops = Array.from(
+      editorPane().querySelectorAll<HTMLElement>(
+        'input, button:not(:disabled)',
+      ),
+    ).filter((stop) => getComputedStyle(stop).display !== 'none')
+    expect(stops.map((stop) => stop.textContent || stop.tagName)).toEqual([
+      'INPUT',
+      'INPUT',
+      'Other',
+      en.items.editor.save,
+      en.items.editor.discard,
+    ])
+
+    // and for "Stub bare" focus is on the Title field, and for "Stub draft" too
+    cleanup()
+    fetchMock.mockReset()
+    draftBackend()
+    open(lessonPath, linkState, focusRegistry)
+    await rowsOfPart('Vocabulary')
+    fireEvent.click(addItem('Vocabulary'))
+    fireEvent.click(pickerEntry(/Stub bare/))
+    await waitFor(() => expect(document.activeElement).toBe(titleField()))
+    cleanup()
+    fetchMock.mockReset()
+    draftBackend()
+    open(lessonPath, linkState, focusRegistry)
+    await rowsOfPart('Vocabulary')
+    fireEvent.click(addItem('Vocabulary'))
+    fireEvent.click(pickerEntry(/Stub draft/))
+    await waitFor(() => expect(document.activeElement).toBe(titleField()))
+
+    // and a second draft over an untouched one takes its focus from its own entry
+    // (the outline is hidden on phones, so the second draft is a step of the wide run)
+    if (!phone) {
+      fireEvent.click(addItem('Dialogues'))
+      fireEvent.click(pickerEntry(/Stub focus/))
+      await waitFor(() =>
+        expect(document.activeElement).toBe(
+          within(editorPane()).getByRole('textbox', { name: 'Value' }),
+        ),
+      )
+      fireEvent.click(addItem('Vocabulary'))
+      fireEvent.click(pickerEntry(/Stub draft/))
+      await waitFor(() => expect(document.activeElement).toBe(titleField()))
+    }
+  },
+)
 
 test("[web-content-items/R15-S6] An open draft keeps its part's head actions shown", async () => {
   // given three parts with items, the heads hidden, no item selected, at 80rem and wider
@@ -4672,6 +4980,475 @@ test('[web-content-items/R1-S39] A part move answered 404 gives an edited saved 
   // then the editor shows the gone state with "Close item" focused, and pressing it focuses
   // the head of "Dialogues"
   await expectGoneThenClosed(sent, 'X typed')
+})
+
+test('[web-content-items/R1-S42] A part found gone by its rename keeps the unsaved changes of its item', async () => {
+  for (const edited of [true, false]) {
+    // given the item X of "Words" open, with unsaved text in the first run, and "Words"
+    // deleted elsewhere
+    const sent = wordsBackend(
+      {
+        [itemsOf('p1')]: () => json([theory('i1', 'A')]),
+        [itemsOf('p2')]: () => json([theory('x', 'X')]),
+        [itemsOf('p3')]: () => json([theory('i3', 'C')]),
+        'teacher/courses/c1/lessons/l1/parts/p2': () => problem(404),
+      },
+      () => 'partGone',
+    )
+    open(`${lessonPath}?item=x`, linkState)
+    await rowsOfPart('Words')
+    await rowsOfPart('Dialogues')
+    await waitFor(() => expect(editorText()).toBeTruthy())
+    const editorTitle = () =>
+      within(
+        screen.getByRole('region', { name: en.items.editor.label }),
+      ).getByRole<HTMLInputElement>('textbox', {
+        name: en.items.editor.titleLabel,
+      })
+    if (edited) {
+      fireEvent.change(editorTitle(), { target: { value: 'Typed title' } })
+      fireEvent.change(editorText(), { target: { value: 'X typed' } })
+    }
+
+    // when the teacher presses "Rename" of "Words" and submits, answered 404
+    fireEvent.click(headButton('Words', 'Rename')!)
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: en.parts.rename.submit,
+      }),
+    )
+
+    // then the dialog closes and "Words" leaves with its message
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    if (edited) {
+      // and the editor shows the gone state with the typed text, "Close item" focused; it
+      // then focuses the head of "Dialogues"
+      await waitFor(() => expect(h2('Words')).toBeNull())
+      expect(editorTitle().value).toBe('Typed title')
+      await expectGoneThenClosed(sent, 'X typed')
+    } else {
+      // and ?item goes by a replace, the prompt shows and the head of "Dialogues" has focus
+      expect(await within(main()).findByText(en.parts.errors.gone)).toBeTruthy()
+      expect(h2('Words')).toBeNull()
+      await waitFor(() => expect(seen.location?.search).toBe(''))
+      expect(seen.navigation).toBe('REPLACE')
+      expect(await screen.findByText(en.items.editor.empty)).toBeTruthy()
+      await waitFor(() => expect(document.activeElement).toBe(h2('Dialogues')))
+    }
+    cleanup()
+  }
+})
+
+test('[web-content-structure/R11-S15] Focus stays where the person moved it while a part leaves or moves', async () => {
+  const gone = [row('p1', 'Vocabulary', 1), row('p3', 'Quiz', 2)]
+  const moved = [
+    row('p1', 'Vocabulary', 1),
+    row('p3', 'Quiz', 2),
+    row('p2', 'Dialogues', 3),
+  ]
+  for (const run of ['moved', 'gone', 'create', 'list held']) {
+    // given three parts with items, "Down" pressed on "Dialogues" (in the third run "Add
+    // item" of it) and the request held
+    const answer = held(() =>
+      run === 'gone' || run === 'create'
+        ? problem(404)
+        : json(row('p2', 'Dialogues', 3)),
+    )
+    const list = held(() => json(moved))
+    let lists = 0
+    let dialogues = 0
+    backend({
+      'teacher/courses/c1/lessons/l1/parts': () => {
+        lists++
+        if (lists === 1) return json(partsOfL1)
+        if (run === 'list held') return list.route()
+        return json(run === 'moved' ? moved : gone)
+      },
+      [itemsOf('p1')]: () => json([theory('i1', 'A')]),
+      [itemsOf('p2')]: () => {
+        dialogues++
+        return dialogues === 1 ? json([theory('i3', 'C')]) : answer.route()
+      },
+      [itemsOf('p3')]: () => json([theory('i4', 'D')]),
+      'teacher/courses/c1/lessons/l1/parts/p2/position': answer.route,
+    })
+    open(lessonPath, linkState)
+    const quiz = (await rowsOfPart('Quiz'))[0]
+    await rowsOfPart('Dialogues')
+    if (run === 'create') {
+      fireEvent.click(
+        within(partItem('Dialogues')).getByRole('button', {
+          name: en.items.add,
+        }),
+      )
+      fireEvent.click(
+        within(
+          screen.getByRole('list', { name: en.items.picker.label }),
+        ).getAllByRole('button')[0],
+      )
+    } else {
+      act(() => partItem('Dialogues').querySelector('h2')!.focus())
+      const button = headButton('Dialogues', 'Down')!
+      button.focus()
+      fireEvent.click(button)
+    }
+
+    // when the teacher chooses a row of "Quiz" by its press, and the request answers
+    if (run === 'list held') {
+      await answer.release()
+      await waitFor(() => expect(lists).toBe(2))
+    }
+    fireEvent.click(quiz)
+    await waitFor(() => expect(seen.location?.search).toBe('?item=i4'))
+    expect(document.activeElement).toBe(quiz)
+    if (run === 'list held') await list.release()
+    else await answer.release()
+
+    // then the rows and the message are as ever, and focus stays on the chosen row
+    if (run === 'gone' || run === 'create') {
+      expect(await within(main()).findByText(en.parts.errors.gone)).toBeTruthy()
+      expect(h2('Dialogues')).toBeNull()
+    } else {
+      expect(
+        await within(main()).findByText(
+          '“Dialogues” moved to position 3 of 3.',
+        ),
+      ).toBeTruthy()
+    }
+    expect(lists).toBe(2)
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    expect(document.activeElement).toBe(quiz)
+    expect(seen.location?.search).toBe('?item=i4')
+    cleanup()
+  }
+})
+
+test('[web-content-structure/R11-S15] A disabled focused button does not count as moved', async () => {
+  // given "Down" pressed on "Vocabulary" with the request held
+  const answer = held(() => json(row('p1', 'Vocabulary', 2)))
+  let lists = 0
+  backend({
+    'teacher/courses/c1/lessons/l1/parts': () => {
+      lists++
+      return json(
+        lists === 1
+          ? partsOfL1
+          : [
+              row('p2', 'Dialogues', 1),
+              row('p1', 'Vocabulary', 2),
+              row('p3', 'Quiz', 3),
+            ],
+      )
+    },
+    [itemsOf('p1')]: () => json([theory('i1', 'A')]),
+    [itemsOf('p2')]: () => json([theory('i3', 'C')]),
+    [itemsOf('p3')]: () => json([theory('i4', 'D')]),
+    'teacher/courses/c1/lessons/l1/parts/p1/position': answer.route,
+  })
+  open(lessonPath, linkState)
+  await rowsOfPart('Vocabulary')
+  await rowsOfPart('Dialogues')
+  act(() => partItem('Vocabulary').querySelector('h2')!.focus())
+  const down = headButton('Vocabulary', 'Down')!
+  down.focus()
+  fireEvent.click(down)
+
+  // when focus goes to "Up" of "Dialogues", which the new order disables
+  act(() => partItem('Dialogues').querySelector('h2')!.focus())
+  const up = headButton('Dialogues', 'Up') as HTMLButtonElement
+  act(() => up.focus())
+  expect(document.activeElement).toBe(up)
+  await answer.release()
+
+  // then focus goes to the pressed button, as R11-S8 says
+  await waitFor(() => expect(up.disabled).toBe(true))
+  await waitFor(() =>
+    expect(document.activeElement).toBe(headButton('Vocabulary', 'Down')),
+  )
+})
+
+// The alert of web-content-structure/R12-S8: "Quiz" is deleted and the list request that
+// follows fails. `later` answers the list requests after that one.
+async function failListAfterDelete(
+  later: Route,
+  routes: Record<string, Route> = {},
+) {
+  const sent = { lists: 0 }
+  backend({
+    'teacher/courses/c1/lessons/l1/parts': () => {
+      sent.lists++
+      if (sent.lists === 1) return json(partsOfL1)
+      return sent.lists === 2 ? problem(500, 'INTERNAL_ERROR') : later()
+    },
+    'teacher/courses/c1/lessons/l1/parts/p3': () =>
+      new Response(null, { status: 204 }),
+    'teacher/courses/c1/lessons/l1/parts/p3/delete-impact': () =>
+      json({ affectedStudents: 0 }),
+    ...routes,
+  })
+  open(lessonPath, linkState)
+  await screen.findByRole('list', { name: en.parts.listLabel })
+  await waitFor(() => expect(headButton('Quiz', 'Delete')).toBeTruthy())
+  fireEvent.click(headButton('Quiz', 'Delete')!)
+  fireEvent.click(
+    within(screen.getByRole('dialog')).getByRole('button', {
+      name: en.parts.delete.confirm,
+    }),
+  )
+  await within(main()).findByText(en.parts.loadFailed)
+  const retry = within(main()).getByRole('button', { name: en.ui.tryAgain })
+  return { sent, retry }
+}
+
+test('[web-content-structure/R12-S11] "Try again" of the parts list waits for a running item request or list read', async () => {
+  const left = () => json([row('p2', 'Dialogues', 1)])
+  for (const run of [
+    'create 404',
+    'create 201',
+    'first load 404',
+    'first load 404, part listed',
+  ]) {
+    const firstLoad = run.startsWith('first load')
+    // given the list alert, and the create of an item in "Vocabulary" held (in the last
+    // two runs its first items request, and the parts request after its 404)
+    const answer = held(() =>
+      run === 'create 201' ? json(theory('new', 'N'), 201) : problem(404),
+    )
+    const list = held(
+      run === 'first load 404, part listed'
+        ? () => json(partsOfL1.slice(0, 2))
+        : left,
+    )
+    let items = 0
+    const { sent, retry } = await failListAfterDelete(
+      firstLoad ? list.route : left,
+      {
+        [itemsOf('p1')]: () => {
+          items++
+          if (firstLoad) return answer.route()
+          return items === 1 ? json([]) : answer.route()
+        },
+      },
+    )
+    if (!firstLoad) {
+      fireEvent.click(
+        within(partItem('Vocabulary')).getByRole('button', {
+          name: en.items.add,
+        }),
+      )
+      fireEvent.click(
+        within(
+          screen.getByRole('list', { name: en.items.picker.label }),
+        ).getAllByRole('button')[0],
+      )
+    } else {
+      await answer.release()
+      await waitFor(() => expect(sent.lists).toBe(3))
+    }
+    const before = sent.lists
+
+    // when the teacher presses "Try again"
+    retry.focus()
+    fireEvent.click(retry)
+
+    // then no parts request is sent and the button stays enabled with focus on it
+    expect(sent.lists).toBe(before)
+    expect(retry.hasAttribute('disabled')).toBe(false)
+    expect(retry.hasAttribute('aria-disabled')).toBe(false)
+    expect(document.activeElement).toBe(retry)
+
+    if (run === 'create 201') {
+      await answer.release()
+      await waitFor(() =>
+        expect(
+          within(partItem('Vocabulary')).getByRole('list', {
+            name: 'Items in “Vocabulary”',
+          }),
+        ).toBeTruthy(),
+      )
+      fireEvent.click(retry)
+      await waitFor(() => expect(sent.lists).toBe(before + 1))
+    } else if (run === 'first load 404, part listed') {
+      await list.release()
+      // the alert leaves with the focused button, "Vocabulary" stays: "Add part" takes it
+      await waitFor(() =>
+        expect(within(main()).queryByText(en.parts.loadFailed)).toBeNull(),
+      )
+      expect(h2('Vocabulary')).toBeTruthy()
+      await waitFor(() =>
+        expect(document.activeElement).toBe(
+          within(main()).getByRole('button', { name: en.parts.add }),
+        ),
+      )
+    } else {
+      if (run === 'create 404') await answer.release()
+      else await list.release()
+      // "Vocabulary" leaves with its message, and no generic error is shown
+      expect(await within(main()).findByText(en.parts.errors.gone)).toBeTruthy()
+      expect(h2('Vocabulary')).toBeNull()
+      expect(screen.queryByText(en.errors.generic)).toBeNull()
+      expect(sent.lists).toBe(3)
+      // the first load: the focused "Try again" leaves with the alert, "Add part" takes it
+      if (firstLoad) {
+        await waitFor(() =>
+          expect(document.activeElement).toBe(
+            within(main()).getByRole('button', { name: en.parts.add }),
+          ),
+        )
+      }
+    }
+    cleanup()
+  }
+})
+
+test('[web-content-structure/R12-S12] Focus after a successful "Try again" of the parts list', async () => {
+  for (const moved of [false, true]) {
+    // given the list alert, "Try again" pressed with focus on it and the request held
+    const list = held(() =>
+      json([row('p1', 'Vocabulary', 1), row('p2', 'Conversations', 2)]),
+    )
+    const { retry } = await failListAfterDelete(list.route, {
+      [itemsOf('p1')]: () => json([theory('i1', 'A')]),
+    })
+    const item = (await rowsOfPart('Vocabulary'))[0]
+    retry.focus()
+    fireEvent.click(retry)
+
+    // when the list answers, in the second run after focus moved to a row
+    if (moved) item.focus()
+    await list.release()
+
+    // then the alert is gone and the rows are replaced
+    await waitFor(() => expect(h2('Conversations')).toBeTruthy())
+    expect(within(main()).queryByText(en.parts.loadFailed)).toBeNull()
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        moved
+          ? item
+          : within(main()).getByRole('button', { name: en.parts.add }),
+      ),
+    )
+    cleanup()
+  }
+})
+
+test('[web-content-structure/R12-S12] Focus moved to a control that the list answer takes away goes to "Add part"', async () => {
+  // given "Try again" pressed with focus on it, the request held, and focus then on a row
+  const list = held(() => json([row('p2', 'Dialogues', 1)]))
+  const { retry } = await failListAfterDelete(list.route, {
+    [itemsOf('p1')]: () => json([theory('i1', 'A')]),
+  })
+  const item = (await rowsOfPart('Vocabulary'))[0]
+  retry.focus()
+  fireEvent.click(retry)
+  item.focus()
+
+  // when the list answers without that row's part
+  await list.release()
+
+  // then the row has left and "Add part" has focus
+  await waitFor(() => expect(h2('Vocabulary')).toBeNull())
+  await waitFor(() =>
+    expect(document.activeElement).toBe(
+      within(main()).getByRole('button', { name: en.parts.add }),
+    ),
+  )
+})
+
+test('[web-content-structure/R12-S12] Focus moved to a row that the retried items list no longer holds goes to "Add item"', async () => {
+  // given the alert of R3-S12 left by a failed reload after a move, its "Try again" pressed
+  // with the request held, and focus then on the row "One"
+  const retried = held(() => json([theory('w2', 'Two', 1)]))
+  let words = 0
+  wordsBackend(
+    {
+      [itemsOf('p1')]: () => json([theory('i1', 'A')]),
+      [itemsOf('p2')]: () => {
+        words++
+        if (words === 1) {
+          return json([theory('w1', 'One'), theory('w2', 'Two', 2)])
+        }
+        return words === 2 ? problem(500, 'INTERNAL_ERROR') : retried.route()
+      },
+      [`${itemsOf('p2')}/w2/position`]: () => json(theory('w2', 'Two', 1)),
+      [itemsOf('p3')]: () => json([theory('i3', 'C')]),
+    },
+    () => 'kept',
+  )
+  open(`${lessonPath}?item=w2`, linkState)
+  await rowsOfPart('Words')
+  const editor = screen.getByRole('region', { name: en.items.editor.label })
+  fireEvent.click(await within(editor).findByRole('button', { name: /^Up:/ }))
+  const retry = await within(partItem('Words')).findByRole('button', {
+    name: en.ui.tryAgain,
+  })
+  const one = (await rowsOfPart('Words')).find((found) =>
+    found.textContent.includes('One'),
+  )!
+  retry.focus()
+  fireEvent.click(retry)
+  one.focus()
+
+  // when the list answers without "One"
+  await retried.release()
+
+  // then the row has left and "Add item" of "Words" has focus
+  await waitFor(() => expect(one.isConnected).toBe(false))
+  await waitFor(() =>
+    expect(document.activeElement).toBe(
+      within(partItem('Words')).getByRole('button', { name: en.items.add }),
+    ),
+  )
+})
+
+test('[web-content-structure/R12-S10] No empty text under the load alert', async () => {
+  // given only "Vocabulary", its delete answering 204 and the list request after it failing
+  let lists = 0
+  backend({
+    'teacher/courses/c1/lessons/l1/parts': () => {
+      lists++
+      if (lists === 1) return json([row('p1', 'Vocabulary', 1)])
+      return lists === 2 ? problem(500, 'INTERNAL_ERROR') : json([])
+    },
+    'teacher/courses/c1/lessons/l1/parts/p1': () =>
+      new Response(null, { status: 204 }),
+    'teacher/courses/c1/lessons/l1/parts/p1/delete-impact': () =>
+      json({ affectedStudents: 0 }),
+  })
+  open(lessonPath, linkState)
+  await screen.findByRole('list', { name: en.parts.listLabel })
+  await waitFor(() => expect(headButton('Vocabulary', 'Delete')).toBeTruthy())
+
+  // when the teacher deletes "Vocabulary"
+  fireEvent.click(headButton('Vocabulary', 'Delete')!)
+  fireEvent.click(
+    within(screen.getByRole('dialog')).getByRole('button', {
+      name: en.parts.delete.confirm,
+    }),
+  )
+
+  // then the alert is shown without the empty text; "Add part" has focus and the tree keeps
+  // its row
+  await within(main()).findByText(en.parts.loadFailed)
+  expect(screen.queryByText(en.parts.empty)).toBeNull()
+  // nor in Russian, with the same alert read in Russian
+  await act(() => i18next.changeLanguage('ru'))
+  expect(within(main()).getByText(ru.parts.loadFailed)).toBeTruthy()
+  expect(screen.queryByText(ru.parts.empty)).toBeNull()
+  await act(() => i18next.changeLanguage('en'))
+  await waitFor(() =>
+    expect(document.activeElement).toBe(
+      within(main()).getByRole('button', { name: en.parts.add }),
+    ),
+  )
+  expect(within(tree()).getByText(en.tree.noParts)).toBeTruthy()
+
+  // and once "Try again" has loaded an empty list, the text is shown and the alert gone
+  fireEvent.click(within(main()).getByRole('button', { name: en.ui.tryAgain }))
+  expect(await within(main()).findByText(en.parts.empty)).toBeTruthy()
+  expect(within(main()).queryByText(en.parts.loadFailed)).toBeNull()
 })
 
 test('[web-content-items/R15-S1] D27 A draft pick while the open item has unsaved changes asks first', async () => {

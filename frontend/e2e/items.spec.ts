@@ -2499,6 +2499,13 @@ async function box(locator: Locator) {
   return result
 }
 
+// The space between "Add item" and the popover at its right.
+async function pickerGap(page: Page) {
+  const button = await box(addOf(page))
+  const panel = await box(pickerPanel(page))
+  return Math.round(panel.x - (button.x + button.width))
+}
+
 const manyItems = (count: number) =>
   Array.from({ length: count }, (_, index) =>
     item(`i${index + 1}`, `Item number ${index + 1}`, index + 1),
@@ -2556,7 +2563,7 @@ test('[web-content-items/R2-S1] "Add item" shows once a part\'s items have loade
 test('[web-content-items/R2-S2] At 1280 the popover opens right of the button, top aligned, with the overlay shadow and focus on its entry with the inset ring', async ({
   page,
 }) => {
-  // high enough for the fifteen-entry panel to fit
+  // high enough for the sixteen-entry panel to fit
   // below the button (#766, ui-item-reorder: the
   // ninth entry adds 66.8 px, measured; raised from 1000 by 70; ui-item-sort: the tenth entry
   // adds about as much, raised by 70 again; ui-item-word-box: the eleventh, raised by 70 again;
@@ -2565,8 +2572,9 @@ test('[web-content-items/R2-S2] At 1280 the popover opens right of the button, t
   // about 937 px on Linux, and 319 + 937 = 1256 is over the 1252 that 1260 leaves, so raised
   // to 1310; ui-item-embed: the fourteenth entry adds 67 px, about 1004 px on Linux, so raised
   // to 1380; ui-item-label-pictures: the fifteenth entry adds 49 px, the panel is 976 px on macOS
-  // and about 1052 on Linux, and 319 + 1052 is over the 1372 that 1380 leaves, so raised to 1440)
-  await page.setViewportSize({ width: 1280, height: 1440 })
+  // and about 1052 on Linux, and 319 + 1052 is over the 1372 that 1380 leaves, so raised to 1440;
+  // ui-image: the sixteenth entry adds about 49 px, so raised by 80 to 1520)
+  await page.setViewportSize({ width: 1280, height: 1520 })
   await openLesson(page, [item('i1', 'Hello', 1), item('i2', 'Goodbye', 2)])
   const add = addOf(page)
   await add.focus()
@@ -2582,25 +2590,26 @@ test('[web-content-items/R2-S2] At 1280 the popover opens right of the button, t
   )
   expect(shadow).not.toBe('none')
   const entries = pickerEntry(page)
-  await expect(pickerEntries(page)).toHaveCount(15)
-  await expect(pickerEntries(page).nth(1)).toContainText('Video')
-  await expect(pickerEntries(page).nth(2)).toContainText('Link')
-  await expect(pickerEntries(page).nth(3)).toContainText('Embed')
-  await expect(pickerEntries(page).nth(4)).toContainText('Gap fill')
-  await expect(pickerEntries(page).nth(5)).toContainText('List choice')
-  await expect(pickerEntries(page).nth(6)).toContainText(
+  await expect(pickerEntries(page)).toHaveCount(16)
+  await expect(pickerEntries(page).nth(1)).toContainText('Image')
+  await expect(pickerEntries(page).nth(2)).toContainText('Video')
+  await expect(pickerEntries(page).nth(3)).toContainText('Link')
+  await expect(pickerEntries(page).nth(4)).toContainText('Embed')
+  await expect(pickerEntries(page).nth(5)).toContainText('Gap fill')
+  await expect(pickerEntries(page).nth(6)).toContainText('List choice')
+  await expect(pickerEntries(page).nth(7)).toContainText(
     'Gap fill with a word box',
   )
-  await expect(pickerEntries(page).nth(7)).toContainText('Multiple choice')
-  await expect(pickerEntries(page).nth(8)).toContainText('True or false')
-  await expect(pickerEntries(page).nth(9)).toContainText('Number answer')
-  await expect(pickerEntries(page).nth(10)).toContainText('Written answer')
-  await expect(pickerEntries(page).nth(11)).toContainText('Matching')
-  await expect(pickerEntries(page).nth(12)).toContainText('Ordering')
-  await expect(pickerEntries(page).nth(13)).toContainText(
+  await expect(pickerEntries(page).nth(8)).toContainText('Multiple choice')
+  await expect(pickerEntries(page).nth(9)).toContainText('True or false')
+  await expect(pickerEntries(page).nth(10)).toContainText('Number answer')
+  await expect(pickerEntries(page).nth(11)).toContainText('Written answer')
+  await expect(pickerEntries(page).nth(12)).toContainText('Matching')
+  await expect(pickerEntries(page).nth(13)).toContainText('Ordering')
+  await expect(pickerEntries(page).nth(14)).toContainText(
     'Sorting into columns',
   )
-  await expect(pickerEntries(page).nth(14)).toContainText('Picture labels')
+  await expect(pickerEntries(page).nth(15)).toContainText('Picture labels')
   await expect(
     pickerList(page).getByRole('list', { name: 'Gaps' }),
   ).toContainText('Gap fill with a word box')
@@ -2628,6 +2637,9 @@ test('[web-content-items/R2-S2] At 1280 the popover opens right of the button, t
   await expect(
     pickerList(page).getByRole('list', { name: 'Questions' }),
   ).toContainText('Written answer')
+  await expect(
+    pickerList(page).getByRole('list', { name: 'Material' }),
+  ).toContainText('Image')
   await expect(
     pickerList(page).getByRole('list', { name: 'Material' }),
   ).toContainText('Video')
@@ -2664,8 +2676,9 @@ test('[web-content-items/R2-S3] The popover flips up near the bottom edge: its b
   // 937 px on Linux, so raised to 1010; ui-item-embed: the fourteenth entry, 928 px on macOS and
   // about 1004 px on Linux, so raised to 1080; ui-item-label-pictures: the fifteenth entry adds
   // 49 px, 976 px on macOS and about 1053 on Linux, which needs a height of 1053 + 28 = 1081:
-  // raised to 1150, 69 px to spare)
-  const viewportHeight = 1150
+  // raised to 1150, 69 px to spare; ui-image: the sixteenth entry adds about 49 px, raised by
+  // 80 to 1230)
+  const viewportHeight = 1230
   await page.setViewportSize({ width: 1280, height: viewportHeight })
   await openLesson(page, manyItems(30))
   const add = addOf(page)
@@ -2797,7 +2810,7 @@ test('[web-content-items/R2-S9] Tab out of the popover closes it and focus goes 
   const shiftKey = key === 'Tab' ? 'Shift+Tab' : 'Alt+Shift+Tab'
   await addOf(page).click()
   await expect(pickerEntry(page)).toBeFocused()
-  // the Tabs move in turn to "Video", "Link", "Embed", "Gap fill", "List choice", "Gap fill with a word box",
+  // the Tabs move in turn to "Image", "Video", "Link", "Embed", "Gap fill", "List choice", "Gap fill with a word box",
   // "Multiple choice", "True or false", "Number answer", "Written answer", "Matching", "Ordering",
   // "Sorting into columns" and "Picture labels" with the panel open, the next one leaves it
   await page.keyboard.press(key)
@@ -2829,6 +2842,8 @@ test('[web-content-items/R2-S9] Tab out of the popover closes it and focus goes 
   await page.keyboard.press(key)
   await expect(pickerEntries(page).nth(14)).toBeFocused()
   await page.keyboard.press(key)
+  await expect(pickerEntries(page).nth(15)).toBeFocused()
+  await page.keyboard.press(key)
   await expect(pickerList(page)).toHaveCount(0)
   // the next control after the panel: the empty part's "Delete", never <body>
   await expect(
@@ -2853,8 +2868,8 @@ test('[web-content-items/R2-S10] A press on a row closes the popover and also se
   // (#766, ui-item-reorder: raised from 1000 by 70, the ninth entry's 66.8 px; ui-item-sort:
   // raised by 70 again; ui-item-word-box: the eleventh entry, raised by 70 again; ui-item-link: the thirteenth, by 70, and by 30 more to 1310, as in R2-S2, for Linux fonts; ui-item-embed: the
   // fourteenth, raised by 70; ui-item-label-pictures: the
-  // fifteenth, raised to 1440 as in R2-S2)
-  await page.setViewportSize({ width: 1280, height: 1440 })
+  // fifteenth, raised to 1440 as in R2-S2; ui-image: the sixteenth, to 1520)
+  await page.setViewportSize({ width: 1280, height: 1520 })
   await openLesson(page, [item('i1', 'Hello', 1), item('i2', 'Goodbye', 2)])
   await addOf(page).click()
   await expect(pickerList(page)).toBeVisible()
@@ -2914,7 +2929,7 @@ test('[web-content-items/R2-S20] Keyboard: Tab to "Add item", Enter opens with f
   await expect(addOf(page)).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(pickerEntry(page)).toBeFocused()
-  // the panel follows the button in the DOM: the next Tabs move to "Video", "Link", "Embed", "Gap fill", "List choice",
+  // the panel follows the button in the DOM: the next Tabs move to "Image", "Video", "Link", "Embed", "Gap fill", "List choice",
   // "Gap fill with a word box", "Multiple choice", "True or false", "Number answer", "Written answer", "Matching", "Ordering", "Sorting into columns" and "Picture labels", the one after it, from the last entry, leaves the panel
   await page.keyboard.press(key)
   await expect(pickerEntries(page).nth(1)).toBeFocused()
@@ -2959,6 +2974,9 @@ test('[web-content-items/R2-S20] Keyboard: Tab to "Add item", Enter opens with f
   await expect(pickerEntries(page).nth(14)).toBeFocused()
   await expect(pickerList(page)).toHaveCount(1)
   await page.keyboard.press(key)
+  await expect(pickerEntries(page).nth(15)).toBeFocused()
+  await expect(pickerList(page)).toHaveCount(1)
+  await page.keyboard.press(key)
   await expect(pickerList(page)).toHaveCount(0)
   await expect(
     page.getByRole('button', { name: 'Delete: Dialogues' }),
@@ -2974,8 +2992,8 @@ test('[web-content-items/R2-S22] The popover follows its button while the page s
   // (#766, ui-item-reorder: raised from 1000 by 70, the ninth entry's 66.8 px; ui-item-sort:
   // raised by 70 again; ui-item-word-box: the eleventh entry, raised by 70 again; ui-item-link: the thirteenth, by 70, and by 30 more to 1310, as in R2-S2, for Linux fonts; ui-item-embed: the
   // fourteenth, raised by 70; ui-item-label-pictures: the
-  // fifteenth, raised to 1440 as in R2-S2)
-  await page.setViewportSize({ width: 1280, height: 1440 })
+  // fifteenth, raised to 1440 as in R2-S2; ui-image: the sixteenth, to 1520)
+  await page.setViewportSize({ width: 1280, height: 1520 })
   await openLesson(page, manyItems(40))
   const add = addOf(page)
   await add.evaluate((el) => el.scrollIntoView({ block: 'center' }))
@@ -2994,15 +3012,51 @@ test('[web-content-items/R2-S22] The popover follows its button while the page s
     button.x + button.width + 4,
     0,
   )
-  await page.setViewportSize({ width: 1100, height: 1000 })
+  // 1440 and not lower: "Add item" must stay in view (the GIVEN of R2-S22), since a scroll
+  // while it is out of view closes the panel
+  await page.setViewportSize({ width: 1100, height: 1440 })
+  // wait for "Add item" to move as the tree leaves; until then the gap is still the old one
+  await expect.poll(async () => (await box(add)).x).toBeLessThan(button.x)
+  await expect(add).toBeInViewport()
   await expect(pickerList(page)).toBeVisible()
-  await expect
-    .poll(async () => {
-      const a = await box(add)
-      const p = await box(pickerPanel(page))
-      return Math.round(p.x - (a.x + a.width))
-    })
-    .toBe(4)
+  await expect.poll(() => pickerGap(page)).toBe(4)
+})
+
+test('[web-content-items/R2-S22] With nothing to scroll the popover is placed again when the lesson tree leaves and returns', async ({
+  page,
+}) => {
+  // no scroll event can happen, so only the resize itself can place the panel
+  const expectNothingToScroll = async () =>
+    expect(
+      await page.evaluate(
+        () =>
+          window.scrollY === 0 &&
+          document.documentElement.scrollHeight <= window.innerHeight,
+      ),
+    ).toBe(true)
+
+  await page.setViewportSize({ width: 1280, height: 1380 })
+  await openLesson(page, manyItems(2))
+  await addOf(page).click()
+  await expect(pickerList(page)).toBeVisible()
+  await expectNothingToScroll()
+  await expect.poll(() => pickerGap(page)).toBe(4)
+  const buttonX = async () => (await box(addOf(page))).x
+  const wideX = await buttonX()
+
+  // below 80rem the tree leaves the layout and "Add item" moves without changing size; the
+  // wait is for that move, since until then the gap is still the old, right one
+  await page.setViewportSize({ width: 1100, height: 1380 })
+  await expect.poll(buttonX).toBeLessThan(wideX)
+  await expect(pickerList(page)).toBeVisible()
+  await expectNothingToScroll()
+  await expect.poll(() => pickerGap(page)).toBe(4)
+
+  await page.setViewportSize({ width: 1280, height: 1380 })
+  await expect.poll(buttonX).toBe(wideX)
+  await expect(pickerList(page)).toBeVisible()
+  await expectNothingToScroll()
+  await expect.poll(() => pickerGap(page)).toBe(4)
 })
 
 test('[web-content-items/R2-S25] Crossing 64rem with the panel open closes it, popover to inline and inline to popover, focus on "Add item"', async ({
@@ -3098,7 +3152,7 @@ test('[web-content-items/R2-S13] Picking Theory sends the placeholder and the pr
   await expect(entry).toContainText(en.items.adding)
   await expect(entry).toHaveAttribute('aria-busy', 'true')
   await expect(entry).toBeDisabled()
-  // every entry is disabled, "Video", "Link", "Embed", "Gap fill", "List choice", "Gap fill with a word box", "Multiple choice", "True or false", "Number answer", "Written answer", "Matching", "Ordering", "Sorting into columns" and "Picture labels" too
+  // every entry is disabled, "Image", "Video", "Link", "Embed", "Gap fill", "List choice", "Gap fill with a word box", "Multiple choice", "True or false", "Number answer", "Written answer", "Matching", "Ordering", "Sorting into columns" and "Picture labels" too
   await expect(pickerEntries(page).nth(1)).toBeDisabled()
   await expect(pickerEntries(page).nth(2)).toBeDisabled()
   await expect(pickerEntries(page).nth(3)).toBeDisabled()
@@ -3113,6 +3167,7 @@ test('[web-content-items/R2-S13] Picking Theory sends the placeholder and the pr
   await expect(pickerEntries(page).nth(12)).toBeDisabled()
   await expect(pickerEntries(page).nth(13)).toBeDisabled()
   await expect(pickerEntries(page).nth(14)).toBeDisabled()
+  await expect(pickerEntries(page).nth(15)).toBeDisabled()
   await expect(pickerList(page)).toBeVisible()
   await expect(addOf(page)).toHaveAttribute('aria-expanded', 'true')
   expect((await box(entry)).width).toBeCloseTo(before.width, 0)
@@ -3333,8 +3388,8 @@ test('[web-content-items/R2-S23] A locked panel whose button scrolled out stays 
   // banner, which left no room at 800, measured on macOS; more on Linux fonts; nine entries:
   // 728.9 px with the banner, measured on macOS) (#766, ui-item-reorder: raised from 900 by 70,
   // the ninth entry's 66.8 px; ui-item-sort: raised by 70 again; ui-item-word-box: raised by 70 again; ui-item-link: by 70 again;
-  // ui-item-label-pictures: the fifteenth entry, by 70)
-  await page.setViewportSize({ width: 1280, height: 1250 })
+  // ui-item-label-pictures: the fifteenth entry, by 70; ui-image: the sixteenth, by 80)
+  await page.setViewportSize({ width: 1280, height: 1330 })
   await openLesson(page, manyItems(30))
   const held = gate()
   await mockCreate(page, async (route) => {
@@ -3454,8 +3509,8 @@ test('[web-content-items/R2-S26] While a create runs every other request is igno
   // ui-item-video: about 888 px on Linux below a button whose top is at 319 px is 1207, over the
   // 1202 that 1210 leaves, so raised to 1260; ui-item-link: the thirteenth entry adds 49, raised to 1310;
   // ui-item-embed: the fourteenth, raised by 70; ui-item-label-pictures: the
-  // fifteenth, raised to 1440 as in R2-S2)
-  await page.setViewportSize({ width: 1280, height: 1440 })
+  // fifteenth, raised to 1440 as in R2-S2; ui-image: the sixteenth, to 1520)
+  await page.setViewportSize({ width: 1280, height: 1520 })
   await openBusy(page)
   const held = gate()
   const bodies = await mockCreate(page, async (route) => {
@@ -4338,7 +4393,9 @@ test('[web-content-items/R3-S20] The dialog is locked while the request runs, an
   await expect(dialogOf(page)).toBeVisible()
   held.release()
 
-  await expect(dialogOf(page).getByRole('alert')).toHaveText(en.errors.generic)
+  await expect(dialogOf(page).getByRole('alert')).toHaveText(
+    en.errors.INTERNAL_ERROR,
+  )
   await expect(confirmOf(page)).toHaveText('Delete item')
   await expect(keepOf(page)).toBeEnabled()
   await expect(confirmOf(page)).toBeFocused()

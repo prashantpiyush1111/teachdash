@@ -373,6 +373,8 @@ test('[web-student-content/R2-S5] The title falls back to "Course"', async () =>
   for (const lookup of [
     failing,
     () => Response.json([{ id: '99', title: 'X' }]),
+    // a malformed entry fails the lookup, though the opened course is well formed
+    () => Response.json([{ id: '11', title: 'Basic English' }, { id: '12' }]),
   ]) {
     // given a lookup that is held, then answers with a failure or without the id
     const held = pending()
@@ -548,6 +550,24 @@ test('[web-student-content/R2-S9] The lessons fail to load and Try again works',
     expect(screen.queryByText(en.studentLessons.empty)).toBeNull()
     view.unmount()
   }
+})
+
+test('[web-student-content/R2-S9] A list with a malformed lesson is the load error', async () => {
+  // given two well-formed lessons and one without a title
+  backend(() =>
+    Response.json([lessonList[0], { id: '2', open: false }, lessonList[2]]),
+  )
+
+  // when
+  open()
+
+  // then
+  const alert = await screen.findByRole('alert')
+  expect(alert.textContent).toBe(en.studentLessons.loadFailed)
+  expect(tryAgain()).toBeTruthy()
+  expect(screen.queryByText(lessonList[0].title)).toBeNull()
+  expect(screen.queryByText(en.studentLessons.empty)).toBeNull()
+  expect(screen.queryByRole('list')).toBeNull()
 })
 
 test('[web-student-content/R2-S12] Only a student reaches the page, and a session end is handled', async () => {
@@ -735,3 +755,47 @@ test('[web-client/R49-S4] A lesson link writes the user id, and the lesson page 
     view.unmount()
   }
 })
+
+test.each([
+  ['success', lessons],
+  ['failure', failing],
+  ['404', () => problem(404, 'COURSE_NOT_FOUND')],
+] as const)(
+  '[web-student-content/R2-S15] A retry of the lessons leaves focus where the student moved it (%s)',
+  async (outcome, answer) => {
+    // given a failed load and a held retry
+    backend(failing)
+    open()
+    await screen.findByRole('alert')
+    const held = pending()
+    backend(() => held.promise)
+
+    // when the student moves to "Teachers" before the answer
+    tryAgain().focus()
+    fireEvent.click(tryAgain())
+    await waitFor(() =>
+      expect(tryAgain().getAttribute('aria-disabled')).toBe('true'),
+    )
+    const link = within(
+      screen.getByRole('navigation', { name: en.rail.label }),
+    ).getByRole('link', { name: en.rail.teachers })
+    link.focus()
+    held.finish(answer())
+
+    // then focus stays there and the answer is shown
+    if (outcome === 'success') {
+      await screen.findByRole('list', { name: en.studentLessons.listLabel })
+    } else if (outcome === 'failure') {
+      await waitFor(() =>
+        expect(tryAgain().getAttribute('aria-disabled')).toBeNull(),
+      )
+      expect(screen.getByRole('alert').textContent).toBe(
+        en.studentLessons.loadFailed,
+      )
+    } else {
+      await screen.findByText(en.studentLessons.notFound)
+      expect(screen.queryByRole('button', { name: en.ui.tryAgain })).toBeNull()
+    }
+    expect(document.activeElement).toBe(link)
+  },
+)

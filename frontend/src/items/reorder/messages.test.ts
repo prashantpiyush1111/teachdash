@@ -276,3 +276,36 @@ test('[web-item-reorder/R2-S32] a message goes to an entry by its id, whatever i
   expect([...placed.hint.keys()]).toEqual([7])
   expect([...placed.causes.keys()]).toEqual([9])
 })
+
+test('[web-item-reorder/R2-S40] the characters are those of the units as emitted, in UTF-16 code units', () => {
+  const over = { 'payload.entries': ['TOO_LONG'] }
+  const units = (first: string, rest: string) => [
+    first,
+    ...Array.from({ length: 19 }, () => rest),
+  ]
+  const letters500 = units('a'.repeat(500), 'b'.repeat(500))
+  expect(reorderErrors(snap('sentences', letters500))).toBeNull()
+  expect(reorderErrors(snap('sentences', [...letters500, ' ']))).toEqual(over)
+  const emoji = units('\u{1F600}'.repeat(250), '\u{1F603}'.repeat(250))
+  expect(reorderErrors(snap('sentences', emoji))).toBeNull()
+  expect(reorderErrors(snap('sentences', [...emoji, 'a']))).toEqual(over)
+})
+
+test('[web-item-reorder/R2-S42] over 200 units and exactly 10,000 characters give the units line alone', () => {
+  // 201 units: 199 of 50 characters and 2 of 25
+  const units = [
+    ...Array.from({ length: 199 }, () => 'a'.repeat(50)),
+    'b'.repeat(25),
+    'c'.repeat(25),
+  ]
+  const entries = Array.from({ length: 9 }, (_, at) =>
+    units.slice(at * 25, (at + 1) * 25),
+  )
+  const placed = reorderMessages(
+    { 'payload.entries': ['TOO_LONG'] },
+    snap('sentences', ...entries),
+  )
+  expect(placed.list).toEqual([
+    { key: 'items.reorder.errors.totalTooMany', values: { max: 200 } },
+  ])
+})

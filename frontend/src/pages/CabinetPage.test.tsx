@@ -348,6 +348,24 @@ test('[web-student-content/R1-S6] A response that is not a list is a load error'
   }
 })
 
+test('[web-student-content/R1-S6] A list with a malformed course is a load error', async () => {
+  // given two well-formed courses and one without a title
+  backend(() => Response.json([courseList[0], { id: '12' }, courseList[2]]))
+
+  // when
+  open()
+
+  // then
+  const alert = await screen.findByRole('alert')
+  expect(alert.textContent).toBe(en.studentCourses.loadFailed)
+  expect(tryAgain()).toBeTruthy()
+  expect(screen.queryByText(courseList[0].title)).toBeNull()
+  expect(screen.queryByText(en.studentCourses.empty)).toBeNull()
+  expect(
+    screen.queryByRole('list', { name: en.studentCourses.listLabel }),
+  ).toBeNull()
+})
+
 test('[web-student-content/R1-S7] The join status stays above the list', async () => {
   // given a student who has just joined, with two courses
   backend(() => Response.json(courseList.slice(0, 2)))
@@ -445,3 +463,43 @@ test("[web-client/R49-S4] The course link of the student's home writes the user 
     view.unmount()
   }
 })
+
+test.each([
+  ['success', three],
+  ['failure', failing],
+] as const)(
+  '[web-student-content/R1-S10] A retry of the courses leaves focus where the student moved it (%s)',
+  async (outcome, answer) => {
+    // given a failed load and a held retry
+    backend(failing)
+    open()
+    await screen.findByRole('alert')
+    const held = pending()
+    backend(() => held.promise)
+
+    // when the student moves to "Teachers" before the answer
+    tryAgain().focus()
+    fireEvent.click(tryAgain())
+    await waitFor(() =>
+      expect(tryAgain().getAttribute('aria-disabled')).toBe('true'),
+    )
+    const link = within(
+      screen.getByRole('navigation', { name: en.rail.label }),
+    ).getByRole('link', { name: en.rail.teachers })
+    link.focus()
+    held.finish(answer())
+
+    // then focus stays there and the answer is shown
+    if (outcome === 'success') {
+      await screen.findByRole('list', { name: en.studentCourses.listLabel })
+    } else {
+      await waitFor(() =>
+        expect(tryAgain().getAttribute('aria-disabled')).toBeNull(),
+      )
+      expect(screen.getByRole('alert').textContent).toBe(
+        en.studentCourses.loadFailed,
+      )
+    }
+    expect(document.activeElement).toBe(link)
+  },
+)

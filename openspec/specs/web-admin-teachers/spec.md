@@ -758,9 +758,9 @@ The page SHALL show a labelled search field with `q` in the URL (a search replac
 - **WHEN** the admin opens the teacher page
 - **THEN** the heading has no count and the list area shows the alert "The students could not be loaded." with a separate secondary "Try again" button
 - **AND** while the retry is pending the alert and "Try again" stay, the button keeps its label, is marked `aria-disabled="true"` (not natively disabled), a press sends no second request, and focus stays on that same button
-- **AND** a successful retry shows the table and the count, or the empty text when the list is empty, and moves focus to the h1, not to `<body>`
-- **AND** a failed retry keeps the alert and "Try again", and focus is on "Try again", not on `<body>`
-- **AND** a retry that answers 404 shows the not-found state of R7-S9 and moves focus to the h1
+- **AND** a successful retry shows the table and the count, or the empty text when the list is empty, and, when the admin has not moved focus meanwhile, moves focus to the h1, not to `<body>`
+- **AND** a failed retry keeps the alert and "Try again", and, when the admin has not moved focus meanwhile, focus is on "Try again", not on `<body>`
+- **AND** a retry that answers 404 shows the not-found state of R7-S9 and, when the admin has not moved focus meanwhile, moves focus to the h1
 - **AND** after a failed lookup together with a failed students request, a retry sends the students request and the lookup again, so the title and the flag can be filled
 - **AND** below 64rem the count's empty line stays under the heading on the load error and while the retry is pending, so a successful retry's count moves nothing below the header (web-client R42-S5)
 
@@ -769,7 +769,7 @@ The page SHALL show a labelled search field with `q` in the URL (a search replac
 - **WHEN** the admin opens `/admin/teachers/<id>` by a direct open
 - **THEN** the title reads "Teacher", a danger message with `role="alert"` says "This teacher could not be found." (Russian «Учитель не найден.») and no count or table is shown
 - **AND** a link "Back to Teachers" (Russian «К списку учителей») to `/admin` is shown and opens the Teachers page
-- **AND** after a retry that answered 404 the h1 has focus
+- **AND** after a retry that answered 404 the h1 has focus, when the admin has not moved focus meanwhile
 - **AND** the page is not the application's not-found page and keeps its title bar and rail
 
 #### Scenario: web-admin-teachers/R7-S10 A reload or a direct open finds the title by lookup
@@ -810,3 +810,9 @@ The page SHALL show a labelled search field with `q` in the URL (a search replac
 - **GIVEN** the teacher page is shown
 - **WHEN** the admin presses "Try again" after an error, or reloads, and a request gets 401
 - **THEN** the login page is shown with the translated "your session has ended" message, and after logging in again the admin's page is shown
+
+#### Scenario: web-admin-teachers/R7-S16 A retry leaves focus where the admin moved it
+- **GIVEN** the students request failed and the retried one is held, answering 200 with students in one run, 500 in a second and 404 `NOT_FOUND` in a third
+- **WHEN** the admin presses "Try again", moves focus to the "Teachers" link of the rail while the request runs, and the answer then arrives
+- **THEN** focus stays on "Teachers"
+- **AND** the first run shows the table, the second the load-error alert with "Try again", and the third the not-found state of R7-S9

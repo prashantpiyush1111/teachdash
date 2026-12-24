@@ -9,7 +9,7 @@ keyboard.
 
 ### Requirement: R1 The student's course list
 
-`/student` SHALL keep its heading, banner and join status and SHALL list the courses from `GET /api/student/courses` as a short link list capped at `--home-width`: one row per course in the backend's order, the title only, as a link to `/student/courses/<id>`. It SHALL show loading, empty (generic text, no link) and load-error states (a non-list 200 is a load error), and fit 360 and 320 CSS px in `en` and `ru`.
+`/student` SHALL keep its heading, banner and join status and SHALL list the courses from `GET /api/student/courses` as a short link list capped at `--home-width`: one row per course in the backend's order, the title only, as a link to `/student/courses/<id>`. It SHALL show loading, empty (generic text, no link) and load-error states (a non-list 200 or a malformed course is a load error), and fit 360 and 320 CSS px in `en` and `ru`.
 
 #### Scenario: web-student-content/R1-S1 The student's courses are listed as links
 - **GIVEN** the backend returns three courses for a logged-in student
@@ -41,13 +41,14 @@ keyboard.
 - **WHEN** the student opens `/student`
 - **THEN** an alert "Your courses could not be loaded." (Russian «Не удалось загрузить курсы.») and a separate secondary "Try again" button are shown under the h1, with no list
 - **AND** while the retry is pending the alert and the button stay, the button keeps its label, is marked `aria-disabled="true"` (not natively disabled), a press sends no second request, and focus stays on it
-- **AND** a successful retry shows the list or the empty text and moves focus to the h1, not to `<body>`
-- **AND** a failed retry keeps the alert and the button, and focus is on "Try again"
+- **AND** a successful retry shows the list or the empty text and, when the student has not moved focus meanwhile, moves focus to the h1, not to `<body>`
+- **AND** a failed retry keeps the alert and the button, and, when the student has not moved focus meanwhile, focus is on "Try again"
 
 #### Scenario: web-student-content/R1-S6 A response that is not a list is a load error
 - **GIVEN** the backend answers 200 with a body that is not a list
 - **WHEN** the student opens `/student`
 - **THEN** the page shows the load-error alert and "Try again" of R1-S5, never the empty text or a list
+- **AND** a list that holds a malformed course (a null entry, no usable id (a non-empty string or a number), or a title that is not a string) is the same load error, even when its other courses are well formed: never a partial list
 
 #### Scenario: web-student-content/R1-S7 The join status stays above the list
 - **GIVEN** a student who has just joined a teacher by the join link, with two courses
@@ -66,6 +67,12 @@ keyboard.
 - **WHEN** each opens `/student`, and the student presses "Try again"
 - **THEN** the admin and the teacher go where the guard sends their role, the visitor goes to the login page, and no courses request is sent
 - **AND** the student's 401 shows the login page with the translated "your session has ended" message
+
+#### Scenario: web-student-content/R1-S10 A retry of the courses leaves focus where the student moved it
+- **GIVEN** the courses request failed and the retried one is held, succeeding in one run and failing in a second
+- **WHEN** the student presses "Try again", moves focus to the "Teachers" link of the rail or tab bar while the request runs, and the answer then arrives
+- **THEN** focus stays on "Teachers"
+- **AND** the first run shows the course list and the second the load-error alert with "Try again"
 
 ### Requirement: R2 The lesson list of one course
 
@@ -106,7 +113,7 @@ keyboard.
 - **GIVEN** the lessons request answers 404 (a course not assigned to the student, an unknown id or a malformed id)
 - **WHEN** the student opens `/student/courses/<id>`
 - **THEN** the page shows the h1 "Course" (Russian «Курс»), also when the student came from the course link with a title in the router state, a danger status message "This course could not be found." (Russian «Курс не найден.») with `role="alert"` and a link "Go to Home" (Russian «На главную») to `/student`, and no list
-- **AND** the same state is shown when a retry answers 404, with focus on the h1
+- **AND** the same state is shown when a retry answers 404, and then, when the student has not moved focus meanwhile, focus is on the h1
 
 #### Scenario: web-student-content/R2-S7 A course with no lessons
 - **GIVEN** the lessons request returns `[]`
@@ -123,8 +130,8 @@ keyboard.
 - **WHEN** the student opens the course
 - **THEN** an alert "The lessons could not be loaded." (Russian «Не удалось загрузить уроки.») and a separate secondary "Try again" button are shown, with no list
 - **AND** while the retry is pending the alert and the button stay, the button keeps its label, is `aria-disabled="true"`, a press sends no second request, and focus stays on it
-- **AND** a successful retry shows the list or the empty text and moves focus to the h1; a failed retry keeps focus on "Try again"
-- **AND** a 200 whose body is not a list is the same load error, never the empty text
+- **AND** a successful retry shows the list or the empty text and, when the student has not moved focus meanwhile, moves focus to the h1; a failed retry keeps the alert and, on the same condition, focus on "Try again"
+- **AND** a 200 whose body is not a list, or whose list holds a malformed lesson (a null entry, no usable id (a non-empty string or a number), or a title that is not a string), is the same load error, never the empty text or a partial list
 
 #### Scenario: web-student-content/R2-S10 The page fits a phone screen and has a back button
 - **GIVEN** a course with a 200-character title and lessons with 100-character titles, open and closed
@@ -155,6 +162,12 @@ keyboard.
 - **WHEN** the rows are shown
 - **THEN** the hovered open row has the `--color-surface-sunken` fill only where the device can hover, the row has `--radius`, and the focused row shows the focus ring of the course rows (`--border-width-strong`, `--color-focus-ring`, inset by `--border-width-strong`), whole and not clipped by the list
 - **AND** the closed row "Numbers" has no hover fill and no focus ring, and at 360 CSS px the link row is as wide as the band and at least `--control-height` high
+
+#### Scenario: web-student-content/R2-S15 A retry of the lessons leaves focus where the student moved it
+- **GIVEN** the lessons request failed and the retried one is held, answering 200 in one run, 500 in a second and 404 in a third
+- **WHEN** the student presses "Try again", moves focus to the "Teachers" link of the rail or tab bar while the request runs, and the answer then arrives
+- **THEN** focus stays on "Teachers"
+- **AND** the first run shows the lesson list, the second the load-error alert with "Try again", and the third the not-found state of R2-S6
 
 ### Requirement: R3 The lesson page reads a lesson through the registry views
 
@@ -440,6 +453,85 @@ An answered item SHALL show its result once as an icon and a word (correct, wron
 - **WHEN** the student opens the lesson
 - **THEN** the note of R5-S5 and the item result line are shown, with no list "Result per gap" and no "Right answer" line
 - **AND** the two inputs still hold "cat" and "dog"
+
+### Requirement: R6 The teacher's verdict and comment on the result
+A correct or wrong result the teacher checked SHALL show a line under the result word saying so, with its date. A teacher's comment SHALL show at the end of the result block, with its date, whatever the result is. Both are plain text, never clipped, never repeat the result word, and are gone once a new send replaces the answer.
+
+#### Scenario: web-student-content/R6-S1 A checked result shows the verdict line under the word
+- **GIVEN** (a component test, browser time zone UTC, UI language `en`) free-text answers entries with `result` `wrong`, `checkedAt` "2026-12-21T09:30:00Z", and with `result` `correct` and the same `checkedAt`
+- **WHEN** the page is shown
+- **THEN** under "Not correct" (and under "Correct") a paragraph reads "Checked by your teacher on December 21, 2026" at `--text-base`, weight regular, in `--color-text-muted`, starting at the horizontal position of the result word (the offset of web-student-content/R5-S9)
+- **AND** the result word is shown once and the paragraph holds neither "Correct" nor "Not correct"
+
+#### Scenario: web-student-content/R6-S2 A comment follows the rows in a box
+- **GIVEN** a gap-fill entry of two gaps with `marks` `["correct", "wrong"]`, `checkedAt` null, `comment` "Check the second gap", `commentedAt` "2026-12-22T18:00:00Z", UI language `en`, time zone UTC
+- **WHEN** the page is shown
+- **THEN** the block reads, in this order, the item result "Not correct", the list "Result per gap", then a box with the label "Comment from your teacher on December 22, 2026" and the text "Check the second gap"
+- **AND** the box has the `--color-surface-sunken` fill, `--radius`, padding `--space-group`, no border, no shadow and no side bar, the text is `--text-base` in `--color-text` and the label is muted, and no "Checked by your teacher" line is shown
+
+#### Scenario: web-student-content/R6-S3 No verdict line without a teacher's check
+- **GIVEN** entries (a unit test, one case per row): `result` `correct` with `checkedAt` null (auto-checked); `unchecked` with `checkedAt` "2026-12-21T09:30:00Z"; `wrong` with `checkedAt` ""; `wrong` with `checkedAt` 5 (not a string); `wrong` with `checkedAt` absent; `result` "other" with a `checkedAt`
+- **WHEN** each is rendered
+- **THEN** no case shows a "Checked by your teacher" line, the `unchecked` case reads "Waiting for the teacher" alone, the "other" case shows no result line (web-student-content/R5-S8) and nothing throws
+
+#### Scenario: web-student-content/R6-S4 The comment shows for every result and when the item changed
+- **GIVEN** entries with a comment "Well done" and `commentedAt` null, with `result` `unchecked`, `correct` (auto-checked, `checkedAt` null) and `wrong`, and a gap-fill entry with `itemChanged` true, `result` `wrong`, `checkedAt` "2026-12-21T09:30:00Z" and a comment, and an entry with an unknown `result` "other" and a comment
+- **WHEN** the page is shown
+- **THEN** each shows its box with the label "Comment from your teacher" (no date) and "Well done", the `unchecked` one under "Waiting for the teacher" and with no verdict line
+- **AND** the changed item shows the note, the result line, the verdict line "Checked by your teacher on December 21, 2026" (the teacher checked the stored answer), no rows (web-student-content/R5-S5) and the comment box
+- **AND** the "other" entry shows no result line and no verdict line, and shows the comment box
+
+#### Scenario: web-student-content/R6-S5 A blank comment and a malformed date never break the result
+- **GIVEN** entries with `comment` null, "", "   \n ", and 7 (not a string); entries with `checkedAt` "not a date" and `commentedAt` "31.31.2026" with a comment; the UI language `en`
+- **WHEN** each is rendered
+- **THEN** a missing, blank or non-string comment shows no box and no label
+- **AND** `checkedAt` "not a date" on a `wrong` result shows the line "Checked by your teacher" without a date, and the comment with `commentedAt` "31.31.2026" shows the label "Comment from your teacher" without a date and the text
+- **AND** nothing throws and the result word is shown as usual
+
+#### Scenario: web-student-content/R6-S6 Dates are shown in the browser's time zone
+- **GIVEN** `checkedAt` and `commentedAt` "2026-12-21T23:30:00Z", the browser time zone Pacific/Auckland (Playwright `timezoneId`), UI language `en`, and a second run with time zone UTC
+- **WHEN** the page is shown
+- **THEN** the first run reads "Checked by your teacher on December 22, 2026" and "Comment from your teacher on December 22, 2026", the second the 21st
+- **AND** neither shows a time of day
+
+#### Scenario: web-student-content/R6-S7 A long comment is kept whole as text
+- **GIVEN** a comment of 2000 characters with line breaks, an emoji, a 60-letter word without spaces, the text `<b>bold</b> **x** https://example.com`, at 360 CSS px
+- **WHEN** the page is shown
+- **THEN** the text is complete in the box with its line breaks, the long word breaks inside the box, the markup, the asterisks and the address appear as typed (no bold, no link, no new element, no tab stop), the box is no wider than the column, the page has no horizontal scroll, and no part is clipped or ended with an ellipsis
+- **AND** the box has no `lang` attribute
+
+#### Scenario: web-student-content/R6-S8 A new send removes the verdict and the comment
+- **GIVEN** a free-text item shown with "Not correct", the verdict line and a comment, and the student sends a new answer, the PUT answered 200 and the re-read answer having `result` `unchecked`, `checkedAt`, `comment` and `commentedAt` null (backend answers R11, R13)
+- **WHEN** the student presses "Send" and the answers are read again
+- **THEN** during the request the old block stays with `aria-busy` as web-student-content/R4-S5 says, and after the re-read the block reads "Waiting for the teacher" alone, with no verdict line and no box
+- **AND** when the PUT answers 200 but the re-read fails, the partial result line shows alone, with no stale verdict line and no box
+
+#### Scenario: web-student-content/R6-S9 The student sees the teacher's verdict and comment from the real backend
+- **GIVEN** (Playwright against the real backend) a student who answered a free-text item, and the teacher then sets the result `wrong` and the comment "See the second sentence" for that answer through the teacher's endpoints (answers R10, R12)
+- **WHEN** the student opens the lesson
+- **THEN** the item shows "Not correct", the line "Checked by your teacher on" and the date of the check, computed in the test with the same `Intl.DateTimeFormat` options (`dateStyle: 'long'`, UI language) in the browser's time zone, and the comment box with "See the second sentence" and its date
+- **AND** after the student sends a new answer the block reads "Waiting for the teacher" with no verdict line and no box
+
+### Requirement: R7 The verdict and the comment in Russian, on phones and by keyboard
+With the UI language `ru` the verdict line and the comment SHALL read in Russian in neutral tone (`design-code.md` "Copy and languages"). They SHALL fit 360 and 320 CSS px and 200% zoom in both languages, add no tab stop, heading, ARIA role or live region, and read in the order of the result word, the verdict line, the rows and the comment.
+
+#### Scenario: web-student-content/R7-S1 The verdict and the comment read in Russian
+- **GIVEN** the UI language `ru`, the browser time zone UTC, a free-text entry `wrong` with `checkedAt` "2026-12-21T09:30:00Z", `comment` "Проверьте второе предложение" and `commentedAt` "2026-12-22T18:00:00Z", and in a second run `checkedAt` "not a date", `commentedAt` null
+- **WHEN** the page is shown
+- **THEN** the first run reads «Неверно», «Проверено учителем: 21 декабря 2026 г.», the label «Комментарий учителя от 22 декабря 2026 г.» and the text
+- **AND** the second run reads «Проверено учителем» and the label «Комментарий учителя», and no text of the lines is English
+
+#### Scenario: web-student-content/R7-S2 The verdict and the comment fit a phone in both languages
+- **GIVEN** the UI language `en` in one run and `ru` in another, at 360 and 320 CSS px and at 200% zoom, an answered item with a verdict, the date line and a comment of 2000 characters with a 60-letter word without spaces
+- **WHEN** the page is shown
+- **THEN** the verdict line wraps under the word's offset, the box fills the column, the text wraps, nothing is clipped, the page has no horizontal scroll, and the last answer is not hidden by the fixed tab bar
+
+#### Scenario: web-student-content/R7-S3 No new tab stop, role or announcement, and the reading order
+- **GIVEN** a lesson page with a teacher-checked answer with a comment, once with the keyboard and once as the accessibility tree
+- **WHEN** the student tabs through the page, and a re-send runs
+- **THEN** the tab order is the same as for the same page without the verdict and the comment, and no tab stop is inside the result block
+- **AND** the verdict line and the comment have no heading and no `role` of their own, the DOM order is the result word, the verdict line, the rows and the comment
+- **AND** the live region announces only the result word after the send, and no new live region exists
 
 ### Requirement: R8 A student starts one item again, and an item in sent homework is read-only
 

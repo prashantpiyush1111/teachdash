@@ -230,7 +230,7 @@ The control SHALL check the size before sending against the limits of `GET /api/
 
 #### Scenario: web-media/R3-S8 A network failure keeps the file for a retry
 - **GIVEN** the control and a fake XHR that fails with status 0 once and then answers 201 (a browser test)
-- **WHEN** a file is uploaded and fails, and the person presses "Try again"
+- **WHEN** a file is uploaded and fails, and the person presses "Try again"; in a second run the same happens, except that the request fails as soon as the control shows the file as uploading
 - **THEN** the control shows the file name and an error with "Try again" under it ("The connection was lost. The file was not uploaded."), focus is on "Choose file" and "Try again" is the next tab stop
 - **AND** "Try again" sends the already prepared file again without preparing it a second time and ends in the success of web-media/R2-S9
 

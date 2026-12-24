@@ -5,6 +5,7 @@
 export const MIN_ENTRIES = 1
 export const MAX_ENTRIES = 25
 export const MAX_TOTAL_UNITS = 200
+export const MAX_TOTAL_LENGTH = 10_000
 export const MIN_UNITS = 2
 export const MAX_UNITS = 25
 export const MAX_HINT_LENGTH = 100

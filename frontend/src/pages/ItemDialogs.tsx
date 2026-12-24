@@ -58,14 +58,11 @@ export function DeleteItemDialog({
     // `onGone`), so the line never stays on "Counting students…".
     let closes = false
     count.hold()
-    // Any failure shows `errors.generic`, as a failed add or move does (a 404 never gets here).
+    // A failure shows the translated text of its code, as the lesson and part delete dialogs
+    // do (a 404 never gets here).
     await run(
       async () => {
-        try {
-          closes = (await send()) !== 'ignored'
-        } catch {
-          throw new Error('The item request failed')
-        }
+        closes = (await send()) !== 'ignored'
       },
       () => false,
     )

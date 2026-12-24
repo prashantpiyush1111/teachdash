@@ -56,11 +56,13 @@ The backend calls a language model through one HTTP adapter that speaks OpenAI-c
 | Variable | Meaning |
 | --- | --- |
 | `LLM_BASE_URL` | Provider base URL without `/chat/completions`. Empty means not configured. |
-| `LLM_MODEL` | Model name sent in each request. Empty means not configured. |
+| `LLM_MODEL` | Default model name, used by every feature without its own model. Empty leaves those features not configured. |
+| `LLM_MODEL_TRANSLATION` | Model for translation. Unset, empty or blank means `LLM_MODEL`. |
+| `LLM_MODEL_IMPORT` | Model for import extraction. Unset, empty or blank means `LLM_MODEL`. |
 | `LLM_API_KEY` | Provider key, sent as a Bearer token. A production secret (SOPS file, see Production secrets); never logged. Empty means not configured. |
-| `LLM_MAX_TOKENS_FIELD` | `max_tokens` (default when unset, empty or blank) or `max_completion_tokens`. Any other value stops the backend at start. |
+| `LLM_MAX_TOKENS_FIELD` | `max_tokens` (default when unset, empty or blank) or `max_completion_tokens`, one value for every model. Any other value stops the backend at start. |
 
-When any of the first three is blank, the backend starts and logs one warning, the rest of the application is unaffected, and every LLM call answers 503 `LLM_UNAVAILABLE` at once without a request to any provider. The LLM is not part of `/actuator/health`. Timeouts are 5 s to connect and 60 s to read (`teachdash.llm.connect-timeout` and `teachdash.llm.read-timeout`).
+A feature (translation, import) is configured when `LLM_BASE_URL`, `LLM_API_KEY` and its resolved model (its own variable, else `LLM_MODEL`) are not blank. Otherwise the backend starts and logs one warning naming the features that are not configured, the rest of the application is unaffected, and their LLM calls answer 503 `LLM_UNAVAILABLE` at once without a request to any provider. A new translation model misses the translation cache: cached translations of the old model are not served and expire by themselves, so provider calls rise for a while. The LLM is not part of `/actuator/health`. Timeouts are 5 s to connect and 60 s to read (`teachdash.llm.connect-timeout` and `teachdash.llm.read-timeout`).
 
 Data location: provider not chosen yet; record its data location when chosen.
 
@@ -68,7 +70,7 @@ Candidate providers that accept OpenAI-style chat completions with `image_url` d
 
 1. Newer OpenAI and reasoning models reject `max_tokens` and want `max_completion_tokens`: set `LLM_MAX_TOKENS_FIELD`.
 2. Reasoning tokens count as output and can exhaust a small limit, giving an empty answer; that is a 502 `LLM_PROVIDER_ERROR`, and its tokens are still counted.
-3. Azure OpenAI uses the deployment name as `LLM_MODEL`, and whether a static key works as a Bearer token is unverified.
+3. Azure OpenAI uses the deployment name as the value of `LLM_MODEL`, `LLM_MODEL_TRANSLATION` and `LLM_MODEL_IMPORT`, and whether a static key works as a Bearer token is unverified.
 
 ### Daily limits and usage records
 

@@ -1,5 +1,6 @@
 import { apiRequest } from './client'
 import { fetchAllPages } from './pages'
+import { toId } from './toId'
 
 export type Student = {
   id: string
@@ -33,13 +34,22 @@ function requireString(body: unknown, key: string): string {
 }
 
 function toStudent(raw: unknown): Student {
-  const item = raw as Record<string, unknown>
+  const item = raw as Record<string, unknown> | null
+  const id = toId(item?.id)
+  if (
+    id === undefined ||
+    typeof item?.name !== 'string' ||
+    typeof item.email !== 'string' ||
+    typeof item.timeZone !== 'string'
+  ) {
+    throw new Error('Response is not a student')
+  }
   const language = item.nativeLanguage
   return {
-    id: String(item.id),
-    name: String(item.name),
-    email: String(item.email),
-    timeZone: String(item.timeZone),
+    id,
+    name: item.name,
+    email: item.email,
+    timeZone: item.timeZone,
     nativeLanguage:
       typeof language === 'string' && language !== '' ? language : undefined,
   }

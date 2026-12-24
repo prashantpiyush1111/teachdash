@@ -54,7 +54,7 @@ public class HttpLlmClient implements LlmClient {
 	@Override
 	public LlmResponse complete(LlmRequest request) {
 		String feature = request.feature() == null ? "unknown" : request.feature();
-		if (!properties.configured()) {
+		if (!properties.configured(request.feature())) {
 			meters.counter("llm.calls", "feature", feature, "outcome", "unavailable").increment();
 			throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "LLM_UNAVAILABLE");
 		}
@@ -181,7 +181,7 @@ public class HttpLlmClient implements LlmClient {
 			parts.add(Map.of("type", "image_url", "image_url", Map.of("url", url)));
 		}
 		Map<String, Object> body = new LinkedHashMap<>();
-		body.put("model", properties.model());
+		body.put("model", properties.modelFor(request.feature()));
 		body.put(properties.maxTokensField(), request.maxOutputTokens());
 		body.put("messages", List.of(
 				Map.of("role", "system", "content", request.systemText()),

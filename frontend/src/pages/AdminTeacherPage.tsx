@@ -21,6 +21,7 @@ import { ApiError } from '../api/client'
 import { FrameBanner } from '../ui/AppFrame'
 import { DataTable, DataTableRow, type DataTableColumn } from '../ui/DataTable'
 import { ErrorWithRetry } from '../ui/ErrorWithRetry'
+import { focusUnmoved } from '../ui/focusUnmoved'
 import { LiveStatus } from '../ui/LiveStatus'
 import { Page, PageContent } from '../ui/Page'
 import { PageHeader } from '../ui/PageHeader'
@@ -165,6 +166,7 @@ function TeacherView({ teacherId }: { teacherId: string }) {
   }, [load])
 
   useLayoutEffect(() => {
+    if (!focusUnmoved(retryButton.current)) return
     if (settled === 'title') {
       ;(document.querySelector('main h1') as HTMLElement | null)?.focus()
     }

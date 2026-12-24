@@ -13,6 +13,7 @@ import { App } from '../App'
 import en from '../i18n/en.json'
 import { setWide } from '../test-viewport'
 import { emptyStatuses, statusTexts } from '../test-status'
+import { waitForFocus } from '../test-focus'
 
 const fetchMock = vi.fn()
 
@@ -1252,4 +1253,62 @@ test('[web-client/R49-S4] "Results" writes the user id, and the results page is 
     ).toBeTruthy()
     view.unmount()
   }
+})
+
+test.each([
+  ['success', () => json(lessonList)],
+  ['failure', () => problem(500, 'INTERNAL_ERROR')],
+  ['404', () => problem(404, 'NOT_FOUND')],
+] as const)(
+  '[web-course-students/R3-S15] A retry leaves focus where the teacher moved it (%s)',
+  async (outcome, answer) => {
+    // given a failed load and a held retry
+    backend({ [LESSONS]: () => problem(500, 'INTERNAL_ERROR') })
+    open(linkState)
+    await screen.findByRole('alert')
+    const retry = held()
+    backend({ [LESSONS]: () => retry.response })
+
+    // when the teacher moves to "Courses" before the answer
+    tryAgain().focus()
+    fireEvent.click(tryAgain())
+    await waitFor(() =>
+      expect(tryAgain().getAttribute('aria-disabled')).toBe('true'),
+    )
+    const link = within(
+      screen.getByRole('navigation', { name: en.rail.label }),
+    ).getByRole('link', { name: en.rail.courses })
+    link.focus()
+    retry.release(answer())
+
+    // then focus stays there and the answer is shown
+    if (outcome === 'success') {
+      await screen.findByRole('table', { name: a.tableLabel })
+    } else if (outcome === 'failure') {
+      await waitFor(() =>
+        expect(tryAgain().getAttribute('aria-disabled')).toBeNull(),
+      )
+      expect(screen.getByRole('alert').textContent).toContain(a.loadFailed)
+    } else {
+      await screen.findByText(a.notAssigned)
+      expect(screen.queryByRole('button', { name: en.ui.tryAgain })).toBeNull()
+    }
+    expect(document.activeElement).toBe(link)
+  },
+)
+
+test('A retry answered 404 while focus stayed focuses the h1', async () => {
+  // given a failed load
+  backend({ [LESSONS]: () => problem(500, 'INTERNAL_ERROR') })
+  open(linkState)
+  await screen.findByRole('alert')
+  backend({ [LESSONS]: () => problem(404, 'NOT_FOUND') })
+
+  // when "Try again" is pressed and focus stays on it
+  tryAgain().focus()
+  fireEvent.click(tryAgain())
+
+  // then the not-assigned state is shown with focus on the h1
+  await screen.findByText(a.notAssigned)
+  await waitForFocus(() => screen.getByRole('heading', { level: 1 }))
 })

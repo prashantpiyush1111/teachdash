@@ -17,6 +17,7 @@ import en from '../../i18n/en.json'
 import ru from '../../i18n/ru.json'
 import { setWide } from '../../test-viewport'
 import fieldStyles from '../../ui/Field.module.css'
+import iconStyles from '../../ui/icons.module.css'
 import { catalogueRowOf } from '../catalogue'
 import {
   ITEM_TYPES,
@@ -2537,3 +2538,198 @@ test('[web-item-reorder/R2-S34] A marked field that takes the focus on a press i
   area(1).focus()
   expect(scroll).toHaveBeenCalled()
 })
+
+// The total-length cap: 10,000 characters in the units of all entries.
+
+const YA = 'Я'.repeat(250)
+const YU = 'Ю'.repeat(250)
+const HINT_100 = 'h'.repeat(100)
+const underCap = () =>
+  payloadOf(
+    'sentences',
+    ...Array.from({ length: 20 }, () => e([YA, YU], HINT_100)),
+  )
+const counterTexts = () =>
+  Array.from(groupEl().querySelectorAll(`.${rowStyles.counter}`)).map(
+    (counter) => counter.textContent,
+  )
+const lengthCounter = () =>
+  within(groupEl()).queryByText(
+    i18next.language === 'ru'
+      ? /^Символов во всех заданиях: /
+      : /^Characters in all entries: /,
+  )
+const lengthLine = {
+  en: `Use at most 10,000${NBSP}characters in all entries.`,
+  ru: `Во всех заданиях допускается не больше 10${NBSP}000${NBSP}символов.`,
+}
+const unitsLine = () => tr('errors.totalTooMany', { max: 200 })
+
+test.each(UIS)(
+  '[web-item-reorder/R2-S39] 10,000 characters in all pass, and 10,001 stop the Save with a counter and a list-level line, UI language $ui',
+  async ({ ui }) => {
+    // (a) 10,000 characters in the units, hints not counted: one request
+    await start(ui, underCap(), { [patch]: savesAs })
+    fireEvent.change(hintInput(1), { target: { value: 'g'.repeat(100) } })
+    expect(lengthCounter()).toBeNull()
+    await press()
+    expect(checks.at(-1)).toBeNull()
+    await waitFor(() => expect(writes()).toEqual([patch]))
+    cleanup()
+    fetchMock.mockReset()
+    // (b) 10,001: the counter shows before "Save"
+    await start(ui, underCap(), { [patch]: savesAs })
+    typeText(1, `${YA}Я\n${YU}`)
+    const counter = lengthCounter()!
+    const counterText = {
+      en: 'Characters in all entries: 10,001 of 10,000',
+      ru: `Символов во всех заданиях: 10${NBSP}001 из 10${NBSP}000`,
+    }[ui]
+    expect(counter).not.toBeNull()
+    expect(counter.textContent).toBe(counterText)
+    expect(counterTexts()).toEqual([
+      tr('entryCounter', { count: 20, max: 25 }),
+      tr('totalCounter', { count: 40, max: 200 }),
+      counterText,
+    ])
+    expect(counter.className).toContain(rowStyles.over)
+    expect(counter.querySelector('svg')!.getAttribute('class')).toBe(
+      iconStyles.small,
+    )
+    expect(css).toMatch(/\.counter \{[^}]*font-variant-numeric: tabular-nums/)
+    expect(css).toMatch(
+      /\.counter\.over \{[^}]*color: var\(--color-danger-text\)/,
+    )
+    expect(
+      counter.closest('[aria-live], [role="status"], [role="alert"]'),
+    ).toBeNull()
+    expect(counter.getAttribute('role')).toBeNull()
+    expect(saveButton().disabled).toBe(false)
+    expect(area(1).disabled).toBe(false)
+    // "Save": no request, one line, no mark, the banner, focus on "Save"
+    await press()
+    expect(writes()).toEqual([])
+    expect(checks.at(-1)).toEqual({ 'payload.entries': ['TOO_LONG'] })
+    expect(listLines()).toEqual([lengthLine[ui]])
+    expect(marked()).toEqual([])
+    await waitFor(() => expect(banner()).not.toBeNull())
+    expect(banner()!.textContent).toBe(bundle().errors.VALIDATION_FAILED)
+    await waitFor(() => expect(document.activeElement).toBe(saveButton()))
+  },
+)
+
+const fiftyWords = (count: number) =>
+  Array.from({ length: count }, (_, at) =>
+    (at % 2 ? 'b' : 'a').repeat(50),
+  ).join(' ')
+
+test.each(UIS)(
+  '[web-item-reorder/R2-S41] With both caps broken both lines show, and the characters counter goes once the total is back at the cap, UI language $ui',
+  async ({ ui }) => {
+    await fill(ui, 'words', [
+      ...Array.from({ length: 8 }, () => fiftyWords(25)),
+      fiftyWords(2),
+    ])
+    await press()
+    expect(writes()).toEqual([])
+    const both = [unitsLine(), lengthLine[ui]]
+    expect(listLines()).toEqual(both)
+    expect(totalCounter().className).toContain(rowStyles.over)
+    expect(lengthCounter()!.className).toContain(rowStyles.over)
+    expect(lengthCounter()!.textContent).toBe(
+      {
+        en: 'Characters in all entries: 10,100 of 10,000',
+        ru: `Символов во всех заданиях: 10${NBSP}100 из 10${NBSP}000`,
+      }[ui],
+    )
+    expect(marked()).toEqual([])
+    // 200 units, 10,000 characters: the counter goes at once, the lines stay
+    typeText(9, '')
+    expect(lengthCounter()).toBeNull()
+    expect(totalCounter().textContent).toBe(
+      tr('totalCounter', { count: 200, max: 200 }),
+    )
+    expect(totalCounter().className).not.toContain(rowStyles.over)
+    expect(listLines()).toEqual(both)
+    await press()
+    expect(checks.at(-1)).toEqual({
+      'payload.entries[8].units': ['REQUIRED'],
+    })
+    expect(listLines()).toEqual([])
+    expect(lines(9)).toEqual([REQUIRED()])
+    expect(marked()).toEqual([area(9)])
+  },
+)
+
+const unitsOf = (count: number, size: number) =>
+  Array.from({ length: count }, (_, at) => (at % 2 ? 'b' : 'a').repeat(size))
+const CASES_42 = [
+  {
+    id: '(a) over the length',
+    payload: () => {
+      const under = underCap()
+      under.entries[0] = e([`${YA}Я`, YU], HINT_100)
+      return under
+    },
+    lines: (ui: Ui) => [lengthLine[ui]],
+  },
+  {
+    id: '(b) over both',
+    payload: () =>
+      payloadOf(
+        'sentences',
+        ...Array.from({ length: 25 }, () => e(unitsOf(9, 50))),
+      ),
+    lines: (ui: Ui) => [unitsLine(), lengthLine[ui]],
+  },
+  {
+    id: '(c) over neither',
+    payload: () => payloadOf('sentences', e(['a', 'b']), e(['c', 'd'])),
+    lines: () => [unitsLine()],
+  },
+  {
+    id: '(d) too many entries',
+    payload: () =>
+      payloadOf(
+        'sentences',
+        ...Array.from({ length: 26 }, () => e(unitsOf(2, 200))),
+      ),
+    lines: () => [tr('errors.entriesTooMany', { max: 25 })],
+  },
+]
+
+test.each(UIS.flatMap((each) => CASES_42.map((one) => ({ ...each, one }))))(
+  '[web-item-reorder/R2-S42] A 400 TOO_LONG for the entries is read against the snapshot of the Save press, $one.id, UI language $ui',
+  async ({ ui, one }) => {
+    passCheck = true
+    await start(ui, one.payload(), {
+      [patch]: () => invalid([err('payload.entries', 'TOO_LONG')]),
+    })
+    fireEvent.change(hintInput(1), { target: { value: 'changed' } })
+    await press()
+    await waitFor(() => expect(writes()).toEqual([patch]))
+    await waitFor(() => expect(listLines()).toEqual(one.lines(ui)))
+    expect(marked()).toEqual([])
+    await waitFor(() => expect(banner()).not.toBeNull())
+  },
+  20000,
+)
+
+test('[web-item-reorder/R2-S43] A change of the title only of a stored item over the cap is stopped in the client', async () => {
+  const entry = e(['a'.repeat(500), ...Array(24).fill('b'.repeat(500))])
+  await start('en', payloadOf('sentences', ...Array(8).fill(entry)), {
+    [patch]: savesAs,
+  })
+  const title = () =>
+    within(pane()).getByLabelText(
+      en.items.editor.titleLabel,
+    ) as HTMLInputElement
+  fireEvent.change(title(), { target: { value: 'Long one' } })
+  await press()
+  expect(writes()).toEqual([])
+  expect(listLines()).toEqual([lengthLine.en])
+  expect(lengthCounter()!.textContent).toBe(
+    'Characters in all entries: 100,000 of 10,000',
+  )
+  expect(title().value).toBe('Long one')
+}, 20000)

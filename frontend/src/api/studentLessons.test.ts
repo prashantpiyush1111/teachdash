@@ -116,6 +116,9 @@ test('the answers are read from the answers path and a body that is not a list t
       locked: true,
       acceptedAnswers: [['b']],
       marks: ['wrong'],
+      checkedAt: null,
+      comment: null,
+      commentedAt: null,
     },
     expect.objectContaining({ itemId: '10', locked: false }),
     expect.objectContaining({ itemId: '11', locked: false }),
@@ -146,6 +149,40 @@ test('the lesson delete is a DELETE to the answers path and a 409 or 404 is an A
   const error = await deleteLessonAnswers('c', 'l').catch((e: unknown) => e)
   expect(error).toBeInstanceOf(ApiError)
   expect((error as ApiError).status).toBe(404)
+})
+
+test('the answers keep checkedAt, comment and commentedAt as strings and read anything else as null', async () => {
+  reply([
+    {
+      itemId: 1,
+      result: 'wrong',
+      checkedAt: '2026-03-05T21:30:00Z',
+      comment: 'Check the tense.',
+      commentedAt: '2026-03-06T08:00:00Z',
+    },
+    { itemId: 2, result: 'correct' },
+    {
+      itemId: 3,
+      result: 'wrong',
+      checkedAt: null,
+      comment: null,
+      commentedAt: null,
+    },
+    {
+      itemId: 4,
+      result: 'wrong',
+      checkedAt: 5,
+      comment: { a: 1 },
+      commentedAt: true,
+    },
+  ])
+  const answers = await listAnswers('c', 'l')
+  expect(answers.map((a) => [a.checkedAt, a.comment, a.commentedAt])).toEqual([
+    ['2026-03-05T21:30:00Z', 'Check the tense.', '2026-03-06T08:00:00Z'],
+    [null, null, null],
+    [null, null, null],
+    [null, null, null],
+  ])
 })
 
 test('an answer is sent with PUT to the item path', async () => {

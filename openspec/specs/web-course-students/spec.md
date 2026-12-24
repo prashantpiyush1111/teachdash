@@ -80,6 +80,7 @@ The course page (web-content-structure R5) SHALL show, once the course and lesso
 - **AND** in the second run a neutral banner with `role="status"` reads "You have no students yet. Add a student on the Students page first.", followed by the link "Go to students" to `/teacher/students` and the single button "Close"
 - **AND** in the third run a neutral banner with `role="status"` reads "All your students are already assigned to this course." with the single button "Close"
 - **AND** in the second and third runs there is no select and no "Assign" button, and focus is on "Close" (not on the link, not on `<body>`); when the list answers with none or all-assigned after a retry or while focus was on "Cancel", focus is on "Close"
+- **AND** a 200 whose list holds a malformed student (a null entry, no usable id (a non-empty string or a number), or a name, email or time zone that is not a string) is the load error of the first run: no select, never a partial list of students
 
 #### Scenario: web-course-students/R1-S11 A student that no longer exists
 - **GIVEN** the assign dialog is open and the `PUT` is answered with 404 `NOT_FOUND`, the course check `GET /api/teacher/courses/c1` answers 200 and the students list no longer holds that student
@@ -212,7 +213,7 @@ Each student's name in the course page's Students section (R1) SHALL link to `/t
 - **WHEN** the teacher opens the student's lessons page
 - **THEN** in the first run the `h1` and the text "Loading…" in the body are shown, with no table
 - **AND** in the second run an alert "The lessons could not be loaded." is shown with a separate secondary "Try again" button and no table
-- **AND** when the teacher presses "Try again" the button is busy and keeps focus while the request is pending; after a successful answer the table is shown and focus is on the `h1`, and after another failure the alert stays and focus stays on "Try again"
+- **AND** when the teacher presses "Try again" the button is busy and keeps focus while the request is pending; after a successful answer the table is shown and, when the teacher has not moved focus meanwhile, focus is on the `h1`; after another failure the alert stays and, on the same condition, focus stays on "Try again"
 
 #### Scenario: web-course-students/R3-S5 A course without lessons
 - **GIVEN** the backend returns `[]` for the student's lessons
@@ -276,6 +277,12 @@ Each student's name in the course page's Students section (R1) SHALL link to `/t
 - **GIVEN** a signed-in admin in one run, a signed-in student in a second run and a signed-out visitor in a third
 - **WHEN** the person opens `/teacher/courses/c1/students/s1`
 - **THEN** as for every route under `/teacher` (web-auth R2-S1 and R2-S4), the admin is sent to `/admin`, the student to `/student` and the visitor to the login page, and no lessons or students request for the course is made in any run
+
+#### Scenario: web-course-students/R3-S15 A retry leaves focus where the teacher moved it
+- **GIVEN** the lessons request failed and the retried one is held, answering 200 in one run, 500 in a second and 404 `NOT_FOUND` in a third
+- **WHEN** the teacher presses "Try again", moves focus to the "Courses" link of the rail while the request runs, and the answer then arrives
+- **THEN** focus stays on "Courses"
+- **AND** the first run shows the table, the second the load-error alert with "Try again", and the third the not-assigned alert of R3-S9
 
 ### Requirement: R4 The student's lessons page in Russian, on phones and by keyboard
 
@@ -349,8 +356,8 @@ Each row of the student's lessons page (R3) SHALL hold a link "Results" to `/tea
 - **GIVEN** (Playwright with `page.route`) the answers request fails with status 500, and in the first run the next request answers 200 with one answered item, in a second run it fails again, and in a third run it answers 404 `NOT_FOUND`
 - **WHEN** the teacher opens the results page from the link and presses "Try again"
 - **THEN** the page shows the `h1`, the back link and an alert "The results could not be loaded." with a separate secondary "Try again" button and no items
-- **AND** while the retry is pending the button is busy (`aria-disabled="true"`, not natively disabled) and keeps focus; in the first run the item is shown and focus is on the `h1`; in the second run the alert stays and focus stays on "Try again"
-- **AND** in the third run the page shows the not-found state of R5-S7 and focus is on the `h1`
+- **AND** while the retry is pending the button is busy (`aria-disabled="true"`, not natively disabled) and keeps focus; in the first run the item is shown and, when the teacher has not moved focus meanwhile, focus is on the `h1`; in the second run the alert stays and, on the same condition, focus stays on "Try again"
+- **AND** in the third run the page shows the not-found state of R5-S7 and, when the teacher has not moved focus meanwhile, focus is on the `h1`
 
 #### Scenario: web-course-students/R5-S7 Not found is one state for every cause
 - **GIVEN** (Playwright against the real backend) teacher A's course `c1` with the student "Anna Smith" and the lesson "Greetings", UI language `en`, and the answers request answered 404 `NOT_FOUND` in each of the first four runs: the student was unassigned after the teacher opened the student's page; the lesson was deleted; teacher B (who owns neither) opens the address of teacher A; the address has the malformed lesson id `not-a-uuid`; and in a fifth run the answers request answers 200 with one answered item and the course read answers 404 (as R6-S8 run 4); a sixth run repeats the first at 360 CSS px
@@ -407,6 +414,12 @@ Each row of the student's lessons page (R3) SHALL hold a link "Results" to `/tea
 - **WHEN** the teacher logs in, opens the course, follows the link "Anna Smith" of the Students table, and activates "Results: Greetings"
 - **THEN** the results page shows the `h1` "Results: Greetings", the `h2` "Cats", the result "Not correct", the first gap marked right with "kitty" and the second marked wrong with "dog" and "Right answer:" followed by its accepted answers (R6-S1)
 - **AND** the teacher never sees the student's form or a Send button
+
+#### Scenario: web-course-students/R5-S16 A retry leaves focus where the teacher moved it
+- **GIVEN** the results page opened from the link, the answers request failed and the retried one held, answering with one answered item in one run and 404 `NOT_FOUND` in a second
+- **WHEN** the teacher presses "Try again", moves focus to the back link above the `h1` while the request runs, and the answer then arrives
+- **THEN** focus stays on the back link
+- **AND** the first run shows the item and the second the not-found state of R5-S7
 
 ### Requirement: R6 The result of each answered item
 

@@ -150,6 +150,7 @@ test("[web-profile/R1-S4] Profile Back has a localized label and opens the user'
           if (url === '/api/me') return userResponse(role)
           if (url.startsWith('/api/admin/teachers'))
             return Response.json({ items: [], total: 0 })
+          if (url === '/api/student/courses') return Response.json([])
           return languagesResponse()
         })
         const view = open(path)

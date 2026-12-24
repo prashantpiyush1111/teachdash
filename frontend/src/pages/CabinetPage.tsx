@@ -11,6 +11,7 @@ import { listMyCourses, type StudentCourse } from '../api/studentCourses'
 import { useAuth, type Role } from '../auth/AuthProvider'
 import { FrameBanner } from '../ui/AppFrame'
 import { ErrorWithRetry } from '../ui/ErrorWithRetry'
+import { focusUnmoved } from '../ui/focusUnmoved'
 import { Page } from '../ui/Page'
 import { cabinetTitle } from '../ui/Rail'
 import { ShortLinkItem, ShortLinkList } from '../ui/ShortLinkList'
@@ -89,6 +90,7 @@ export function CabinetPage({ role }: { role: Extract<Role, 'STUDENT'> }) {
   }, [load])
 
   useLayoutEffect(() => {
+    if (!focusUnmoved(retryButton.current)) return
     if (settled === 'title') title.current?.focus()
     if (settled === 'retry') retryButton.current?.focus()
   }, [settled])

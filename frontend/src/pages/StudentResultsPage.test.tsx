@@ -749,3 +749,37 @@ test("[web-client/R49-S2] The results page takes nothing from another teacher's 
     view.unmount()
   }
 })
+
+test.each([
+  ['success', () => Response.json([cats])],
+  ['404', () => problem(404, 'NOT_FOUND')],
+] as const)(
+  '[web-course-students/R5-S16] A retry leaves focus where the teacher moved it (%s)',
+  async (outcome, answer) => {
+    // given a failed load and a held retry
+    backend({ [paths.answers]: failing })
+    open()
+    await screen.findByRole('alert')
+    const held = gate(answer)
+    backend({ [paths.answers]: held.route })
+
+    // when the teacher moves to the back link before the answer
+    tryAgain().focus()
+    fireEvent.click(tryAgain())
+    await waitFor(() =>
+      expect(tryAgain().getAttribute('aria-disabled')).toBe('true'),
+    )
+    const back = screen.getByRole('link', { name: 'Back: Anna Smith' })
+    back.focus()
+    await held.release()
+
+    // then focus stays there and the answer is shown
+    if (outcome === 'success') {
+      await screen.findByRole('heading', { level: 2, name: 'Cats' })
+    } else {
+      await screen.findByText(en.lessonResults.notFound)
+      expect(screen.queryByRole('button', { name: en.ui.tryAgain })).toBeNull()
+    }
+    expect(document.activeElement).toBe(back)
+  },
+)

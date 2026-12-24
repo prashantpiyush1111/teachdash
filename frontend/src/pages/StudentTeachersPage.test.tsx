@@ -376,6 +376,21 @@ test('[web-student-teachers/R1-S9] A response that is not a list is a load error
   }
 })
 
+test('[web-student-teachers/R1-S9] A list with a malformed teacher is a load error', async () => {
+  // given a teacher without a name
+  backend(() => Response.json([{ id: '5' }]))
+
+  // when
+  open()
+
+  // then
+  const alert = await screen.findByRole('alert')
+  expect(alert.textContent).toBe(en.studentTeachers.loadFailed)
+  expect(tryAgain()).toBeTruthy()
+  expect(within(screen.getByRole('main')).queryByText('undefined')).toBeNull()
+  expect(screen.queryByText(en.studentTeachers.empty)).toBeNull()
+})
+
 test('[web-student-teachers/R1-S10] A failed Log out shows the banner on the page', async () => {
   for (const wide of [true, false]) {
     // given
@@ -442,3 +457,43 @@ test('[web-client/R36-S11] A failed Log out shows an error on the student Teache
     }
   }
 })
+
+test.each([
+  ['success', anna],
+  ['failure', failing],
+] as const)(
+  '[web-student-teachers/R1-S11] A retry leaves focus where the student moved it (%s)',
+  async (outcome, answer) => {
+    // given a failed load and a held retry
+    backend(failing)
+    open()
+    await screen.findByRole('alert')
+    const held = pending()
+    backend(() => held.promise)
+
+    // when the student moves to "Home" before the answer
+    tryAgain().focus()
+    fireEvent.click(tryAgain())
+    await waitFor(() =>
+      expect(tryAgain().getAttribute('aria-disabled')).toBe('true'),
+    )
+    const link = within(
+      screen.getByRole('navigation', { name: en.rail.label }),
+    ).getByRole('link', { name: en.rail.home })
+    link.focus()
+    held.finish(answer())
+
+    // then focus stays there and the answer is shown
+    if (outcome === 'success') {
+      await within(screen.getByRole('main')).findByText('Anna Smith')
+    } else {
+      await waitFor(() =>
+        expect(tryAgain().getAttribute('aria-disabled')).toBeNull(),
+      )
+      expect(screen.getByRole('alert').textContent).toBe(
+        en.studentTeachers.loadFailed,
+      )
+    }
+    expect(document.activeElement).toBe(link)
+  },
+)
