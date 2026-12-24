@@ -447,6 +447,12 @@
     "reload": "Reload",
     "resultLoadFailed": "Your answer was sent, but the details of the result could not be loaded.",
     "itemChanged": "The teacher changed this item after your answer.",
+    "review": {
+      "checked": "Checked by your teacher",
+      "checkedOn": "Checked by your teacher on {{date}}",
+      "comment": "Comment from your teacher",
+      "commentOn": "Comment from your teacher on {{date}}"
+    },
     "result": {
       "correct": "Correct",
       "wrong": "Not correct",

@@ -23,6 +23,7 @@ import {
   type AnyItemTypeEntry,
 } from '../items/registry'
 import { theoryEntry } from '../items/theory/entry'
+import { longDate } from '../test-dates'
 import { setWide } from '../test-viewport'
 import { waitForFocus } from '../test-focus'
 
@@ -2539,4 +2540,323 @@ test("[web-client/R49-S3] The lesson page takes nothing from another student's s
     noOldTitle()
     view.unmount()
   }
+})
+
+// --- The teacher's verdict and comment on the result (web-student-content R6, R7) ---
+
+const CHECKED = '2026-12-21T09:30:00Z'
+const COMMENTED = '2026-12-22T09:00:00Z'
+const CHECKED_EN = longDate(CHECKED, 'en')
+const COMMENTED_EN = longDate(COMMENTED, 'en')
+const CHECKED_RU = longDate(CHECKED, 'ru')
+const COMMENTED_RU = longDate(COMMENTED, 'ru')
+const forms = (container: HTMLElement) => [
+  ...container.querySelectorAll('form'),
+]
+const resultBlock = (form: HTMLFormElement) =>
+  [...form.children].at(-1) as HTMLElement
+
+test('[web-student-content/R6-S2] A comment follows the rows in a box', async () => {
+  // given a two-gap entry, auto-checked, with a comment
+  backend(lesson, {
+    [ANSWERS]: () =>
+      Response.json([
+        entryOf('i3', {
+          answer: ['cat', 'dog'],
+          marks: ['correct', 'wrong'],
+          acceptedAnswers: [['cat'], ['mat']],
+          checkedAt: null,
+          comment: 'Check the second gap',
+          commentedAt: COMMENTED,
+        }),
+      ]),
+  })
+
+  // when
+  const { container } = open()
+  await ready()
+
+  // then the block reads: result word, rows, comment box
+  const block = resultBlock(forms(container)[1])
+  const children = [...block.children]
+  expect(children.map((child) => child.tagName)).toEqual(['P', 'OL', 'DIV'])
+  expect(children[0].textContent).toBe(en.studentLesson.result.wrong)
+  expect(children[1].getAttribute('aria-label')).toBe(
+    en.items.gapFill.result.perGap,
+  )
+  expect(children[2].textContent).toBe(
+    `Comment from your teacher on ${COMMENTED_EN}Check the second gap`,
+  )
+  // and no verdict line
+  expect(screen.queryByText(/Checked by your teacher/)).toBeNull()
+})
+
+test('[web-student-content/R6-S4] The comment shows for every result and when the item changed', async () => {
+  // given comments on unchecked, correct, wrong, a changed item and an unknown result
+  const base = { comment: 'Well done', commentedAt: null, checkedAt: null }
+  backend(
+    () =>
+      Response.json({
+        id: '5',
+        title: 'Greetings',
+        parts: [
+          {
+            id: 'p1',
+            title: 'Practice',
+            items: ['a', 'b', 'c', 'd', 'e'].map((id) => ({
+              id,
+              type: 'gap-fill',
+              title: id,
+              content: gapContent(1),
+            })),
+          },
+        ],
+      }),
+    {
+      [ANSWERS]: () =>
+        Response.json([
+          entryOf('a', { ...base, result: 'unchecked', marks: [null] }),
+          entryOf('b', { ...base, result: 'correct', marks: ['correct'] }),
+          entryOf('c', { ...base, result: 'wrong' }),
+          entryOf('d', {
+            ...base,
+            itemChanged: true,
+            checkedAt: CHECKED,
+            comment: 'Changed',
+          }),
+          entryOf('e', { ...base, result: 'other', checkedAt: CHECKED }),
+        ]),
+    },
+  )
+
+  // when
+  const { container } = open()
+  await screen.findByText('Practice')
+  await act(async () => {})
+  const [a, b, c, d, e] = forms(container).map(resultBlock)
+
+  // then the first three show the undated box, the unchecked one under the waiting line
+  for (const block of [a, b, c]) {
+    expect(within(block).getByText('Comment from your teacher')).toBeTruthy()
+    expect(within(block).getByText('Well done')).toBeTruthy()
+  }
+  expect(within(a).getByText(en.studentLesson.result.unchecked)).toBeTruthy()
+  expect(screen.queryAllByText(/Checked by your teacher/)).toHaveLength(1)
+
+  // and the changed item: note, result, verdict, no rows, comment
+  expect([...d.children].map((child) => child.textContent)).toEqual([
+    en.studentLesson.itemChanged,
+    `${en.studentLesson.result.wrong}Checked by your teacher on ${CHECKED_EN}`,
+    'Comment from your teacher' + 'Changed',
+  ])
+  expect(within(d).queryByRole('list')).toBeNull()
+
+  // and the unknown result: no result line and no verdict line, the box last
+  expect(e.querySelector(':scope > p')).toBeNull()
+  expect(e.textContent).not.toContain('Checked by your teacher')
+  expect(e.lastElementChild?.textContent).toBe(
+    'Comment from your teacherWell done',
+  )
+})
+
+test('[web-student-content/R6-S8] A new send removes the verdict and the comment', async () => {
+  // given a checked answer with a comment, a held PUT, then an unchecked re-read
+  const held = pending()
+  let reads = 0
+  backend(lesson, {
+    [ANSWERS]: () => {
+      reads += 1
+      return Response.json([
+        reads === 1
+          ? entryOf('i3', {
+              answer: ['a', 'b'],
+              checkedAt: CHECKED,
+              comment: 'Look again',
+              commentedAt: COMMENTED,
+            })
+          : entryOf('i3', {
+              result: 'unchecked',
+              answer: ['x', ''],
+              marks: [null, null],
+              checkedAt: null,
+              comment: null,
+              commentedAt: null,
+            }),
+      ])
+    },
+    [PUT_I3]: () => held.promise as unknown as Response,
+  })
+  const { container } = open()
+  await ready()
+  const form = forms(container)[1]
+  expect(within(form).getByText('Look again')).toBeTruthy()
+
+  // when the student sends
+  fireEvent.click(sendButtons()[1])
+  await waitFor(() => expect(screen.getByText('Sending…')).toBeTruthy())
+
+  // then during the request the old block stays with aria-busy
+  expect(resultBlock(form).getAttribute('aria-busy')).toBe('true')
+  expect(within(form).getByText('Look again')).toBeTruthy()
+
+  // and after the re-read: the waiting line alone
+  held.finish(Response.json({ itemId: 'i3', result: 'unchecked' }))
+  await waitFor(() => expect(screen.queryByText('Sending…')).toBeNull())
+  expect(resultBlock(form).textContent).toBe(en.studentLesson.result.unchecked)
+  expect(within(form).queryByText(/Checked by your teacher/)).toBeNull()
+  expect(within(form).queryByText('Look again')).toBeNull()
+})
+
+test('[web-student-content/R6-S8] A failed re-read shows the partial result with no stale verdict or box', async () => {
+  // given a checked answer with a comment, a 200 and a failing re-read
+  let reads = 0
+  backend(lesson, {
+    [ANSWERS]: () => {
+      reads += 1
+      return reads === 1
+        ? Response.json([
+            entryOf('i3', {
+              answer: ['a', 'b'],
+              checkedAt: CHECKED,
+              comment: 'Look again',
+              commentedAt: COMMENTED,
+            }),
+          ])
+        : failing()
+    },
+    [PUT_I3]: () => Response.json({ itemId: 'i3', result: 'correct' }),
+  })
+  const { container } = open()
+  await ready()
+
+  // when
+  fireEvent.click(sendButtons()[1])
+  await screen.findByText(en.studentLesson.resultLoadFailed)
+
+  // then the result line stands alone
+  const form = forms(container)[1]
+  expect(within(form).getByText(en.studentLesson.result.correct)).toBeTruthy()
+  expect(within(form).queryByText(/Checked by your teacher/)).toBeNull()
+  expect(within(form).queryByText('Look again')).toBeNull()
+})
+
+test('[web-student-content/R7-S1] The verdict and the comment read in Russian', async () => {
+  // given the Russian UI
+  await setUiLanguage('ru')
+  const fields = {
+    checkedAt: CHECKED,
+    comment: 'Проверьте второе предложение',
+    commentedAt: COMMENTED,
+  }
+  backend(lesson, {
+    [ANSWERS]: () => Response.json([entryOf('i3', { ...fields })]),
+  })
+
+  // when
+  const { container } = open()
+  await screen.findByText('Practice')
+  await act(async () => {})
+
+  // then
+  const block = resultBlock(forms(container)[1])
+  expect(block.textContent).toContain(
+    `${ru.studentLesson.result.wrong}Проверено учителем: ${CHECKED_RU}`,
+  )
+  expect(block.textContent).toContain(
+    `Комментарий учителя от ${COMMENTED_RU}Проверьте второе предложение`,
+  )
+  cleanup()
+
+  // and with malformed dates the lines have no date
+  backend(lesson, {
+    [ANSWERS]: () =>
+      Response.json([
+        entryOf('i3', {
+          ...fields,
+          checkedAt: 'not a date',
+          commentedAt: null,
+        }),
+      ]),
+  })
+  const second = open()
+  await screen.findByText('Practice')
+  await act(async () => {})
+  const text = resultBlock(forms(second.container)[1]).textContent
+  expect(text).toContain(`${ru.studentLesson.result.wrong}Проверено учителем`)
+  expect(text).not.toContain('Проверено учителем:')
+  expect(text).toContain('Комментарий учителяПроверьте второе предложение')
+  expect(text).not.toMatch(/Checked|Comment/)
+})
+
+test('[web-student-content/R7-S3] No new tab stop, heading or role, in the order word, verdict, rows, comment', async () => {
+  const stops = (container: HTMLElement) =>
+    [
+      ...container.querySelectorAll(
+        'a[href],button,input,select,textarea,[tabindex]',
+      ),
+    ].map((node) => node.tagName + (node.getAttribute('tabindex') ?? ''))
+  const fields = { checkedAt: CHECKED, comment: 'Hi', commentedAt: COMMENTED }
+
+  // given the page without the verdict and the comment
+  backend(lesson, { [ANSWERS]: () => Response.json([entryOf('i3')]) })
+  const plain = open()
+  await ready()
+  const without = stops(plain.container)
+  const liveWithout = plain.container.querySelectorAll('[aria-live]').length
+  cleanup()
+
+  // and with them, the re-read after a send holding them again
+  const held = pending()
+  backend(lesson, {
+    [ANSWERS]: () =>
+      Response.json([
+        entryOf('i3', {
+          ...fields,
+          answer: ['a', 'b'],
+          marks: ['correct', 'wrong'],
+          acceptedAnswers: [['a'], ['c']],
+        }),
+      ]),
+    [PUT_I3]: () => held.promise as unknown as Response,
+  })
+  const { container } = open()
+  await ready()
+  const form = forms(container)[1]
+
+  // then the same tab stops, none inside the block
+  expect(stops(container)).toEqual(without)
+  const block = resultBlock(form)
+  expect(block.querySelector('a,button,input,[tabindex]')).toBeNull()
+
+  // and no heading and no role of its own besides the existing ones
+  expect(within(block).queryByRole('heading')).toBeNull()
+  expect(
+    [...block.querySelectorAll('[role]')].map((n) => n.getAttribute('role')),
+  ).toEqual([])
+  // and the DOM order is word, verdict, rows, comment
+  const position = (a: Element, b: Element) =>
+    a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING
+  const list = block.querySelector('ol')!
+  expect(list).toBeTruthy()
+  const verdict = within(block).getByText(
+    `Checked by your teacher on ${CHECKED_EN}`,
+  )
+  expect(position(block.querySelector('p')!, verdict)).toBeTruthy()
+  expect(position(verdict, list)).toBeTruthy()
+  expect(position(list, within(block).getByText('Hi'))).toBeTruthy()
+
+  // when a re-send runs and the re-read brings the verdict and the comment again
+  fireEvent.click(sendButtons()[1])
+  await waitFor(() => expect(screen.getByText('Sending…')).toBeTruthy())
+  held.finish(Response.json({ itemId: 'i3', result: 'wrong' }))
+  await waitFor(() => expect(calls(ANSWERS)).toHaveLength(2))
+  await waitFor(() => expect(screen.queryByText('Sending…')).toBeNull())
+  expect(within(resultBlock(form)).getByText('Hi')).toBeTruthy()
+
+  // then the live region holds only the result word, no verdict and no comment
+  const status = within(form).getByRole('status')
+  expect(within(form).getAllByRole('status')).toHaveLength(1)
+  await waitFor(() => expect(status.textContent).toBe('Not correct'))
+  expect(status.textContent).toBe(en.studentLesson.result.wrong)
+  expect(container.querySelectorAll('[aria-live]')).toHaveLength(liveWithout)
 })
