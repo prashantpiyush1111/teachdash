@@ -44,7 +44,7 @@
 ## 6. Verification (backend)
 
 - [x] 6.1 Run `./gradlew cleanTest test`, `./gradlew spotlessCheck` and `scripts/check-scenario-coverage.sh`; verify they pass and the approved tests are unchanged
-- [ ] 6.2 `git fetch` and check the migration number against `origin/main` when the PR is ready: PR #966 merges only after #941, with no renumbering; if another `V45` is on `main`, ask the main agent
+- [x] 6.2 `git fetch` and check the migration number against `origin/main` when the PR is ready: PR #966 merges only after #941, with no renumbering; if another `V45` is on `main`, ask the main agent (checked 2026-12-24: the highest on `origin/main` is `V43`, #941 with `V44` is open, `V45` is free and kept)
 
 ## Workflow follow-up
 
