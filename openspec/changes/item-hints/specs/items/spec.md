@@ -15,9 +15,9 @@
 - **THEN** every response is 200 with `hint` null and `version` 1, `updatedAt` is T plus one hour, then T plus two hours twice, and the Cyrillic titles and payloads are unchanged
 
 #### Scenario: items/R13-S3 The text is stored and returned exactly as sent
-- **GIVEN** two Russian items of teacher A
-- **WHEN** teacher A sends the `PUT` for the first with the text "  Вспомните правило:\r\n\tёж <b>и</b> **ёлка**\u0001  " (JSON escapes: two leading and two trailing spaces, a CRLF, a tab and the character U+0001) and for the second with the text "\u200B" (only a zero-width space), and lists the part
-- **THEN** both responses are 200, and each `hint` in the response, in the list and in the stored row is exactly the text sent: nothing is trimmed, normalised or removed, and the markup stays plain text
+- **GIVEN** three Russian items of teacher A
+- **WHEN** teacher A sends the `PUT` for the first with the text "  Вспомните правило:\r\n\tёж <b>и</b> **ёлка**\u0001  " (JSON escapes: two leading and two trailing spaces, a CRLF, a tab and the character U+0001), for the second with the text "\u200B" (only a zero-width space) and for the third with the text "\u0435\u0308лка" (a decomposed "ё"), and lists the part
+- **THEN** the three responses are 200, and each `hint` in the response, in the list and in the stored row is exactly the text sent: nothing is trimmed, normalised or removed, and the markup stays plain text
 
 #### Scenario: items/R13-S4 The length is 1 to 500 UTF-16 units of the text as sent
 - **GIVEN** an item of teacher A
@@ -70,9 +70,9 @@
 - **THEN** with the delete first it succeeds and the `PUT` is 404 `NOT_FOUND`; with the `PUT` first it is 200 and the delete succeeds; in both edit orders both calls are 200 and the stored item has the new payload, the new hint and `version` 2; never a 500
 
 #### Scenario: items/R13-S14 A hint is not part of an answer, sends no live event and adds no translatable words
-- **GIVEN** an open English lesson (instruction "en", target "en") of teacher A with a gap-fill item without the word "chimney", a student with the native language "ru" whose answer to it is stored, a `new` homework holding it, and the student's and the teacher's live event streams open for that lesson
-- **WHEN** teacher A sends the `PUT` with the text "Think of a chimney.", the student and the teacher read the answers, the student reads the lesson and translates the selection "chimney" with the context "chimney" for that item
-- **THEN** the `PUT` is 200; both answer reads equal what they were before (`itemChanged` false and no hint); no event reaches either stream; the lesson read shows the hint; and the translation is 400 `VALIDATION_FAILED` with `errors` exactly `[{field: "context", code: "NOT_IN_ITEM"}]`
+- **GIVEN** an open English lesson (instruction "en", target "en") of teacher A with a gap-fill item without the word "chimney", a student with the native language "ru" whose answer to it is stored, a `new` homework holding it, and the student's and the teacher's live event streams open for that lesson; and another answered item in an `on review` and one in a `completed` homework
+- **WHEN** teacher A sends the `PUT` with the text "Think of a chimney.", the student and the teacher read the answers, the student reads the lesson and translates the selection "chimney" with the context "chimney" for that item; and teacher A sends the `PUT` and then the `DELETE` for the items of the `on review` and the `completed` homework
+- **THEN** the `PUT` is 200; both answer reads equal what they were before (`itemChanged` false and no hint); no event reaches either stream; the lesson read shows the hint; and the translation is 400 `VALIDATION_FAILED` with `errors` exactly `[{field: "context", code: "NOT_IN_ITEM"}]`; for both other items the `PUT` is 200 with the hint and the `DELETE` 200 with `hint` null
 
 #### Scenario: items/R13-S15 Only ids reach the log
 - **GIVEN** the log output captured and an item of teacher A
