@@ -638,8 +638,8 @@ test('[web-client/R38-S7] A quiet control shows its own hover in a hovered row',
     await rename.tap()
     // Past the transition.
     await page.waitForTimeout(300)
-    expect(await backgroundOf(row)).toBe(surface)
-    expect(await backgroundOf(rename)).toBe(none)
+    await expect.poll(() => backgroundOf(row)).toBe(surface)
+    await expect.poll(() => backgroundOf(rename)).toBe(none)
   }
 })
 

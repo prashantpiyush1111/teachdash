@@ -2377,7 +2377,7 @@ for (const width of [360, 320]) {
           'button gap',
         ).toBeCloseTo(gapPx, 0)
         const alertBox = (await alert.boundingBox())!
-        expect(cancelBox.y - (alertBox.y + alertBox.height)).toBeGreaterThan(0)
+        expect(alertBox.y - (dangerBox.y + dangerBox.height)).toBeGreaterThan(0)
         await expect(dialog.getByText(kind.body, { exact: true })).toBeVisible()
         await expectNoSideScroll(page, `${width} ${code} ${kind.title}`)
         await cancel.press('Enter')

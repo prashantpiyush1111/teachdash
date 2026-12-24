@@ -701,6 +701,7 @@ test('[web-content-structure/R14-S2] Delete pressed in the item dialog while the
       within(dialog).getByText(en.items.delete.body),
       within(dialog).getByRole('status'),
       keepOf(),
+      confirmOf(),
       within(dialog).getByRole('alert'),
     ]
     for (const [index, element] of order.slice(1).entries()) {
