@@ -16,7 +16,7 @@ Decisions 1-7 were decided by the main agent on the engineer's delegation.
 6. Strings in `en` and `ru`, next to their own section. No new dependency, token, radius or shadow. Needed `design-code.md` wording goes to "Decisions to check", never into the file.
 7. Open PRs checked 2026-12-24: #984, #985, #987, #982, #997 and #998 do not touch `web-course-students`. #984 edits `en.json`, `ru.json` and Rail/ShortLinkList: keep edits minimal.
 
-Decisions 8-14 were decided by the orchestrator in the unattended run, on the engineer's delegation.
+Decisions 8-15 were decided by the orchestrator in the unattended run, on the engineer's delegation.
 
 8. D1-D9 hold. Refinements: the header's height is reserved only while the list loads; D5 is done by a page `useEffect` with `focusUnmoved(opener)`, after the dialog closed.
 9. The re-read after a bulk call reads the lessons list only: no progress request, no loading state; rows, counts and total stay until the answer. R11 is not modified.
@@ -25,6 +25,7 @@ Decisions 8-14 were decided by the orchestrator in the unattended run, on the en
 12. While "saved but not reloaded" shows, the header, row and "All students" buttons stay `aria-disabled` until a re-read succeeds; the "Results" links stay live.
 13. After a successful retry on the page the "Try again" button is gone, so focus goes to the `h1` when it was on that button.
 14. MODIFIED: R3 (S1), R4 (S2, S3), R5 (S1, S13, S14). Existing tests that need edits are named in `design.md` and `tasks.md`.
+15. The dialog is checked at two sizes. At 360x640 the title, the list's own scroll and all three actions are in view, with focus on "Cancel". At 640x400 (1280x800 at 200% zoom) the dialog may scroll as a whole: title, list and actions are all reachable by scroll and keyboard, with no horizontal scroll.
 
 The design decisions of decisions 1 and 8:
 

@@ -25,12 +25,14 @@ The product decisions D1-D9 are in the proposal. Technical ones:
 - **404.** A 404 of a per-student bulk call means the student or course is gone: the not-assigned state at once. A 404 of a lesson-for-all call or of the dialog's `GET` is ambiguous (lesson, course), so the list is read again and decides, as R3-S10 does for one lesson. For a 404 of the call the dialog stays locked until that read answers; for a 404 of the `GET` it closes first and the page holds the lock while reading.
 - **Two sibling dialogs, one mounted.** `pages/AllStudentsDialog.tsx` holds the students and a step (`list` or `confirm`) and renders exactly one `Dialog`. So the confirmation replaces the list (never stacked), its title is announced, and "Keep open" shows the list again without a new request, with `initialFocus` on "Close for all". `pages/CloseAllLessonsDialog.tsx` is a plain confirmation like `UnassignStudentDialog`. When one `Dialog` unmounts and the other mounts in one commit, the old cleanup runs before the new effect.
 - **Focus trap.** `ui/Dialog` returns focus to `returnFocusTo` in a `useEffect` cleanup. A focus move to the `h1` in the same render (a layout effect, which is what `focusRequest` is) runs earlier and is overwritten, and `focusRequest` moves focus only from `<body>`, while the opener holds it. So the dialog closes only after the re-read, the rows, the status and the closing are committed together, and a page `useEffect` (it runs after the child's cleanup) does `if (focusUnmoved(opener)) target.focus()`, where the target is the `h1`, or the "Try again" button after a failed re-read. `returnFocusTo` does not change while a dialog is open, or the effect would close and reopen it. React's effect order is relied on, so the focus scenarios are tested.
-- **Long list.** `ui/Dialog` scrolls as a whole, and focus on the foot's "Cancel" would scroll a long dialog to the bottom. The new `src/ui` list bounds its height (`max-block-size` in `dvh`), has `overflow-y: auto`, `overscroll-behavior: contain`, `tabindex="0"` and a name. If lint refuses `dvh`, use `vh`.
+- **Long list.** `ui/Dialog` scrolls as a whole, and focus on the foot's "Cancel" would scroll a long dialog to the bottom. The new `src/ui` list bounds its height (`max-block-size: 30dvh`), has `overflow-y: auto`, `overscroll-behavior: contain`, `tabindex="0"` and a name. If lint refuses `dvh`, use `vh`.
+  - The bound at 360x640: the dialog is at most 640 - 2 x 12 = 616px high. Fixed parts: padding 2 x 20 = 40, title of up to 5 lines x 26 = 130, gap below the head 12, gap above the foot 20, three stacked buttons 3 x 44 + 2 x 12 = 156; together 358px, which leaves 258px for the list. 30dvh = 192px, so the dialog is 550px and does not scroll (66px spare, two more title lines). The title needs to break a word without spaces.
+  - At 640x400 (1280x800 at 200% zoom) the list is 120px and the fixed parts do not fit beside it in 376px: the dialog scrolls as a whole, with no horizontal scroll.
 - **No new dependency, no migration.**
 
 ## Existing tests the new controls change
 
-- `frontend/src/pages/StudentLessonsPage.test.tsx`: R3-S12 (buttons in `main` outside the table: 1 becomes 3); R3-S1 (row texts now end with "All students"; buttons in `main`: 3 becomes 8; the header pair is asserted); R5-S1 (add the third control).
+- `frontend/src/pages/StudentLessonsPage.test.tsx`: R3-S12 (buttons in `main` outside the table: 1 becomes 3); R3-S1 (row texts now end with "All students"; buttons in `main`: 3 becomes 8; the header pair is asserted); R5-S1 (add the third control); R3-S10 and R11-S6 (`expect(rowButtons()).toHaveLength(3)` becomes 6, as `rowButtons()` is every button in the table).
 - `frontend/e2e/studentLessonsFit.spec.ts`: R4-S2 (the third control fits), R4-S3 (`rowOrder` 6 becomes 9 entries, the offsets after it, the header pair before the rows). R4-S4 covers the new buttons as it is.
 - `frontend/e2e/studentResultsRow.spec.ts`: R5-S13 (both buttons share the row line with the link); R5-S14 (the expected table labels include "All students: {title}").
 - `frontend/e2e/studentLessonsProgress.spec.ts` (web-student-content R13-S3): the row order slice includes the third control.
@@ -173,7 +175,7 @@ Confirmation dialogs ("Close all", "Close for all")
 - Same, `ru`, 1280 and 1024: controls beside (1280) or under (1024) title and counts (locale, width).
 - Same, `en`, 1024: counts wrap beside the three controls without squeeze (width).
 - Same, any locale: progress error and a failed "Open all" together; two alerts, order, both retries (overflow of the shot list).
-- "All students" dialog, teacher, `ru`, 360 and a short window, 30+ students: title visible on open, list scrolls, foot reachable (overflow).
+- "All students" dialog, teacher, `ru`, 30+ students: at 360x640 title, list scroll and all three actions in view on open with focus on "Cancel"; at 640x400 title, list and actions reachable by scroll and keyboard, no horizontal scroll (overflow).
 - Confirm dialog, `ru`, 360: long title wraps, buttons stack (phone).
 - Same page, `en`, iOS Safari: focus on h1 after "Close all" (engine-specific focus).
 
@@ -216,10 +218,19 @@ Desktop 1280x800, `en`, seeded with answers so counts and total show.
 6. Crop: dialog load error.
 7. Crop: dialog empty.
 8. Crop: page alert with "Try again" between total and table after a failed "Open all".
+9. Crop: header pair and a row while "Open all" is pending: the `aria-disabled` look of the changed buttons.
+10. Crop: "saved but not reloaded" alert with the locked header and row buttons: a new state of the page.
+11. Crop: dialog list loading: disabled actions beside "Loading…".
+12. Crop: dialog list busy: busy label on the pressed button, the others disabled.
+13. Crop: dialog list with a failed-call banner: the banner between the list and the foot.
+14. Crop: "Close all" confirmation busy: busy label and disabled controls.
 
 ## Decisions to check (for the PR)
 
 - **Engineer must look:** D4. A failed dialog action is retried with the same button in the dialog, not with a button named "Try again".
 - **Engineer must look:** D5. Focus goes to the `h1` after "Close all", "Open for all" and "Close for all", and stays on "Open all".
 - D1 departs from the page header rule of `design-code.md` (two secondary page actions, no primary).
+- Proposed `design-code.md` wording (not applied):
+  - "Components/Page header", after "...next to \"Add student\").": "A page with no main action may hold one or two secondary word buttons in that `ButtonRow`, with no primary."
+  - "Accessibility", after the rule that a closing dialog returns focus to its opener: "A confirmed bulk action that changes many rows moves focus to the page's `h1` once the new rows are shown."
 - A repeat of a failed re-read that succeeds shows no success status (as R1-S10), and an empty list after a bulk call shows no status.

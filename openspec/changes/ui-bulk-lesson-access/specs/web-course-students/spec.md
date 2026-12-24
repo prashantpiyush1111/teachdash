@@ -2,14 +2,14 @@
 
 ### Requirement: R12 Open and close all lessons for one student
 
-While the student's lessons page (R3) shows its table, the header SHALL hold the secondary buttons "Open all" and "Close all". "Open all" SHALL send `PUT .../courses/{courseId}/students/{studentId}/lessons/access` at once, "Close all" `DELETE` after a confirmation. After a 204 the page SHALL read the lessons list again, without a progress request. A failure SHALL keep the old rows and offer a retry. Only one request runs at a time.
+While the student's lessons page (R3) shows its table, the header SHALL hold the secondary buttons "Open all" and "Close all". "Open all" SHALL send `PUT .../courses/{courseId}/students/{studentId}/lessons/access` at once, "Close all" `DELETE` after a confirmation. After a 204 the page SHALL read the lessons list again, without a progress request. A failure other than 404 SHALL keep the old rows and offer a retry. Only one access request runs at a time.
 
 #### Scenario: web-course-students/R12-S1 The two buttons show with the table only
 - **GIVEN** the course "English B1" (id `c1`) with the student "Anna Smith" (id `s1`), whose lessons are "Greetings" (closed), "At the market" (open) and "Past simple" (closed), UI language `en`; in other runs the lessons request is held, fails with status 500, returns `[]` or answers 404 `NOT_FOUND`
 - **WHEN** the teacher opens `/teacher/courses/c1/students/s1`
 - **THEN** with the table, the header holds, after the `h1` and in this order, the secondary word buttons "Open all" and "Close all", with no icon, and the page still has no primary button
 - **AND** while the list loads, on the load error, on the empty course and in the not-assigned state neither button exists
-- **AND** below 64rem the space of the buttons is kept while the list loads, so their arrival moves nothing below the header, and no empty space is kept on the empty course or the not-assigned state
+- **AND** below 64rem the space of the buttons is kept while the list loads, so their arrival moves nothing below the header, and no empty space is kept on the load error, the empty course or the not-assigned state
 
 #### Scenario: web-course-students/R12-S2 "Open all" sends one request and reads the list again
 - **GIVEN** the page of R12-S1 with its counts and total (R11) shown, the `PUT` held and then answered 204, and the next lessons request held and then answered with every lesson open
@@ -45,6 +45,7 @@ While the student's lessons page (R3) shows its table, the header SHALL hold the
 - **WHEN** the teacher presses "Open all" and then "Try again"
 - **THEN** after the first answer the pending status is cleared, an alert with the translated generic error and a secondary button "Try again" stands between the status line and the table, the rows are unchanged, no lessons request is sent, focus is on "Open all" and no button is `aria-disabled`
 - **AND** "Try again" sends the `PUT` again; while it runs the alert stays, the button keeps focus with `aria-disabled="true"`, a second press sends nothing and no pending status is shown
+- **AND** while the retry runs, "Open all", "Close all", every row button and every "All students" button have `aria-disabled="true"`, none is natively disabled, and a press on any of them sends nothing and opens no dialog
 - **AND** on the 204 the list is read again, the alert goes, the status reads "All lessons are open." and focus is on the `h1`; when the teacher moved focus to another control meanwhile, it stays there
 - **AND** on the 500 the alert stays and focus stays on "Try again"
 - **AND** in a further run a press of a row button while the alert shows clears the alert and sends the row's own request
@@ -61,6 +62,7 @@ While the student's lessons page (R3) shows its table, the header SHALL hold the
 - **GIVEN** the alert of R12-S7 and a held second lessons request, answering 200 in one run, 500 in a second and 404 `NOT_FOUND` in a third
 - **WHEN** the teacher presses "Try again" twice
 - **THEN** one `GET /api/teacher/courses/c1/students/s1/lessons` is sent and no `PUT`, `DELETE` or progress request; while it runs the alert stays and the button keeps focus with `aria-disabled="true"`
+- **AND** while it runs, "Open all", "Close all", every row button and every "All students" button stay `aria-disabled="true"`, and a press on any of them sends nothing and opens no dialog
 - **AND** on 200 the rows show the answered state, the alert goes, no status is shown, no button is `aria-disabled` and focus is on the `h1`; when the teacher moved focus to another control meanwhile, it stays there
 - **AND** on 500 the alert stays, the buttons stay `aria-disabled` and focus stays on "Try again"
 - **AND** on 404 the page shows the not-assigned state of R3-S9 and focus is on the `h1`
@@ -115,7 +117,7 @@ While the student's lessons page (R3) shows its table, the header SHALL hold the
 
 ### Requirement: R13 Open or close one lesson for every student of the course
 
-Each row of the student's lessons page SHALL end with a button "All students" that opens a dialog listing the course's students with the lesson's state from `GET .../courses/{courseId}/lessons/{lessonId}/students`. "Open for all" SHALL send `PUT .../courses/{courseId}/lessons/{lessonId}/access` at once, "Close for all" `DELETE` after a confirmation. After a 204 the page SHALL read its lessons list again, without a progress request. A failed call SHALL stay in the dialog.
+Each row of the student's lessons page SHALL end with a button "All students" that opens a dialog listing the course's students with the lesson's state from `GET .../courses/{courseId}/lessons/{lessonId}/students`. "Open for all" SHALL send `PUT .../courses/{courseId}/lessons/{lessonId}/access` at once, "Close for all" `DELETE` after a confirmation. After a 204 the page SHALL read its lessons list again, without a progress request. A failed call other than 404 SHALL stay in the dialog.
 
 #### Scenario: web-course-students/R13-S1 Every row ends with "All students"
 - **GIVEN** the page of R12-S1
@@ -171,9 +173,10 @@ Each row of the student's lessons page SHALL end with a button "All students" th
 
 #### Scenario: web-course-students/R13-S9 The change is saved but the list cannot be read again
 - **GIVEN** the `PUT` of "Open for all" in one run and the `DELETE` of "Close for all" in a second answered 204, and the following lessons request answered 500
-- **WHEN** the teacher sends the call, and then presses "Try again" with the next lessons request answering 200
+- **WHEN** the teacher sends the call, and then presses "Try again" with the next lessons request held and then answering 200
 - **THEN** the dialog closes, the old rows stay, no success status is shown, the alert "Your change is saved, but the list could not be reloaded." with "Try again" is shown with focus on the button, and the page's buttons stay `aria-disabled` as in R12-S7
-- **AND** "Try again" sends only the lessons `GET`; after it the rows show the new state, the alert goes and focus is on the `h1`
+- **AND** "Try again" sends only the lessons `GET`; while it is held, "Open all", "Close all", every row button and every "All students" button stay `aria-disabled="true"`, and a press on any of them sends nothing and opens no dialog
+- **AND** after the answer the rows show the new state, the alert goes and focus is on the `h1`
 
 #### Scenario: web-course-students/R13-S10 A lesson, student or course that is gone
 - **GIVEN** in separate runs the students request, the `PUT` or the `DELETE` answers 404 `NOT_FOUND`, and the page's lessons request then answers: a list without "Greetings"; 404; a list that still holds "Greetings"; status 500
@@ -183,10 +186,11 @@ Each row of the student's lessons page SHALL end with a button "All students" th
 - **AND** on 404: the page shows the not-assigned state of R3-S9 with focus on the `h1`
 - **AND** with "Greetings" still listed, or on 500: the rows show the list's answer (on 500 the old rows), the translated generic error shows as an alert with no "Try again", and focus is on the "All students" button of "Greetings"
 
-#### Scenario: web-course-students/R13-S11 The list read again is empty, or the session ends
-- **GIVEN** in separate runs: a call of the dialog answered 204 and the lessons request `[]`; the students request answered 401; the `PUT` or `DELETE` answered 401; the call answered 204 and the lessons request 401
+#### Scenario: web-course-students/R13-S11 The list read again is empty or not found, or the session ends
+- **GIVEN** in separate runs: a call of the dialog answered 204 and the lessons request `[]`; a call of the dialog answered 204 and the lessons request 404 `NOT_FOUND`; the students request answered 401; the `PUT` or `DELETE` answered 401; the call answered 204 and the lessons request 401
 - **WHEN** the teacher opens the dialog or sends the call
 - **THEN** in the first run the dialog closes, the page shows the empty state of R12-S10 with no status, and focus is on the `h1`
+- **AND** in the second run the dialog closes and the page shows the not-assigned state of R3-S9 with focus on the `h1`, with no success status and no "Try again"
 - **AND** in every other run the session-ended flow of web-auth R6 runs and the login page is shown, with no dialog left open over it
 
 #### Scenario: web-course-students/R13-S12 The per-lesson action reads in Russian
@@ -197,9 +201,10 @@ Each row of the student's lessons page SHALL end with a button "All students" th
 - **AND** the load error reads «Не удалось загрузить учеников.», the empty text «К курсу не прикреплён ни один ученик.», and the statuses «Урок открыт всем ученикам: Приветствия.» and «Урок закрыт для всех учеников: Приветствия.», and no text is English
 
 #### Scenario: web-course-students/R13-S13 The dialogs fit a phone, a long list and 200% zoom
-- **GIVEN** the UI language `en` in one run and `ru` in another, 100 students with names of up to 60 letters without spaces, a lesson title of 60 letters without spaces, at 360 CSS px, in a short window, and at 200% browser zoom
+- **GIVEN** the UI language `en` in one run and `ru` in another, 100 students with names of up to 60 letters without spaces, a lesson title of 60 letters without spaces, at 360x640 CSS px in one run and at 640x400 CSS px (1280x800 at 200% browser zoom) in another
 - **WHEN** the teacher opens "All students" and then the "Close for all" confirmation
-- **THEN** on opening, the dialog title is in view and focus is on "Cancel"; the list scrolls in its own area without scrolling the page behind, and every foot button can be reached
+- **THEN** at 360x640, on opening the list, the dialog title, the list's own scroll area and all three foot buttons are in view and focus is on "Cancel"; the list scrolls in its own area without scrolling the page behind
+- **AND** at 640x400 the dialog may scroll as a whole, and the title, the list and every foot button can be reached by scroll and by keyboard
 - **AND** there is no horizontal scroll, names and the title wrap and are never truncated, and at 360 CSS px the foot buttons are stacked with "Cancel" or "Keep open" first
 - **AND** the row controls of the page wrap without horizontal scroll or clipping
 
