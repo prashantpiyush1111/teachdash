@@ -10,7 +10,7 @@ Frontend only: no "Failing tests" section and no test review. The group lands it
 
 ## 2. Full suite, shot and live check (frontend)
 
-- [ ] 2.1 The `test-runner` role runs the full suite on all 3 projects (`desktop-chromium`, `phone-chrome`, `phone-safari`). Verify: it reports no failure of this change.
+- [x] 2.1 The `test-runner` role runs the full suite on all 3 projects (`desktop-chromium`, `phone-chrome`, `phone-safari`). Verify: it reports no failure of this change. Result on 2db180efe (full local run, 3 projects): 3557 passed, 0 failed, 0 flaky, 682 skipped, 21.0 min.
 - [x] 2.2 Take the shot of design.md "Shot list" into `frontend/screenshots/ui-item-reorder-length-cap/` by `.agents/zshots.md`; the temporary `zshots` spec is not committed. Verify: the shot exists.
 - [x] 2.3 Write the PR "Live check" block from design.md "Live-check items". The change-orchestrator, not the implementer, also writes the "Decisions to check" block with `scripts/flow/pr-block decisions` (design.md "Risks / Trade-offs"). Verify: the PR description has both blocks.
 
