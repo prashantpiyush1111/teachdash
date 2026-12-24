@@ -100,6 +100,7 @@ export function AudioEditor({
 
   const area = useRef<HTMLDivElement>(null)
   const replaceButton = useRef<HTMLButtonElement>(null)
+  const player = useRef<HTMLAudioElement>(null)
   const pending = useRef<Pending>(null)
   useEffect(() => {
     if (pending.current === 'choose') {
@@ -126,7 +127,8 @@ export function AudioEditor({
     if (
       active === null ||
       active === document.body ||
-      area.current?.contains(active)
+      area.current?.contains(active) ||
+      player.current === active
     ) {
       pending.current = 'replace'
     }
@@ -199,6 +201,7 @@ export function AudioEditor({
         {hasFile ? (
           <audio
             key={mediaId}
+            ref={player}
             className={styles.player}
             controls
             preload="metadata"

@@ -487,6 +487,31 @@ test('[web-item-audio/R1-S9] A successful replacement detaches the old audio ele
   ])
 })
 
+test('[web-item-audio/R1-S9] Focus on the old player moves to "Replace audio" when the replacement ends', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  const { itemsPath, url } = await setup(page, playwright, baseURL)
+  const first = await uploadAudio(page)
+  const stored = await post(page, itemsPath, {
+    type: 'audio',
+    payload: { mediaId: first },
+  })
+  await answerAudioFiles(page)
+  const held = await holdUploads(page)
+  await page.goto(`${url}?item=${stored.id}`)
+  await replace(page).click()
+  await pane(page).locator('input[type=file]').setInputFiles(mp3('slow.mp3'))
+  await expect.poll(() => held.bodies().length).toBe(1)
+  // the teacher listens to the old file while the upload runs
+  await editorAudio(page).focus()
+  await expect(editorAudio(page)).toBeFocused()
+  held.release()
+  await expect(editorAudio(page)).toHaveAttribute('src', `/api/media/${F9}`)
+  await expect(replace(page)).toBeFocused()
+})
+
 // ---- R1-S10: the disabled opacity of Save while an upload runs --------------------------------
 
 // The computed value of a CSS property for a token, through a probe element.
@@ -1081,6 +1106,7 @@ test('[web-item-audio/R3-S4] The player requests only the metadata and never sta
   await expect(player).toHaveAttribute('preload', 'metadata')
   await settle(page)
   // no request for the file is answered with anything but 200 or 206
+  await expect.poll(() => statuses.length).toBeGreaterThan(0)
   for (const status of statuses) expect([200, 206]).toContain(status)
   // the element is paused, `autoplay` is false and nothing plays before the student presses play
   expect(
@@ -1394,9 +1420,14 @@ test('[web-item-audio/R4-S4] The outline row text is in the normal text colour',
     type: 'audio',
     payload: { mediaId, script: 'Secret line', scriptHidden: true },
   })
+  const long = `${'long line '.repeat(30)}end`
+  await post(page, itemsPath, {
+    type: 'audio',
+    payload: { mediaId, script: long },
+  })
   await page.goto(url)
   const rows = outline(page).getByRole('listitem')
-  await expect(rows).toHaveCount(2)
+  await expect(rows).toHaveCount(3)
   const colour = await tokenValue(page, 'color', '--color-text')
   for (const text of ['**Clerk:** Good morning.', 'Secret line']) {
     const shown = rows.getByText(text, { exact: true })
@@ -1404,4 +1435,20 @@ test('[web-item-audio/R4-S4] The outline row text is in the normal text colour',
     await expect(shown).toHaveCSS('color', colour)
   }
   await expect(rows.nth(0)).not.toContainText('Second line')
+  // a 300-character first line wraps in the row and is never clamped
+  const wrapped = rows.getByText(long, { exact: true })
+  await expect(wrapped).toBeVisible()
+  const box = await wrapped.evaluate((node) => {
+    const style = getComputedStyle(node)
+    return {
+      height: node.getBoundingClientRect().height,
+      lineHeight: parseFloat(style.lineHeight),
+      scroll: node.scrollHeight,
+      client: node.clientHeight,
+      clamp: style.getPropertyValue('-webkit-line-clamp'),
+    }
+  })
+  expect(box.height).toBeGreaterThan(box.lineHeight * 1.5)
+  expect(box.scroll).toBeLessThanOrEqual(box.client)
+  expect(['', 'none']).toContain(box.clamp)
 })

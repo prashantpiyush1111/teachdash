@@ -320,6 +320,12 @@ test.each(['en', 'ru'])(
     expect(follows(script(), checkbox())).toBe(true)
     expect(follows(checkbox(), saveButton())).toBe(true)
     expect(area().textContent).toContain(bundle().media.upload.hintAudio)
+    // the formats line carries the 30 MB limit once the limits arrive
+    await waitFor(() =>
+      expect(area().textContent).toMatch(
+        new RegExp(`${bundle().media.upload.formatsAudio}.*30`),
+      ),
+    )
     expect(script().value).toBe('')
     expect(checkbox().checked).toBe(false)
     expect(button(bundle().items.editor.discard)).toBeTruthy()
