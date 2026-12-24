@@ -21,9 +21,10 @@ The client SHALL register the type `audio` (seventeenth entry, group "Material" 
 
 #### Scenario: web-item-audio/R1-S3 A picked or dropped file is uploaded at once
 - **GIVEN** the draft of R1-S2 with a fake upload that holds the request (a browser test)
-- **WHEN** an MP3 file is picked with "Choose file", and in a further run an M4A file is dropped on the zone
-- **THEN** in each run the upload starts: the control shows the file name and the progress, "Save" is natively disabled and the note reads "Wait for the upload to finish" («Дождитесь окончания загрузки»)
-- **AND** the control sends the picked MP3 and the dropped M4A as the browser gives them (web-media R1); a file of another kind is sent too, the server answers 415 `UNSUPPORTED_FILE_TYPE`, the control shows "Use MP3 or M4A" («Выберите MP3 или M4A») as web-media R3-S4 says, no `mediaId` is set and the draft stays without a file
+- **WHEN** an MP3 file is picked with "Choose file", in a further run an M4A file is dropped on the zone, and in a third run a file of another kind (a PDF) is picked with "Choose file" and the fake upload answers 415 `UNSUPPORTED_FILE_TYPE`
+- **THEN** in the MP3 and M4A runs the upload starts: the control shows the file name and the progress, "Save" is natively disabled and the note reads "Wait for the upload to finish" («Дождитесь окончания загрузки»)
+- **AND** the control sends the picked MP3 and the dropped M4A as the browser gives them, with no type check in the browser for audio
+- **AND** in the PDF run the file is sent as the browser gives it (`toUploadBlob` in `ui/MediaUpload.tsx` checks no type for audio), the control shows "Use MP3 or M4A" («Выберите MP3 или M4A») as web-media R3-S4 says, no player and no "Replace audio" appear, no `mediaId` is set and the draft stays without a file, and a following "Save" sends no `POST` (the client check of R2-S1 stops it)
 
 #### Scenario: web-item-audio/R1-S4 A successful upload shows the player and moves the focus to "Replace audio"
 - **GIVEN** the draft of R1-S2 with a fake upload, focus on "Choose file" or inside the control, and in a second run focus on `<body>` when the upload ends, and in a third run the teacher typing in "Script (optional)" when it ends
