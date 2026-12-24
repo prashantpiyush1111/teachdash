@@ -29,6 +29,7 @@ Everything below is **decided by the main agent on the engineer's delegation**.
 - D13 The migration is V46. The backfill gives every user with role TEACHER, active or not, the tier of the highest rank in `plans`, with no date. The issue's "V26" is out of date.
 - D14 (tests phase) No existing test is changed. The only change to existing test code is in `ApiTest`: `createUser` also stores a `pro` plan for a teacher, and `testPlans()` is added. Flyway and `scripts/check-migration-order.sh` accept V46 without V44 and V45.
 - D15 (tests phase) R3-S12 is green before the code: the migration carries the constraints. The `no-store` assertions stay but do not prove the handlers' own header, because Spring Security already sends one.
+- D16 (code phase) The approved test of R3-S8 is changed: it joined each answer to a label as text, and the key order of `Map.of` in that text changes from one JVM to the next, so it failed on about half of the runs. It now compares the values themselves; the requests and the expected answers stay the same.
 
 ### Research
 

@@ -15,7 +15,7 @@
 
 ## 2. Test review
 
-- [ ] 2.1 Engineer approves tests in the PR. HARD STOP
+- [x] 2.1 Engineer approves tests in the PR. HARD STOP
 
 ## 3. Backend: store and initial tier
 
@@ -31,14 +31,14 @@
 
 ## 5. Backfill check by hand
 
-- [ ] 5.1 Run the one-off check of design.md "Backfill check" on a scratch database, do not commit it, and record the result in the PR
+- [x] 5.1 Run the one-off check of design.md "Backfill check" on a scratch database, do not commit it, and record the result in the PR
 
 ## 6. Final checks
 
 - [ ] 6.1 Full backend suite (`spotlessCheck test`) and `scripts/check-scenario-coverage.sh` pass
-- [ ] 6.2 Check by reading the diff: the three handlers log nothing and read no query parameter, `plans` depends on `common` only, usage adds no query, `createTeacher` names no tier code, the `PUT` answer is built from the written values and not from a second read
-- [ ] 6.3 Compare the migration number with `origin/main`
-- [ ] 6.4 Mutation checks, each break made alone, the named tests run and seen red, then restored; the results go into the report, no mutation is committed:
+- [x] 6.2 Check by reading the diff: the three handlers log nothing and read no query parameter, `plans` depends on `common` only, usage adds no query, `createTeacher` names no tier code, the `PUT` answer is built from the written values and not from a second read
+- [x] 6.3 Compare the migration number with `origin/main`
+- [x] 6.4 Mutation checks, each break made alone, the named tests run and seen red, then restored; the results go into the report, no mutation is committed:
   - `createTeacher` without the `assignInitial` call: R4-S1, R4-S2 and R4-S3
   - `assignInitial` in its own transaction: R4-S1 and R4-S2 (foreign key, the user is not committed; R4-S3 stays green); after the commit: R4-S3 only
   - `InitialPlan` without the check, with a trimmed value, and with a case-insensitive comparison: R4-S4; a hard-coded `pro`: R4-S8
