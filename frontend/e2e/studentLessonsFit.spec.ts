@@ -506,6 +506,15 @@ test('[web-course-students/R4-S3] Keyboard order and focus', async ({
     order.push(await focusedName(page))
     const trail = order.join(' | ')
     const first = order.indexOf(linkNames[0])
+    // the header pair of R12 comes before the rows (the progress is not mocked here, so
+    // its "Try again" may stand between them)
+    expect(
+      order
+        .slice(0, first)
+        .filter((entry) => entry !== en.ui.tryAgain)
+        .slice(-2),
+      trail,
+    ).toEqual([c.openAll.action, c.closeAll.action])
     expect(order.slice(first, first + 6), trail).toEqual(rowOrder)
     expect(
       order.filter((entry) => rowOrder.includes(entry)).length,

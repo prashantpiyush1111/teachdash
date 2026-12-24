@@ -884,7 +884,9 @@ test('[web-course-students/R12-S12] A late answer changes nothing on another pag
     })
     await screen.findByRole('table', { name: a.tableLabel })
     await tick()
-    const focused = document.activeElement
+    // the teacher is on a control of the new page
+    const focused = screen.getByRole('link', { name: 'Results: Colours' })
+    focused.focus()
     const page = screen.getByRole('main').innerHTML
 
     // and the held read of Anna's list answers
