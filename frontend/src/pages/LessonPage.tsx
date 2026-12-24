@@ -1177,7 +1177,7 @@ function LessonView({
     if (wide) {
       void navigate(
         { pathname: location.pathname, search: params.toString() },
-        { replace: true },
+        { replace: true, state: withoutMarker(location.state) },
       )
     } else {
       void navigate(
@@ -1262,7 +1262,10 @@ function LessonView({
     if (wide) {
       void navigate(
         { pathname: location.pathname, search: params.toString() },
-        { replace: true },
+        {
+          replace: true,
+          state: withoutMarker(latestLocation.current.state),
+        },
       )
     } else {
       void navigate(
@@ -1505,13 +1508,13 @@ function LessonView({
     params.set('item', item.id)
     reveal.holdPosition(row)
     // Below 64rem the entry is marked, so the back button knows it may go back (R1-S25); a
-    // replace carries no state, so no marker (R1-S36). The editor view's heading of this
-    // item takes focus once it is shown (R1-S37).
+    // replace keeps the entry's state without the marker (R1-S36, R20-S31). The editor view's
+    // heading of this item takes focus once it is shown (R1-S37).
     if (!wide) focusItem.current = { id: item.id, on: 'heading' }
     void navigate(
       { pathname: location.pathname, search: params.toString() },
       wide
-        ? { replace: true }
+        ? { replace: true, state: withoutMarker(location.state) }
         : {
             // The frame moves no focus for a query change of the page's own (the heading
             // takes it below).
@@ -1530,6 +1533,12 @@ function LessonView({
     !notFound &&
     !loadError &&
     !unknownSelection
+
+  // Read when a lesson rename answers, which may be after the width changed.
+  const editorShownNow = useRef(false)
+  useLayoutEffect(() => {
+    editorShownNow.current = editorShown
+  })
 
   // The back button: one entry back when this one carries the marker, else the outline
   // address replaces it (a deep link, or a choice made at 64rem and wider then narrowed).
@@ -2480,7 +2489,13 @@ function LessonView({
         entry.id === renamed.id ? { ...entry, ...renamed } : entry,
       ),
     )
-    setStatus({ kind: 'lessonRenamed', title: renamed.title })
+    // The phone editor view shows no status line: the hidden region announces it, and no
+    // line appears later in the outline.
+    if (editorShownNow.current) {
+      setAnnouncement(t('lessons.renamed', { title: renamed.title }))
+    } else {
+      setStatus({ kind: 'lessonRenamed', title: renamed.title })
+    }
     const current = latestLocation.current
     // Another account's titles and part are not adopted under this user's id.
     const kept = ownLinkState(current.state, userId)
@@ -2622,6 +2637,9 @@ function LessonView({
                 onClick={(event) => {
                   // As the part buttons do, so the same status text after the rename is new.
                   setStatus(undefined)
+                  // The region is in the page before a rename answered in the phone editor
+                  // view fills it (R20-S27).
+                  setAnnouncement('')
                   const dialog = { lesson, opener: event.currentTarget }
                   lessonDialog.current = dialog
                   setRenamingLesson(dialog)

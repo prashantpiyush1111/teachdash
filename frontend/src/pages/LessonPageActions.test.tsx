@@ -9,12 +9,19 @@ import {
 } from '@testing-library/react'
 import i18next from 'i18next'
 import { useLayoutEffect } from 'react'
-import { MemoryRouter, useLocation, type InitialEntry } from 'react-router'
+import {
+  MemoryRouter,
+  useLocation,
+  useNavigationType,
+  type InitialEntry,
+} from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import '../i18n'
 import { App } from '../App'
 import en from '../i18n/en.json'
 import ru from '../i18n/ru.json'
+import { ItemTypesContext, type AnyItemTypeEntry } from '../items/registry'
+import { theoryEntry } from '../items/theory/entry'
 
 // The lesson actions of the builder (web-content-structure R20): the tree's "Add lesson" with
 // the create dialog, the head's "Rename" with the rename dialog, their statuses and their
@@ -186,10 +193,17 @@ function calls(method: string, path: string) {
   )
 }
 
-const seen: { pathname?: string; search?: string; state?: unknown } = {}
+const seen: {
+  pathname?: string
+  search?: string
+  state?: unknown
+  action?: string
+} = {}
 function Probe() {
   const location = useLocation()
+  const action = useNavigationType()
   useLayoutEffect(() => {
+    seen.action = action
     seen.pathname = location.pathname
     seen.search = location.search
     seen.state = location.state
@@ -199,22 +213,33 @@ function Probe() {
 
 const lessonPath = '/teacher/courses/c1/lessons/l1'
 
-function open(path = lessonPath) {
+function open(
+  path = lessonPath,
+  registry?: readonly AnyItemTypeEntry[],
+  state: unknown = {
+    title: 'Greetings',
+    courseTitle: 'English B1',
+    userId: teacher.id,
+  },
+) {
   const [pathname, query] = path.split('?')
   const entry: InitialEntry = {
     pathname,
     search: query === undefined ? '' : `?${query}`,
-    state: {
-      title: 'Greetings',
-      courseTitle: 'English B1',
-      userId: teacher.id,
-    },
+    state,
   }
-  return render(
+  const page = (
     <MemoryRouter initialEntries={[entry]}>
       <App />
       <Probe />
-    </MemoryRouter>,
+    </MemoryRouter>
+  )
+  return render(
+    registry ? (
+      <ItemTypesContext value={registry}>{page}</ItemTypesContext>
+    ) : (
+      page
+    ),
   )
 }
 
@@ -1442,6 +1467,8 @@ test('[web-content-structure/R20-S27] Focus goes to the h1 when "Rename" leaves 
     await screen.findByRole('button', { name: 'Back: Greetings' })
     expect(screen.queryByRole('button', { name: /^Rename: / })).toBeNull()
     expect(renameDialog()).toBeTruthy()
+    // the hidden status region is in the page and empty under the dialog
+    expect(pageStatus().map((region) => region.textContent)).toEqual([''])
     if (end === 'cancel') {
       pressRename(en.lessons.create.cancel)
     } else {
@@ -1459,6 +1486,143 @@ test('[web-content-structure/R20-S27] Focus goes to the h1 when "Rename" leaves 
     expect(seen.search).toBe('?item=d2')
     cleanup()
   }
+})
+
+test('[web-content-structure/R20-S27] A rename saved in the phone editor view is announced in the hidden region only', async () => {
+  for (const [language, run] of [
+    ['en', 'narrowed, then saved'],
+    ['en', 'held, then narrowed'],
+    ['ru', 'held, then narrowed'],
+  ] as const) {
+    // given "Greetings" at 1024 CSS px with ?item=d2 and the rename dialog
+    await i18next.changeLanguage(language)
+    const strings = language === 'en' ? en : ru
+    const announced =
+      language === 'en'
+        ? 'Lesson renamed to “Hello and goodbye”.'
+        : 'Урок переименован: «Hello and goodbye».'
+    viewport = 1024
+    const answer = held(renamedTo('Hello and goodbye'))
+    backend({ [`PATCH ${LESSONS}/l1`]: answer.route })
+    open(`${lessonPath}?item=d2`)
+    await screen.findByRole('list', { name: strings.parts.listLabel })
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: `${strings.lessons.rename.action}: Greetings`,
+      }),
+    )
+    const dialog = await screen.findByRole('dialog', {
+      name: strings.lessons.rename.title,
+    })
+    fireEvent.change(within(dialog).getByRole('textbox'), {
+      target: { value: 'Hello and goodbye' },
+    })
+    const submit = within(dialog).getByRole('button', {
+      name: strings.lessons.rename.submit,
+    })
+
+    // when the window narrows to 900 CSS px (before the press, or while the PATCH is held)
+    // and the PATCH answers 200
+    if (run === 'held, then narrowed') fireEvent.click(submit)
+    setViewport(900)
+    if (run === 'narrowed, then saved') fireEvent.click(submit)
+    // the editor view has one status region, the hidden one, and it is empty
+    expect(pageStatus(), run).toHaveLength(1)
+    const [hidden] = pageStatus()
+    expect(hidden.textContent, run).toBe('')
+    await answer.release()
+
+    // then the hidden region announces the rename, and no visible line shows it
+    await waitFor(() => expect(statusTexts(), run).toEqual([announced]))
+    expect(screen.getByText(announced), run).toBe(hidden)
+    // and the outline, shown by the back button, has no visible status line either
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: `${language === 'en' ? 'Back' : 'Назад'}: Hello and goodbye`,
+      }),
+    )
+    await screen.findByRole('list', { name: strings.parts.listLabel })
+    expect(screen.getAllByText(announced), run).toEqual([hidden])
+    cleanup()
+  }
+})
+
+// A theory entry with no starting payload: picking it opens a draft (R15-S1).
+const draftTypes: readonly AnyItemTypeEntry[] = [
+  theoryEntry,
+  {
+    ...theoryEntry,
+    code: 'stub-draft',
+    initialPayload: () => null,
+    draftPayload: () => ({ text: '' }),
+  } as AnyItemTypeEntry,
+]
+
+test('[web-content-structure/R20-S31] A choice from 64rem keeps the titles of the history entry', async () => {
+  const written = {
+    title: 'Hello and goodbye',
+    courseTitle: 'English B1',
+    userId: teacher.id,
+  }
+  for (const run of ['row', 'create', 'draft']) {
+    // given the lesson opened with its link state, at 80rem and wider, and renamed
+    viewport = 1280
+    backend({
+      [`PATCH ${LESSONS}/l1`]: renamedTo('Hello and goodbye'),
+      [`POST ${PARTS}/p1/items`]: () => json(theory('new', 'N', 3), 201),
+    })
+    open(lessonPath, draftTypes)
+    await settled()
+    await renameTo('Hello and goodbye')
+    await waitFor(() => expect(seen.state).toMatchObject(written))
+
+    // when the teacher chooses a row, creates an item or opens a draft
+    if (run === 'row') {
+      fireEvent.click(await screen.findByRole('button', { name: /Hello$/ }))
+    } else {
+      fireEvent.click(screen.getAllByRole('button', { name: en.items.add })[0])
+      const entries = within(
+        screen.getByRole('list', { name: en.items.picker.label }),
+      ).getAllByRole('button')
+      fireEvent.click(entries[run === 'create' ? 0 : 1])
+    }
+    const id = { row: 'v1', create: 'new', draft: 'new' }[run]!
+    await waitFor(() => expect(seen.search, run).toBe(`?item=${id}`))
+
+    // then the entry is replaced and keeps the titles and the user id, with no marker
+    expect(seen.action, run).toBe('REPLACE')
+    expect(seen.state, run).toMatchObject(written)
+    expect(seen.state, run).not.toHaveProperty('itemEntry')
+    const entry = { path: `${seen.pathname}${seen.search}`, state: seen.state }
+    cleanup()
+
+    // and a reload with the lessons request held shows the new title
+    backend({ [`GET ${LESSONS}`]: held(() => json(lessonList)).route })
+    open(entry.path, draftTypes, entry.state)
+    await screen.findByRole('main')
+    expect(heading().textContent, run).toBe('Hello and goodbye')
+    cleanup()
+  }
+
+  // given, in a further run, an item tapped at 360 CSS px, so the entry carries the marker
+  viewport = 360
+  backend()
+  open()
+  await settled()
+  fireEvent.click(await screen.findByRole('button', { name: /Hello$/ }))
+  await waitFor(() => expect(seen.search).toBe('?item=v1'))
+  expect(seen.state).toMatchObject({ itemEntry: true })
+  const tapped = { ...(seen.state as Record<string, unknown>) }
+  delete tapped.itemEntry
+
+  // when the window widens to 1100 and another row is chosen
+  setViewport(1100)
+  fireEvent.click(await screen.findByRole('button', { name: /Goodbye$/ }))
+  await waitFor(() => expect(seen.search).toBe('?item=v2'))
+
+  // then the marker goes and the rest of the state stays
+  expect(seen.action).toBe('REPLACE')
+  expect(seen.state).toEqual(tapped)
 })
 
 test('[web-content-structure/R20-S26] Focus goes to the h1 when the width drops below 64rem under the create dialog', async () => {
