@@ -6,10 +6,10 @@ One test per new scenario; update existing tests only as design D6 says. Where a
 
 - [x] 1.1 Add `V48__item_hint.sql` (design D1), `STUB` handlers (501) for `PUT` and `DELETE .../hint` and the `ApiTest` helper that sets a hint; verify the backend test sources compile
 - [x] 1.2 Items: `items/R13-S1`..`R13-S15`; add `hint` to the property sets for `items/R1-S1`, `R3-S1`, `R4-S1`, `R6-S1`, `R8-S1`, `R10-S1` and the admin content test
-- [ ] 1.3 Lesson, preview, copies: `student-content/R3-S8`, `content-copy/R1-S8`, `content-sharing/R7-S11`; add `hint` to the student sets for `student-content/R3-S1`, the share preview expectation, `item-wordlist/R2-S1`, `item-audio/R1-S8`, `item-image/R1-S8`, `item-label-pictures/R1-S10`
-- [ ] 1.4 Homework: `homework/R4-S7`; change the tests of `homework/R4-S2` and `R4-S3` as their scenarios say
+- [x] 1.3 Lesson, preview, copies: `student-content/R3-S8`, `content-copy/R1-S8`, `content-sharing/R7-S11`; add `hint` to the student sets for `student-content/R3-S1`, the share preview expectation, `item-wordlist/R2-S1`, `item-audio/R1-S8`, `item-image/R1-S8`, `item-label-pictures/R1-S10`
+- [x] 1.4 Homework: `homework/R4-S7`; change the tests of `homework/R4-S2` and `R4-S3` as their scenarios say
 - [x] 1.5 `ItemHintConstraintTest` (design D6, no scenario id): the database refuses 501 non-space characters and a text of spaces only, and accepts null and 500 characters. It is green from the migration on
-- [ ] 1.6 Run the new tests and `scripts/check-scenario-coverage.sh`; record that each fails at its THEN (list any that already pass, and why), and write `.agents/reports/item-hints/stubs.md`
+- [x] 1.6 Run the new tests and `scripts/check-scenario-coverage.sh`; record that each fails at its THEN (list any that already pass, and why), and write `.agents/reports/item-hints/stubs.md`
 
 ## 2. Engineer approves tests in the PR
 

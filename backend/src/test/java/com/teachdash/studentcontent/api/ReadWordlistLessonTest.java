@@ -53,7 +53,8 @@ class ReadWordlistLessonTest extends StudentContentApiTest {
 		// and the wordlist item has exactly the properties id, type, title and content
 		Map<String, Object> item = response.jsonPath().getMap("parts[0].items[1]");
 		assertEquals("wordlist", item.get("type"));
-		assertEquals(Set.of("id", "type", "title", "content"), item.keySet());
+		assertEquals(Set.of("id", "type", "title", "hint", "content"), item.keySet());
+		assertEquals(null, item.get("hint"));
 		assertEquals("Fruit words", item.get("title"));
 		// and the content is the stored payload, the rows in the stored order, each row with exactly word and translation
 		assertEquals(stored, item.get("content"));
