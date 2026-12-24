@@ -206,7 +206,7 @@ test('[web-client/R36-S1] The rail shows the wordmark, the role item and the Pro
         role === 'TEACHER'
           ? [first, copy.rail.students]
           : role === 'STUDENT'
-            ? [first, copy.rail.teachers]
+            ? [first, copy.rail.homework, copy.rail.teachers]
             : [first],
       )
       expect(links[0].getAttribute('href')).toBe(path)
@@ -214,7 +214,8 @@ test('[web-client/R36-S1] The rail shows the wordmark, the role item and the Pro
         expect(links[1].getAttribute('href')).toBe('/teacher/students')
       }
       if (role === 'STUDENT') {
-        expect(links[1].getAttribute('href')).toBe('/student/teachers')
+        expect(links[1].getAttribute('href')).toBe('/student/homework')
+        expect(links[2].getAttribute('href')).toBe('/student/teachers')
       }
       for (const link of links) expect(link.querySelector('svg')).toBeTruthy()
       const rail = nav.parentElement!
@@ -258,9 +259,18 @@ test('[web-client/R36-S2] The tab bar follows main and changes to the rail at 64
       expect(menuButton.querySelector('svg')).toBeTruthy()
       expect(menuButton.getAttribute('aria-haspopup')).toBe('menu')
       const links = within(nav).getAllByRole('link')
-      expect(links).toHaveLength(role === 'ADMIN' ? 1 : 2)
+      expect(links).toHaveLength({ ADMIN: 1, TEACHER: 2, STUDENT: 3 }[role])
       expect(links[0]).toBe(link)
-      expect(nav.dataset.columns).toBe(role === 'ADMIN' ? '2' : '3')
+      expect(nav.dataset.columns).toBe(
+        { ADMIN: '2', TEACHER: '3', STUDENT: '4' }[role],
+      )
+      if (role === 'STUDENT') {
+        expect(
+          within(nav)
+            .getByRole('link', { name: copy.rail.homework })
+            .getAttribute('href'),
+        ).toBe('/student/homework')
+      }
       expect(within(nav).getAllByRole('button')).toEqual([menuButton])
       expect(screen.queryByRole('banner')).toBeNull()
       expect(screen.queryByText('teachdash')).toBeNull()
