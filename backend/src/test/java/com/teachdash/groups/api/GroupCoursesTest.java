@@ -3,6 +3,7 @@ package com.teachdash.groups.api;
 import static org.hamcrest.Matchers.equalTo;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -69,6 +70,7 @@ class GroupCoursesTest extends AnswersApiTest {
 	void dropTrigger() {
 		jdbc.sql("drop trigger if exists fail_group_assignment on course_assignments").update();
 		jdbc.sql("drop function if exists fail_group_assignment()").update();
+		jdbc.sql("drop sequence if exists group_assignment_failures").update();
 	}
 
 	@Test
@@ -476,7 +478,7 @@ class GroupCoursesTest extends AnswersApiTest {
 	@DisplayName("[groups/R4-S8] A failure at one member stores nothing")
 	void aFailureAtOneMemberStoresNothing() {
 		// given teacher A with a course and a group of two members, and a trigger that fails the assignment
-		// of the second member in id order
+		// of the second member in id order once the first member is assigned
 		UUID teacherA = createTeacher("a@example.com", "teacher-pass-1");
 		UUID course = createCourse(teacherA, "English B1", "ru", "en");
 		UUID group = insertGroup(teacherA, "Morning");
@@ -484,15 +486,19 @@ class GroupCoursesTest extends AnswersApiTest {
 		insertOwnStudent(SECOND_STUDENT, teacherA, "Boris", "boris@example.com");
 		insertGroupMember(group, FIRST_STUDENT);
 		insertGroupMember(group, SECOND_STUDENT);
+		// the sequence is not rolled back, so it counts the failures that the trigger raised
+		jdbc.sql("create sequence group_assignment_failures").update();
 		jdbc.sql("""
 				create function fail_group_assignment() returns trigger as $$
 				begin
-					if new.student_id = '%s'::uuid then
-						raise exception 'the assignment of this student fails';
+					if new.student_id = '%2$s'::uuid and exists (select 1 from course_assignments
+							where student_id = '%1$s'::uuid and course_id = new.course_id) then
+						perform nextval('group_assignment_failures');
+						raise exception 'the assignment of the second member fails after the first';
 					end if;
 					return new;
 				end $$ language plpgsql
-				""".formatted(SECOND_STUDENT)).update();
+				""".formatted(FIRST_STUDENT, SECOND_STUDENT)).update();
 		jdbc.sql("""
 				create trigger fail_group_assignment before insert on course_assignments
 				for each row execute function fail_group_assignment()
@@ -504,6 +510,10 @@ class GroupCoursesTest extends AnswersApiTest {
 
 		// then the response is 500
 		response.then().statusCode(500);
+		// and it failed at the second member, after the first member's assignment
+		assertTrue(jdbc.sql("select is_called and last_value = 1 from group_assignment_failures")
+				.query(Boolean.class)
+				.single());
 		// and neither the course record nor the first member's assignment is stored
 		assertEquals(List.of(), readGroupCourses());
 		assertEquals(List.of(), readAssignments());
