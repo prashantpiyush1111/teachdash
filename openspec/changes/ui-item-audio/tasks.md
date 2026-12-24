@@ -30,14 +30,14 @@ Frontend only: no "Failing tests" section and no test review. Each group lands i
 
 ## 4. The student View (R3)
 
-- [ ] 4.1 `View.tsx` and `View.module.css`: the column, the native `<audio>`, the native `<details>` with `Content`, the UI and content `lang` (design.md decisions 7 and 8). Tests: web-item-audio/R3-S1 and R3-S2 (Vitest, component half: attributes, DOM, text and the `lang` of the `<audio>` and the `<summary>`; the `inline-size` and `min-inline-size` assertions of R3-S1 are a targeted Playwright test, since jsdom applies no CSS-module rule); R3-S3 as a Playwright test (the focus ring and the toggle need a real browser).
-- [ ] 4.2 Real backend: R3-S2 (hidden script), R3-S4, R3-S5; phone projects: R3-S6.
-- [ ] 4.3 Run lint, format check, unit tests, build, `scripts/check-scenario-coverage.sh` and `itemAudio` on `desktop-chromium`, then on `phone-chrome` and `phone-safari` once.
+- [x] 4.1 `View.tsx` and `View.module.css`: the column, the native `<audio>`, the native `<details>` with `Content`, the UI and content `lang` (design.md decisions 7 and 8). Tests: web-item-audio/R3-S1 and R3-S2 (Vitest, component half: attributes, DOM, text and the `lang` of the `<audio>` and the `<summary>`; the `inline-size` and `min-inline-size` assertions of R3-S1 are a targeted Playwright test, since jsdom applies no CSS-module rule); R3-S3 as a Playwright test (the focus ring and the toggle need a real browser).
+- [x] 4.2 Real backend: R3-S2 (hidden script), R3-S4, R3-S5; phone projects: R3-S6.
+- [x] 4.3 Run lint, format check, unit tests, build, `scripts/check-scenario-coverage.sh` and `itemAudio` on `desktop-chromium`, then on `phone-chrome` and `phone-safari` once.
 
 ## 5. Preview and outline row (R4)
 
-- [ ] 5.1 The preview box and the lesson preview page over `project(payload)` (the muted line for no usable file), the outline row text. Tests: web-item-audio/R4-S3 (the box, a component test: DOM, text and the `lang` of the line's element) and R4-S4 (Vitest over the lesson page: rows, texts and accessible names); the `--text-base` size and muted colour of R4-S3 and the normal text colour of R4-S4 are targeted Playwright assertions (jsdom computes no colour from a CSS module); Playwright in `itemAudio.spec.ts`: R4-S2 (80rem, two columns, the preview box) and the lesson preview page half of R4-S3 over the real backend.
-- [ ] 5.2 Run lint, format check, unit tests, build, `scripts/check-scenario-coverage.sh --strict` and `itemAudio` on `desktop-chromium`.
+- [x] 5.1 The preview box and the lesson preview page over `project(payload)` (the muted line for no usable file), the outline row text. Tests: web-item-audio/R4-S3 (the box, a component test: DOM, text and the `lang` of the line's element) and R4-S4 (Vitest over the lesson page: rows, texts and accessible names); the `--text-base` size and muted colour of R4-S3 and the normal text colour of R4-S4 are targeted Playwright assertions (jsdom computes no colour from a CSS module); Playwright in `itemAudio.spec.ts`: R4-S2 (80rem, two columns, the preview box) and the lesson preview page half of R4-S3 over the real backend.
+- [x] 5.2 Run lint, format check, unit tests, build, `scripts/check-scenario-coverage.sh --strict` and `itemAudio` on `desktop-chromium`.
 
 ## 6. Merge, full run, shots, live check
 
