@@ -15,10 +15,10 @@ A frontend-only change: no "Failing tests" section and no test review task. Each
 
 ## 2. Hover in a data row
 
-- [ ] 2.1 `data-hover-row` on the data `tr` in `ui/DataTable.tsx` and the rule in `ui/Button.module.css` (design.md decision 5). A Vitest test in `ui/DataTable.test.tsx` shows the data row has the attribute and the follow row does not.
-- [ ] 2.2 `e2e/dataTable.spec.ts`: `[web-client/R38-S7]` passes on `desktop-chromium`, and once on `phone-chrome` and `phone-safari`; the R38-S1 to S6 tests and `styles/cssRules.test.ts` (R27) pass unchanged.
-- [ ] 2.3 `design-code.md` edits 2, 3 and 5 of design.md decision 6.
-- [ ] 2.4 Lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh --strict` pass.
+- [x] 2.1 `data-hover-row` on the data `tr` in `ui/DataTable.tsx` and the rule in `ui/Button.module.css` (design.md decision 5). A Vitest test in `ui/DataTable.test.tsx` shows the data row has the attribute and the follow row does not.
+- [x] 2.2 `e2e/dataTable.spec.ts`: `[web-client/R38-S7]` passes on `desktop-chromium`, and once on `phone-chrome` and `phone-safari`; the R38-S1 to S6 tests and `styles/cssRules.test.ts` (R27) pass unchanged.
+- [x] 2.3 `design-code.md` edits 2, 3 and 5 of design.md decision 6.
+- [x] 2.4 Lint, format check, unit tests, build and `scripts/check-scenario-coverage.sh --strict` pass.
 
 ## 3. Real browser
 
