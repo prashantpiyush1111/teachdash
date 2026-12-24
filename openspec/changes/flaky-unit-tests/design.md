@@ -43,8 +43,15 @@ A second setup file, with exactly this text, loaded **before** `test-setup.ts` (
 loads and captures `setImmediate`):
 
 ```ts
-const si = setImmediate, st = setTimeout; globalThis.setImmediate = (f, ...a) => st(f, 30, ...a)
+import timers from 'node:timers'
+const st = setTimeout
+const slow = ((f: any, ...a: any[]) => st(f, 30, ...a)) as any
+globalThis.setImmediate = slow
+timers.setImmediate = slow
 ```
+
+Both the global `setImmediate` and the one of `node:timers` are slowed, because React's `act` ends
+with the latter and would otherwise overtake React's work, which gives false failures.
 
 It makes React's effects always lose against RTL's drain. It is added first to `test.setupFiles`
 with `test.sequence.setupFiles: 'list'` (parallel loading gives no order), and both edits are
@@ -56,17 +63,13 @@ because of this file is reported as such, with the reason.
 The forced order runs on the **whole suite**, without and with the wrapper. Every failure of both
 runs is listed, and none with the wrapper stays unexplained.
 
-`await act(async () => {})` does not wait for a scheduled React task.
-
 ## Decision rule
 
 A test counts as **fixed** only if, under the forced order, it fails without the wrapper with the
 CI error and passes with it. If the wrapper does not hold it, it gets its local fix from the
 research and the same check (fails without, passes with); with no local fix in the research, that
-fix is a `waitFor` around the same, unchanged assertion or its precondition. Where a `waitFor`
-cannot help (the wrong request is already sent and the precondition is not visible in the DOM),
-the `act` before the action drains one `setImmediate` explicitly. If it never reproduces, it is
-reported (Proofs and the #911 comment), not claimed fixed.
+fix is a `waitFor` around the same, unchanged assertion or its precondition. If it never
+reproduces, it is reported (Proofs and the #911 comment), not claimed fixed.
 
 ## Tests
 
@@ -80,16 +83,16 @@ reported (Proofs and the #911 comment), not claimed fixed.
 | `pages/CoursePage.test.tsx:392` and `:427` web-content-structure/R5-S5 (CI error at :334) | the focus restore of the failed move lands after `retry.focus()` | inferred | wrapper; else wait for focus on that Up button first |
 | `items/free-text/StudentPage.test.tsx:184` web-item-free-text/R4-S6 | suspect `entry.tsx:133` `onAnswer('')`; 150 fuzzed runs passed | unknown | forced-order run only (D5) |
 | `pages/StudentLessonPage.test.tsx:976` web-student-content/R4-S6 | unknown: passed forced without the wrapper | unknown | none, reported as not reproduced (D8) |
-| `pages/StudentLessonPage.test.tsx:906` web-student-content/R4-S4 | chain of two tasks, the wrapper drains one (D15); never seen in CI | reproduced | explicit one-task drain in `ready()` |
-| `items/matching/Marks.test.tsx:705` web-item-matching/R5-S7 | same | reproduced | explicit one-task drain before the action |
-| `items/reorder/Answer.test.tsx:675` web-item-reorder/R5-S8 | same | reproduced | explicit one-task drain in `open()` |
+| `pages/StudentLessonPage.test.tsx:906` web-student-content/R4-S4 | only the first forced file (D15) | proven (passes with both slowed) | none |
+| `items/matching/Marks.test.tsx:705` web-item-matching/R5-S7 | only the first forced file (D15) | proven (passes with both slowed) | none |
+| `items/reorder/Answer.test.tsx:675` web-item-reorder/R5-S8 | only the first forced file (D15) | proven (passes with both slowed) | none |
 | `pages/AdminTeachersPage.test.tsx:3112` web-admin-teachers/R6-S9 | only the forced file: 30 ms delay, 20 ms response (D16) | proven (passes at 10 ms) | none |
 | `pages/JoinPage.test.tsx:639` web-auth/R7-S12 | timeout: about 420 time zone options per render (240 ms per iteration, 115 ms with 3) | proven (measured) | short zone list |
 | `pages/JoinPage.test.tsx:1492` web-auth/R7-S20 | timeout: `getByRole('option')` over the whole form, 91 ms per call | cost measured, gain inferred | short zone list, scoped option query |
 | `ui/InlineAnswerInput.props.test.tsx` | fully synchronous, no error text recorded | unknown | none, reported (D8) |
 | `pages/LessonPage.test.tsx:5244`, `:5280`, `:5334` web-content-structure/R9-S42 | failed forced without the wrapper, passed with it (spec critic) | reproduced | wrapper |
 | `pages/LessonPage.test.tsx:5390` web-client/R49-S4 | same | reproduced | wrapper |
-| `pages/LessonPage.test.tsx:5058` web-content-items/R21-S5 | same | reproduced | wrapper |
+| `pages/LessonPage.test.tsx:5624` web-content-structure/R21-S5 | same | reproduced | wrapper |
 | `pages/LessonPage.test.tsx:3640` and `:3813` web-content-items/R16-S11, R16-S12 | load timeouts; pass forced both ways | not proven | none, reported (D12) |
 | `items/reorder/Editor.test.tsx` (no test named in the issue) | timeouts or failed lookups under load | not proven | whole-suite run; else reported (D12) |
 | `items/video/Editor.test.tsx:770` | done by #927 | - | none |

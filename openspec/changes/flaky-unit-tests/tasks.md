@@ -21,7 +21,7 @@ while another clone runs e2e.
 - [x] 3.1 Add the wrapper to `frontend/src/test-setup.ts`; run the whole suite under the forced
       order again. Proof: counts, every failure listed, and the result of each table test.
 - [x] 3.2 Local fixes only where the decision rule needs them. Proof: each fails without the fix
-      and passes with it under the forced order; "none needed" otherwise.
+      and passes with it under the forced order; "none needed" otherwise. Result: none needed.
 - [x] 3.3 Account for the failures of 2.1 and 3.1 (rerun after 3.2 if it changed a file). Proof:
       each failure with the wrapper is explained; none is left unexplained.
 
