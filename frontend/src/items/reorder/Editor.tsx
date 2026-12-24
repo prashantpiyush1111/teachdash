@@ -17,6 +17,7 @@ import {
   isOverLength,
   MAX_ENTRIES,
   MAX_HINT_LENGTH,
+  MAX_TOTAL_LENGTH,
   MAX_TOTAL_UNITS,
   MAX_UNIT_LENGTH,
   MAX_UNITS,
@@ -30,6 +31,7 @@ import {
   causesOf,
   reorderErrors,
   reorderMessages,
+  totalLength,
   type Cause,
   type Message,
   type Snapshot,
@@ -422,6 +424,7 @@ export function ReorderEditor({
   )
 
   const total = rows.reduce((sum, row) => sum + row.units.length, 0)
+  const length = totalLength(rows)
   const contentLang = lang || undefined
 
   return (
@@ -472,6 +475,18 @@ export function ReorderEditor({
           }),
           over: total > MAX_TOTAL_UNITS,
         },
+        // only while over the cap: the figure to cut down to
+        ...(length > MAX_TOTAL_LENGTH
+          ? [
+              {
+                text: t('items.reorder.lengthCounter', {
+                  count: length,
+                  max: MAX_TOTAL_LENGTH,
+                }),
+                over: true,
+              },
+            ]
+          : []),
       ]}
       messages={listLines}
       status={status}

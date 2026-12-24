@@ -1101,6 +1101,7 @@
       },
       "entryCounter": "Entries: {{count, number}} of {{max, number}}",
       "totalCounter": "Units in all entries: {{count, number}} of {{max, number}}",
+      "lengthCounter": "Characters in all entries: {{count, number}} of {{max, number}}",
       "modeFlag": {
         "one": "Entry {{numbers}} does not fit this mode.",
         "other": "Entries {{numbers}} do not fit this mode.",
@@ -1124,7 +1125,8 @@
         },
         "entriesTooFew": "Add at least {{min, number}}\u00a0entry.",
         "entriesTooMany": "Use at most {{max, number}}\u00a0entries.",
-        "totalTooMany": "Use at most {{max, number}}\u00a0units in all entries."
+        "totalTooMany": "Use at most {{max, number}}\u00a0units in all entries.",
+        "totalTooLong": "Use at most {{max, number}}\u00a0characters in all entries."
       },
       "unitErrors": {
         "REQUIRED": "Place all the parts.",
