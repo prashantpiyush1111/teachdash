@@ -4,8 +4,8 @@ Frontend only: no "Failing tests" section and no test review. The group lands it
 
 ## 1. The total-length cap in the reorder editor (frontend)
 
-- [ ] 1.1 `limits.ts` and `messages.ts` (design.md decisions 1 to 3) with the two keys in `en.json` and `ru.json`. Tests: web-item-reorder/R2-S40 in `messages.test.ts`, and the U+00A0 case of R2-S39 in `copy.test.ts`. Verify: they pass.
-- [ ] 1.2 The conditional counter in `Editor.tsx` (design.md decision 4). Tests in `Editor.test.tsx`: web-item-reorder/R2-S39, R2-S41, R2-S42 (stubbed 400), R2-S43. Verify: they pass, and the existing tests pass unchanged.
+- [x] 1.1 `limits.ts` and `messages.ts` (design.md decisions 1 to 3) with the two keys in `en.json` and `ru.json`. Tests: web-item-reorder/R2-S40 in `messages.test.ts`, and the U+00A0 case of R2-S39 in `copy.test.ts`. Verify: they pass.
+- [x] 1.2 The conditional counter in `Editor.tsx` (design.md decision 4). Tests in `Editor.test.tsx`: web-item-reorder/R2-S39, R2-S41, R2-S42 (stubbed 400), R2-S43. Verify: they pass, and the existing tests pass unchanged.
 - [ ] 1.3 Run lint, format check, unit tests (`--maxWorkers=4` while another clone runs e2e), build, `scripts/check-scenario-coverage.sh` and `itemReorder.spec.ts` on `desktop-chromium` with `--grep-invert zshots`. Verify: all pass.
 
 ## 2. Full suite, shot and live check (frontend)

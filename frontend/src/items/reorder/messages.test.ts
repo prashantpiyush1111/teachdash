@@ -276,3 +276,17 @@ test('[web-item-reorder/R2-S32] a message goes to an entry by its id, whatever i
   expect([...placed.hint.keys()]).toEqual([7])
   expect([...placed.causes.keys()]).toEqual([9])
 })
+
+test('[web-item-reorder/R2-S40] the characters are those of the units as emitted, in UTF-16 code units', () => {
+  const over = { 'payload.entries': ['TOO_LONG'] }
+  const units = (first: string, rest: string) => [
+    first,
+    ...Array.from({ length: 19 }, () => rest),
+  ]
+  const letters500 = units('a'.repeat(500), 'b'.repeat(500))
+  expect(reorderErrors(snap('sentences', letters500))).toBeNull()
+  expect(reorderErrors(snap('sentences', [...letters500, ' ']))).toEqual(over)
+  const emoji = units('\u{1F600}'.repeat(250), '\u{1F603}'.repeat(250))
+  expect(reorderErrors(snap('sentences', emoji))).toBeNull()
+  expect(reorderErrors(snap('sentences', [...emoji, 'a']))).toEqual(over)
+})
