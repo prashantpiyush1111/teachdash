@@ -337,24 +337,30 @@ function CourseView({ courseId }: { courseId: string }) {
     setRetrying(false)
   }
 
-  // Puts a new lesson into the list at its position, with no reload.
-  function insert(list: Lesson[], added: Lesson) {
+  // Puts a new lesson into the list at its position, with no reload. A load may have answered
+  // while the request ran: the list is the current one, and it may hold the lesson already.
+  function insert(added: Lesson) {
     // A load that started earlier must not bring the old list back.
     supersedeLoad()
-    const next = [...list]
-    next.splice(
-      Math.max(0, Math.min(added.position - 1, next.length)),
-      0,
-      added,
-    )
-    setLessons(next)
+    setLessons((current) => {
+      if (!current) {
+        return current
+      }
+      const next = current.filter((item) => item.id !== added.id)
+      next.splice(
+        Math.max(0, Math.min(added.position - 1, next.length)),
+        0,
+        added,
+      )
+      return next
+    })
   }
 
   function onCreated(created: Lesson) {
     if (stale() || lessons === undefined) {
       return
     }
-    insert(lessons, created)
+    insert(created)
     setStatus({ kind: 'created', title: created.title })
     setCreating(undefined)
   }
@@ -379,7 +385,7 @@ function CourseView({ courseId }: { courseId: string }) {
       return
     }
     if (target.id === courseId) {
-      insert(lessons, created)
+      insert(created)
       setStatus({ kind: 'copied', title: created.title })
     } else {
       setStatus({ kind: 'copiedTo', title: created.title, course: target })
@@ -924,6 +930,7 @@ function CourseView({ courseId }: { courseId: string }) {
           courseId={courseId}
           lesson={copying.lesson}
           opener={copying.opener}
+          fallbackFocus={addButton}
           onCancel={() => setCopying(undefined)}
           onCopied={onCopied}
           onLessonGone={() => onCopyGone(copying.lesson.id)}

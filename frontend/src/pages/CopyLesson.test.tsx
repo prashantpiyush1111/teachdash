@@ -405,6 +405,7 @@ test('[web-content-structure/R16-S4] A copy into another course keeps the teache
   for (const press of [
     () => fireEvent.click(rowButton('Greetings', 'Rename')),
     () => fireEvent.click(button(en.courseStudents.assign)),
+    () => fireEvent.click(rowButton()),
   ]) {
     await copyIntoB2()
     expect(screen.getByRole('link', { name: OPEN_B2 })).toBeTruthy()
@@ -594,10 +595,10 @@ test('[web-content-structure/R16-S8] The source lesson no longer exists', async 
 // The course-gone state of the open dialog, with "English B2" gone.
 async function expectCourseGone(offered: string[]) {
   await screen.findByText(
-    'This course no longer exists. The list has been updated.',
+    '“English B2” no longer exists. The list has been updated.',
   )
   expect(alerts()).toEqual([
-    'This course no longer exists. The list has been updated.',
+    '“English B2” no longer exists. The list has been updated.',
   ])
   expect(options()).toEqual(offered)
   expect(select().value).toBe('')
@@ -760,6 +761,34 @@ test('[web-content-structure/R16-S13] Cancel, close and Escape send no copy', as
       expect(select().value).toBe('c1')
       reset()
     }
+  }
+
+  // a pending list reload drops the row while the dialog is open
+  for (const close of [closers[0], closers[2]]) {
+    const reload = held()
+    backend({
+      [`GET ${LESSONS}`]: inTurn(
+        () => json([greetings, market, past]),
+        () => reload.response,
+      ),
+      [`PATCH ${LESSONS}/l3`]: notFound,
+    })
+    open()
+    await loaded()
+    fireEvent.click(rowButton('Past simple', 'Rename'))
+    fireEvent.click(
+      await screen.findByRole('button', { name: en.lessons.rename.submit }),
+    )
+    await closed()
+    await openCopy()
+    await ready()
+    await act(async () => reload.release(json([{ ...market, position: 1 }])))
+    expect(rowTitles()).toEqual(['1At the market'])
+    close()
+    await closed()
+    await waitForFocus(button(en.lessons.add))
+    expect(copyCalls()).toHaveLength(0)
+    reset()
   }
 })
 
@@ -927,6 +956,47 @@ test('[web-content-structure/R16-S17] A pending list load does not drop the copy
   await act(async () => reload.release(json([greetings, market])))
   expect(rowTitles()).toHaveLength(3)
   expect(statusTexts()).toHaveLength(1)
+  reset()
+
+  // the load answers between the press and the 201, without and with the copy
+  const newer = [lesson('l2', 'At the market', 1), lesson('l1', 'Greetings', 2)]
+  for (const answered of [
+    newer,
+    [...newer, lesson('new', 'At the market', 3)],
+  ]) {
+    const load = held()
+    const copy = held()
+    backend({
+      [`GET ${LESSONS}`]: inTurn(
+        () => json([greetings, market]),
+        serverError,
+        () => load.response,
+      ),
+      [`PATCH ${LESSONS}/l1/position`]: () =>
+        json(lesson('l1', 'Greetings', 1)),
+      [`POST ${COPY_1}`]: () => copy.response,
+    })
+    open()
+    await loaded()
+    fireEvent.click(rowButton('Greetings', 'Down'))
+    fireEvent.click(await screen.findByRole('button', { name: en.ui.tryAgain }))
+    await openCopy('At the market')
+    await ready()
+    submit()
+    await act(async () => load.release(json(answered)))
+    expect(alerts()).toEqual([])
+    await act(async () => copy.release(copiedMarket()))
+    await closed()
+    expect(rowTitles()).toEqual([
+      '1At the market',
+      '2Greetings',
+      '3At the market',
+    ])
+    expect(statusTexts()).toEqual([
+      'Lesson “At the market” copied to the end of this course.',
+    ])
+    reset()
+  }
 })
 
 test('[web-content-structure/R16-S18] A late copy answer changes no other page', async () => {
@@ -1055,7 +1125,7 @@ test('[web-content-structure/R18-S1] The dialog and the results read in Russian'
   press()
   expect(
     await screen.findByText(
-      'В курсе «Английский B2» достигнут предел числа уроков. Выберите другой курс или удалите урок в этом.',
+      'В курсе «Английский B2» достигнут предел числа уроков. Выберите другой курс или удалите там урок.',
     ),
   ).toBeTruthy()
   noEnglish()
@@ -1090,7 +1160,9 @@ test('[web-content-structure/R18-S1] The dialog and the results read in Russian'
   await pick('c2')
   press()
   expect(
-    await screen.findByText('Этого курса больше нет. Список обновлён.'),
+    await screen.findByText(
+      'Курса «Английский B2» больше нет. Список обновлён.',
+    ),
   ).toBeTruthy()
   expect((await field()).selectedOptions[0].textContent).toBe('Выберите курс…')
   press()
@@ -1106,7 +1178,7 @@ test('[web-content-structure/R18-S1] The dialog and the results read in Russian'
     raw.lessons.copied,
     raw.lessons.copiedTo,
   ]) {
-    expect(text).toContain('в\u00a0')
+    expect(text).toMatch(/в\u00a0/i)
     expect(text).not.toMatch(/(?<![\p{L}\p{N}_-])\p{Script=Cyrillic} /u)
   }
 })

@@ -390,7 +390,7 @@ test('[web-content-structure/R18-S4] The dialog works at 200% zoom', async ({
 }) => {
   await createTeacherAndLoginInUi(page, playwright, baseURL, 'Anna')
   await mockBackend(page, [longLesson, 'Short'], longCourse)
-  // 200% zoom of a 1280 px window leaves 640 CSS px; a 1280 px high one leaves 400
+  // 200% zoom of a 1280x800 window leaves 640x400 CSS px
   await page.setViewportSize({ width: 640, height: 400 })
   await page.goto('/teacher/courses/c1')
   await page

@@ -458,7 +458,7 @@
     "placeholder": "Choose a course…",
     "required": "Choose a course.",
     "loadFailed": "Your courses could not be loaded.",
-    "gone": "This course no longer exists. The list has been updated."
+    "gone": "“{{course}}” no longer exists. The list has been updated."
   },
   "lessons": {
     "pageTitleFallback": "Course",

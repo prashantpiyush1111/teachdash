@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type RefObject,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../api/client'
 import type { Course } from '../api/courses'
@@ -21,6 +27,7 @@ export function CopyLessonDialog({
   courseId,
   lesson,
   opener,
+  fallbackFocus,
   onCancel,
   onCopied,
   onLessonGone,
@@ -29,6 +36,8 @@ export function CopyLessonDialog({
   courseId: string
   lesson: Lesson
   opener: HTMLElement
+  // Gets the focus when a list reload dropped the opener's row.
+  fallbackFocus: RefObject<HTMLElement | null>
   onCancel: () => void
   onCopied: (created: Lesson, target: Course) => void
   // Closing the dialog after the lesson turned out to be gone.
@@ -42,12 +51,13 @@ export function CopyLessonDialog({
     onCourseGone,
   )
   const [choice, setChoice] = useState(courseId)
-  const [targetGone, setTargetGone] = useState(false)
+  // The title of the chosen course that turned out to be gone.
+  const [goneCourse, setGoneCourse] = useState<string>()
   const [lessonGone, setLessonGone] = useState(false)
   // The title of the course that refused the copy as full.
   const [fullCourse, setFullCourse] = useState<string>()
   // The target of a 404 that could not be told apart yet: the list read failed.
-  const unclassified = useRef<string>(undefined)
+  const unclassified = useRef<Course>(undefined)
   const selectRef = useRef<HTMLSelectElement>(null)
   const cancelRef = useRef<HTMLButtonElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
@@ -80,21 +90,21 @@ export function CopyLessonDialog({
     }
     if (lessonGone) {
       closeRef.current?.focus()
-    } else if (targetGone) {
+    } else if (goneCourse !== undefined) {
       selectRef.current?.focus()
     } else if (error || fullCourse !== undefined) {
       submitRef.current?.focus()
     }
-  }, [submitting, lessonGone, targetGone, error, fullCourse])
+  }, [submitting, lessonGone, goneCourse, error, fullCourse])
 
   // After a 404, with a list that holds the current course.
-  function classify(listed: Course[], targetId: string) {
+  function classify(listed: Course[], target: Course) {
     unclassified.current = undefined
-    if (listed.some((course) => course.id === targetId)) {
+    if (listed.some((course) => course.id === target.id)) {
       setLessonGone(true)
     } else {
       setChoice('')
-      setTargetGone(true)
+      setGoneCourse(target.title)
     }
   }
 
@@ -110,7 +120,7 @@ export function CopyLessonDialog({
       fieldErrors.show({ course: t('coursePicker.required') })
       return
     }
-    setTargetGone(false)
+    setGoneCourse(undefined)
     setFullCourse(undefined)
     void run(
       async () => {
@@ -121,10 +131,10 @@ export function CopyLessonDialog({
           if (!(failure instanceof ApiError) || failure.status !== 404) {
             throw failure
           }
-          unclassified.current = target.id
+          unclassified.current = target
           const listed = await reload()
           if (listed) {
-            classify(listed, target.id)
+            classify(listed, target)
           }
           return
         }
@@ -165,6 +175,7 @@ export function CopyLessonDialog({
     <Dialog
       title={t('lessons.copy.title', { title: lesson.title })}
       returnFocusTo={opener}
+      fallbackFocus={fallbackFocus}
       initialFocus={cancelRef}
       onCancel={() => {
         if (!inFlight.current) {
@@ -200,7 +211,7 @@ export function CopyLessonDialog({
                   disabled={submitting}
                   onChange={(value) => {
                     setChoice(value)
-                    setTargetGone(false)
+                    setGoneCourse(undefined)
                     setFullCourse(undefined)
                     clearError()
                     fieldErrors.clear('course')
@@ -213,8 +224,10 @@ export function CopyLessonDialog({
         {lessonGone ? (
           <StatusMessage tone="danger">{t('lessons.copy.gone')}</StatusMessage>
         ) : null}
-        {phase === 'ready' && targetGone ? (
-          <StatusMessage tone="danger">{t('coursePicker.gone')}</StatusMessage>
+        {phase === 'ready' && goneCourse !== undefined ? (
+          <StatusMessage tone="danger">
+            {t('coursePicker.gone', { course: goneCourse })}
+          </StatusMessage>
         ) : null}
         {phase === 'ready' && fullCourse !== undefined ? (
           <StatusMessage tone="danger">
