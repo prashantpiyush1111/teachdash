@@ -14,7 +14,7 @@ Frontend-only change: no "Failing tests" section and no test review task. Two sl
 
 - [x] 2.1 E and F (decisions 8 and 9) with the unit tests of web-content-structure/R20-S31 and the new assertions of R20-S27 in `LessonPageActions.test.tsx`. Done when they pass.
 - [x] 2.2 D (decision 11) and the three test edits of design.md "Existing tests this change edits". Done when `ItemDialogs.test.tsx` passes and the R3-S20 test of `items.spec.ts` passes on desktop-chromium.
-- [ ] 2.3 F4 (decision 10) with the e2e test of web-content-structure/R19-S20 in `lessonMarks.spec.ts`. Done when it fails without the padding and passes with it on desktop-chromium, and the R19 tests of that file stay green.
+- [x] 2.3 F4 (decision 10) with the e2e test of web-content-structure/R19-S20 in `lessonMarks.spec.ts`. Done when it fails without the padding and passes with it on desktop-chromium, and the R19 tests of that file stay green.
 
 ## 3. Verification
 

@@ -518,6 +518,110 @@ for (const where of ['in place', 'drawer'] as const) {
   })
 }
 
+for (const language of ['ru', 'en'] as const) {
+  test(`[web-content-structure/R19-S20] A wrapped part name keeps space above and below it (${language})`, async ({
+    page,
+    playwright,
+    baseURL,
+  }) => {
+    // given a part whose title wraps in the tree and a part with a one-line title
+    const strings = language === 'ru' ? ru : en
+    const [long, short] =
+      language === 'ru'
+        ? ['Диалоги о покупках на рынке и в маленьких лавках города', 'Тест']
+        : ['Dialogues about shopping at the market and in small shops', 'Quiz']
+    await createTeacherAndLoginInUi(page, playwright, baseURL, 'Anna')
+    await mockLesson(page, {
+      parts: [
+        { id: 'p1', title: long, position: 1 },
+        { id: 'p2', title: short, position: 2 },
+      ],
+      items: (part) => [theory(`${part.id}a`, 'Text')],
+    })
+    if (language === 'ru') await chooseLanguage(page, 'ru')
+
+    for (const width of [1280, 1024]) {
+      await page.setViewportSize({ width, height: 800 })
+      await page.goto(lessonUrl)
+      await expect(
+        page.getByRole('button', { name: strings.parts.add }),
+      ).toBeVisible()
+      await expect(page.getByText(strings.ui.loading)).toHaveCount(0)
+      const drawer = page.getByRole('dialog', { name: strings.tree.label })
+      const tree =
+        width === 1280
+          ? page.getByRole('navigation', { name: strings.tree.label })
+          : drawer
+      const pad = await tokenPx(page, '--space-adjacent')
+      const rowSize = await tokenPx(page, '--row-action-size')
+
+      // when the tree is shown, with no item selected and then with the long part's selected
+      const seenRows: Awaited<ReturnType<typeof rowsIn>>[] = []
+      for (const selected of [false, true]) {
+        if (selected) {
+          await page
+            .getByRole('list', {
+              name:
+                language === 'ru'
+                  ? `Элементы части «${long}»`
+                  : `Items in “${long}”`,
+            })
+            .getByRole('button')
+            .click()
+        }
+        if (width === 1024) {
+          await page.getByRole('button', { name: strings.tree.show }).click()
+        }
+        const link = tree.getByRole('link', { name: long })
+        await expect(link).toBeVisible()
+        if (selected) {
+          await expect(link).toHaveAttribute('aria-current', 'true')
+        }
+        await settle(page)
+        const label = `${width} px, ${selected ? 'marked' : 'unmarked'}`
+
+        // then the wrapped name has the space above and below it
+        const text = await link.evaluate((element) => {
+          const box = element.getBoundingClientRect()
+          const title = element.firstElementChild!
+          const range = document.createRange()
+          range.selectNodeContents(title)
+          const lines = new Set(
+            Array.from(range.getClientRects(), (rect) => Math.round(rect.top)),
+          ).size
+          const inner = title.getBoundingClientRect()
+          return {
+            lines,
+            above: inner.top - box.top,
+            below: box.bottom - inner.bottom,
+          }
+        })
+        expect(text.lines, label).toBeGreaterThan(1)
+        expect(text.above, label).toBeGreaterThan(pad - 1)
+        expect(text.below, label).toBeGreaterThan(pad - 1)
+        // and the one-line link keeps the row's height
+        const one = await boxOf(tree.getByRole('link', { name: short }))
+        expect(Math.abs(one.height - rowSize), label).toBeLessThan(1)
+        seenRows.push(await rowsIn(tree))
+        if (width === 1024) {
+          await page.keyboard.press('Escape')
+          await expect(drawer).toHaveCount(0)
+        }
+      }
+
+      // and no row moves or changes height when the marker comes
+      seenRows[1].forEach((row, at) => {
+        const label = `${width} px, row ${at}`
+        expect(Math.abs(row.top - seenRows[0][at].top), label).toBeLessThan(1)
+        expect(
+          Math.abs(row.height - seenRows[0][at].height),
+          label,
+        ).toBeLessThan(1)
+      })
+    }
+  })
+}
+
 // "Add lesson" in the tree (web-content-structure R20): the create dialog answers 201 with the
 // next lesson at the next position, one new id per create, so a repeated title is two rows.
 async function mockCreate(page: Page, title = 'Past simple') {
