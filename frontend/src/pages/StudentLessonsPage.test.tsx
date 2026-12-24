@@ -13,6 +13,7 @@ import { App } from '../App'
 import en from '../i18n/en.json'
 import { setWide } from '../test-viewport'
 import { emptyStatuses, statusTexts } from '../test-status'
+import { waitForFocus } from '../test-focus'
 
 const fetchMock = vi.fn()
 
@@ -1295,3 +1296,19 @@ test.each([
     expect(document.activeElement).toBe(link)
   },
 )
+
+test('A retry answered 404 while focus stayed focuses the h1', async () => {
+  // given a failed load
+  backend({ [LESSONS]: () => problem(500, 'INTERNAL_ERROR') })
+  open(linkState)
+  await screen.findByRole('alert')
+  backend({ [LESSONS]: () => problem(404, 'NOT_FOUND') })
+
+  // when "Try again" is pressed and focus stays on it
+  tryAgain().focus()
+  fireEvent.click(tryAgain())
+
+  // then the not-assigned state is shown with focus on the h1
+  await screen.findByText(a.notAssigned)
+  await waitForFocus(() => screen.getByRole('heading', { level: 1 }))
+})

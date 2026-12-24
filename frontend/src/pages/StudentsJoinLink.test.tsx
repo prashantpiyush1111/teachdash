@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -567,7 +568,9 @@ test('[web-teacher-students/R4-S10] A failed load shows an alert and a retry', a
   fireEvent.click(await toggle())
 
   // when Try again is pressed and the teacher has no link
-  fireEvent.click(await screen.findByRole('button', { name: en.ui.tryAgain }))
+  const third = await screen.findByRole('button', { name: en.ui.tryAgain })
+  third.focus() // a press focuses the button; jsdom's click does not
+  fireEvent.click(third)
 
   // then "Create link" has focus
   const create = await screen.findByRole('button', {
@@ -924,7 +927,9 @@ test.each([
     await openPanel()
 
     // when
-    fireEvent.click(await screen.findByRole('button', { name: pressed }))
+    const button = await screen.findByRole('button', { name: pressed })
+    button.focus() // a press focuses the button; jsdom's click does not
+    fireEvent.click(button)
 
     // then
     const field = await screen.findByDisplayValue<HTMLInputElement>(L1.link)
@@ -1092,5 +1097,43 @@ test.each([
     expect(screen.queryByRole('alert')).toBeNull()
     expect(panelBox()).toBe(box)
     expect(box.contains(region)).toBe(true)
+  },
+)
+
+test.each([
+  ['link', L1],
+  ['no link', NO_LINK],
+])(
+  '[web-teacher-students/R4-S19] A retried load leaves focus where the teacher moved it (%s)',
+  async (run, answer) => {
+    // given a failed load and a held retry
+    const retried = held(() => json(answer))
+    const answers: Handler[] = [
+      () => problem(500, 'INTERNAL_ERROR'),
+      retried.handler,
+    ]
+    backend({ [GET_LINK]: () => (answers.shift() as Handler)() })
+    open()
+    const join = await openPanel()
+    const retry = await screen.findByRole('button', { name: en.ui.tryAgain })
+    retry.focus()
+    fireEvent.click(retry)
+
+    // when focus moves to another control and the answer arrives
+    const other = screen.getByRole('button', { name: en.students.add })
+    other.focus()
+    retried.release()
+
+    // then the answer is shown and focus stays there
+    if (run === 'link') await screen.findByDisplayValue(L1.link)
+    else {
+      await screen.findByRole('button', { name: en.students.joinLink.create })
+    }
+    await waitFor(() => expect(join.disabled).toBe(false))
+    expect(document.activeElement).toBe(other)
+
+    // and a later render does not take it
+    await act(() => i18next.changeLanguage('ru'))
+    expect(document.activeElement).toBe(other)
   },
 )

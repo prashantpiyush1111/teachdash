@@ -11,6 +11,7 @@ import { AnswerResultItem } from '../ui/AnswerResultItem'
 import { FrameBanner } from '../ui/AppFrame'
 import { BackLink } from '../ui/BackLink'
 import { ErrorWithRetry } from '../ui/ErrorWithRetry'
+import { focusUnmoved } from '../ui/focusUnmoved'
 import { Page, PageIntro } from '../ui/Page'
 import { StatusMessage } from '../ui/StatusMessage'
 import { Text } from '../ui/Text'
@@ -73,7 +74,7 @@ function Results({
   // A successful retry has removed the pressed button: focus goes to the `h1`, never <body>.
   const { focus } = results
   useLayoutEffect(() => {
-    if (focus) title.current?.focus()
+    if (focus && focusUnmoved(null)) title.current?.focus()
   }, [focus])
 
   const notFound = results.page === 'notFound'
