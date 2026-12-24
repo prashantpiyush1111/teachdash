@@ -1,5 +1,13 @@
 package com.teachdash.groups.api;
 
+import static com.teachdash.groups.support.GroupPaths.FIRST_STUDENT;
+import static com.teachdash.groups.support.GroupPaths.SECOND_STUDENT;
+import static com.teachdash.groups.support.GroupPaths.assertDone;
+import static com.teachdash.groups.support.GroupPaths.coursePath;
+import static com.teachdash.groups.support.GroupPaths.coursesPath;
+import static com.teachdash.groups.support.GroupPaths.groupLessonAccessPath;
+import static com.teachdash.groups.support.GroupPaths.groupLessonsPath;
+import static com.teachdash.groups.support.GroupPaths.studentAssignmentPath;
 import static org.hamcrest.Matchers.equalTo;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -27,36 +35,6 @@ import com.teachdash.support.TestClient;
 /** groups R4: the courses of a group. Extends the answers base for its data helpers. */
 class GroupCoursesTest extends AnswersApiTest {
 
-	private static final String GROUPS = "/api/teacher/groups";
-
-	private static final UUID FIRST_STUDENT = UUID.fromString("00000000-0000-4000-8000-000000000001");
-
-	private static final UUID SECOND_STUDENT = UUID.fromString("00000000-0000-4000-8000-000000000002");
-
-	private static String coursesPath(Object group) {
-		return GROUPS + "/" + group + "/courses";
-	}
-
-	private static String coursePath(Object group, Object course) {
-		return coursesPath(group) + "/" + course;
-	}
-
-	private static String groupLessonsPath(Object group, Object course) {
-		return coursePath(group, course) + "/lessons";
-	}
-
-	private static String groupLessonAccessPath(Object group, Object course, Object lesson) {
-		return groupLessonsPath(group, course) + "/" + lesson + "/access";
-	}
-
-	private static String studentAssignmentPath(Object course, Object student) {
-		return "/api/teacher/courses/" + course + "/students/" + student;
-	}
-
-	private static void assertDone(Response response) {
-		response.then().statusCode(204).body(equalTo(""));
-	}
-
 	/** "course|student" of an assignment, with its time. */
 	private Map<String, Instant> assignmentTimes() {
 		var times = new java.util.HashMap<String, Instant>();
@@ -76,8 +54,8 @@ class GroupCoursesTest extends AnswersApiTest {
 	@Test
 	@DisplayName("[groups/R4-S1] Assign an English course to a group, also to one without members")
 	void assignACourseToAGroupAlsoToOneWithoutMembers() {
-		// given teacher A with a course with two lessons, "Morning" with "Anna" and "Boris", an empty group
-		// and a fixed clock
+		// given teacher A with a course with two lessons, "Morning" with "Anna" and "Boris", an empty group,
+		// "Evening" whose only member is "Clara", and a fixed clock
 		UUID teacherA = createTeacher("a@example.com", "teacher-pass-1");
 		UUID course = createCourse(teacherA, "English B1", "ru", "en");
 		createLesson(teacherA, course, "Greetings", 1);
@@ -88,6 +66,8 @@ class GroupCoursesTest extends AnswersApiTest {
 		UUID boris = insertOwnStudent(teacherA, "Boris", "boris@example.com");
 		insertGroupMember(morning, anna);
 		insertGroupMember(morning, boris);
+		UUID evening = insertGroup(teacherA, "Evening");
+		insertGroupMember(evening, insertOwnStudent(teacherA, "Clara", "clara@example.com"));
 		TestClient teacher = loggedInAs("a@example.com");
 		Instant time = Instant.now(clock);
 
@@ -98,13 +78,13 @@ class GroupCoursesTest extends AnswersApiTest {
 		// then both are 204 with an empty body
 		assertDone(toMorning);
 		assertDone(toEmpty);
-		// and each group has exactly one course record with the fixed time
+		// and "Morning" and "Empty" each have exactly one course record with the fixed time
 		assertEquals(2, readGroupCourses().size());
 		assertEquals(Set.of(
 				new GroupCourseRow(morning, course, teacherA, time),
 				new GroupCourseRow(empty, course, teacherA, time)),
 				Set.copyOf(readGroupCourses()));
-		// and exactly "Anna" and "Boris" are assigned at that time
+		// and exactly "Anna" and "Boris" are assigned at that time, so nothing is stored for "Clara"
 		assertEquals(2, readAssignments().size());
 		assertEquals(Set.of(
 				new AssignmentRow(course, anna, teacherA, time),

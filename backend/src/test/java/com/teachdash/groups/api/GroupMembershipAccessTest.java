@@ -41,19 +41,34 @@ class GroupMembershipAccessTest extends AnswersApiTest {
 	@Test
 	@DisplayName("[groups/R6-S1] A joiner gets the group's courses and open lessons only")
 	void aJoinerGetsTheGroupsCoursesAndOpenLessonsOnly() {
-		// given teacher A with a group holding two courses with an open lesson and a closed one, and "Анна",
-		// assigned to "English B1" at T with "Food" open since T, and the clock later
+		// given teacher A with "Morning" holding "English B1" ("Greetings" open for the group, "Food" and "Travel"
+		// closed), "Литература 9 класс" ("Басни Крылова" open) and "Maths" (only "Algebra", closed), with the member
+		// "Борис" without assignment and access; "Вечер" holding "English B1" with "Travel" open and "History" with
+		// "Rome" open; "Анна", assigned to "English B1" at T with "Food" open since T, and the clock later
 		UUID teacherA = createTeacher("a@example.com", "teacher-pass-1");
 		UUID english = createCourse(teacherA, "English B1", "ru", "en");
 		UUID greetings = createLesson(teacherA, english, "Greetings", 1);
 		UUID food = createLesson(teacherA, english, "Food", 2);
+		UUID travel = createLesson(teacherA, english, "Travel", 3);
 		UUID literature = createCourse(teacherA, "Литература 9 класс", "ru", "ru");
 		UUID fables = createLesson(teacherA, literature, "Басни Крылова", 1);
+		UUID maths = createCourse(teacherA, "Maths", "ru", "ru");
+		createLesson(teacherA, maths, "Algebra", 1);
+		UUID history = createCourse(teacherA, "History", "ru", "ru");
+		UUID rome = createLesson(teacherA, history, "Rome", 1);
 		UUID group = insertGroup(teacherA, "Morning");
 		insertGroupCourse(group, english);
 		insertGroupCourse(group, literature);
+		insertGroupCourse(group, maths);
 		insertGroupLesson(group, greetings);
 		insertGroupLesson(group, fables);
+		UUID boris = insertOwnStudent(teacherA, "Борис", "boris@example.com");
+		insertGroupMember(group, boris);
+		UUID vecher = insertGroup(teacherA, "Вечер");
+		insertGroupCourse(vecher, english);
+		insertGroupCourse(vecher, history);
+		insertGroupLesson(vecher, travel);
+		insertGroupLesson(vecher, rome);
 		UUID anna = insertOwnStudent(teacherA, "Анна", "anna@example.com");
 		Instant before = Instant.now(clock).minus(Duration.ofDays(1));
 		assignCourse(english, anna, before);
@@ -64,16 +79,23 @@ class GroupMembershipAccessTest extends AnswersApiTest {
 		// when teacher A adds "Анна" to the group
 		var added = teacher.put(memberPath(group, anna));
 
-		// then the response is 204 and "Анна" is a member
+		// then the response is 204 and "Анна" is a member beside "Борис"
 		assertDone(added);
-		assertEquals(List.of(new GroupMemberRow(group, anna, teacherA, time)), readGroupMembers());
-		// and she is assigned to "English B1" since T and to "Литература 9 класс" since the fixed time
-		assertEquals(2, readAssignments().size());
+		assertEquals(2, readGroupMembers().size());
+		assertEquals(Set.of(
+				new GroupMemberRow(group, boris, teacherA, time),
+				new GroupMemberRow(group, anna, teacherA, time)),
+				Set.copyOf(readGroupMembers()));
+		// and she is assigned to "English B1" since T and to "Литература 9 класс" and "Maths" since the fixed time,
+		// not to "History", and nothing is assigned to "Борис"
+		assertEquals(3, readAssignments().size());
 		assertEquals(Set.of(
 				new AssignmentRow(english, anna, teacherA, before),
-				new AssignmentRow(literature, anna, teacherA, time)),
+				new AssignmentRow(literature, anna, teacherA, time),
+				new AssignmentRow(maths, anna, teacherA, time)),
 				Set.copyOf(readAssignments()));
-		// and the open lessons are open since the fixed time and "Food" is still open since T
+		// and the open lessons are open since the fixed time and "Food" is still open since T; "Travel", "Algebra"
+		// and "Rome" are closed for her, and "Борис" has no access
 		assertEquals(3, readAccess().size());
 		assertEquals(Set.of(
 				new AccessRow(english, anna, greetings, time),

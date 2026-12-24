@@ -1,5 +1,11 @@
 package com.teachdash.groups.api;
 
+import static com.teachdash.groups.support.GroupPaths.FIRST_STUDENT;
+import static com.teachdash.groups.support.GroupPaths.SECOND_STUDENT;
+import static com.teachdash.groups.support.GroupPaths.assertDone;
+import static com.teachdash.groups.support.GroupPaths.groupLessonAccessPath;
+import static com.teachdash.groups.support.GroupPaths.groupLessonsPath;
+import static com.teachdash.groups.support.GroupPaths.studentAssignmentPath;
 import static org.hamcrest.Matchers.equalTo;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -26,27 +32,9 @@ import com.teachdash.support.TestClient;
 /** groups R5: the lessons open for a group. Extends the answers base for its data helpers. */
 class GroupLessonAccessTest extends AnswersApiTest {
 
-	private static final String GROUPS = "/api/teacher/groups";
-
 	private static final String STUDENT_SESSION = "/api/student/live-session";
 
 	private static final String CURRENT_SESSION = "/api/teacher/live-sessions/current";
-
-	private static final UUID FIRST_STUDENT = UUID.fromString("00000000-0000-4000-8000-000000000001");
-
-	private static final UUID SECOND_STUDENT = UUID.fromString("00000000-0000-4000-8000-000000000002");
-
-	private static String groupLessonsPath(Object group, Object course) {
-		return GROUPS + "/" + group + "/courses/" + course + "/lessons";
-	}
-
-	private static String groupLessonAccessPath(Object group, Object course, Object lesson) {
-		return groupLessonsPath(group, course) + "/" + lesson + "/access";
-	}
-
-	private static void assertDone(Response response) {
-		response.then().statusCode(204).body(equalTo(""));
-	}
 
 	/** The stored homework with its items, one JSON text per row. */
 	private List<String> readHomework() {
@@ -70,7 +58,8 @@ class GroupLessonAccessTest extends AnswersApiTest {
 	@DisplayName("[groups/R5-S1] Open a lesson for every member, a repeat changes nothing")
 	void openALessonForEveryMemberARepeatChangesNothing() {
 		// given teacher A with a course with two lessons recorded for "Morning", both members assigned,
-		// "Greetings" open for "Anna" since T and the clock later
+		// "Greetings" open for "Anna" since T, "Empty" without members and "Evening" with the only member "Clara",
+		// both holding the course, "Clara" assigned to it, and the clock later
 		UUID teacherA = createTeacher("a@example.com", "teacher-pass-1");
 		UUID course = createCourse(teacherA, "English B1", "ru", "en");
 		UUID greetings = createLesson(teacherA, course, "Greetings", 1);
@@ -85,20 +74,34 @@ class GroupLessonAccessTest extends AnswersApiTest {
 		assignCourse(course, boris);
 		Instant before = Instant.now(clock).minus(Duration.ofDays(1));
 		createAccess(course, anna, greetings, before);
+		UUID empty = insertGroup(teacherA, "Empty");
+		insertGroupCourse(empty, course);
+		UUID evening = insertGroup(teacherA, "Evening");
+		insertGroupCourse(evening, course);
+		UUID clara = insertOwnStudent(teacherA, "Clara", "clara@example.com");
+		insertGroupMember(evening, clara);
+		assignCourse(course, clara);
 		TestClient teacher = loggedInAs("a@example.com");
 		Instant time = Instant.now(clock);
 
-		// when teacher A opens "Greetings" for the group, and again an hour later
+		// when teacher A opens "Greetings" for "Morning", again an hour later, and for "Empty"
 		var opened = teacher.put(groupLessonAccessPath(group, course, greetings));
 		testClock().advance(Duration.ofHours(1));
 		var again = teacher.put(groupLessonAccessPath(group, course, greetings));
+		var ofEmpty = teacher.put(groupLessonAccessPath(empty, course, greetings));
 
-		// then both are 204 with an empty body
+		// then all three are 204 with an empty body
 		assertDone(opened);
 		assertDone(again);
-		// and exactly one lesson record
-		assertEquals(List.of(new GroupLessonRow(group, course, greetings)), readGroupLessons());
-		// and "Anna" keeps T, "Boris" has the time of the first call, and "Food" is closed for both
+		assertDone(ofEmpty);
+		// and exactly one lesson record for "Morning" and one for "Empty", none for "Evening"
+		assertEquals(2, readGroupLessons().size());
+		assertEquals(Set.of(
+				new GroupLessonRow(group, course, greetings),
+				new GroupLessonRow(empty, course, greetings)),
+				Set.copyOf(readGroupLessons()));
+		// and "Anna" keeps T, "Boris" has the time of the first call, "Food" is closed for both, and nothing is
+		// open for "Clara"
 		assertEquals(2, readAccess().size());
 		assertEquals(Set.of(
 				new AccessRow(course, anna, greetings, before),
@@ -111,7 +114,8 @@ class GroupLessonAccessTest extends AnswersApiTest {
 	void closingClosesTheLessonForEveryMemberAndKeepsTheirWork() {
 		// given teacher A with a course with two lessons recorded for "Утро" and "Вечер", "Анна" and "Борис"
 		// assigned, "Басни" open for both and recorded for both groups, "Анна" with an answer and homework on it,
-		// and "Пушкин" opened for "Анна" one by one
+		// "Пушкин" opened for "Анна" one by one, "Вера", a member of "Вечер" only, assigned, with "Басни" open,
+		// and "Пусто" without members holding the course with "Басни" recorded
 		UUID teacherA = createTeacher("a@example.com", "teacher-pass-1");
 		UUID course = createCourse(teacherA, "Литература 9 класс", "ru", "ru");
 		UUID fables = createLesson(teacherA, course, "Басни", 1);
@@ -132,6 +136,13 @@ class GroupLessonAccessTest extends AnswersApiTest {
 		createAccess(course, anna, fables);
 		createAccess(course, boris, fables);
 		createAccess(course, anna, pushkin);
+		UUID vera = insertOwnStudent(teacherA, "Вера", "vera@example.com");
+		insertGroupMember(vecher, vera);
+		assignCourse(course, vera);
+		createAccess(course, vera, fables);
+		UUID pusto = insertGroup(teacherA, "Пусто");
+		insertGroupCourse(pusto, course);
+		insertGroupLesson(pusto, fables);
 		UUID part = createPart(teacherA, fables, "Part", 1);
 		UUID item = createItem(teacherA, part, "gap-fill", "{}", 1);
 		createAnswer(anna, item, "correct", "[\"ворона\"]");
@@ -140,25 +151,29 @@ class GroupLessonAccessTest extends AnswersApiTest {
 		var homework = readHomework();
 		var assignments = readAssignments();
 		var courseRecords = readGroupCourses();
-		assertEquals(List.of(1, 1, 2, 2),
+		assertEquals(List.of(1, 1, 3, 3),
 				List.of(answers.size(), homework.size(), assignments.size(), courseRecords.size()));
-		assertEquals(3, readAccess().size());
-		assertEquals(2, readGroupLessons().size());
+		assertEquals(4, readAccess().size());
+		assertEquals(3, readGroupLessons().size());
+		var accessOfVera = readAccess().stream().filter(row -> row.studentId().equals(vera)).toList();
+		assertEquals(1, accessOfVera.size());
 		TestClient teacher = loggedInAs("a@example.com");
 
-		// when teacher A closes "Басни" and then "Пушкин" for "Утро"
+		// when teacher A closes "Басни" and then "Пушкин" for "Утро", and "Басни" for "Пусто"
 		var closedFables = teacher.delete(groupLessonAccessPath(utro, course, fables));
 		var closedPushkin = teacher.delete(groupLessonAccessPath(utro, course, pushkin));
+		var closedOfEmpty = teacher.delete(groupLessonAccessPath(pusto, course, fables));
 
-		// then both are 204
+		// then every response is 204
 		assertDone(closedFables);
 		assertDone(closedPushkin);
-		// and both lessons are closed for both students
-		assertEquals(List.of(), readAccess());
-		// and "Утро" has no lesson record and the one of "Вечер" stays
+		assertDone(closedOfEmpty);
+		// and both lessons are closed for "Анна" and "Борис", and "Басни" stays open for "Вера"
+		assertEquals(accessOfVera, readAccess());
+		// and "Утро" and "Пусто" have no lesson record and the one of "Вечер" stays
 		assertEquals(List.of(new GroupLessonRow(vecher, course, fables)), readGroupLessons());
 		assertEquals(courseRecords, readGroupCourses());
-		// and the answer, the homework and both assignments are unchanged
+		// and the answer, the homework and the assignments are unchanged
 		assertEquals(answers, readAnswers());
 		assertEquals(homework, readHomework());
 		assertEquals(assignments, readAssignments());
@@ -204,8 +219,8 @@ class GroupLessonAccessTest extends AnswersApiTest {
 	}
 
 	@Test
-	@DisplayName("[groups/R5-S4] A member without the course assignment is skipped")
-	void aMemberWithoutTheCourseAssignmentIsSkipped() {
+	@DisplayName("[groups/R5-S4] A member without the course assignment is skipped until assigned again")
+	void aMemberWithoutTheCourseAssignmentIsSkippedUntilAssignedAgain() {
 		// given teacher A with a course recorded for a group with "Anna" and "Борис", "Борис" not assigned to it
 		UUID teacherA = createTeacher("a@example.com", "teacher-pass-1");
 		UUID course = createCourse(teacherA, "English B1", "ru", "en");
@@ -219,22 +234,39 @@ class GroupLessonAccessTest extends AnswersApiTest {
 		assignCourse(course, anna);
 		var assignments = readAssignments();
 		TestClient teacher = loggedInAs("a@example.com");
+		Instant time = Instant.now(clock);
 
-		// when teacher A opens a lesson for the group and then closes it
+		// when teacher A opens a lesson for the group, assigns "Борис", opens it again an hour later and closes it
 		var opened = teacher.put(groupLessonAccessPath(group, course, lesson));
-		var accessAfterOpen = accessKeys();
+		var accessAfterOpen = readAccess();
 		var assignmentsAfterOpen = readAssignments();
+		var recordsAfterOpen = readGroupLessons();
+		var assigned = teacher.put(studentAssignmentPath(course, boris));
+		testClock().advance(Duration.ofHours(1));
+		var openedAgain = teacher.put(groupLessonAccessPath(group, course, lesson));
+		var accessAfterSecondOpen = readAccess();
+		var assignmentsAfterSecondOpen = readAssignments();
 		var closed = teacher.delete(groupLessonAccessPath(group, course, lesson));
 
-		// then both are 204
-		assertDone(opened);
-		assertDone(closed);
-		// and after the open only "Anna" has the lesson, and "Борис" has no assignment
-		assertEquals(Set.of(key(course, anna, lesson)), accessAfterOpen);
+		// then all four are 204
+		for (Response response : List.of(opened, assigned, openedAgain, closed)) {
+			assertDone(response);
+		}
+		// and after the first open only "Anna" has the lesson, "Борис" has no assignment, and the record is stored
+		assertEquals(List.of(new AccessRow(course, anna, lesson, time)), accessAfterOpen);
 		assertEquals(assignments, assignmentsAfterOpen);
-		// and after the close neither has access
+		assertEquals(List.of(new GroupLessonRow(group, course, lesson)), recordsAfterOpen);
+		// and after the second open "Борис" has it too and the time of "Anna" is unchanged
+		assertEquals(2, accessAfterSecondOpen.size());
+		assertEquals(Set.of(
+				new AccessRow(course, anna, lesson, time),
+				new AccessRow(course, boris, lesson, time.plus(Duration.ofHours(1)))),
+				Set.copyOf(accessAfterSecondOpen));
+		// and after the close neither has access, both stay assigned and the group has no record
 		assertEquals(List.of(), readAccess());
-		assertEquals(assignments, readAssignments());
+		assertEquals(2, assignmentsAfterSecondOpen.size());
+		assertEquals(assignmentsAfterSecondOpen, readAssignments());
+		assertEquals(List.of(), readGroupLessons());
 	}
 
 	@Test
