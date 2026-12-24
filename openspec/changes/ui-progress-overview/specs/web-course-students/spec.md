@@ -2,13 +2,13 @@
 
 ### Requirement: R11 The teacher sees the result counts on the student's lessons page
 
-The student's lessons page SHALL read `GET /api/teacher/courses/{courseId}/students/{studentId}/progress` beside the lessons request and, without blocking it, show under each lesson's title the counts "Correct", "Not correct", "Waiting for the teacher" and "Not answered" (zeros included), and above the table the total for the course. A lesson with no answerable items shows no counts. The counts count results, not open lessons.
+The student's lessons page SHALL send `GET /api/teacher/courses/{courseId}/students/{studentId}/progress` in the same moment as the lessons request and, without blocking it, show under each lesson's title the four counts "Correct", "Not correct", "Waiting for the teacher" and "Not answered" (zeros included) and above the table the total, only while the table is shown. A lesson with no answerable items shows no counts. See web-student-content R13 for Russian, phones and keyboard.
 
 #### Scenario: web-course-students/R11-S1 Each row shows the four counts under its title
 - **GIVEN** the lessons "Greetings" (open) and "Numbers" (closed) of the course "English B1" for the student "Anna Smith", and a progress answer of `answerable` 5, `correct` 2, `wrong` 1, `unchecked` 1, `unanswered` 1 for "Greetings" and `answerable` 2, `correct` 2, `wrong` 0, `unchecked` 0, `unanswered` 0 for "Numbers"
 - **WHEN** the teacher opens the page
 - **THEN** below the title line of "Greetings" a list holds, in this order, "Correct 2", "Not correct 1", "Waiting for the teacher 1" and "Not answered 1", each with its icon (`right`, `wrong`, `clock`, `todo`) and the word and number as text; the words are muted and the numbers strong
-- **AND** the `GET` of the progress is sent once, with the same course and student ids as the lessons request
+- **AND** the `GET` of the progress is sent once, in the same moment as the lessons request and with the same course and student ids
 - **AND** the counts stand in the primary cell of the row, so the badge, the link "Results" and the Open or Close button stay where R3 and R4 put them (Russian «Верно», «Неверно», «Ждёт проверки учителем», «Без ответа»)
 
 #### Scenario: web-course-students/R11-S2 A zero count is shown
@@ -57,6 +57,7 @@ The student's lessons page SHALL read `GET /api/teacher/courses/{courseId}/stude
 - **WHEN** the teacher presses "Try again" and both requests are answered 200
 - **THEN** the lessons and the progress are requested, the table shows the counts and the total, and focus follows R3-S15
 - **AND** when the course has no lessons, or the student is not assigned (R3-S9), no progress loading line, error or total is shown
+- **AND** when a press of "Open" ends in the not-assigned state of R3-S9 after the total and the counts were shown, the total and the counts go with the table
 
 #### Scenario: web-course-students/R11-S10 A lesson that only one answer has gets no counts
 - **GIVEN** the lessons list holds "Greetings" and "Numbers" and the progress answer holds "Greetings" and a lesson "Removed" that the list does not have
@@ -73,3 +74,15 @@ The student's lessons page SHALL read `GET /api/teacher/courses/{courseId}/stude
 - **WHEN** the teacher reads the page without colour (a greyscale run)
 - **THEN** every count has its word and its number as text, the icons differ in shape (`right`, `wrong`, `clock`, `todo`), the icons are `aria-hidden`, and a screen reader reads each item as the word followed by the number (for example "Correct 2")
 - **AND** the existing row content is unchanged: the title, the badge or the visually hidden word "Open", the link "Results" and the button keep their text and accessible names, and the counts are not tab stops, so the tab order is that of R4-S3
+
+#### Scenario: web-course-students/R11-S13 A progress answer that comes before the list shows nothing yet
+- **GIVEN** the lessons request is held, and in other runs it answers 500, and in another the students lookup of R3-S3 answers 404 `NOT_FOUND`, while the progress request answers 200 first (and 500 in one more run)
+- **WHEN** the teacher opens the page
+- **THEN** while the list is held, failed or not found, no progress loading line, no total, no counts and no progress alert are shown, and the loading state, the load error or the not-assigned state of R3 is the only content
+- **AND** in the held run, when the list arrives, the counts and the total of the 200 answer are shown, and the 500 answer shows the alert of R11-S7
+
+#### Scenario: web-course-students/R11-S14 A session end or refusal on the progress request is handled as on the other requests
+- **GIVEN** a logged-in teacher, the lessons request answered 200, and the progress request answered 401 in one run, 403 in a second, and 200 then 401 on the request of "Try again" after a failure in a third
+- **WHEN** the teacher opens the page, and in the third run presses "Try again" on the progress error
+- **THEN** on every 401 the session-ended flow of web-auth R6 runs and the login page is shown, as in R3-S13, and no progress alert is shown for it
+- **AND** a 403 shows the progress error of R11-S7, with the table usable

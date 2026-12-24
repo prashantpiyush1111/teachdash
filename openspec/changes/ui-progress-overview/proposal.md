@@ -27,8 +27,11 @@ Decided by the orchestrator on the engineer's delegation (unattended run), optio
 - RD12. Counts do not refresh after the teacher's Open or Close press (they do not depend on it).
 - RD13. **Engineer must look.** The mocks of `StudentLessonsPage.test.tsx` and `StudentCoursePage.test.tsx` get a progress route, because the pages now make a second GET (the first mock answers unknown URLs 500, the second 401). This is an existing-test change; no assertion is removed and no THEN is changed.
 - RD14. **Engineer must look.** The two progress GETs keep the default session handling of `apiRequest` (401 ends the session, 403 as for the other calls), as every other GET of these pages.
+- RD15. **Engineer must look.** One change across two pages and two capabilities (above the one-page limit of a frontend change), kept because the issue defines one feature and reserves R11 to R13; a split would break the numbers.
+- RD16. Routine: a course whose lessons are all theory shows no total and no counts (as RD4).
+- RD17. Routine: the design-code line about the counts line is not added in this change; it was sent as a point on issue #816.
 
-Scope note: the issue defines the scope as one feature, the same counts on the teacher's lesson list and on the student's lesson list, so both pages are in one change (two capabilities, three requirements).
+Scope note: the issue defines the scope as one feature, the same counts on the teacher's lesson list and on the student's lesson list, so both pages are in one change (two capabilities, three requirements). The progress request is sent in the same moment as the lessons request, and its states are shown only while the list is shown.
 
 ## Research
 

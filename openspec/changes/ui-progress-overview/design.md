@@ -12,13 +12,16 @@ See proposal.md, "Why" and "Clarifications". Answers R17 and R18 already return 
 
 ## Decisions
 
-- **Client.** New `frontend/src/api/progress.ts` with the types `ProgressCounts` (`answerable`, `correct`, `wrong`, `unchecked`, `unanswered`), `TeacherProgress` (`lessons` with `lessonId`, `title`, `position`, `open` and the counts; `total`), `StudentProgress` (the counts optional on a lesson) and the two functions `getStudentProgressForTeacher(courseId, studentId)` and `getMyProgress(courseId)`, both through `apiRequest` with its default session handling (RD14). The JSON field `wrong` is shown as "Not correct", `unchecked` as "Waiting for the teacher", `unanswered` as "Not answered".
-- **Own non-blocking effect.** Each page starts the progress GET in its own effect beside the lessons request, with its own load sequence, as the title lookup of `StudentCoursePage` does. The list never waits for it and its failure never reaches the list's states. The progress state is `loading | ready | failed`; the effect is not started while the list failed, is empty or not found, and starts again with the list's "Try again" (RD10) and with the progress "Try again".
-- **Counts by id.** A map `lessonId` to counts is built from the progress answer; a row takes its counts by its own id, and an id in only one answer gets nothing (RD11). A row has counts only when `answerable` is above 0; for a student's closed lesson the count properties are absent and the row is not given any. The total is shown when `total.answerable` is above 0.
+- **Client.** New `frontend/src/api/progress.ts` with the types `ProgressCounts` (`answerable`, `correct`, `wrong`, `unchecked`, `unanswered`), `TeacherProgress` (`lessons` with `lessonId`, `title`, `position`, `open` and the counts; `total`), `StudentProgress` (the counts optional on a lesson) and the two functions `getStudentProgressForTeacher(courseId, studentId)` and `getMyProgress(courseId)`, both through `apiRequest` with its default session handling (RD14). The client converts the JSON number `lessonId` to a string (`String(lessonId)`), as `api/lessons.ts` does for the list ids, so a row and its entry match by the same type. The JSON field `wrong` is shown as "Not correct", `unchecked` as "Waiting for the teacher", `unanswered` as "Not answered".
+- **Own non-blocking effect.** Each page sends the progress GET in the same moment as the lessons request (not after its answer), in its own effect with its own load sequence, as the title lookup of `StudentCoursePage` does. The list never waits for it and its failure never reaches the list's states. The progress state is `loading | ready | failed`; it is shown (loading line, error, total, counts) only while the list is shown with at least one lesson. While the list is held, failed, empty, not found or not assigned, a progress answer that arrives is kept and shown when the list arrives, and nothing of it is shown otherwise; when a later reload turns the list into the not-assigned or not-found state, the total and the counts go with the table. The request is sent again with the list's "Try again" (RD10) and alone with the progress "Try again".
+- **Counts by id.** A map `lessonId` to counts is built from the progress answer; a row takes its counts by its own id, and an id in only one answer gets nothing (RD11). A row has counts only when `answerable` is above 0. On the student's page the list's own open state decides: a row the list gives as closed shows none even if its progress entry has counts, and an open row shows counts when its entry has them; for a student's closed lesson the count properties are absent anyway. The total is shown when `total.answerable` is above 0.
 - **Component.** `src/ui/ProgressCounts` renders the `<ul>` of four items from a counts object and a `size` (`small` for rows, `base` for the total); the page passes the words from i18n and the component formats numbers with `Intl.NumberFormat` of the UI language. The total is the component plus its label.
 - **Placement.** Teacher: `DataTableRow`'s existing `detail` slot, with one rule in `DataTable.module.css` indenting the detail of a numbered row to the title (RD1). Student: a new optional `counts` prop on `ShortLinkStatusRow` renders a sibling line in the `<li>` (RD2).
 - **Retry focus.** The progress "Try again" uses `focusUnmoved` (the helper of the other pages): on success focus goes to the `h1` only when it was on the removed button or nowhere; on failure it stays on the button.
 - **i18n.** New keys `courseProgress.unanswered`, `courseProgress.total.teacher`, `courseProgress.total.student`, `courseProgress.loading`, `courseProgress.loadFailed`; the existing `studentLesson.result.correct`, `.wrong`, `.unchecked` and the button "Try again" are reused (RD8).
+
+- **Session.** A 401 on a progress GET (also on the retried one) ends the session and a 403 shows the progress error, as for every other GET of the pages (RD14).
+- **Design source.** The one line about the counts line for `design-code.md` ("Short link list", "Data table") is not written in this change; it was sent as a point on issue #816.
 
 ## Existing tests this change edits (RD13, engineer must look)
 
@@ -165,12 +168,16 @@ Full screens (after):
 2. Student course page with the total, two open rows with counts, one closed row. Reason: main screen of R12.
 
 Element crops (after):
-3. Teacher row with counts, numbered, title and Results and Open buttons (indent alignment, baseline).
+3. Teacher row with counts, numbered, title and Results and Open buttons (indent alignment, baseline), and next to it a row with a zero count ("Not correct 0" in the same look).
 4. Student open row with its counts line, the link row hovered (the fill covers the title row only), and a second crop with the keyboard focus ring.
 5. Total line crop (teacher) with the label and the four items.
 6. Progress loading crop (total slot, rows below without counts), teacher page.
 7. Progress error crop (alert and "Try again"), student page.
+8. Progress error crop, teacher page (alert in the total's slot, rows below).
+9. Pending retry crop (the "Try again" `aria-disabled` and dimmed), student page.
+10. Progress loading crop, student page (line in the intro block, rows below without counts).
+11. Total line crop, student page ("Total for open lessons" with the four items).
 
-Before (crops only, same data without counts): 8. teacher page top (`h1` to the second row); 9. student page top. Reason: the look of both lists changes.
+Before (crops only, same data without counts): 12. teacher page top (`h1` to the second row); 13. student page top. Reason: the look of both lists changes.
 
 No phone or Russian shots: the phone Playwright assertions and the live check cover them.
