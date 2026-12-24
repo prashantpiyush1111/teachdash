@@ -16,7 +16,15 @@ import {
   useNavigationType,
   type InitialEntry,
 } from 'react-router'
-import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest'
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  expect,
+  onTestFinished,
+  test,
+  vi,
+} from 'vitest'
 import '../i18n'
 import { App } from '../App'
 import en from '../i18n/en.json'
@@ -3136,12 +3144,18 @@ test('[web-content-items/R15-S5] A second draft replaces the first and at most o
 })
 
 // The entries of web-content-items R15-S9: "Stub focus" has a `tabindex="-1"` wrapper first,
-// then a disabled button "Off", the input "Value" and a button "Other"; "Stub bare" holds only a `tabindex="-1"` element.
+// then a disabled button "Off", a button "Hidden" with `display: none`, the input "Value" and a button "Other"; "Stub bare" holds only a `tabindex="-1"` element.
 function FocusEditor({ payload, onChange }: EditorProps<DraftPayload>) {
   return (
     <div tabIndex={-1} aria-label="Zone">
       <button type="button" disabled>
         Off
+      </button>
+      <button
+        type="button"
+        ref={(button) => button?.style.setProperty('display', 'none')}
+      >
+        Hidden
       </button>
       <label>
         Value
@@ -3177,7 +3191,17 @@ test.each([
 ])(
   '[web-content-items/R15-S9] A draft of an entry with draftFocus focuses the first control of its Editor (width $width)',
   async ({ width, phone }) => {
-    // given the test registry of R15-S1 with "Stub focus" and "Stub bare"
+    // given the test registry of R15-S1 with "Stub focus" and "Stub bare"; jsdom has no
+    // `checkVisibility`, so the test defines it for the run
+    Object.defineProperty(HTMLElement.prototype, 'checkVisibility', {
+      configurable: true,
+      value(this: HTMLElement) {
+        return getComputedStyle(this).display !== 'none'
+      },
+    })
+    onTestFinished(() => {
+      Reflect.deleteProperty(HTMLElement.prototype, 'checkVisibility')
+    })
     setViewport(width)
     draftBackend()
     open(lessonPath, linkState, focusRegistry)
@@ -3202,6 +3226,9 @@ test.each([
       within(editorPane()).getByRole('button', { name: 'Off' }),
     )
     expect(document.activeElement).not.toBe(
+      within(editorPane()).getByText('Hidden'),
+    )
+    expect(document.activeElement).not.toBe(
       within(editorPane()).getByLabelText('Zone'),
     )
     expect(titleField()).toBeTruthy()
@@ -3213,7 +3240,7 @@ test.each([
       editorPane().querySelectorAll<HTMLElement>(
         'input, button:not(:disabled)',
       ),
-    )
+    ).filter((stop) => getComputedStyle(stop).display !== 'none')
     expect(stops.map((stop) => stop.textContent || stop.tagName)).toEqual([
       'INPUT',
       'INPUT',
