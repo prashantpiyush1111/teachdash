@@ -32,7 +32,7 @@ A frontend-only change: no "Failing tests" section and no test review task. Each
 ## 5. Full run, shots and live check
 
 - [ ] 5.1 The full 3-project Playwright run (`desktop-chromium`, `phone-chrome`, `phone-safari`) by the `test-runner`, through `lockf -k /tmp/teachdash-e2e.lock`, in the background; it passes.
-- [ ] 5.2 Capture the shot list of design.md "UI design" (including the busy-dialog crop) in `frontend/screenshots/ui-student-restart/` by `.agents/zshots.md`.
+- [x] 5.2 Capture the shot list of design.md "UI design" (including the busy-dialog crop) in `frontend/screenshots/ui-student-restart/` by `.agents/zshots.md`.
 - [ ] 5.3 Put the live-check items 1 to 5 of design.md into the PR blocks.
 
 ## Workflow follow-up
