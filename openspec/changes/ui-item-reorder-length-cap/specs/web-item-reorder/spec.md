@@ -282,16 +282,16 @@ The `Editor` SHALL offer the mode (Words, Sentences, Letters) and 1 to 25 entrie
 
 
 #### Scenario: web-item-reorder/R2-S39 10,000 characters in all pass, and 10,001 stop the Save with a counter and a list-level line
-- **GIVEN** a reorder item with unsaved changes in the mode `sentences`, UI language `en`, and in a second run `ru` (a component test), one run for each filling: (a) 20 entries of 2 units, the first 250 Cyrillic letters "Я" and the second 250 letters "Ю" (10,000 characters in all, item-reorder R2-S12); (b) the filling of (a) with one more "Я" in the first unit (10,001, each unit within its limit)
+- **GIVEN** a reorder item with unsaved changes in the mode `sentences`, UI language `en`, and in a second run `ru` (a component test), one run for each filling: (a) 20 entries of 2 units, the first 250 Cyrillic letters "Я" and the second 250 letters "Ю", each entry with a hint of 100 letters (10,000 characters in the units, item-reorder R2-S12); (b) the filling of (a) with one more "Я" in the first unit (10,001, each unit within its limit)
 - **WHEN** the editor is shown, and then the teacher presses "Save"
-- **THEN** in (a) there is no characters counter, the check finds nothing and one request is sent
+- **THEN** in (a) there is no characters counter, since hints are not counted, the check finds nothing and one request is sent
 - **AND** in (b), already before "Save", a third counter stands after "Units in all entries: 40 of 200": "Characters in all entries: 10,001 of 10,000" («Символов во всех заданиях: 10 001 из 10 000», numbers formatted for the UI language), in the danger text colour with the alert icon (`--icon-size-small`), in tabular figures, with no live region and no `role`; "Save" and the text areas stay enabled
-- **AND** in (b) after "Save" no request is sent, the check returns `payload.entries` `["TOO_LONG"]` only, and the one line under the "Add entry" row reads "Use at most 10,000 characters in all entries." («Во всех заданиях допускается не больше 10 000 символов.»); no control is marked, the footer banner "Some of the entered values are not valid." is shown and focus is on "Save", as in R2-S26
+- **AND** in (b) after "Save" no request is sent, the check returns `payload.entries` `["TOO_LONG"]` only, and the one line under the "Add entry" row reads "Use at most 10,000 characters in all entries." («Во всех заданиях допускается не больше 10 000 символов.»), with U+00A0 between the number and «characters» («символов») in both languages; no control is marked, the footer banner "Some of the entered values are not valid." is shown and focus is on "Save", as in R2-S26
 
 #### Scenario: web-item-reorder/R2-S40 The characters are those of the units as emitted, in UTF-16 code units
-- **GIVEN** payloads that Save would send, mode `sentences` (a unit test of the check): (a) one entry of 20 units of 500 letters each, the first "a" and the others "b", with a hint of 100 letters; (b) the units of (a) and one more unit of one space; (c) one entry of 20 units of 250 emoji each, the first "😀" and the others "😃" (2 code units each); (d) the units of (c) and one more unit "a"
+- **GIVEN** payloads that Save would send, mode `sentences` (a unit test of the check): (a) one entry of 20 units of 500 letters each, the first "a" and the others "b"; (b) the units of (a) and one more unit of one space; (c) one entry of 20 units of 250 emoji each, the first "😀" and the others "😃" (2 code units each); (d) the units of (c) and one more unit "a"
 - **WHEN** the check runs on each
-- **THEN** (a) and (c) give no error: each holds exactly 10,000, since a hint and whatever stands between two units are not counted, and an emoji outside the basic plane counts 2
+- **THEN** (a) and (c) give no error: each holds exactly 10,000, since whatever stands between two units is not counted, and an emoji outside the basic plane counts 2
 - **AND** (b) and (d) give `payload.entries` `["TOO_LONG"]`: each holds 10,001, since a unit is not trimmed and a blank unit counts
 
 #### Scenario: web-item-reorder/R2-S41 With both caps broken both lines show, and the characters counter goes once the total is back at the cap
@@ -302,7 +302,7 @@ The `Editor` SHALL offer the mode (Words, Sentences, Letters) and 1 to 25 entrie
 - **AND** after the second "Save" both lines are gone and only the ninth entry shows its own message (R2-S24)
 
 #### Scenario: web-item-reorder/R2-S42 A 400 `TOO_LONG` for the entries is read against the snapshot of the Save press
-- **GIVEN** the snapshot of a Save press in the mode `sentences`, one run for each: (a) the filling (b) of R2-S39 (40 units, 10,001 characters); (b) 25 entries of 9 units of 50 letters each, "a" and "b" by turns (225 units, 11,250 characters); (c) two valid short entries; (d) 26 entries of 2 units of 200 letters, "a" and "b" (10,400 characters); UI language `en`, and in a second run `ru` (a stubbed answer, since the client's own check stops (a), (b) and (d))
+- **GIVEN** the snapshot of a Save press in the mode `sentences`, one run for each: (a) the filling (b) of R2-S39 (40 units, 10,001 characters); (b) 25 entries of 9 units of 50 letters each, "a" and "b" by turns (225 units, 11,250 characters); (c) two valid short entries; (d) 26 entries of 2 units of 200 letters, "a" and "b" (10,400 characters); UI language `en`, and in a second run `ru` (a component test with a stubbed answer, since the client's own check stops (a), (b) and (d))
 - **WHEN** the answer is 400 `VALIDATION_FAILED` with `payload.entries` `TOO_LONG`
 - **THEN** under the "Add entry" row (a) shows only "Use at most 10,000 characters in all entries."; (b) shows "Use at most 200 units in all entries." and then "Use at most 10,000 characters in all entries."; (c) shows only "Use at most 200 units in all entries."; (d) shows only "Use at most 25 entries."
 - **AND** in every run no control is marked and the footer banner is shown (R2-S29)

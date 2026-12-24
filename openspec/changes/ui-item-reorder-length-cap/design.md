@@ -20,7 +20,7 @@ No new dependency and no Flyway migration.
 
 ### Existing tests
 
-All stay valid and unchanged: no existing filling in the editor's tests goes over 10,000 characters, so the third counter does not appear in them, and the existing `entries TOO_LONG` case of R2-S29 is over neither cap and keeps the units line. New cases go into `messages.test.ts` (R2-S40, R2-S42) and `Editor.test.tsx` (R2-S39, R2-S41, R2-S43); `copy.test.ts` may be extended with the two keys. If an existing test turns out to need a change, the implementer names it and says why.
+All stay valid and unchanged: no existing filling in the editor's tests goes over 10,000 characters, so the third counter does not appear in them, and the existing `entries TOO_LONG` case of R2-S29 is over neither cap and keeps the units line. New cases go into `messages.test.ts` (R2-S40; pure mapper cases of R2-S42 may be added) and `Editor.test.tsx` (R2-S39, R2-S41, R2-S42 with a stubbed 400, R2-S43). `copy.test.ts` gets a case (R2-S39) that checks by character code the U+00A0 of the error line in `en` and `ru`, since a text match in a component test reads it as a space. If an existing test turns out to need a change, the implementer names it and says why.
 
 ## Risks / Trade-offs
 
@@ -94,7 +94,7 @@ valid for this change only; on a conflict `design-code.md` wins
 - project-rules.md#resolved-conflicts C3: "Tokens only. Reuse an existing token first". C10: "A message says what happened and how to fix it."
 - checklist.md#forms: "Submit button stays enabled until request starts". checklist.md#locale--i18n: "Numbers/currency: use `Intl.NumberFormat`". checklist.md#content--copy: "Numerals for counts".
 - critique-rubric.md#checklist: "Progressive disclosure: is complexity revealed only when the user needs it?"
-- critique-rubric.md#9: "the specific problem ...; a suggestion for what to do next; ... the user's input kept."
+- critique-rubric.md#9. Help users recognise, diagnose and recover from errors: "the specific problem ...; a suggestion for what to do next; ... the user's input kept."
 - visual-passes.md#distill: "Every element should justify its existence."
 
 ### Shot list
