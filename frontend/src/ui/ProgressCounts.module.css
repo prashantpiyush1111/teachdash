@@ -9,6 +9,7 @@
 
 .small {
   font-size: var(--text-small);
+  line-height: var(--line-height-small);
 }
 
 .base {
