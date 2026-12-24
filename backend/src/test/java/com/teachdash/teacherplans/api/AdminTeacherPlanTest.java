@@ -122,6 +122,13 @@ class AdminTeacherPlanTest extends TeacherPlanApiTestBase {
 		return response.statusCode() == 200 ? response.jsonPath().getString("validUntil") : "";
 	}
 
+	/** One request on the plan path of an id and what it answered; compared as values, not as text. */
+	private record Call(
+			String id,
+			String request,
+			Answer answer) {
+	}
+
 	@Test
 	@DisplayName("[plans/R3-S8] An id that is not a teacher is not found")
 	void anIdThatIsNotATeacherIsNotFound() {
@@ -135,20 +142,19 @@ class AdminTeacherPlanTest extends TeacherPlanApiTestBase {
 		List<String> ids = List.of(otherAdmin.toString(), student.toString(), UUID.randomUUID().toString(), "abc");
 
 		// when the admin calls GET, and PUT with a valid, an unknown-tier and a broken body, on the plan path of each of the four
-		List<String> answers = new ArrayList<>();
-		List<String> expected = new ArrayList<>();
+		List<Call> answers = new ArrayList<>();
+		List<Call> expected = new ArrayList<>();
 		for (String id : ids) {
-			answers.add(id + " GET " + answerOf(client.get(planPath(id))));
-			answers.add(id + " valid " + answerOf(client.put(planPath(id), "{\"planCode\":\"pro\"}")));
-			answers.add(id + " gold " + answerOf(client.put(planPath(id), "{\"planCode\":\"gold\"}")));
-			answers.add(id + " broken " + answerOf(client.put(planPath(id), "{\"planCode\":")));
+			answers.add(new Call(id, "GET", answerOf(client.get(planPath(id)))));
+			answers.add(new Call(id, "valid", answerOf(client.put(planPath(id), "{\"planCode\":\"pro\"}"))));
+			answers.add(new Call(id, "gold", answerOf(client.put(planPath(id), "{\"planCode\":\"gold\"}"))));
+			answers.add(new Call(id, "broken", answerOf(client.put(planPath(id), "{\"planCode\":"))));
 			boolean malformedId = id.equals("abc");
 			Answer notFound = new Answer(404, "NOT_FOUND", null);
-			expected.add(id + " GET " + notFound);
-			expected.add(id + " valid " + notFound);
-			expected.add(id + " gold " + (malformedId ? notFound : invalid("planCode", "INVALID_FORMAT")));
-			expected.add(id + " broken "
-					+ (malformedId ? notFound : new Answer(400, "MALFORMED_REQUEST", null)));
+			expected.add(new Call(id, "GET", notFound));
+			expected.add(new Call(id, "valid", notFound));
+			expected.add(new Call(id, "gold", malformedId ? notFound : invalid("planCode", "INVALID_FORMAT")));
+			expected.add(new Call(id, "broken", malformedId ? notFound : new Answer(400, "MALFORMED_REQUEST", null)));
 		}
 
 		// then every GET and every valid PUT answers 404 NOT_FOUND

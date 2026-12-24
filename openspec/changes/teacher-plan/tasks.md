@@ -35,7 +35,7 @@
 
 ## 6. Final checks
 
-- [ ] 6.1 Full backend suite (`spotlessCheck test`) and `scripts/check-scenario-coverage.sh` pass
+- [x] 6.1 Full backend suite (`spotlessCheck test`) and `scripts/check-scenario-coverage.sh` pass
 - [x] 6.2 Check by reading the diff: the three handlers log nothing and read no query parameter, `plans` depends on `common` only, usage adds no query, `createTeacher` names no tier code, the `PUT` answer is built from the written values and not from a second read
 - [x] 6.3 Compare the migration number with `origin/main`
 - [x] 6.4 Mutation checks, each break made alone, the named tests run and seen red, then restored; the results go into the report, no mutation is committed:
