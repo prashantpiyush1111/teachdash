@@ -224,6 +224,8 @@ Desktop 1280x800, `en`, seeded with answers so counts and total show.
 12. Crop: dialog list busy: busy label on the pressed button, the others disabled.
 13. Crop: dialog list with a failed-call banner: the banner between the list and the foot.
 14. Crop: "Close all" confirmation busy: busy label and disabled controls.
+15. Crop: "Close all" confirmation with a failed-call banner: the banner between the body and the foot.
+16. Crop: dialog list with 6 or more students, scrolled part-way, with its focus outline and a failed-call banner: the gap between a cut row and the banner.
 
 ## Decisions to check (for the PR)
 
