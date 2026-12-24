@@ -21,13 +21,19 @@
 
 - [ ] 3.1 Add the queries and records for group courses and replace the three course stubs (design D2-D4); verify `GroupCoursesTest` (without R4-S2 and R4-S3, which need the lesson endpoints of group 4) and R4-S9 and R4-S10 in `GroupAccessRaceTest` pass
 
+- [ ] 3.2 Mutation check, not committed: take the teacher-row lock out of the course assignment and then out of the course removal; verify `groups/R4-S9` and then `groups/R4-S10` turn red, restore, and note the failure text in `.agents/reports/groups-assign/mutations.md`
+
 ## 4. Lessons open for a group (backend)
 
 - [ ] 4.1 Add the lesson record queries and replace the three lesson stubs (design D2-D4); verify `GroupCoursesTest`, `GroupLessonAccessTest` and the R4 and R5 tests of `GroupAccessRaceTest` pass and no `STUB` is left in `groups`
 
+- [ ] 4.2 Mutation check as in 3.2: without the lock in the open `groups/R5-S9` turns red, without the lock in the close `groups/R5-S10`
+
 ## 5. Joining a group (backend)
 
 - [ ] 5.1 Make `addMember` apply the group's courses and open lessons (design D3); verify `GroupMembershipAccessTest`, `GroupAccessRaceTest` and the existing `GroupMembersTest` and `GroupMembersCleanupTest` pass
+
+- [ ] 5.2 Mutation check as in 3.2: in `addMember`, read the group's courses before the teacher-row lock; `groups/R6-S6` turns red. Remove the transaction's rollback (each write in its own transaction): `groups/R4-S8`, `R5-S8` and `R6-S4` turn red
 
 ## 6. Verification (backend)
 
