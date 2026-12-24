@@ -615,6 +615,7 @@ test('[web-content-structure/R16-S9] The chosen course no longer exists', async 
   const { dialog } = await openCopy()
   await ready()
   choose('c2')
+  submitButton().focus()
   submit()
   await expectCourseGone(['English B1 (this course)', 'English B3'])
   expect(screen.getByRole('dialog')).toBe(dialog)
