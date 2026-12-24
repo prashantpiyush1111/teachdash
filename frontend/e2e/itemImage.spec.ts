@@ -1043,8 +1043,9 @@ for (const run of [
   { lang: 'en' as const, alt: 'A red double-decker bus' },
   { lang: 'en' as const, alt: '' },
   { lang: 'ru' as const, alt: 'Красный двухэтажный автобус' },
+  { lang: 'en' as const, alt: 'A red double-decker bus', caption: false },
 ]) {
-  test(`[web-item-image/R3-S5] A failed load shows the alt text, the message and "Try again" (${run.lang}, alt ${JSON.stringify(run.alt)})`, async ({
+  test(`[web-item-image/R3-S5] A failed load shows the alt text, the message and "Try again" (${run.lang}, alt ${JSON.stringify(run.alt)}${run.caption === false ? ', no caption' : ''})`, async ({
     page,
     playwright,
     baseURL,
@@ -1057,7 +1058,12 @@ for (const run of [
       baseURL,
       lessonOf(
         imageItems(
-          [{ caption: 'A red bus', ...(alt === '' ? {} : { alt }) }],
+          [
+            {
+              ...(run.caption === false ? {} : { caption: 'A red bus' }),
+              ...(alt === '' ? {} : { alt }),
+            },
+          ],
           ids,
         ),
       ),
@@ -1118,7 +1124,18 @@ for (const run of [
     expect((await retry.boundingBox())!.y).toBeGreaterThan(
       after.y + after.height,
     )
-    await expect(figure.locator('figcaption')).toHaveText('A red bus')
+    if (run.caption === false) {
+      // with no caption, "Open full size" is a new group after "Try again"
+      await expect(figure.locator('figcaption')).toHaveCount(0)
+      const retryBox = (await retry.boundingBox())!
+      const linkBox = (await openFull(main(page), lang).boundingBox())!
+      expect(
+        linkBox.y - (retryBox.y + retryBox.height),
+        'the link below "Try again"',
+      ).toBeGreaterThanOrEqual((await tokenLength(page, '--space-block')) - 0.5)
+    } else {
+      await expect(figure.locator('figcaption')).toHaveText('A red bus')
+    }
     await expect(openFull(main(page), lang)).toBeVisible()
     await expect(figure.locator('img')).toHaveCount(0)
   })
