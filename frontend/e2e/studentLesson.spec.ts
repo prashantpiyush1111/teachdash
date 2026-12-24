@@ -2378,7 +2378,10 @@ for (const width of [360, 320]) {
         ).toBeCloseTo(gapPx, 0)
         const alertBox = (await alert.boundingBox())!
         expect(alertBox.y - (dangerBox.y + dangerBox.height)).toBeGreaterThan(0)
-        await expect(dialog.getByText(kind.body, { exact: true })).toBeVisible()
+        const body = dialog.getByText(kind.body, { exact: true })
+        await expect(body).toBeVisible()
+        const bodyBox = (await body.boundingBox())!
+        expect(cancelBox.y - (bodyBox.y + bodyBox.height)).toBeGreaterThan(0)
         await expectNoSideScroll(page, `${width} ${code} ${kind.title}`)
         await cancel.press('Enter')
         await expect(dialog).toHaveCount(0)
