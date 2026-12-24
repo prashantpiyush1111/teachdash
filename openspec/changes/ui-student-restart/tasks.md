@@ -12,8 +12,8 @@ A frontend-only change: no "Failing tests" section and no test review task. Each
 
 ## 2. Start one item again
 
-- [x] 2.1 `pages/RestartDialog.tsx` (both kinds) and the `studentLesson.restart.*` keys in `en` and `ru` (design.md decision 3, Copy). Vitest passes for R8-S2, R8-S3 and R8-S5.
-- [x] 2.2 The "Start again" button in `AnswerFrame` and the result of the delete: local reset, `onStoredChange` (design.md decision 6), focus, announcement, 409 and the 404 re-read that closes the dialog (design.md decision 4). Vitest passes for R8-S1, R8-S4, R8-S6 and R8-S7.
+- [x] 2.1 `RestartDialog` (both kinds; now in `src/ui`, D26) and the `studentLesson.restart.*` keys in `en` and `ru` (design.md decision 3, Copy). Vitest passes for R8-S2, R8-S3 and R8-S5.
+- [x] 2.2 The "Start again" button (now "Answer again", D23) in `AnswerFrame` and the result of the delete: local reset, `onStoredChange` (design.md decision 6), focus, announcement, 409 and the 404 re-read that closes the dialog (design.md decision 4). Vitest passes for R8-S1, R8-S4, R8-S6 and R8-S7.
 - [x] 2.3 Lint, format check, unit tests and build pass; `scripts/check-scenario-coverage.sh` lists no missing R8 scenario that Vitest should hold.
 
 ## 3. Start the lesson again
@@ -34,6 +34,13 @@ A frontend-only change: no "Failing tests" section and no test review task. Each
 - [x] 5.1 The full 3-project Playwright run (`desktop-chromium`, `phone-chrome`, `phone-safari`) by the `test-runner`, through `lockf -k /tmp/teachdash-e2e.lock`, in the background; it passes.
 - [x] 5.2 Capture the shot list of design.md "UI design" (including the busy-dialog crop) in `frontend/screenshots/ui-student-restart/` by `.agents/zshots.md`.
 - [x] 5.3 Put the live-check items 1 to 5 of design.md into the PR blocks.
+
+## 6. Review fixes (PR-level review round 1, D23 to D27)
+
+- [ ] 6.1 The item restart label "Answer again" / «Ответить заново» in `en.json`, `ru.json`, the tests and the shots (D23); the item buttons named "Start again" in tasks 2.2 and 4.3 are this button.
+- [ ] 6.2 `!reloading` on the item's restart button, no report from an unmounted dialog, and a Vitest run for R8-S1 (D24); a re-read that returns `locked: true` locks the frame with focus on the line, and a Vitest run for R8-S9 (D25).
+- [ ] 6.3 `RestartDialog.tsx` (and the hooks it needs) in `src/ui`, no import from `src/pages` in `src/ui` (D26).
+- [ ] 6.4 Retake the affected shots and add the two crops of D27 (answered word-box item, locked line after a keyboard 409).
 
 ## Workflow follow-up
 
