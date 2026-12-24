@@ -292,9 +292,9 @@ public class ItemRepository {
 	public int copyForLesson(UUID sourceLessonId, UUID sourceTeacherId, UUID newLessonId, UUID targetTeacherId,
 			Instant now) {
 		return jdbc.sql("""
-				insert into items (id, teacher_id, part_id, type, title, payload, teacher_only, version, position,
-				                   created_at, updated_at)
-				select gen_random_uuid(), :targetTeacherId, np.id, i.type, i.title, i.payload, i.teacher_only, 1,
+				insert into items (id, teacher_id, part_id, type, title, payload, teacher_only, hint, version,
+				                   position, created_at, updated_at)
+				select gen_random_uuid(), :targetTeacherId, np.id, i.type, i.title, i.payload, i.teacher_only, i.hint, 1,
 				       i.position, :now, :now
 				from items i
 				join parts op on op.id = i.part_id and op.teacher_id = i.teacher_id
