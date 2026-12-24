@@ -159,8 +159,8 @@ test('[web-student-content/R2-S1] The course opens from the course list with ope
   await toCourse(page, seed)
 
   const list = page.getByRole('list', { name: en.studentLessons.listLabel })
-  await expect(list.getByRole('listitem')).toHaveCount(3)
-  await expect(list.getByRole('listitem')).toContainText([
+  await expect(list.locator(':scope > li')).toHaveCount(3)
+  await expect(list.locator(':scope > li')).toContainText([
     'Greetings',
     'Numbers',
     'Colours',
@@ -191,7 +191,7 @@ test('[web-student-content/R2-S1] The course opens from the course list with ope
   )
 
   // the closed row has the lock icon, the word and no link
-  const closed = list.getByRole('listitem').nth(1)
+  const closed = list.locator(':scope > li').nth(1)
   await expect(closed).toHaveText(`Numbers${en.lessonAccess.state.closed}`)
   await expect(closed.locator('svg')).toHaveCount(1)
   await expect(closed.getByRole('link')).toHaveCount(0)
@@ -207,7 +207,7 @@ test('[web-student-content/R2-S2] An open row is one tab stop and a closed row i
   const seed = await seedStudent(page, playwright, baseURL, courseLessons)
   await toCourse(page, seed)
   const list = page.getByRole('list', { name: en.studentLessons.listLabel })
-  await expect(list.getByRole('listitem')).toHaveCount(3)
+  await expect(list.locator(':scope > li')).toHaveCount(3)
   await settle(page)
 
   await h1(page).focus()
