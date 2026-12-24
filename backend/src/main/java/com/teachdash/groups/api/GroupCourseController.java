@@ -1,5 +1,7 @@
 package com.teachdash.groups.api;
 
+import java.security.Principal;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
@@ -10,25 +12,34 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.teachdash.groups.api.dto.GroupCourseResponse;
+import com.teachdash.groups.domain.GroupCourseService;
+
 @RestController
 class GroupCourseController {
 
-	// STUB
+	private final GroupCourseService groupCourses;
+
+	GroupCourseController(GroupCourseService groupCourses) {
+		this.groupCourses = groupCourses;
+	}
+
 	@PutMapping("/api/teacher/groups/{groupId}/courses/{courseId}")
-	@ResponseStatus(HttpStatus.NOT_IMPLEMENTED)
-	void assignCourse(@PathVariable UUID groupId, @PathVariable UUID courseId) {
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void assignCourse(@PathVariable UUID groupId, @PathVariable UUID courseId, Principal principal) {
+		groupCourses.assign(UUID.fromString(principal.getName()), groupId, courseId);
 	}
 
-	// STUB
 	@DeleteMapping("/api/teacher/groups/{groupId}/courses/{courseId}")
-	@ResponseStatus(HttpStatus.NOT_IMPLEMENTED)
-	void removeCourse(@PathVariable UUID groupId, @PathVariable UUID courseId) {
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void removeCourse(@PathVariable UUID groupId, @PathVariable UUID courseId, Principal principal) {
+		groupCourses.remove(UUID.fromString(principal.getName()), groupId, courseId);
 	}
 
-	// STUB
 	@GetMapping("/api/teacher/groups/{groupId}/courses")
-	@ResponseStatus(HttpStatus.NOT_IMPLEMENTED)
-	void listCourses(@PathVariable UUID groupId) {
+	List<GroupCourseResponse> listCourses(@PathVariable UUID groupId, Principal principal) {
+		UUID teacherId = UUID.fromString(principal.getName());
+		return groupCourses.list(teacherId, groupId).stream().map(GroupCourseResponse::from).toList();
 	}
 
 	// STUB
