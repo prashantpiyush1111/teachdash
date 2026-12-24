@@ -61,6 +61,34 @@ public class GroupCourseRepository {
 				.list();
 	}
 
+	/** In SQL order, the order in which a join takes the course rows. */
+	public List<UUID> findCourseIds(UUID groupId, UUID teacherId) {
+		return jdbc.sql("""
+				select course_id from group_courses
+				where group_id = :groupId and teacher_id = :teacherId
+				order by course_id
+				""")
+				.param("groupId", groupId)
+				.param("teacherId", teacherId)
+				.query(UUID.class)
+				.list();
+	}
+
+	public List<UUID> findOpenLessonIds(UUID groupId, UUID courseId, UUID teacherId) {
+		return jdbc.sql("""
+				select a.lesson_id
+				from group_courses gc
+				join group_lesson_access a on a.group_id = gc.group_id and a.course_id = gc.course_id
+				where gc.group_id = :groupId and gc.course_id = :courseId and gc.teacher_id = :teacherId
+				order by a.lesson_id
+				""")
+				.param("groupId", groupId)
+				.param("courseId", courseId)
+				.param("teacherId", teacherId)
+				.query(UUID.class)
+				.list();
+	}
+
 	public boolean exists(UUID groupId, UUID courseId, UUID teacherId) {
 		return jdbc.sql("""
 				select 1 from group_courses

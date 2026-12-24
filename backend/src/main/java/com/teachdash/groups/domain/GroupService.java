@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.UUID;
 
 import org.postgresql.util.PSQLException;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
@@ -15,8 +16,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.teachdash.accounts.persistence.UserRepository;
 import com.teachdash.common.ApiException;
+import com.teachdash.courseassignment.domain.CourseAssignmentService;
 import com.teachdash.enrolment.persistence.TeacherStudentRepository;
+import com.teachdash.groups.persistence.GroupCourseRepository;
 import com.teachdash.groups.persistence.GroupRepository;
+import com.teachdash.lessonaccess.domain.LessonAccessService;
 
 /**
  * Every write first locks the teacher's user row, as course assignment, student removal and teacher deactivation
@@ -39,6 +43,12 @@ public class GroupService {
 
 	private final int maxMembers;
 
+	private GroupCourseRepository groupCourses;
+
+	private CourseAssignmentService assignments;
+
+	private LessonAccessService lessonAccess;
+
 	GroupService(
 			UserRepository users,
 			TeacherStudentRepository students,
@@ -54,6 +64,17 @@ public class GroupService {
 		this.clock = clock;
 		this.maxPerTeacher = maxPerTeacher;
 		this.maxMembers = maxMembers;
+	}
+
+	/** What a join applies. Not in the constructor, which checks the limits and needs nothing of this. */
+	@Autowired
+	void applyOnJoin(
+			GroupCourseRepository groupCourses,
+			CourseAssignmentService assignments,
+			LessonAccessService lessonAccess) {
+		this.groupCourses = groupCourses;
+		this.assignments = assignments;
+		this.lessonAccess = lessonAccess;
 	}
 
 	@Transactional
@@ -108,6 +129,7 @@ public class GroupService {
 		}
 	}
 
+	/** A new member gets the group's courses and open lessons; a member already gets nothing again. */
 	@Transactional
 	public void addMember(UUID teacherId, UUID groupId, UUID studentId) {
 		lockTeacher(teacherId);
@@ -121,6 +143,13 @@ public class GroupService {
 		if (group.memberCount() >= maxMembers) {
 			throw new ApiException(HttpStatus.CONFLICT, "GROUP_FULL");
 		}
+		for (UUID courseId : groupCourses.findCourseIds(groupId, teacherId)) {
+			assignments.assign(teacherId, courseId, studentId);
+			for (UUID lessonId : groupCourses.findOpenLessonIds(groupId, courseId, teacherId)) {
+				lessonAccess.open(teacherId, courseId, studentId, lessonId);
+			}
+		}
+		// After the student's rows, as in the group writes.
 		groups.insertMember(groupId, teacherId, studentId, clock.instant().truncatedTo(ChronoUnit.MILLIS));
 	}
 

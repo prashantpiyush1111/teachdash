@@ -19,8 +19,9 @@ import com.teachdash.lessonaccess.domain.LessonAccessService;
 import com.teachdash.lessonaccess.persistence.LessonAccessRepository;
 
 /**
- * The courses of a group and the lessons open for it. Every write first locks the teacher's user row, before it reads the group or its members,
- * so student removal, course deletion and teacher deactivation cannot change them under it.
+ * The courses of a group and the lessons open for it. Every write first locks the teacher's user row, before it
+ * reads the group or its members, so student removal, course deletion and teacher deactivation cannot change them
+ * under it.
  */
 @Service
 public class GroupCourseService {
