@@ -11,7 +11,7 @@ Every answer is "decided by the main agent on the engineer's delegation" unless 
 5. Which lessons and groups? The group and the lesson's course must be the caller's (ISSUE: "a course of the caller"); the course need not be assigned to the group. A lesson no member has open gives 200 with `withLessonOpen` 0 and all items with zeros. An empty group gives zeros and an empty member list. A lesson without counted items gives `items` `[]`, and its members are still listed.
 6. Errors? An unknown, foreign or malformed group or lesson id gives one identical 404 `NOT_FOUND` without `errors`. Order: session (401), role (403), malformed id, lookup. A read has no CSRF check, so the issue's CSRF sentence does not apply.
 7. What must add up? Per item `correct + wrong + unchecked + notAnswered = withLessonOpen`; per member `answered = correct + wrong + unchecked`.
-8. Consistency under writes? Each endpoint reads everything in one SQL statement, so one snapshot. No lock, so no lock test. One deterministic scenario per endpoint proves it. The two endpoints are two requests and may differ from each other.
+8. Consistency under writes? Each endpoint reads everything in one SQL statement, so one snapshot. No lock, so no lock test. One deterministic scenario per endpoint turns red if members or access are read before the answers; that each read is one statement is checked in code review. The two endpoints are two requests and may differ from each other.
 9. Size and paging? One statement per endpoint besides the session lookup. At most 30 members and 1000 items by today's limits; no paging, no statement-counting helper.
 10. Order of members? The order of the group's member list (`groups` R1): name by `und-x-icu`, then id.
 11. Query parameters and a body are ignored.
@@ -24,6 +24,7 @@ Every answer is "decided by the main agent on the engineer's delegation" unless 
 18. Files? New files only in `groups`. `ItemRepository`, `StudentContentRepository` and `support/ApiTest.java` are not edited, because open PR #998 changes them.
 19. External calls and inputs? None external. The only inputs are path ids; control characters make a malformed id (404).
 20. Races with removing a student or deactivating the teacher? A read takes no lock: it shows the state before or after, never a 500 and never a mix.
+21. What did the spec critique change? R8-S5 has a second lesson with answers, so a missing lesson filter shows. The group of R7-S5 (and R8-S2) holds the course with the lesson recorded as open, and R7-S1 states the group without these records. R7-S9 first shows that the active teacher gets 200. R7-S3 also proves that the edit succeeds and the title is the current one. The requirements now say that `open` is the member's own access, a response shows one state and query parameters are ignored. The claim of the snapshot tests is narrowed (8).
 
 Tests create answers directly in the database (ISSUE).
 

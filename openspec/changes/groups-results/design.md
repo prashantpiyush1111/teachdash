@@ -122,12 +122,14 @@ None added. The joins use existing keys: members `(group_id, student_id)`, `less
 
 One test per scenario. Tests extend `groups/support/GroupResultsApiTest`, which extends `answers/support/AnswersApiTest`: answers, access and group rows are inserted directly. The log test uses `StudentContentApiTest.LogCapture`.
 
-The snapshot tests (R7-S7, R8-S6) use `answers/support/HeldLock`: open it with `select 1`, then `execute("lock table answers in access exclusive mode")`, send the request, `awaitNewWaiter`, delete the access row of "Борис" with `execute`, `commit`. The request waits for the table lock before Postgres takes its execution snapshot, so one statement sees the state after the commit. A variant that reads members first and answers in a second statement waits at the second and keeps the old `withLessonOpen` or `open`, so both tests turn red. The implementer confirms this once with a two-statement variant, not committed.
+The snapshot tests (R7-S7, R8-S6) use `answers/support/HeldLock`: open it with `select 1`, then `execute("lock table answers in access exclusive mode")`, send the request, `awaitNewWaiter`, delete the access row of "Борис" with `execute`, `commit`. The request waits for the table lock before Postgres takes its execution snapshot, so one statement sees the state after the commit. A variant that reads members or access first and answers in a second statement waits at the second and keeps the old `withLessonOpen` or `open`, so both tests turn red. The implementer confirms this once with such a variant, not committed.
+
+The tests do not catch the reverse order: a variant that counts answers first and reads members second waits at the first statement, sees only the committed state and passes, although a close between its two statements could give a negative `notAnswered`. The code review checks that each read is one statement.
 
 ## Risks / Trade-offs
 
-- [The snapshot tests rest on when Postgres takes its snapshot] It takes it after the table locks of parsing. D8's two-statement check proves the tests can fail.
-- [A later split of a statement breaks consistency] R7-S7 and R8-S6 turn red.
+- [The snapshot tests rest on when Postgres takes its snapshot] It takes it after the table locks of parsing. D8's members-first check proves the tests can fail.
+- [A later split of a statement breaks consistency] R7-S7 and R8-S6 turn red only if members or access are read first; for any other split the code review checks that each read is one statement.
 - [The counted-item filter is written a third time] It follows `answers` R17; the answerable codes come from the registry. A change of the rule must touch these statements too.
 - [`notAnswered` differs from `unanswered` of `answers` R17] Accepted (Clarification 14).
 
