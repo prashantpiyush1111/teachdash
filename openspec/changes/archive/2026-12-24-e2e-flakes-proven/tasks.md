@@ -38,6 +38,6 @@ how it is proven; the numbers go into the PR block "Proofs".
 
 ## Workflow follow-up
 
-- [ ] Code review gate
-- [ ] Archive the change in the same PR
+- [x] Code review gate
+- [x] Archive the change in the same PR
 - Mark the PR ready for the final code owner review
