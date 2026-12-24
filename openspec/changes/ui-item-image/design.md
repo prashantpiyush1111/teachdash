@@ -220,6 +220,7 @@ Element crops (each with one reason):
 17. `view-no-image.png`: the preview box over a payload with no usable image: the one muted line.
 18. `picker-open.png` (added after visual review round 1, F5): the open type picker with the sixteen entries, "Image" second in Material.
 19. `editor-replace-error.png` (added after visual review round 1, F6): a failed or canceled upload during a replacement: the control's own message, "Keep the current image", the stored image still shown.
+20. `view-failed-no-caption.png` (added after visual review round 3, F8): a failed load with no caption: the frame, the alert, "Try again" and the gap above "Open full size".
 
 Not shot, with the reason: the editor's loading state (the same frame as shot 5, capped at `--thumbnail-width`); landscape and portrait in the preview box and the lesson preview page (the same View as shots 3 and 4); `ru` and 360 px (live checks LC3 and LC5, phone Playwright assertions).
 
