@@ -25,9 +25,9 @@
 
 ## 4. Lessons open for a group (backend)
 
-- [ ] 4.1 Add the lesson record queries and replace the three lesson stubs (design D2-D4); verify `GroupCoursesTest`, `GroupLessonAccessTest` and the R4 and R5 tests of `GroupAccessRaceTest` pass and no `STUB` is left in `groups`
+- [x] 4.1 Add the lesson record queries and replace the three lesson stubs (design D2-D4); verify `GroupCoursesTest`, `GroupLessonAccessTest` and the R4 and R5 tests of `GroupAccessRaceTest` pass and no `STUB` is left in `groups`
 
-- [ ] 4.2 Mutation check as in 3.2: without the lock in the open `groups/R5-S9` turns red, without the lock in the close `groups/R5-S10`
+- [x] 4.2 Mutation check as in 3.2: without the lock in the open `groups/R5-S9` turns red, without the lock in the close `groups/R5-S10`
 
 ## 5. Joining a group (backend)
 
