@@ -23,6 +23,13 @@ public class ImportCropService {
 
 	private static final Logger log = LoggerFactory.getLogger(ImportCropService.class);
 
+	private static final int PER_TEACHER = 2;
+
+	/** No exact time is knowable. */
+	private static final long RETRY_AFTER_SECONDS = 30;
+
+	private final TeacherPlaces teachers = new TeacherPlaces(PER_TEACHER, RETRY_AFTER_SECONDS);
+
 	private final ImportService imports;
 	private final PageCropper cropper;
 	private final MediaService media;
@@ -34,10 +41,14 @@ public class ImportCropService {
 	}
 
 	public MediaFile crop(UUID teacherId, UUID importId, int n, CropRect rect) {
-		MediaFile saved = media.storeBytes(teacherId, cut(teacherId, importId, n, rect));
-		log.info("Stored a crop of page {} of import {} as media {}, {} bytes",
-				n, importId, saved.id(), saved.sizeBytes());
-		return saved;
+		// Before the limit, so a missing or foreign import is never a 429.
+		imports.requirePage(teacherId, importId, n);
+		try (TeacherPlaces.Place place = teachers.acquire(teacherId)) {
+			MediaFile saved = media.storeBytes(teacherId, cut(teacherId, importId, n, rect));
+			log.info("Stored a crop of page {} of import {} as media {}, {} bytes",
+					n, importId, saved.id(), saved.sizeBytes());
+			return saved;
+		}
 	}
 
 	/**
