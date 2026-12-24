@@ -146,6 +146,11 @@ Adding a student to a group SHALL assign its courses and then open its open less
 - **WHEN** teacher A opens, closes and assigns for both groups in opposite order, adds and removes members, opens, closes and unassigns single students, and removes "Анна", all at the same time
 - **THEN** the removal is 204, every other response is 204 or 404 `NOT_FOUND`, none is a 500, and no membership, assignment or access of "Анна" is stored
 
+#### Scenario: groups/R6-S8 Group writes waiting for the teacher's deactivation
+- **GIVEN** a logged-in teacher A with a group with the member "Анна", an own student "Boris" outside it, the group's course "English B1" with the lesson "Greetings" open for the group and "Food" closed, a course "Литература 9 класс" that is not the group's, and teacher A's user row held locked by another transaction
+- **WHEN** teacher A assigns "Литература 9 класс" to the group, removes "English B1" from it, opens "Food", closes "Greetings" and adds "Boris", all five requests are seen waiting, and teacher A is marked inactive in the holding transaction, which commits
+- **THEN** all five responses are 401 with code `UNAUTHENTICATED`, and every membership, assignment, access and group record is as before
+
 ## MODIFIED Requirements
 
 ### Requirement: R2 A teacher renames and deletes an own group

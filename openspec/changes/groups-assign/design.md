@@ -96,6 +96,7 @@ Without the lock at the start of the group write, the write reads before it wait
 | R5-S9 open, one-by-one unassign | "Анна" (first in id order) passes the skip check before the wait; `open` gives 404 instead of 204 |
 | R5-S10 close, group deleted | group and members read before the wait; the members are closed and the answer is 204 instead of 404 |
 | R6-S6 join, course deleted | the group's courses are read before the wait; `assign` of the deleted course gives 404 instead of 204 |
+| R6-S8 five writes, teacher deactivated | the course removal does not wait and ends with 204; for the other four the test proves the 401 and the rollback, their lock is proven above |
 
 R6-S7 uses `Parallel`: it catches a deadlock or an orphan row by chance and proves no single lock.
 
