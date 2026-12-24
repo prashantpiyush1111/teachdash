@@ -16,6 +16,9 @@ All answers below are decided by the main agent on the engineer's delegation. No
 6. `design-code.md` says "four muted word buttons". It is not edited here: the needed wording goes to "Decisions to check", part "Engineer must look" (the exact text is in `design.md`).
 7. Strings are added in `en` and `ru` next to their own section, with no reordering. No new dependency, no token, radius or shadow change.
 8. Open PRs were checked on 2026-12-24: #973, #959, #951, #936 and #935 (andreilebedevops) touch only `en.json` and `ru.json` of this change's files; none touches `web-content-structure`.
+9. What if the course list cannot be read after a 404? The dialog shows its load error with "Try again" and decides what is gone after a successful read (R16-S14): it reuses an existing state.
+10. What does the page say after "Close" on a gone lesson? The existing status "This lesson no longer exists. The list has been updated.", as after a rename answered 404 (R16-S8).
+11. How are the two identical 404s told apart? By one read of the course list: the current course is checked first, then the chosen course; if both exist, the lesson is gone (R16-S8, S9, S10, S15). The lesson list is not read for this, which saves a request; if both are gone, the lesson is reported at the next attempt.
 
 The design and open questions of the research report, accepted as recommended:
 
