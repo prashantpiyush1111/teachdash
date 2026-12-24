@@ -21,7 +21,7 @@
 
 - [x] 3.1 Add the queries and records for group courses and replace the three course stubs (design D2-D4); verify `GroupCoursesTest` (without R4-S2 and R4-S3, which need the lesson endpoints of group 4) and R4-S9 and R4-S10 in `GroupAccessRaceTest` pass
 
-- [ ] 3.2 Mutation check, not committed: take the teacher-row lock out of the course assignment and then out of the course removal; verify `groups/R4-S9` and then `groups/R4-S10` turn red, restore, and note the failure text in `.agents/reports/groups-assign/mutations.md`
+- [x] 3.2 Mutation check, not committed: take the teacher-row lock out of the course assignment and then out of the course removal; verify `groups/R4-S9` and then `groups/R4-S10` turn red, restore, and note the failure text in `.agents/reports/groups-assign/mutations.md`
 
 ## 4. Lessons open for a group (backend)
 
