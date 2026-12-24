@@ -195,7 +195,8 @@ class GroupLessonMembersTest extends GroupResultsApiTest {
 		Level level = application.getLevel();
 		application.setLevel(Level.TRACE);
 
-		try (LogCapture capture = new LogCapture()) {
+		// by full name: the inherited StudentContentApiTest.LogCapture hides an import and skips key-value pairs
+		try (var capture = new com.teachdash.media.support.LogCapture()) {
 			LoggerFactory.getLogger("com.teachdash.groups").debug("capture-is-live");
 
 			// when teacher A reads both for the group and both with an unknown group id

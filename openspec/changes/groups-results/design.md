@@ -120,7 +120,7 @@ None added. The joins use existing keys: members `(group_id, student_id)`, `less
 
 ### D8. Test plan
 
-One test per scenario. Tests extend `groups/support/GroupResultsApiTest`, which extends `answers/support/AnswersApiTest`: answers, access and group rows are inserted directly. The log test uses `StudentContentApiTest.LogCapture`.
+One test per scenario. Tests extend `groups/support/GroupResultsApiTest`, which extends `answers/support/AnswersApiTest`: answers, access and group rows are inserted directly. The log test uses `com.teachdash.media.support.LogCapture`, which also reads key-value pairs: the structured console format prints them.
 
 The snapshot tests (R7-S7, R8-S6) use `answers/support/HeldLock`: open it with `select 1`, then `execute("lock table answers in access exclusive mode")`, send the request, `awaitNewWaiter`, delete the access row of "Борис" with `execute`, `commit`. The request waits for the table lock before Postgres takes its execution snapshot, so one statement sees the state after the commit. A variant that reads members or access first and answers in a second statement waits at the second and keeps the old `withLessonOpen` or `open`, so both tests turn red. The implementer confirms this once with such a variant, not committed.
 

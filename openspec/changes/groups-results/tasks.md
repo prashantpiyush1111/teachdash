@@ -45,7 +45,7 @@
   - answers of closed members counted: `R8-S2`, `R8-S6`
   - `unchecked` counted as wrong: `R8-S1`
   - members ordered without the `und-x-icu` collation, or by id: `R8-S3`
-  - id tie-break of equal names dropped: not testable deterministically, the grouping already feeds the sort in id order; checked in code review
+  - id tie-break of equal names dropped: not testable deterministically: `R8-S3` stayed green without the tie-break, and the query plan is not guaranteed; checked in code review
   - `no-store` not set by the controller: not testable, as in 3.3
 
 ## 5. Verification (backend)
