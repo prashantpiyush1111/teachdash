@@ -2586,6 +2586,63 @@ test('[web-student-content/R8-S1] No "Answer again" while Reload runs', async ()
   await act(async () => {})
 })
 
+test('[web-student-content/R8-S1] A restart confirmed during Reload reports nothing to the new frame', async () => {
+  // given the dialog open on an answered item (the only one) whose send got the banner
+  document.cookie = 'XSRF-TOKEN=tok'
+  onTestFinished(() => {
+    document.cookie = 'XSRF-TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 GMT'
+  })
+  const slow = pending()
+  const held = pending()
+  let loads = 0
+  backend(
+    () => {
+      loads += 1
+      return loads === 1
+        ? restartLesson()
+        : (slow.promise as unknown as Response)
+    },
+    {
+      [ANSWERS]: () => Response.json([entryOf('a')]),
+      [`${LESSON}/items/a/answer`]: () =>
+        withErrors(400, 'VALIDATION_FAILED', [
+          { field: 'answer', code: 'TOO_SHORT' },
+        ]),
+    },
+  )
+  const { container } = open()
+  await screen.findByText('Item d')
+  await act(async () => {})
+  const a = container.querySelectorAll('form')[0]
+  fireEvent.click(within(a).getByRole('button', { name: 'Send' }))
+  await banner(en.studentLesson.answerInvalid)
+  deleting(() => held.promise as never)
+  fireEvent.click(startAgain(a, 'Answer again: Item a'))
+
+  // when Reload runs, the dialog is confirmed during the read, and the read ends first
+  fireEvent.click(
+    within(a).getByRole('button', { name: en.studentLesson.reload }),
+  )
+  await waitFor(() => expect(loads).toBe(2))
+  fireEvent.click(
+    within(itemDialog()).getByRole('button', { name: 'Answer again' }),
+  )
+  slow.finish(restartLesson())
+  await act(async () => {})
+  held.finish(noContent())
+  await act(async () => {})
+
+  // then the new frame is untouched: the item still has its button and the lesson button stands
+  const fresh = container.querySelectorAll('form')[0]
+  expect(startAgain(fresh, 'Answer again: Item a')).toBeTruthy()
+  expect(
+    screen.getByRole('button', {
+      name: en.studentLesson.restart.lesson.action,
+    }),
+  ).toBeTruthy()
+  expect(screen.queryByRole('dialog')).toBeNull()
+})
+
 test('[web-student-content/R8-S2] The dialog names what is removed, and Cancel, Escape and close change nothing', async () => {
   const [a] = await openRestart()
   const input = within(a).getByRole('textbox') as HTMLInputElement
