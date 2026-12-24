@@ -3,19 +3,20 @@
 ## ADDED Requirements
 
 ### Requirement: R3 The admin sets and reads a teacher's plan
-An admin SHALL set, with `PUT /api/admin/teachers/{id}/plan` `{planCode, validUntil}`, and read, with `GET` on the same path, the plan of any teacher, active or not. `validUntil` is a `YYYY-MM-DD` date or nothing. An id that is not a teacher MUST get 404; a refused request MUST change nothing; no other role may call these paths. The store MUST keep at most one plan per teacher, naming an existing tier.
+An admin SHALL set, with `PUT /api/admin/teachers/{id}/plan` `{planCode, validUntil}`, and read, with `GET` on the same path, the plan of any teacher, active or not. `validUntil` is a `YYYY-MM-DD` date or nothing. Checks go: malformed id (404), body (400), not a teacher (404). A refused request MUST change nothing; no other role may call these paths. The store MUST keep at most one plan per teacher, naming an existing tier.
 
 #### Scenario: plans/R3-S1 The admin sets a plan with a date and reads it back
-- **GIVEN** an admin, and a teacher with 2 students and one library file of 1000 bytes
+- **GIVEN** an admin, a teacher with 2 students and one library file of 1000 bytes, and another teacher with one student and a 30-byte file
 - **WHEN** the admin sends `{"planCode":"standard","validUntil":"2030-01-31"}` for the teacher and then reads the teacher's plan
 - **THEN** both answers are 200 with a `Cache-Control` that contains `no-store` and exactly this body
   `{"plan":{"code":"standard","maxStudents":30,"mediaQuotaBytes":5368709120,"llmDailyTokens":500000},"validUntil":"2030-01-31","usage":{"students":2,"mediaBytes":1000}}`
 
 #### Scenario: plans/R3-S2 A new PUT replaces the whole plan
 - **GIVEN** a teacher on `pro` with `validUntil` `2030-01-31`
-- **WHEN** the admin sends, one after another, `{"planCode":"free","validUntil":null}`, `{"planCode":"standard","validUntil":"2031-05-01"}` and `{"planCode":"standard","note":1}`
+- **WHEN** the admin sends, one after another and each at a later time, `{"planCode":"free","validUntil":null}`, `{"planCode":"standard","validUntil":"2031-05-01"}` and `{"planCode":"standard","note":1}`
 - **THEN** each answer is 200 and shows the code just sent, with `validUntil` null, `"2031-05-01"` and null in that order
 - **AND** a read after the last one shows `standard` with `validUntil` null, and one plan is stored for the teacher
+- **AND** each `PUT` moves the stored plan's time of change to the time it was made
 
 #### Scenario: plans/R3-S3 The bounds of the date and past dates are accepted
 - **GIVEN** a teacher
@@ -117,6 +118,11 @@ A created teacher SHALL get, in the same transaction, the tier of `teachdash.pla
 - **GIVEN** a teacher
 - **WHEN** the admin sets `pro` with `validUntil` `2020-06-15`
 - **THEN** the teacher's limits are those of `pro`: 200 students, 21474836480 media bytes and 2000000 daily LLM tokens
+
+#### Scenario: plans/R4-S8 The configured tier is the one a new teacher gets
+- **GIVEN** the three seeded tiers and `teachdash.plans.initial-plan` `standard`
+- **WHEN** a new teacher is given the initial tier
+- **THEN** the plan stored for the teacher is `standard`, with no date
 
 ### Requirement: R5 A teacher reads the own plan and usage
 `GET /api/teacher/plan` SHALL answer a teacher with 200, not to be stored by caches, and the caller's own `{plan, validUntil, usage: {students, mediaBytes}}`, never another teacher's. `students` counts the teacher's students, and `mediaBytes` sums the sizes of the teacher's library files, answer files excluded. An admin or a student MUST get 403 and a request without a session 401.

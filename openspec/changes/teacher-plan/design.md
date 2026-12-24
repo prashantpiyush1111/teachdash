@@ -56,13 +56,15 @@ teacherplans/     new composition package (precedent admincontent)
 ### Request
 
 - The request record binds both fields as `String`, so the existing Jackson rules give `INVALID_TYPE`, `INVALID_FORMAT` for NUL and lone surrogates, and `MALFORMED_REQUEST`. Binding `LocalDate` would let Jackson decide the accepted forms.
-- The service collects both value errors before failing: `planCode` against the catalogue; `validUntil` with a small own parser: `[0-9]{4}-[0-9]{2}-[0-9]{2}` in full, `LocalDate.parse`, year at least 1. Homework's due date parser has no year bound and its code is not touched.
+- Binding stops at the first NUL, lone surrogate or wrong type, so such a request names that field only (api-errors R1). For values that bind, the service collects both value errors before failing: `planCode` against the catalogue; `validUntil` with a small own parser: `[0-9]{4}-[0-9]{2}-[0-9]{2}` in full, `LocalDate.parse`, year at least 1. Homework's due date parser has no year bound and its code is not touched.
 - Order: security filter (401, 403), path id conversion (404), body binding and value checks (400), teacher check (404). The path variable is declared before the body.
 - The view record is `{plan{code,maxStudents,mediaQuotaBytes,llmDailyTokens}, validUntil, usage{students,mediaBytes}}`, `validUntil` serialised also when null. The three handlers set `Cache-Control: no-store`, read no query parameter and add no log statement.
 
 ### Start-up check
 
 `InitialPlan` in `plans.domain` implements `SmartInitializingSingleton`, so it runs after all singletons and before the web server listens. It takes `teachdash.plans.initial-plan` from the environment without trimming and throws `IllegalStateException("teachdash.plans.initial-plan must be the code of a tier in the plans table")` unless it equals a code in `plans`. It also gives `PlanService` the code. R4-S4 is tested with `ApplicationContextRunner` and a stubbed repository; every full-context test is the positive case.
+
+R4-S8 uses the same runner, so no extra application context is started: `InitialPlan` and `PlanService` with the property `standard` and stubbed repositories; `assignInitial` must store `standard`. A hard-coded `pro` or "the highest rank" fails it. That creating a teacher calls `assignInitial` is shown by R4-S1 to R4-S3 on the full context.
 
 `application.properties` gets `teachdash.plans.initial-plan=pro`. The test profile does not override it, so tests use the same value. It is not passed through compose.
 
@@ -73,13 +75,13 @@ No explicit lock is taken. The reasoning rests on PostgreSQL's documented behavi
 | Pair | Outcome | Why no lock | Test |
 | --- | --- | --- | --- |
 | PUT / PUT, same teacher | both 200, last write wins, each answer shows its own | the upsert serialises on the primary key | R3-S11 |
-| PUT / deactivation or reactivation | either order gives the same rows | independent rows; a deactivated teacher is a teacher; role never changes, teachers are never deleted | none |
+| PUT / deactivation or reactivation | either order gives the same rows | a first write's foreign-key check takes `FOR KEY SHARE` on the teacher's `users` row, so it may wait behind a holder of `FOR UPDATE` on it (`MediaService.insertWithinQuota`, `AssignmentEnding`); the `PUT` holds no other lock, so no deadlock. A deactivated teacher is a teacher; role never changes, teachers are never deleted | none |
 | PUT / teacher creation | 404 before the commit, a normal replace after | the teacher and the row appear in one commit | none |
 | view read / PUT | old or new plan | one row, one statement | none |
 | view read / student removal, upload, file deletion | plan and each usage number are read by separate statements and may be a moment apart | the view is informational; limits are enforced by #460-#462 under their own locks | none |
 | PUT / tier delete or rename | refused by the foreign key | no endpoint changes tiers | R3-S12 |
 
-R3-S11's test takes `lock table teacher_plans in exclusive mode` in its own transaction (plain reads pass, writes wait), sends four `PUT`s, waits until four lock requests on the table are not granted, and commits. A select-then-insert implementation then fails on the primary key, so the test is red for it. Four, not more: the test pool has 8 connections.
+R3-S11's test takes `lock table teacher_plans in exclusive mode` in its own transaction (plain reads pass, writes wait), sends four `PUT`s, waits until four lock requests on the table are not granted or all four requests have answered (as with the 501 stubs), then commits and asserts. A select-then-insert implementation then fails on the primary key, so the test is red for it. Four, not more: the test pool has 8 connections.
 
 ## What #460-#463 call
 
