@@ -64,7 +64,7 @@ A student who answered an item cannot start it again, and a student cannot start
 
 ## What Changes
 
-- The lesson page gets "Start again" on every answered, unlocked item and "Start the lesson again" after the last part; each opens a confirmation dialog that says what is removed, and confirming calls the delete.
+- The lesson page gets "Answer again" on every answered, unlocked item and "Start the lesson again" after the last part; each opens a confirmation dialog that says what is removed, and confirming calls the delete.
 - An item whose answers entry has `locked: true`, and an item whose send or restart gets 409 `HOMEWORK_LOCKED`, becomes read-only with the line "This item is in homework you sent" (replaces the danger banner of R4-S13).
 - New strings in `en` and `ru` under `studentLesson.restart`; the text of `studentLesson.locked` changes.
 
