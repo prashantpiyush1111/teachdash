@@ -33,7 +33,13 @@ public final class LlmTestData {
 	}
 
 	public static LlmProperties properties(String baseUrl, String model, String apiKey, String maxTokensField) {
-		return new LlmProperties(baseUrl, model, apiKey, Duration.ofSeconds(2), READ_TIMEOUT, maxTokensField);
+		return properties(baseUrl, model, apiKey, maxTokensField, "", "");
+	}
+
+	public static LlmProperties properties(String baseUrl, String model, String apiKey, String maxTokensField,
+			String modelTranslation, String modelImport) {
+		return new LlmProperties(baseUrl, model, apiKey, Duration.ofSeconds(2), READ_TIMEOUT, maxTokensField,
+				modelTranslation, modelImport);
 	}
 
 	public static LlmRequest request() {

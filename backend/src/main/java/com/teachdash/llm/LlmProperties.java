@@ -13,7 +13,9 @@ public record LlmProperties(
 		@DefaultValue("") String apiKey,
 		@DefaultValue("5s") Duration connectTimeout,
 		@DefaultValue("60s") Duration readTimeout,
-		@DefaultValue("max_tokens") String maxTokensField) {
+		@DefaultValue("max_tokens") String maxTokensField,
+		@DefaultValue("") String modelTranslation,
+		@DefaultValue("") String modelImport) {
 
 	public LlmProperties {
 		if (maxTokensField == null || maxTokensField.isBlank()) {
@@ -28,5 +30,15 @@ public record LlmProperties(
 
 	public boolean configured() {
 		return !baseUrl.isBlank() && !model.isBlank() && !apiKey.isBlank();
+	}
+
+	// STUB
+	public String modelFor(String feature) {
+		return model;
+	}
+
+	// STUB
+	public boolean configured(String feature) {
+		return configured();
 	}
 }
