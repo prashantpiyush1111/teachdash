@@ -1099,6 +1099,7 @@ for (const run of [
       const text = frame.locator('p')
       await expect(text).toHaveText(alt)
       await expect(text).toHaveAttribute('lang', lang)
+      await expect(text).toHaveCSS('text-align', 'start')
       const box = (await text.boundingBox())!
       expect(box.x).toBeGreaterThanOrEqual(after.x)
       // start-aligned: the text begins at the frame's padding edge, not centred
