@@ -26,9 +26,19 @@ One test per new scenario; update existing tests only as design D6 says. Where a
 - [ ] 4.2 Student homework read; verified by `homework/R4-S2`, `R4-S3`, `R4-S7`
 - [ ] 4.3 `copyForLesson`; verified by `content-copy/R1-S8`, `content-sharing/R7-S11`
 - [ ] 4.4 Mutation checks: each mutation below is made alone in the working tree, the named test is run and must fail at its THEN, then the mutation is reverted and never committed. The report gives the command, the failing assertion and a green run after the revert. A mutation that stays green means the test is fixed (a new tests gate request), not the check dropped
-  - setter without the active-teacher lock: `items/R13-S12`
+  - the active-teacher lock of the setter replaced by a plain read: `items/R13-S12`
   - `copyForLesson` without `hint`: `content-copy/R1-S8`, `content-sharing/R7-S11`
+  - `hint` null in the lesson projection: `student-content/R3-S8`
+  - `hint` null in the homework mapping: `homework/R4-S7`
+  - the hint sent for an item of a closed lesson: `homework/R4-S3`
+  - setter without the lesson lookup of `lockForWrite`: `items/R13-S9` (an own part and item of another own lesson)
+  - setter without the part lookup of `lockForWrite`: `items/R13-S9` (an own part and item of another own lesson under this lesson)
+  - the UPDATE without its item `id` filter: `items/R13-S1` (the part holds two items)
+  - the UPDATE without its `part_id` filter: `items/R13-S9` (an own item under a wrong own part)
+  - the UPDATE raises `version`: `items/R13-S1`
+  - the UPDATE does not set `updated_at`: `items/R13-S1`
   - `V48` without its check (local test database only): `ItemHintConstraintTest`
+  - no mutation, as no request can show it: the course lookup of `lockForWrite` (the lesson lookup already asks for that course and the teacher) and the `teacher_id` filter of the UPDATE (`lockForWrite` refuses a foreign course, lesson or part first; the filter is a second safeguard)
 
 ## 5. Full suite and archive
 
