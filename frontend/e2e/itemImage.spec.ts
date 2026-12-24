@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ru from '../src/i18n/ru.json' with { type: 'json' }
 import { chooseLanguage, createTeacherAndLoginInUi } from './accounts'
@@ -299,7 +299,7 @@ for (const start of ['the focus where it landed', 'the page body']) {
     expect(await paste(page, 'image')).toBe(true)
     await expectUploading(page)
     await expect(control(page)).toContainText('screenshot.png')
-    expect(held.count()).toBe(1)
+    await expect.poll(() => held.count()).toBe(1)
     held.release()
     await expect(replace(page)).toBeVisible()
   })
@@ -570,5 +570,158 @@ for (const lang of ['en', 'ru'] as const) {
     expect(hintBox.y).toBeGreaterThanOrEqual(chooseBox.y + chooseBox.height - 1)
     expect(hintBox.x + hintBox.width).toBeLessThanOrEqual(360)
     expect(await sideScroll()).toBeLessThanOrEqual(0)
+  })
+}
+
+// ---- R2: missing images and server errors ---------------------------------------------------
+
+// The messages of the three controls under it, by their `aria-describedby`.
+async function messagesOf(control: Locator) {
+  return control.evaluate((element) =>
+    (element.getAttribute('aria-describedby') ?? '')
+      .split(' ')
+      .map((id) => document.getElementById(id))
+      .filter(
+        (each) =>
+          each !== null &&
+          (each.tagName === 'UL' || each.id.endsWith('-error')),
+      )
+      .map((each) => each!.textContent ?? ''),
+  )
+}
+const group = (page: Page, lang: Lang = 'en') =>
+  pane(page, lang)
+    .getByRole('group', { name: copy(lang).items.image.file })
+    .first()
+// "1,000" in English, "1 000" with U+00A0 in Russian
+const limit = (lang: Lang, text: string, max: number) =>
+  text.replace(
+    '{{max}}',
+    new Intl.NumberFormat(lang).format(max).replace('\u202f', '\u00a0'),
+  )
+
+for (const lang of ['en', 'ru'] as const) {
+  test(`[web-item-image/R2-S3] A 400 puts each message at its field, against the real backend (${lang})`, async ({
+    page,
+    playwright,
+    baseURL,
+  }) => {
+    const { itemsPath, url } = await setup(page, playwright, baseURL, lang)
+    await openDraft(page, url, lang)
+    await pane(page, lang)
+      .locator('input[type=file]')
+      .setInputFiles(pngFile('bus.png'))
+    await expect(replace(page, lang)).toBeVisible()
+    await caption(page, lang).fill('a'.repeat(1001))
+    await altText(page, lang).fill('a'.repeat(301))
+
+    const answer = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'POST' &&
+        response.url().includes(itemsPath),
+    )
+    await saveButton(page, lang).click()
+    const response = await answer
+    expect(response.status()).toBe(400)
+    const body = (await response.json()) as {
+      code: string
+      errors: { field: string; code: string }[]
+    }
+    expect(body.code).toBe('VALIDATION_FAILED')
+    expect(body.errors).toEqual(
+      expect.arrayContaining([
+        { field: 'payload.caption', code: 'TOO_LONG' },
+        { field: 'payload.alt', code: 'TOO_LONG' },
+      ]),
+    )
+
+    const errors = copy(lang).items.image.errors
+    await expect(caption(page, lang)).toBeFocused()
+    await expect(caption(page, lang)).toHaveAttribute('aria-invalid', 'true')
+    await expect(altText(page, lang)).toHaveAttribute('aria-invalid', 'true')
+    expect(await messagesOf(caption(page, lang))).toEqual([
+      limit(lang, errors.caption.TOO_LONG, 1000),
+    ])
+    expect((await messagesOf(altText(page, lang))).at(-1)).toBe(
+      limit(lang, errors.alt.TOO_LONG, 300),
+    )
+    await expect(group(page, lang)).not.toHaveAttribute('aria-invalid')
+    await expect(caption(page, lang)).toHaveValue('a'.repeat(1001))
+    await expect(altText(page, lang)).toHaveValue('a'.repeat(301))
+    await expect(
+      page.getByText(copy(lang).errors.VALIDATION_FAILED),
+    ).toHaveCount(0)
+  })
+}
+
+for (const lang of ['en', 'ru'] as const) {
+  test(`[web-item-image/R2-S6] The messages fit 360 px, UI language ${lang}`, async ({
+    page,
+    playwright,
+    baseURL,
+  }) => {
+    const { itemsPath, url } = await setup(page, playwright, baseURL, lang, 360)
+    const mediaId = await uploadPicture(page, 'tall.png', 300, 450)
+    const stored = await post(page, itemsPath, {
+      type: 'image',
+      payload: { mediaId, caption: 'A bus', alt: 'A red bus' },
+    })
+    await page.route(`**/api/${itemsPath}/${stored.id}`, (route) =>
+      route.request().method() === 'PATCH'
+        ? route.fulfill({
+            status: 400,
+            contentType: 'application/problem+json',
+            body: JSON.stringify({
+              status: 400,
+              code: 'VALIDATION_FAILED',
+              errors: [
+                { field: 'payload.mediaId', code: 'INVALID_FORMAT' },
+                { field: 'payload.caption', code: 'TOO_LONG' },
+                { field: 'payload.alt', code: 'TOO_LONG' },
+              ],
+            }),
+          })
+        : route.continue(),
+    )
+    await page.goto(`${url}?item=${stored.id}`)
+    await expect(replace(page, lang)).toBeVisible()
+    await caption(page, lang).fill('A bus with a longer caption')
+    await saveButton(page, lang).click()
+    await expect(group(page, lang)).toHaveAttribute('aria-invalid', 'true')
+    await expect(caption(page, lang)).toHaveAttribute('aria-invalid', 'true')
+    await expect(altText(page, lang)).toHaveAttribute('aria-invalid', 'true')
+    await settle(page)
+
+    // every message sits inside the viewport, wraps whole and is not clipped
+    const items = pane(page, lang).locator('ul > li, [id$="-error"]')
+    const count = await items.count()
+    expect(count).toBeGreaterThanOrEqual(3)
+    for (let at = 0; at < count; at++) {
+      const item = items.nth(at)
+      const box = (await item.boundingBox())!
+      expect(box.x, `message ${at}`).toBeGreaterThanOrEqual(0)
+      expect(box.x + box.width, `message ${at}`).toBeLessThanOrEqual(360)
+      expect(
+        await item.evaluate(
+          (element) => element.scrollWidth - element.clientWidth,
+        ),
+        `message ${at}`,
+      ).toBeLessThanOrEqual(0)
+    }
+    const errors = copy(lang).items.image.errors
+    await expect(
+      pane(page, lang).getByText(errors.mediaId.INVALID_FORMAT),
+    ).toBeVisible()
+    await expect(
+      pane(page, lang).getByText(limit(lang, errors.caption.TOO_LONG, 1000)),
+    ).toBeVisible()
+    await expect(
+      pane(page, lang).getByText(limit(lang, errors.alt.TOO_LONG, 300)),
+    ).toBeVisible()
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      ),
+    ).toBeLessThanOrEqual(0)
   })
 }
