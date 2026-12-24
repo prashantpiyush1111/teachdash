@@ -207,7 +207,15 @@ public abstract class ApiTest {
 				.param("active", active)
 				.param("now", Timestamp.from(Instant.now(clock)))
 				.update();
+		// a teacher has a stored plan, as one created by the application has
+		if ("TEACHER".equals(role)) {
+			testPlans().set(id, "pro");
+		}
 		return id;
+	}
+
+	protected TestPlans testPlans() {
+		return new TestPlans(jdbc, clock);
 	}
 
 	protected UUID createAdmin(String email, String password) {
