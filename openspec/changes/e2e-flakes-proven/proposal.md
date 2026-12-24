@@ -33,7 +33,7 @@ The other entries of #817 stay open and the issue is not closed:
 ## Clarifications
 
 Unattended run; the engineer was away. D1-D6 were decided by the main agent on the engineer's
-delegation, D7-D12 by the orchestrator on the same delegation.
+delegation, D7-D13 by the orchestrator on the same delegation.
 
 - D1. Fix only a test whose cause is shown with a forced order: the old test fails with the
   original kind of error, the new one passes under the same order. No `fillChecked`, retry,
@@ -67,8 +67,9 @@ delegation, D7-D12 by the orchestrator on the same delegation.
 - D12. The one-`evaluate` `titleOffset` keeps the box check: title and band both have a non-zero
   width and height, with the old message "the element has a box".
 - D13. (code phase) In the real `parts.spec.ts` the forced order of C lost the old test's click in 4
-  of 10 runs, not 6 of 6 as in D8; with the edited helper 0 of 10. It lost none until the temporary
-  code waited for the held answers before the click and logged later: the window is about 1 ms.
+  of 10 runs, not 6 of 6 as in D8; with the edited helper 0 of 10, where the wait for the items
+  makes the answers arrive before the pointer moves. The old one lost none until the temporary code
+  waited for the held answers before the click and logged later: the window is about 1 ms.
 
 ## Research
 
