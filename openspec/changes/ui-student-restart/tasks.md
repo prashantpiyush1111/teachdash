@@ -37,10 +37,10 @@ A frontend-only change: no "Failing tests" section and no test review task. Each
 
 ## 6. Review fixes (PR-level review round 1, D23 to D27)
 
-- [ ] 6.1 The item restart label "Answer again" / «Ответить заново» in `en.json`, `ru.json`, the tests and the shots (D23); the item buttons named "Start again" in tasks 2.2 and 4.3 are this button.
-- [ ] 6.2 `!reloading` on the item's restart button, no report from an unmounted dialog, and a Vitest run for R8-S1 (D24); a re-read that returns `locked: true` locks the frame with focus on the line, and a Vitest run for R8-S9 (D25).
-- [ ] 6.3 `RestartDialog.tsx` (and the hooks it needs) in `src/ui`, no import from `src/pages` in `src/ui` (D26).
-- [ ] 6.4 Retake the affected shots and add the two crops of D27 (answered word-box item, locked line after a keyboard 409).
+- [x] 6.1 The item restart label "Answer again" / «Ответить заново» in `en.json`, `ru.json`, the tests and the shots (D23); the item buttons named "Start again" in tasks 2.2 and 4.3 are this button.
+- [x] 6.2 `!reloading` on the item's restart button, no report from an unmounted dialog, and a Vitest run for R8-S1 (D24); a re-read that returns `locked: true` locks the frame with focus on the line, and a Vitest run for R8-S9 (D25).
+- [x] 6.3 `RestartDialog.tsx` (and the hooks it needs) in `src/ui`, no import from `src/pages` in `src/ui` (D26).
+- [x] 6.4 Retake the affected shots and add the two crops of D27 (answered word-box item, locked line after a keyboard 409).
 
 ## Workflow follow-up
 
