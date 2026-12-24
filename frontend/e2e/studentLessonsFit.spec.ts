@@ -422,9 +422,10 @@ for (const lang of ['en', 'ru'] as const) {
     const tabBar = (await page
       .getByRole('navigation', { name: copyOf(lang).rail.label })
       .boundingBox())!
+    // "All students" is the lowest control of the row
     const last = (await table
       .getByRole('button', {
-        name: c.close.actionFor.replace('{{title}}', 'Short'),
+        name: c.allStudents.actionFor.replace('{{title}}', 'Short'),
       })
       .boundingBox())!
     expect(last.y + last.height).toBeLessThanOrEqual(tabBar.y)
@@ -559,6 +560,12 @@ test('[web-course-students/R4-S3] Keyboard order and focus', async ({
     await expect(one).toBeFocused()
     await expect(one).toHaveCSS('outline-style', 'solid')
     await expect(one).toHaveCSS('outline-width', '2px')
+    await page.keyboard.press('Tab')
+    const oneAll = table.getByRole('button', { name: allNames[0] })
+    await expect(oneAll).toBeFocused()
+    await expect(oneAll).toHaveCSS('outline-style', 'solid')
+    await expect(oneAll).toHaveCSS('outline-width', '2px')
+    await page.keyboard.press('Shift+Tab')
 
     // Enter starts one request and focus is on the same button after the answer
     let requests = 0

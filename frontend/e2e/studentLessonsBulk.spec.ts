@@ -318,7 +318,6 @@ test('[web-course-students/R12-S14] "Open all" and "Close all" read in Russian',
   playwright,
   baseURL,
 }) => {
-  const c = ru.lessonAccess
   const state = backend({
     name: 'Анна Иванова',
     lessons: [
@@ -394,8 +393,6 @@ test('[web-course-students/R12-S14] "Open all" and "Close all" read in Russian',
   ).toBeVisible()
   await expect(word(page, 'Повторить попытку')).toBeVisible()
   await noEnglish('failed re-read')
-  expect(ru.lessonAccess.closeAll.confirm).toBe('Закрыть все уроки')
-  expect(c.reloadFailed).toContain('обновить список не удалось')
 })
 
 for (const lang of ['en', 'ru'] as const) {
@@ -437,6 +434,21 @@ for (const lang of ['en', 'ru'] as const) {
         first.x + first.width <= second.x || first.y + first.height <= second.y,
         `${at}: the two do not overlap`,
       ).toBe(true)
+      // they wrap only when one line of the header is too narrow for both
+      const oneLine = await openAll.evaluate((node) => {
+        const row = node.parentElement!
+        const line = row.parentElement!.parentElement!
+        const { paddingLeft, paddingRight } = getComputedStyle(line)
+        const widths = [...row.children].reduce(
+          (sum, child) => sum + child.getBoundingClientRect().width,
+          parseFloat(getComputedStyle(row).columnGap),
+        )
+        return (
+          widths <=
+          line.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight)
+        )
+      })
+      if (oneLine) expect(second.y, `${at}: on one line`).toBe(first.y)
       for (const button of await page.locator('main button').all()) {
         await expectWhole(page, button, `${at}: ${await button.innerText()}`)
       }

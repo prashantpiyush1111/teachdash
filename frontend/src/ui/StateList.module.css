@@ -7,6 +7,11 @@
   list-style: none;
 }
 
+/* A failed call's banner after the list: a cut row and the focus outline keep clear of it. */
+.list + [role='alert'] {
+  margin-block-start: var(--space-block);
+}
+
 .item {
   display: flex;
   align-items: center;

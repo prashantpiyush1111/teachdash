@@ -203,9 +203,15 @@ for (const lang of ['en', 'ru'] as const) {
     const tabBar = (await page
       .getByRole('navigation', { name: copy.rail.label })
       .boundingBox())!
+    // "All students" is the lowest control of the row
     const last = (await row
       .locator('xpath=following-sibling::*[1]')
-      .getByRole('link')
+      .getByRole('button', {
+        name: copy.lessonAccess.allStudents.actionFor.replace(
+          '{{title}}',
+          'Short',
+        ),
+      })
       .boundingBox())!
     expect(last.y + last.height).toBeLessThanOrEqual(tabBar.y)
   })

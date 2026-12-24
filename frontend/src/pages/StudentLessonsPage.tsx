@@ -134,7 +134,7 @@ function LessonsView({
   const [settled, setSettled] = useState<'title' | 'retry'>()
   const retryButton = useRef<HTMLButtonElement>(null)
   const [status, setStatus] = useState<Status>()
-  // True while a press runs: every row button is aria-disabled (never natively disabled, so
+  // True while a press runs: every access button is aria-disabled (never natively disabled, so
   // focus stays), and the ref ignores a press that arrives before the state has rendered.
   const [busy, setBusy] = useState(false)
   const actionLock = useRef(false)
@@ -332,8 +332,6 @@ function LessonsView({
 
   const name = fromState ?? found
 
-  // A 404 on a press is ambiguous (the lesson is gone, the student is unassigned, the course
-  // is gone), so the list is read again and decides.
   function statusText(current: Status) {
     if (current.kind === 'gone') {
       return t('lessons.errors.gone')
@@ -354,8 +352,9 @@ function LessonsView({
     return t(`lessonAccess.${key}`, { title: current.title })
   }
 
-  // Reads the list after such a 404, shows what it says and returns where focus goes, or
-  // undefined when the answer is dropped.
+  // A 404 on a press is ambiguous (the lesson is gone, the student is unassigned, the course
+  // is gone), so the list is read again and decides. This reads it, shows what it says and
+  // returns where focus goes, or undefined when the answer is dropped.
   async function reloadAfterGone(
     pressed: StudentLesson,
     before: StudentLesson[],
@@ -848,6 +847,11 @@ function LessonsView({
                     }}
                     variant="muted"
                     ariaDisabled={locked}
+                    reserveLabel={t(
+                      lesson.open
+                        ? 'lessonAccess.open.action'
+                        : 'lessonAccess.close.action',
+                    )}
                     ariaLabel={t(
                       lesson.open
                         ? 'lessonAccess.close.actionFor'

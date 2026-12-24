@@ -161,6 +161,13 @@ const s = a.allStudents
 const GENERIC = en.errors.INTERNAL_ERROR
 const fill = (text: string, title: string) => text.replace('{{title}}', title)
 
+function progressSnapshot() {
+  return screen
+    .getAllByRole('list')
+    .map((list) => list.textContent)
+    .join('|')
+}
+
 async function loaded() {
   render(
     <MemoryRouter initialEntries={['/teacher/courses/c1/students/s1']}>
@@ -522,6 +529,7 @@ test('[web-course-students/R13-S5] "Open for all" opens the lesson and reads the
     [LESSONS]: inTurn(() => json(mixed), reread.route),
   })
   await loaded()
+  const progress = progressSnapshot()
   const dialog = await openReady()
   const open = inDialog(dialog, s.open)
 
@@ -559,6 +567,7 @@ test('[web-course-students/R13-S5] "Open for all" opens the lesson and reads the
   expect(calls(PUT_FOR_ALL)).toHaveLength(1)
   expect(calls(LESSONS)).toHaveLength(2)
   expect(calls(PROGRESS)).toHaveLength(1)
+  expect(progressSnapshot()).toBe(progress)
 })
 
 test('[web-course-students/R13-S6] "Close for all" asks first in a dialog that replaces the list', async () => {
@@ -656,7 +665,12 @@ test('[web-course-students/R13-S8] A failed call stays in the dialog', async () 
     fetchMock.mockReset()
     const key = action === 'open' ? PUT_FOR_ALL : DELETE_FOR_ALL
     const first = held()
-    backend({ [key]: inTurn(first.route, failed) })
+    const rows = action === 'open' ? mixed : greetingsOpen
+    const old = action === 'open' ? 'closed' : 'open'
+    backend({
+      [key]: inTurn(first.route, failed),
+      [LESSONS]: () => json(rows),
+    })
     await loaded()
     const { dialog, pressed } = await send(action)
     // a browser takes focus off a disabled button, jsdom does not: take it off as one does
@@ -676,7 +690,7 @@ test('[web-course-students/R13-S8] A failed call stays in the dialog', async () 
       expect(item.disabled, item.textContent!).toBe(false)
     }
     expect(calls(LESSONS)).toHaveLength(1)
-    expect(rowState('Greetings')).toBe('closed')
+    expect(rowState('Greetings')).toBe(old)
     expect(statusTexts()).toEqual([])
     expect(screen.getAllByRole('alert')).toHaveLength(1)
 
@@ -705,10 +719,12 @@ test('[web-course-students/R13-S9] The change is saved but the list cannot be re
   for (const action of ['open', 'close'] as const) {
     fetchMock.mockReset()
     const third = held()
+    const rows = action === 'open' ? mixed : greetingsOpen
+    const old = action === 'open' ? 'closed' : 'open'
     backend({
       [PUT_FOR_ALL]: noContent,
       [DELETE_FOR_ALL]: noContent,
-      [LESSONS]: inTurn(() => json(mixed), failed, third.route),
+      [LESSONS]: inTurn(() => json(rows), failed, third.route),
     })
     await loaded()
     await send(action)
@@ -718,7 +734,7 @@ test('[web-course-students/R13-S9] The change is saved but the list cannot be re
     expect(alert.textContent).toBe(a.reloadFailed)
     await noDialog()
     expect(statusTexts()).toEqual([])
-    expect(rowState('Greetings')).toBe('closed')
+    expect(rowState('Greetings')).toBe(old)
     await tick()
     await waitForFocus(tryAgain())
     expectLocked(action)
@@ -746,17 +762,21 @@ test('[web-course-students/R13-S9] The change is saved but the list cannot be re
 
 test('[web-course-students/R13-S10] A lesson, student or course that is gone', async () => {
   const without = () => json([mixed[1], mixed[2]])
-  const reads = { without, gone: notFound, listed: greetingsOpen, failed }
   for (const source of ['students', 'open', 'close'] as const) {
     for (const outcome of ['without', 'gone', 'listed', 'failed'] as const) {
       const where = `${source}, ${outcome}`
       fetchMock.mockReset()
       const reread = held()
+      // "Close for all" starts from an open lesson, so that the old row and a listed one differ
+      const closing = source === 'close'
+      const rows = closing ? greetingsOpen : mixed
+      const listed = closing ? mixed : greetingsOpen
+      const reads = { without, gone: notFound, listed, failed }
       backend({
         [STUDENTS_L1]: source === 'students' ? notFound : () => json(ofLesson),
         [PUT_FOR_ALL]: notFound,
         [DELETE_FOR_ALL]: notFound,
-        [LESSONS]: inTurn(() => json(mixed), reread.route),
+        [LESSONS]: inTurn(() => json(rows), reread.route),
       })
       await loaded()
       let dialog: HTMLElement | undefined
@@ -803,8 +823,9 @@ test('[web-course-students/R13-S10] A lesson, student or course that is gone', a
           expect(rowTitles(), where).toEqual(['At the market', 'Past simple'])
           await waitForFocus(forAll('At the market'))
         } else {
+          // the listed answer flips the row, a failed read keeps the old one
           expect(rowState('Greetings'), where).toBe(
-            outcome === 'listed' ? 'open' : 'closed',
+            (outcome === 'listed') !== closing ? 'open' : 'closed',
           )
           await waitForFocus(forAll())
         }
