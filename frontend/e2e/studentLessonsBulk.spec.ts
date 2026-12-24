@@ -9,9 +9,9 @@ import {
 import { headerBox, settle } from './layout'
 import { seedProgress } from './progressSeed'
 
-// "Open all" and "Close all" on the student's lessons page (web-course-students R12). The
-// flow of R12-S4 runs against the real backend; the rest mock the page's requests, because
-// they need held and failing answers.
+// "Open all" and "Close all" on the student's lessons page (web-course-students R12), and
+// "All students" of a row (R13). The flows of R12-S4 and R13-S5 run against the real backend;
+// the rest mock the page's requests, because they need held and failing answers.
 test.use({ timezoneId: 'UTC' })
 
 const LONG_NAME = 'Щ'.repeat(60)
@@ -25,9 +25,13 @@ type Backend = {
   progressStatus: number
   // PUT and DELETE of all lessons
   allStatus: number
+  // the students of a lesson, for every lesson
+  students: { id: string; name: string; open: boolean }[]
+  studentsStatus: number
   // each waits for its promise when set
   lessonsGate?: Promise<void>
   allGate?: Promise<void>
+  studentsGate?: Promise<void>
   sent: string[]
 }
 
@@ -42,6 +46,8 @@ function backend(init: Partial<Backend> = {}): Backend {
     lessonsStatus: 200,
     progressStatus: 200,
     allStatus: 204,
+    students: [],
+    studentsStatus: 200,
     sent: [],
     ...init,
   }
@@ -135,9 +141,37 @@ async function mockBackend(page: Page, state: Backend) {
       await route.fulfill({ status: 204 })
     },
   )
+  await page.route(
+    '**/api/teacher/courses/c1/lessons/*/students',
+    async (route) => {
+      await state.studentsGate
+      await route.fulfill(
+        state.studentsStatus !== 200
+          ? problem(state.studentsStatus)
+          : { json: state.students },
+      )
+    },
+  )
+  // PUT and DELETE of one lesson for every student
+  await page.route(
+    '**/api/teacher/courses/c1/lessons/*/access',
+    async (route) => {
+      const method = route.request().method()
+      const id = new URL(route.request().url()).pathname.split('/').at(-2)
+      state.sent.push(method)
+      await state.allGate
+      if (state.allStatus !== 204) {
+        await route.fulfill(problem(state.allStatus))
+        return
+      }
+      const lesson = state.lessons.find((item) => item.id === id)
+      if (lesson) lesson.open = method === 'PUT'
+      await route.fulfill({ status: 204 })
+    },
+  )
 }
 
-function gate(state: Backend, key: 'allGate' | 'lessonsGate') {
+function gate(state: Backend, key: 'allGate' | 'lessonsGate' | 'studentsGate') {
   let release: () => void = () => undefined
   state[key] = new Promise<void>((resolve) => {
     release = resolve
@@ -547,4 +581,384 @@ test('[web-course-students/R12-S16] "Open all" and "Close all" work by keyboard'
     await expect(closeAll).toBeFocused()
     expect(state.sent.slice(sent)).toEqual(['PUT'])
   }
+})
+
+test('[web-course-students/R13-S5] "Open for all" and "Close for all" change the lesson for the course (real backend)', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  const c = en.lessonAccess
+  const s = c.allStudents
+  const seeded = await seedProgress(page, playwright, baseURL)
+  await page.context().clearCookies()
+  await loginInUi(page, seeded.teacher, /\/teacher$/)
+  await page.goto(
+    `/teacher/courses/${seeded.courseId}/students/${seeded.studentId}`,
+  )
+  const table = page.getByRole('table', { name: c.tableLabel })
+  const closedBadges = table.getByText(c.state.closed, { exact: true })
+  await expect(closedBadges).toHaveCount(1)
+  const forAll = word(page, s.actionFor.replace('{{title}}', 'Numbers'))
+  const dialog = page.getByRole('dialog')
+  const student = dialog.getByRole('listitem')
+
+  await forAll.click()
+  await expect(student).toHaveText(`${seeded.studentName}${c.state.closed}`)
+  await dialog.getByRole('button', { name: s.open }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(
+    page.getByText(s.opened.replace('{{title}}', 'Numbers')),
+  ).toBeVisible()
+  await expect(closedBadges).toHaveCount(0)
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+  // the server holds what the page shows
+  await page.reload()
+  await expect(table).toBeVisible()
+  await expect(closedBadges).toHaveCount(0)
+
+  await forAll.click()
+  await expect(student).toHaveText(`${seeded.studentName}${c.state.open}`)
+  await dialog.getByRole('button', { name: s.close }).click()
+  await expect(word(page, s.confirm.keep)).toBeFocused()
+  await dialog.getByRole('button', { name: s.close }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(
+    page.getByText(s.closed.replace('{{title}}', 'Numbers')),
+  ).toBeVisible()
+  await expect(closedBadges).toHaveCount(1)
+  await page.reload()
+  await expect(closedBadges).toHaveCount(1)
+})
+
+test('[web-course-students/R13-S12] The per-lesson action reads in Russian', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  const state = backend({
+    name: 'Анна Иванова',
+    lessons: [{ id: 'l1', title: 'Приветствия', position: 1, open: false }],
+    students: [
+      { id: 's1', name: 'Анна Иванова', open: true },
+      { id: 's2', name: 'Борис Петров', open: false },
+    ],
+  })
+  await start(page, playwright, baseURL, state, 'ru', {
+    width: 1280,
+    height: 900,
+  })
+  await followLink(page, 'ru', 'Анна Иванова')
+  const noEnglish = async (where: string) => {
+    for (const text of await page
+      .locator('main, dialog[open]')
+      .allInnerTexts()) {
+      expect(text.replace('English B1', ''), where).not.toMatch(/[A-Za-z]/)
+    }
+  }
+  const row = word(page, 'Все ученики: Приветствия')
+  await expect(row).toHaveText('Все ученики')
+  await noEnglish('rows')
+
+  let release = gate(state, 'studentsGate')
+  await row.click()
+  const dialog = page.getByRole('dialog', { name: 'Все ученики: Приветствия' })
+  const inDialog = (name: string) => dialog.getByRole('button', { name })
+  await expect(dialog.getByText('Загрузка…')).toBeVisible()
+  await noEnglish('loading')
+  release()
+  const list = dialog.getByRole('list', { name: 'Ученики курса' })
+  await expect(list.getByRole('listitem')).toHaveText([
+    'Анна ИвановаОткрыт',
+    'Борис ПетровЗакрыт',
+  ])
+  for (const name of ['Отмена', 'Закрыть всем', 'Открыть всем']) {
+    await expect(inDialog(name)).toBeVisible()
+  }
+  await noEnglish('list')
+
+  release = gate(state, 'allGate')
+  let width = (await inDialog('Открыть всем').boundingBox())!.width
+  await inDialog('Открыть всем').click()
+  await expect(inDialog('Открытие…')).toHaveAttribute('aria-busy', 'true')
+  expect(
+    (await inDialog('Открытие…').boundingBox())!.width,
+    'keeps its width',
+  ).toBe(width)
+  await noEnglish('opening')
+  release()
+  await expect(
+    page.getByText('Урок открыт всем ученикам: Приветствия.'),
+  ).toBeVisible()
+  await noEnglish('opened')
+
+  await row.click()
+  await inDialog('Закрыть всем').click()
+  const confirm = page.getByRole('dialog', {
+    name: 'Закрыть урок для всех учеников: Приветствия?',
+  })
+  await expect(
+    confirm.getByText(
+      'Ни один ученик курса не будет видеть этот урок. Ответы сохранятся.',
+    ),
+  ).toBeVisible()
+  await expect(
+    confirm.getByRole('button', { name: 'Оставить открытым' }),
+  ).toBeVisible()
+  await noEnglish('confirmation')
+  release = gate(state, 'allGate')
+  const closeForAll = confirm.getByRole('button', { name: 'Закрыть всем' })
+  width = (await closeForAll.boundingBox())!.width
+  await closeForAll.click()
+  const closing = confirm.getByRole('button', { name: 'Закрытие…' })
+  await expect(closing).toBeDisabled()
+  expect((await closing.boundingBox())!.width, 'keeps its width').toBe(width)
+  release()
+  await expect(
+    page.getByText('Урок закрыт для всех учеников: Приветствия.'),
+  ).toBeVisible()
+  await noEnglish('closed')
+
+  state.studentsStatus = 500
+  await row.click()
+  await expect(dialog.getByText('Не удалось загрузить учеников.')).toBeVisible()
+  await noEnglish('load error')
+  await inDialog('Отмена').click()
+  state.studentsStatus = 200
+  state.students = []
+  await row.click()
+  await expect(
+    dialog.getByText('К курсу не прикреплён ни один ученик.'),
+  ).toBeVisible()
+  await noEnglish('empty')
+})
+
+const LONG_TITLE = 'Ю'.repeat(60)
+
+// 100 students with names of up to 60 letters without spaces.
+const manyStudents = Array.from({ length: 100 }, (_, index) => ({
+  id: `s${index + 1}`,
+  name: index % 3 === 0 ? LONG_NAME : `Student ${index + 1}`,
+  open: index % 2 === 0,
+}))
+
+for (const lang of ['en', 'ru'] as const) {
+  test(`[web-course-students/R13-S13] The dialogs fit a phone, a long list and 200% zoom in ${lang}`, async ({
+    page,
+    playwright,
+    baseURL,
+    browserName,
+    isMobile,
+  }) => {
+    const c = (lang === 'ru' ? ru : en).lessonAccess
+    const s = c.allStudents
+    const state = backend({
+      lessons: [
+        { id: 'l1', title: LONG_TITLE, position: 1, open: true },
+        { id: 'l2', title: 'Short', position: 2, open: false },
+      ],
+      students: manyStudents,
+    })
+    await start(page, playwright, baseURL, state, lang, {
+      width: 360,
+      height: 640,
+    })
+    await followLink(page, lang, 'Anna')
+    const row = word(page, s.actionFor.replace('{{title}}', LONG_TITLE))
+    // Mobile WebKit moves no focus with the Tab key
+    const tabs = !(browserName === 'webkit' && isMobile)
+
+    for (const size of [
+      { width: 360, height: 640 },
+      { width: 640, height: 400 },
+    ]) {
+      await page.setViewportSize(size)
+      const at = `${size.width}`
+      // the row controls wrap without horizontal scroll or clipping
+      await expect(row).toBeVisible()
+      await noScroll(page, at)
+      for (const button of await page.locator('main button').all()) {
+        await expectWhole(page, button, `${at}: ${await button.innerText()}`)
+      }
+
+      await row.click()
+      const dialog = page.getByRole('dialog')
+      const list = dialog.getByRole('list', { name: s.listLabel })
+      await expect(list).toBeVisible()
+      const cancel = dialog.getByRole('button', { name: s.cancel })
+      const close = dialog.getByRole('button', { name: s.close })
+      const open = dialog.getByRole('button', { name: s.open })
+      const title = dialog.getByRole('heading')
+      await expect(cancel).toBeFocused()
+      await noScroll(page, `${at}: list`)
+      expect(
+        await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth),
+        `${at}: dialog has no horizontal scroll`,
+      ).toBe(true)
+      await expectWhole(page, title, `${at}: title`)
+      expect((await title.boundingBox())!.height).toBeGreaterThan(40)
+      await expect(title).not.toHaveCSS('text-overflow', 'ellipsis')
+
+      if (size.width === 360) {
+        // on opening, the title, the list's area and all three actions are in view
+        for (const part of [title, list, cancel, close, open]) {
+          await expect(part).toBeInViewport({ ratio: 1 })
+        }
+        const boxes = [
+          (await cancel.boundingBox())!,
+          (await close.boundingBox())!,
+          (await open.boundingBox())!,
+        ]
+        expect(
+          boxes[0].y + boxes[0].height,
+          'stacked, "Cancel" first',
+        ).toBeLessThanOrEqual(boxes[1].y)
+        expect(boxes[1].y + boxes[1].height).toBeLessThanOrEqual(boxes[2].y)
+      } else {
+        for (const part of [title, list, cancel, close, open]) {
+          await part.scrollIntoViewIfNeeded()
+          await expect(part).toBeInViewport()
+        }
+      }
+
+      // the list scrolls in its own area, with names whole, and the page stays
+      const pageTop = await page.evaluate(() => window.scrollY)
+      const sizes = await list.evaluate((node) => ({
+        scroll: node.scrollHeight,
+        client: node.clientHeight,
+        wide: node.scrollWidth - node.clientWidth,
+      }))
+      expect(sizes.scroll, `${at}: the list scrolls`).toBeGreaterThan(
+        sizes.client,
+      )
+      expect(sizes.wide, `${at}: no sideways scroll`).toBeLessThanOrEqual(0)
+      for (const index of [0, 99]) {
+        const item = list.getByRole('listitem').nth(index)
+        await item.scrollIntoViewIfNeeded()
+        const name = item.locator(':scope > span').first()
+        await expect(name).toHaveText(manyStudents[index].name)
+        await expectWhole(page, name, `${at}: name ${index}`)
+        await expect(name).not.toHaveCSS('text-overflow', 'ellipsis')
+      }
+      expect(await list.evaluate((node) => node.scrollTop)).toBeGreaterThan(0)
+      // no scroll chaining to the page from the end of the list
+      await expect(list).toHaveCSS('overscroll-behavior-y', 'contain')
+      expect(await page.evaluate(() => window.scrollY)).toBe(pageTop)
+
+      if (tabs) {
+        // every control is reached by the keyboard, and is then in view
+        await cancel.focus()
+        await page.keyboard.press('Shift+Tab')
+        await expect(list).toBeFocused()
+        await expect(list).toBeInViewport()
+        for (const next of [cancel, close, open]) {
+          await page.keyboard.press('Tab')
+          await expect(next).toBeFocused()
+          await expect(next).toBeInViewport({ ratio: 1 })
+        }
+      }
+
+      await close.scrollIntoViewIfNeeded()
+      await close.click()
+      const keep = dialog.getByRole('button', { name: s.confirm.keep })
+      const confirm = dialog.getByRole('button', { name: s.close })
+      await expect(keep).toBeFocused()
+      await noScroll(page, `${at}: confirmation`)
+      expect(
+        await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth),
+        `${at}: confirmation has no horizontal scroll`,
+      ).toBe(true)
+      await expect(title).toContainText(LONG_TITLE)
+      await expectWhole(page, title, `${at}: confirmation title`)
+      for (const button of [keep, confirm]) {
+        await button.scrollIntoViewIfNeeded()
+        await expect(button).toBeInViewport({ ratio: 1 })
+        await expectWhole(page, button, `${at}: confirmation button`)
+      }
+      if (size.width === 360) {
+        const first = (await keep.boundingBox())!
+        expect(
+          first.y + first.height,
+          'stacked, "Keep open" first',
+        ).toBeLessThanOrEqual((await confirm.boundingBox())!.y)
+      }
+      await keep.click()
+      await cancel.click()
+      await expect(dialog).toHaveCount(0)
+    }
+    expect(state.sent).toEqual([])
+  })
+}
+
+test('[web-course-students/R13-S14] The per-lesson action works by keyboard', async ({
+  page,
+  playwright,
+  baseURL,
+  browserName,
+  isMobile,
+}) => {
+  test.skip(
+    browserName === 'webkit' && isMobile,
+    'Mobile WebKit emulation moves no focus with the Tab key',
+  )
+  const c = en.lessonAccess
+  const s = c.allStudents
+  const state = backend({ students: manyStudents.slice(0, 30) })
+  await start(page, playwright, baseURL, state, 'en', {
+    width: 1280,
+    height: 900,
+  })
+  await followLink(page, 'en', 'Anna')
+  const name = s.actionFor.replace('{{title}}', 'Greetings')
+  const row = word(page, name)
+  await expect(row).toBeVisible()
+  for (let step = 0; step < 30; step++) {
+    await page.keyboard.press('Tab')
+    if ((await focusedName(page)) === name) break
+  }
+  await expect(row).toBeFocused()
+  await page.keyboard.press('Enter')
+
+  const dialog = page.getByRole('dialog')
+  const list = dialog.getByRole('list', { name: s.listLabel })
+  await expect(list).toBeVisible()
+  const order = [
+    dialog.getByRole('button', { name: en.ui.closeDialog }),
+    list,
+    dialog.getByRole('button', { name: s.cancel }),
+    dialog.getByRole('button', { name: s.close }),
+    dialog.getByRole('button', { name: s.open }),
+  ]
+  await expect(order[2]).toBeFocused()
+  await page.keyboard.press('Shift+Tab')
+  await expect(list).toBeFocused()
+  await expect(list).toHaveCSS('outline-style', 'solid')
+  await expect(list).toHaveCSS('outline-width', '2px')
+  // the arrow keys scroll the focused list
+  expect(await list.evaluate((node) => node.scrollTop)).toBe(0)
+  await page.keyboard.press('ArrowDown')
+  await expect
+    .poll(() => list.evaluate((node) => node.scrollTop))
+    .toBeGreaterThan(0)
+  await page.keyboard.press('Shift+Tab')
+  await expect(order[0]).toBeFocused()
+  for (const next of order.slice(1)) {
+    await page.keyboard.press('Tab')
+    await expect(next).toBeFocused()
+  }
+  // focus does not reach the page behind
+  for (let step = 0; step < 4; step++) {
+    await page.keyboard.press('Tab')
+    expect(
+      await page.evaluate(
+        () =>
+          document.activeElement === document.body ||
+          !!document.activeElement?.closest('dialog'),
+      ),
+    ).toBe(true)
+  }
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(row).toBeFocused()
+  expect(state.sent).toEqual([])
 })

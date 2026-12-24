@@ -12,11 +12,11 @@ A frontend change: no "Failing tests" section and no test review task. Every tes
 
 ## 2. Frontend: "All students"
 
-- [ ] 2.1 Add `openLessonForAll`, `closeLessonForAll` and `listLessonStudents` (validated) to `api/lessonAccess.ts`, the `allStudents` keys, the new list component in `src/ui`, `pages/AllStudentsDialog.tsx` and the row button; verify with Vitest tests for R13-S1 to R13-S4 and a request test for `listLessonStudents`
-- [ ] 2.2 Add the two actions, the confirmation step, the re-read and focus; verify with Vitest tests for R13-S5 to R13-S9
-- [ ] 2.3 Add the gone, empty, 204-then-404 and session cases; verify with Vitest tests for R13-S10 and R13-S11
-- [ ] 2.4 Update for the third row control: R3-S1, R3-S10, R5-S1 and R11-S6 in `pages/StudentLessonsPage.test.tsx`, R4-S2 and R4-S3 in `e2e/studentLessonsFit.spec.ts`, R5-S13 and R5-S14 in `e2e/studentResultsRow.spec.ts`, and web-student-content R13-S3 in `e2e/studentLessonsProgress.spec.ts`; verify `npm --prefix frontend run test` and targeted runs of these e2e files pass
-- [ ] 2.5 Add Playwright tests for R13-S12, S13 and S14 to `e2e/studentLessonsBulk.spec.ts`, and one test of R13-S5 against the real backend; verify with a targeted run, and run R13-S13 on `phone-safari` too
+- [x] 2.1 Add `openLessonForAll`, `closeLessonForAll` and `listLessonStudents` (validated) to `api/lessonAccess.ts`, the `allStudents` keys, the new list component in `src/ui`, `pages/AllStudentsDialog.tsx` and the row button; verify with Vitest tests for R13-S1 to R13-S4 and a request test for `listLessonStudents`
+- [x] 2.2 Add the two actions, the confirmation step, the re-read and focus; verify with Vitest tests for R13-S5 to R13-S9
+- [x] 2.3 Add the gone, empty, 204-then-404 and session cases; verify with Vitest tests for R13-S10 and R13-S11
+- [x] 2.4 Update for the third row control: R3-S1, R3-S10, R5-S1 and R11-S6 in `pages/StudentLessonsPage.test.tsx`, R4-S2 and R4-S3 in `e2e/studentLessonsFit.spec.ts`, R5-S13 and R5-S14 in `e2e/studentResultsRow.spec.ts`, and web-student-content R13-S3 in `e2e/studentLessonsProgress.spec.ts`; verify `npm --prefix frontend run test` and targeted runs of these e2e files pass
+- [x] 2.5 Add Playwright tests for R13-S12, S13 and S14 to `e2e/studentLessonsBulk.spec.ts`, and one test of R13-S5 against the real backend; verify with a targeted run, and run R13-S13 on `phone-safari` too
 
 ## 3. Frontend: shots and checks
 

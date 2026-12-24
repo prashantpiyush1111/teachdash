@@ -1618,7 +1618,26 @@
       "confirm": "Close all lessons",
       "confirming": "Closing…"
     },
-    "reloadFailed": "Your change is saved, but the list could not be reloaded."
+    "reloadFailed": "Your change is saved, but the list could not be reloaded.",
+    "allStudents": {
+      "action": "All students",
+      "actionFor": "All students: {{title}}",
+      "listLabel": "Students of the course",
+      "loadFailed": "The students could not be loaded.",
+      "empty": "No students are assigned to this course.",
+      "cancel": "Cancel",
+      "open": "Open for all",
+      "close": "Close for all",
+      "opening": "Opening…",
+      "closing": "Closing…",
+      "confirm": {
+        "title": "Close {{title}} for all students?",
+        "body": "No student of the course sees this lesson. Their answers are kept.",
+        "keep": "Keep open"
+      },
+      "opened": "{{title}} is open for all students.",
+      "closed": "{{title}} is closed for all students."
+    }
   },
   "content": {
     "formulaError": "Formula error:",

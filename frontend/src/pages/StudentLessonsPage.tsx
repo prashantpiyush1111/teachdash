@@ -17,9 +17,11 @@ import { listCourseStudents } from '../api/courseStudents'
 import {
   closeAllLessons,
   closeLesson,
+  closeLessonForAll,
   listStudentLessons,
   openAllLessons,
   openLesson,
+  openLessonForAll,
   type StudentLesson,
 } from '../api/lessonAccess'
 import {
@@ -47,6 +49,7 @@ import { StatusBadge } from '../ui/StatusBadge'
 import { StatusMessage } from '../ui/StatusMessage'
 import { Text } from '../ui/Text'
 import { TextLink } from '../ui/TextLink'
+import { AllStudentsDialog } from './AllStudentsDialog'
 import { CloseAllLessonsDialog } from './CloseAllLessonsDialog'
 import { ownLinkState } from './linkState'
 
@@ -61,6 +64,7 @@ function stateString(state: unknown, key: 'title' | 'courseTitle') {
 type Status =
   | { kind: 'pending'; action: 'opening' | 'closing'; title: string }
   | { kind: 'opened' | 'closed'; title: string }
+  | { kind: 'openedForAll' | 'closedForAll'; title: string }
   | { kind: 'gone' }
   | { kind: 'error'; message: string }
   | { kind: 'openingAll' | 'allOpened' | 'allClosed' }
@@ -76,6 +80,9 @@ const bulkStatusKeys = {
   allOpened: 'lessonAccess.openAll.done',
   allClosed: 'lessonAccess.closeAll.done',
 } as const
+
+// Where focus goes: a lesson's row button, or the h1 when `row` is undefined.
+type RowFocus = { row?: string }
 
 function isNotFound(failure: unknown) {
   return failure instanceof ApiError && failure.status === 404
@@ -139,16 +146,22 @@ function LessonsView({
   const locked = busy || stale
   // The "Close all" button while its confirmation is open.
   const [closeAllOpener, setCloseAllOpener] = useState<HTMLElement>()
+  // The lesson of the open "All students" dialog, and the row button that opened it.
+  const [allStudents, setAllStudents] = useState<{
+    lesson: StudentLesson
+    opener: HTMLElement
+  }>()
+  const allStudentsButtons = useRef(new Map<string, HTMLButtonElement>())
   // Where focus goes once a bulk action has settled, unless the person has moved it from the
   // control that started it. A passive effect, so it runs after a closing dialog has given
-  // focus back to its opener.
+  // focus back to its opener. A `row` is that lesson's "All students".
   const [bulkFocus, setBulkFocus] = useState<{
     from: Element | null
-    to: 'title' | 'retry'
+    to: 'title' | 'retry' | RowFocus
   }>()
-  // Where focus goes after the next render: a lesson's row button, or the h1 when `row` is
-  // undefined. A new object each time, so an equal target still runs.
-  const [focusRequest, setFocusRequest] = useState<{ row?: string }>()
+  // Where focus goes after the next render. A new object each time, so an equal target still
+  // runs.
+  const [focusRequest, setFocusRequest] = useState<RowFocus>()
   const content = useRef<HTMLDivElement>(null)
   const mounted = useRef(false)
   const loadSeq = useRef(0)
@@ -307,10 +320,13 @@ function LessonsView({
 
   useEffect(() => {
     if (!bulkFocus || !focusUnmoved(bulkFocus.from)) return
+    const { to } = bulkFocus
     const target =
-      bulkFocus.to === 'retry'
+      to === 'retry'
         ? bulkRetry.current
-        : (document.querySelector('main h1') as HTMLElement | null)
+        : typeof to === 'object' && to.row !== undefined
+          ? allStudentsButtons.current.get(to.row)
+          : (document.querySelector('main h1') as HTMLElement | null)
     target?.focus()
   }, [bulkFocus])
 
@@ -328,14 +344,22 @@ function LessonsView({
     if (!('title' in current)) {
       return t(bulkStatusKeys[current.kind])
     }
+    if (current.kind === 'openedForAll') {
+      return t('lessonAccess.allStudents.opened', { title: current.title })
+    }
+    if (current.kind === 'closedForAll') {
+      return t('lessonAccess.allStudents.closed', { title: current.title })
+    }
     const key = current.kind === 'pending' ? current.action : current.kind
     return t(`lessonAccess.${key}`, { title: current.title })
   }
 
+  // Reads the list after such a 404, shows what it says and returns where focus goes, or
+  // undefined when the answer is dropped.
   async function reloadAfterGone(
     pressed: StudentLesson,
     before: StudentLesson[],
-  ) {
+  ): Promise<RowFocus | undefined> {
     const seq = ++loadSeq.current
     let reloaded: StudentLesson[]
     try {
@@ -345,26 +369,22 @@ function LessonsView({
         return
       }
       if (isNotFound(failure)) {
-        setNotAssigned(true)
-        setLoadError(false)
-        setLessons(undefined)
-        setStatus(undefined)
-        setFocusRequest({})
-      } else {
-        setStatus({ kind: 'error', message: t('errors.generic') })
-        setFocusRequest({ row: pressed.id })
+        showNotAssigned()
+        return {}
       }
-      return
+      setStatus({ kind: 'error', message: t('errors.generic') })
+      setAllStudents(undefined)
+      return { row: pressed.id }
     }
     if (!mounted.current || seq !== loadSeq.current) {
       return
     }
     setLessons(reloaded)
+    setAllStudents(undefined)
     if (reloaded.some((lesson) => lesson.id === pressed.id)) {
       // The 404 has another cause: the lesson is still there, so it is not "gone".
       setStatus({ kind: 'error', message: t('errors.generic') })
-      setFocusRequest({ row: pressed.id })
-      return
+      return { row: pressed.id }
     }
     setStatus({ kind: 'gone' })
     // The row that took the pressed one's place, else the one before it, else the first row
@@ -376,9 +396,7 @@ function LessonsView({
       ...before.slice(0, index).reverse(),
       ...reloaded,
     ]
-    setFocusRequest({
-      row: candidates.find((lesson) => kept.has(lesson.id))?.id,
-    })
+    return { row: candidates.find((lesson) => kept.has(lesson.id))?.id }
   }
 
   // One access request at a time: the page stays locked until `action` has settled, the read
@@ -406,6 +424,7 @@ function LessonsView({
     setStatus(undefined)
     setBulkAlert(undefined)
     setCloseAllOpener(undefined)
+    setAllStudents(undefined)
   }
 
   // Reads the list after a bulk change was saved and shows the answer. The old rows stay until
@@ -431,6 +450,7 @@ function LessonsView({
         setStatus(undefined)
         setBulkAlert({ kind: 'reload' })
         setCloseAllOpener(undefined)
+        setAllStudents(undefined)
         if (focus.failed) setBulkFocus({ from, to: focus.failed })
       }
       return
@@ -442,6 +462,7 @@ function LessonsView({
     setStatus(list.length > 0 ? done : undefined)
     setBulkAlert(undefined)
     setCloseAllOpener(undefined)
+    setAllStudents(undefined)
     const to = list.length > 0 ? focus.shown : 'title'
     if (to) setBulkFocus({ from, to })
   }
@@ -522,6 +543,51 @@ function LessonsView({
     })
   }
 
+  // "Open for all" or "Close for all" of the "All students" dialog. Rejects for the dialog to
+  // show a failed call; the dialog stays until this resolves.
+  async function sendForAll(
+    action: 'open' | 'close',
+    lesson: StudentLesson,
+    opener: HTMLElement,
+  ) {
+    await withLock(async () => {
+      const before = lessons ?? []
+      try {
+        await (action === 'open' ? openLessonForAll : closeLessonForAll)(
+          courseId,
+          lesson.id,
+        )
+      } catch (failure) {
+        if (!mounted.current || !isNotFound(failure)) {
+          throw failure
+        }
+        const to = await reloadAfterGone(lesson, before)
+        if (to) setBulkFocus({ from: opener, to })
+        return
+      }
+      if (mounted.current) {
+        await readAfterBulk(
+          opener,
+          {
+            kind: action === 'open' ? 'openedForAll' : 'closedForAll',
+            title: lesson.title,
+          },
+          { shown: 'title', failed: 'retry' },
+        )
+      }
+    })
+  }
+
+  // A 404 of the dialog's students list: the dialog closes first, and the page stays locked
+  // while it reads its lessons again.
+  function onStudentsGone(lesson: StudentLesson, opener: HTMLElement) {
+    setAllStudents(undefined)
+    void withLock(async () => {
+      const to = await reloadAfterGone(lesson, lessons ?? [])
+      if (to) setBulkFocus({ from: opener, to })
+    })
+  }
+
   async function onPress(lesson: StudentLesson, button: HTMLButtonElement) {
     if (actionLock.current || stale || lessons === undefined) {
       return
@@ -561,7 +627,8 @@ function LessonsView({
         return
       }
       if (isNotFound(failure)) {
-        await reloadAfterGone(lesson, before)
+        const to = await reloadAfterGone(lesson, before)
+        if (to) setFocusRequest(to)
       } else {
         setStatus({
           kind: 'error',
@@ -797,6 +864,28 @@ function LessonsView({
                         : 'lessonAccess.open.action',
                     )}
                   </Button>
+                  <Button
+                    ref={(element: HTMLButtonElement | null) => {
+                      if (element) {
+                        allStudentsButtons.current.set(lesson.id, element)
+                      } else {
+                        allStudentsButtons.current.delete(lesson.id)
+                      }
+                    }}
+                    variant="muted"
+                    ariaDisabled={locked}
+                    ariaLabel={t('lessonAccess.allStudents.actionFor', {
+                      title: lesson.title,
+                    })}
+                    onClick={(event) => {
+                      if (actionLock.current || stale) return
+                      setStatus(undefined)
+                      setBulkAlert(undefined)
+                      setAllStudents({ lesson, opener: event.currentTarget })
+                    }}
+                  >
+                    {t('lessonAccess.allStudents.action')}
+                  </Button>
                 </ButtonRow>,
               ]}
             />
@@ -809,6 +898,25 @@ function LessonsView({
           opener={closeAllOpener}
           onCancel={() => setCloseAllOpener(undefined)}
           onConfirm={closeAll}
+        />
+      ) : null}
+      {allStudents ? (
+        <AllStudentsDialog
+          key={allStudents.lesson.id}
+          courseId={courseId}
+          lessonId={allStudents.lesson.id}
+          title={allStudents.lesson.title}
+          opener={allStudents.opener}
+          onCancel={() => setAllStudents(undefined)}
+          onListGone={() =>
+            onStudentsGone(allStudents.lesson, allStudents.opener)
+          }
+          onOpenForAll={() =>
+            sendForAll('open', allStudents.lesson, allStudents.opener)
+          }
+          onCloseForAll={() =>
+            sendForAll('close', allStudents.lesson, allStudents.opener)
+          }
         />
       ) : null}
     </Page>
