@@ -28,10 +28,10 @@ how it is proven; the numbers go into the PR block "Proofs".
 
 ## 4. PR and issue
 
-- [ ] 4.1 PR blocks "Proofs" (the forced orders, the numbers, each result, and that a forced order
+- [x] 4.1 PR blocks "Proofs" (the forced orders, the numbers, each result, and that a forced order
       does not rule out another cause of the CI failures) and "Decisions to check". Proof: the
       blocks in the PR.
-- [ ] 4.2 Comment on #817 with `scripts/flow/issue-comment`: what is fixed, what is not
+- [x] 4.2 Comment on #817 with `scripts/flow/issue-comment`: what is fixed, what is not
       (`joinFrame` R43-S8: same helper, the held order did not fail, not changed), the
       results of the D and E diagnostic runs (or that none was made). The issue stays open.
       Proof: the comment link.
