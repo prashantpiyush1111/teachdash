@@ -21,10 +21,10 @@ One test per scenario with `@DisplayName("[<ID>] ...")`, in `com.teachdash.notif
 
 - [x] 3.1 `NotificationRepository` and `Notifications.add` with mandatory transaction, clock and jsonb `params`; the Javadoc of `add` states that with a pair the caller holds the teacher's row (design D2); verified by `notifications/R1-S6` (outside a transaction) and `R2-S5`
 - [x] 3.2 `LessonAccessRepository` reports the newly opened rows and `LessonAccessService` adds the notifications in the three open methods (design D3); verified by `notifications/R1-S1`..`R1-S9`
-- [ ] 3.3 List and unread count: repository queries, service, `NotificationController` and records in place of the GET stubs; verified by `notifications/R2-S1`..`R2-S6`
-- [ ] 3.4 Mark one and read all in place of the POST stubs (design D5); verified by `notifications/R3-S1`..`R3-S5`
-- [ ] 3.5 The ordered deletes and their calls in `AssignmentEnding.end` and `endAll` (design D4); verified by `notifications/R3-S6`..`R3-S10`
-- [ ] 3.6 Check that no `STUB` is left; run the full backend suite, `spotlessCheck` and `scripts/check-scenario-coverage.sh`; all pass with no existing test changed
+- [x] 3.3 List and unread count: repository queries, service, `NotificationController` and records in place of the GET stubs; verified by `notifications/R2-S1`..`R2-S6`
+- [x] 3.4 Mark one and read all in place of the POST stubs (design D5); verified by `notifications/R3-S1`..`R3-S5`
+- [x] 3.5 The ordered deletes and their calls in `AssignmentEnding.end` and `endAll` (design D4); verified by `notifications/R3-S6`..`R3-S10`
+- [x] 3.6 Check that no `STUB` is left; run the full backend suite, `spotlessCheck` and `scripts/check-scenario-coverage.sh`; all pass with no existing test changed
 - [ ] 3.7 Mutation checks: apply each change alone, see the named test turn red, revert:
   - no lock of the teacher's row, or taken after the access insert, in `open`, `openAllLessons` or `openLessonForAll` -> `notifications/R1-S9`
   - no `order by id for update` in the delete of `end` -> `R3-S9` (removal); in the delete of `endAll` -> `R3-S9` (deactivation)
