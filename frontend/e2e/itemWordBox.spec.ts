@@ -2138,7 +2138,7 @@ for (const lang of ['en', 'ru'] as const) {
       ).toBeVisible()
 
       if (width === 1280) {
-        // the panel does not scroll inside at a viewport height of 1320 (the test sets it; 1160 before ui-image's sixteenth entry and 1240 before ui-item-audio's seventeenth, about 49 px more each).
+        // the panel does not scroll inside at a viewport height of 1320 (the test sets it; 1160 before ui-image's sixteenth entry and 1240 before ui-item-audio's seventeenth, about 49 px more for Image and 67 px, measured, for Audio).
         // Fifteen entries were 976 px (en) and 1013 px (ru) on macOS; Linux fonts add about 60 to
         // 76 px, so they need about 1070 (en) and 1100 (ru) with the room being the height - 16
         const inner = await picker.evaluate((el) => {

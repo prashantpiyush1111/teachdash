@@ -2573,7 +2573,7 @@ test('[web-content-items/R2-S2] At 1280 the popover opens right of the button, t
   // to 1310; ui-item-embed: the fourteenth entry adds 67 px, about 1004 px on Linux, so raised
   // to 1380; ui-item-label-pictures: the fifteenth entry adds 49 px, the panel is 976 px on macOS
   // and about 1052 on Linux, and 319 + 1052 is over the 1372 that 1380 leaves, so raised to 1440;
-  // ui-image: the sixteenth entry adds about 49 px, so raised by 80 to 1520; ui-item-audio: the seventeenth, raised by 80 to 1600)
+  // ui-image: the sixteenth entry adds about 49 px, so raised by 80 to 1520; ui-item-audio: the seventeenth entry adds 67 px (measured, its description wraps to two lines; the panel is 1084 px on macOS), raised by 80 to 1600)
   await page.setViewportSize({ width: 1280, height: 1600 })
   await openLesson(page, [item('i1', 'Hello', 1), item('i2', 'Goodbye', 2)])
   const add = addOf(page)
@@ -2681,7 +2681,7 @@ test('[web-content-items/R2-S3] The popover flips up near the bottom edge: its b
   // about 1004 px on Linux, so raised to 1080; ui-item-label-pictures: the fifteenth entry adds
   // 49 px, 976 px on macOS and about 1053 on Linux, which needs a height of 1053 + 28 = 1081:
   // raised to 1150, 69 px to spare; ui-image: the sixteenth entry adds about 49 px, raised by
-  // 80 to 1230; ui-item-audio: the seventeenth, by 80 to 1310)
+  // 80 to 1230; ui-item-audio: the seventeenth entry adds 67 px (measured, its description wraps to two lines; the panel is 1084 px on macOS), raised by 80 to 1310)
   const viewportHeight = 1310
   await page.setViewportSize({ width: 1280, height: viewportHeight })
   await openLesson(page, manyItems(30))
@@ -2874,7 +2874,7 @@ test('[web-content-items/R2-S10] A press on a row closes the popover and also se
   // (#766, ui-item-reorder: raised from 1000 by 70, the ninth entry's 66.8 px; ui-item-sort:
   // raised by 70 again; ui-item-word-box: the eleventh entry, raised by 70 again; ui-item-link: the thirteenth, by 70, and by 30 more to 1310, as in R2-S2, for Linux fonts; ui-item-embed: the
   // fourteenth, raised by 70; ui-item-label-pictures: the
-  // fifteenth, raised to 1440 as in R2-S2; ui-image: the sixteenth, to 1520; ui-item-audio: the seventeenth, to 1600)
+  // fifteenth, raised to 1440 as in R2-S2; ui-image: the sixteenth, to 1520; ui-item-audio: the seventeenth entry adds 67 px (measured, its description wraps to two lines; the panel is 1084 px on macOS), to 1600)
   await page.setViewportSize({ width: 1280, height: 1600 })
   await openLesson(page, [item('i1', 'Hello', 1), item('i2', 'Goodbye', 2)])
   await addOf(page).click()
@@ -3001,7 +3001,7 @@ test('[web-content-items/R2-S22] The popover follows its button while the page s
   // (#766, ui-item-reorder: raised from 1000 by 70, the ninth entry's 66.8 px; ui-item-sort:
   // raised by 70 again; ui-item-word-box: the eleventh entry, raised by 70 again; ui-item-link: the thirteenth, by 70, and by 30 more to 1310, as in R2-S2, for Linux fonts; ui-item-embed: the
   // fourteenth, raised by 70; ui-item-label-pictures: the
-  // fifteenth, raised to 1440 as in R2-S2; ui-image: the sixteenth, to 1520; ui-item-audio: the seventeenth, to 1600)
+  // fifteenth, raised to 1440 as in R2-S2; ui-image: the sixteenth, to 1520; ui-item-audio: the seventeenth entry adds 67 px (measured, its description wraps to two lines; the panel is 1084 px on macOS), to 1600)
   await page.setViewportSize({ width: 1280, height: 1600 })
   await openLesson(page, manyItems(40))
   const add = addOf(page)
@@ -3398,7 +3398,7 @@ test('[web-content-items/R2-S23] A locked panel whose button scrolled out stays 
   // banner, which left no room at 800, measured on macOS; more on Linux fonts; nine entries:
   // 728.9 px with the banner, measured on macOS) (#766, ui-item-reorder: raised from 900 by 70,
   // the ninth entry's 66.8 px; ui-item-sort: raised by 70 again; ui-item-word-box: raised by 70 again; ui-item-link: by 70 again;
-  // ui-item-label-pictures: the fifteenth entry, by 70; ui-image: the sixteenth, by 80; ui-item-audio: the seventeenth, by 80)
+  // ui-item-label-pictures: the fifteenth entry, by 70; ui-image: the sixteenth, by 80; ui-item-audio: the seventeenth entry adds 67 px (measured, its description wraps to two lines; the panel is 1084 px on macOS), by 80)
   await page.setViewportSize({ width: 1280, height: 1410 })
   await openLesson(page, manyItems(30))
   const held = gate()
@@ -3519,7 +3519,7 @@ test('[web-content-items/R2-S26] While a create runs every other request is igno
   // ui-item-video: about 888 px on Linux below a button whose top is at 319 px is 1207, over the
   // 1202 that 1210 leaves, so raised to 1260; ui-item-link: the thirteenth entry adds 49, raised to 1310;
   // ui-item-embed: the fourteenth, raised by 70; ui-item-label-pictures: the
-  // fifteenth, raised to 1440 as in R2-S2; ui-image: the sixteenth, to 1520; ui-item-audio: the seventeenth, to 1600)
+  // fifteenth, raised to 1440 as in R2-S2; ui-image: the sixteenth, to 1520; ui-item-audio: the seventeenth entry adds 67 px (measured, its description wraps to two lines; the panel is 1084 px on macOS), to 1600)
   await page.setViewportSize({ width: 1280, height: 1600 })
   await openBusy(page)
   const held = gate()

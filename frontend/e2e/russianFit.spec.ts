@@ -492,7 +492,7 @@ test('[web-content-items/R2-S19] The Russian picker and its limit banner fit at 
   // entry, raised by 70 again; ui-item-link: the thirteenth, raised by 70 again from 1010; with the banner it is 978 px
   // on macOS, about 1027 on Linux; ui-item-embed: the fourteenth, raised by 70 from 1080; with the
   // banner it is 1043 px on macOS, about 1094 on Linux; ui-item-label-pictures: the fifteenth, 49 px,
-  // raised by 70 from 1150; ui-image: the sixteenth entry, raised by 80 to 1300; ui-item-audio: the seventeenth, raised by 80 to 1380)
+  // raised by 70 from 1150; ui-image: the sixteenth entry, raised by 80 to 1300; ui-item-audio: the seventeenth entry adds 67 px (measured, its description wraps to two lines; the panel is 1084 px on macOS), raised by 80 to 1380)
   await page.setViewportSize({ width: 360, height: 1380 })
   await createTeacherAndLoginInUi(page, playwright, baseURL, 'Анна')
   await useRussian(page)
