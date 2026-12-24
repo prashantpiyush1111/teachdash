@@ -8,10 +8,10 @@ One test per scenario with `@DisplayName("[<ID>] ...")`, in `com.teachdash.notif
 - [x] 1.2 Add `V47__notifications.sql` (design D1), check that `V47` is free on `origin/main`, and write the database test `notifications/R3-S10`; verify that its inserts are refused and its delete cascades, and that it fails at its THEN on the list read (501)
 - [x] 1.3 Write the producer tests `notifications/R1-S1`..`R1-S4`; verify each fails at its THEN
 - [x] 1.4 Write the producer tests `notifications/R1-S5`..`R1-S9`; verify each fails at its THEN
-- [ ] 1.5 Write the read tests `notifications/R2-S1`..`R2-S6`; verify each fails at its THEN
-- [ ] 1.6 Write the marking tests `notifications/R3-S1`..`R3-S5`; verify each fails at its THEN
-- [ ] 1.7 Write the tests `notifications/R3-S6`..`R3-S9` of the end of an assignment and the races; verify that `R3-S6`..`R3-S8` fail at their THEN on the list read (501) and that `R3-S9` fails because a call ends without waiting for the held row
-- [ ] 1.8 Verify `scripts/check-scenario-coverage.sh` passes and `spotlessCheck` is clean; write `.agents/reports/notifications-inbox/stubs.md` (stubs, migration, how each test fails) for the PR description
+- [x] 1.5 Write the read tests `notifications/R2-S1`..`R2-S6`; verify each fails at its THEN
+- [x] 1.6 Write the marking tests `notifications/R3-S1`..`R3-S5`; verify each fails at its THEN
+- [x] 1.7 Write the tests `notifications/R3-S6`..`R3-S9` of the end of an assignment and the races; verify that `R3-S6`..`R3-S8` fail at their THEN on the list read (501) and that `R3-S9` fails because a call ends without waiting for the held row
+- [x] 1.8 Verify `scripts/check-scenario-coverage.sh` passes and `spotlessCheck` is clean; write `.agents/reports/notifications-inbox/stubs.md` (stubs, migration, how each test fails) for the PR description
 
 ## 2. Test review
 
@@ -25,6 +25,17 @@ One test per scenario with `@DisplayName("[<ID>] ...")`, in `com.teachdash.notif
 - [ ] 3.4 Mark one and read all in place of the POST stubs (design D5); verified by `notifications/R3-S1`..`R3-S5`
 - [ ] 3.5 The ordered deletes and their calls in `AssignmentEnding.end` and `endAll` (design D4); verified by `notifications/R3-S6`..`R3-S10`
 - [ ] 3.6 Check that no `STUB` is left; run the full backend suite, `spotlessCheck` and `scripts/check-scenario-coverage.sh`; all pass with no existing test changed
+- [ ] 3.7 Mutation checks: apply each change alone, see the named test turn red, revert:
+  - no lock of the teacher's row, or taken after the access insert, in `open`, `openAllLessons` or `openLessonForAll` -> `notifications/R1-S9`
+  - no `order by id for update` in the delete of `end` -> `R3-S9` (removal); in the delete of `endAll` -> `R3-S9` (deactivation)
+  - no `order by id for update` in read-all -> `R3-S9`
+  - mark-read checks the row by a plain select and takes no row lock -> `R3-S9` (mark behind removal)
+  - the result of the access insert ignored when adding -> `R1-S8` (also `R1-S1`)
+  - recipient filter removed on the list or on `total` -> `R2-S4`; on the unread count -> `R2-S4`; on mark -> `R3-S2`; on read-all -> `R3-S3`
+  - explicit delete removed (cascade only) -> `R3-S9`
+  - `created_at desc` removed or ascending -> `R2-S1`; `id desc` removed or ascending -> `R2-S2`
+  - `read_at` overwritten on mark -> `R3-S1`; read rows overwritten by read-all -> `R3-S3`
+  - `MANDATORY` propagation removed from `add` -> `R1-S6`
 
 ## 4. Before the code gate
 

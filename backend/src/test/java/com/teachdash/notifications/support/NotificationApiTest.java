@@ -1,10 +1,13 @@
 package com.teachdash.notifications.support;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import io.restassured.response.Response;
@@ -143,6 +146,55 @@ public abstract class NotificationApiTest extends LessonAccessApiTest {
 
 	protected static Response readAll(TestClient client) {
 		return client.post("/api/notifications/read-all");
+	}
+
+	/** 204 with an empty body. */
+	protected static void assertNoContent(Response response) {
+		response.then().statusCode(204);
+		assertEquals("", response.asString());
+	}
+
+	protected static JsonNode bodyOf(Response response) {
+		return JSON.readTree(response.asString());
+	}
+
+	/** The ids of the items of a list response, which must be 200, in the order given. */
+	protected static List<UUID> itemIds(Response response) {
+		response.then().statusCode(200);
+		return bodyOf(response).get("items").valueStream().map(item -> UUID.fromString(item.get("id").asString()))
+				.toList();
+	}
+
+	/** 200 with exactly these items, in this order, and a total of their number. */
+	protected static void assertInbox(Response response, UUID... ids) {
+		assertEquals(List.of(ids), itemIds(response), response.asString());
+		assertEquals(json("total", ids.length).get("total"), bodyOf(response).get("total"), response.asString());
+	}
+
+	/** 200 with exactly {count}. */
+	protected static void assertUnreadCount(Response response, int count) {
+		response.then().statusCode(200);
+		assertEquals(json("count", count), bodyOf(response));
+	}
+
+	/** The stored read_at of one notification, which must exist; null while unread. */
+	protected Instant readAtOf(UUID id) {
+		return readNotifications().stream().filter(row -> row.id().equals(id)).findFirst().orElseThrow().readAt();
+	}
+
+	/** The ids of every stored notification. */
+	protected Set<UUID> storedIds() {
+		return Set.copyOf(readNotifications().stream().map(NotificationRow::id).toList());
+	}
+
+	/** An unread notification of the given pair (both ids null for none) with a random id. */
+	protected UUID unread(UUID recipientId, UUID teacherId, UUID studentId, Instant createdAt) {
+		return insertNotification(UUID.randomUUID(), recipientId, LESSON_OPENED, someParams(), teacherId, studentId,
+				createdAt, null);
+	}
+
+	protected static JsonNode someParams() {
+		return lessonOpenedParams(new UUID(1, 1), new UUID(2, 2), "Greetings", "Maria Jones");
 	}
 
 	protected static Response removeStudent(TestClient teacher, UUID studentId) {
