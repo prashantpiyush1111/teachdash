@@ -38,6 +38,7 @@ Each point below is "decided by the main agent on the engineer's delegation (una
 - **D16 Payload details.** The Editor never calls `onBusy` from a mount effect (Image decision 5); a blank script is dropped and never trimmed; `scriptHidden` is sent only as `true` (unticked: the key is dropped; a stored `false` loads as unticked). The backend accepts both forms. Undo: always send the boolean.
 - **D17 Run rules.** The merge rule and the machine-load rule are written into tasks.md for the code phase.
 - **D19 Existing tests edited (code phase).** The unit and e2e tests of design.md "Existing tests this change edits" gain Audio in every full type list, the count 17, picker indexes after Image shifted by one and picker viewport heights raised by 80 px; no assertion is dropped and no THEN changed. A fresh `reviewer` checks the diff against the scenarios (`.agents/reports/ui-item-audio/reviewer-<n>.md`). Undo: revert the test edits with the entry.
+- **D20 WebKit's media floor (code phase).** WebKit's computed `min-width` of a native `<audio>` is 44px despite `min-inline-size: 0`; the R3-S1 Playwright test asserts `0px` on Chromium and `44px` on WebKit, which still fits 360 px. Reason: a user-agent floor, not this change's CSS; no CSS can lower it. Undo: assert `0px` only on Chromium. R4-S2 and R4-S4 run "at 80rem and wider" at 1920 px, as the Image e2e does, since the editor pane is under 50rem at 1280.
 
 ### Readings where the issue and the log are silent (not decisions; each is one line to change)
 
