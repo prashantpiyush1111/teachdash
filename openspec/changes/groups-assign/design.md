@@ -52,13 +52,13 @@ create index group_lesson_access_lesson_idx on group_lesson_access (lesson_id);
 - `group_lesson_access` has no `teacher_id`, as `lesson_access`: its teacher is that of its `group_courses` row, and every query goes through the teacher's group.
 - Course, lesson and group deletion delete the records by cascade. Deactivation deletes the groups (`GroupDeactivationListener`), so the records go with them. No Java cleanup is added.
 - No opening time: nothing reads it.
-- `V44` is taken by PR #941, so PR #966 merges only after #941: a lower version arriving after an applied one fails Flyway validation at start. If #941 is not on `main` when this PR is ready, renumber to the next number free on `origin/main` and rerun the backend tests. Compare with `origin/main` also before the code gate.
+- `V44` is taken by PR #941, which is still open and is merged first; PR #966 merges only after it, because a lower version arriving after an applied one fails Flyway validation at start. `V45` is not renumbered. Compare with `origin/main` before the code gate (the highest there is `V43` now); if another `V45` lands first, that is a new decision for the main agent.
 
 ### D2. Endpoints and code
 
-In `com.teachdash.groups`: the six endpoints of R4 and R5 in a controller, their logic in the domain (`GroupService` or a service next to it), the queries in `persistence/`. Path ids are `UUID` and the first parameters, so malformed and blank ids are 404 before any service code; no endpoint declares a body or a query parameter. No `SecurityConfig` change.
+In `com.teachdash.groups`: the six endpoints of R4 and R5 in `GroupCourseController`, their logic in `GroupCourseService`, the queries in `GroupCourseRepository`. The join is in `GroupService.addMember`, which calls the single-student services itself; `GroupService` gets `GroupCourseRepository`, `CourseAssignmentService` and `LessonAccessService` through its constructor. Path ids are `UUID` and the first parameters, so malformed and blank ids are 404 before any service code; no endpoint declares a body or a query parameter. No `SecurityConfig` change.
 
-A write checks, after the lock: the group is the teacher's; then the course is the teacher's (assign) or recorded for the group (all other writes and the lesson list); then the lesson is in the course. Each miss is the same `ApiException.notFound()`. Assign checks the course itself, because a group without members calls no service that would. Reads run `readOnly` and take no lock.
+A write checks, after the lock: the group is the teacher's; then the course is the teacher's (assign) or recorded for the group (all other writes and the lesson list); then the lesson is in the course. Course removal makes no check of its own: its delete is filtered by group, course and teacher, and no row is the 404. Each miss is the same `ApiException.notFound()`. Assign checks the course itself, because a group without members calls no service that would. Reads run `readOnly` and take no lock.
 
 The member loop calls the existing services. Before an open or close it asks `LessonAccessRepository.assignedToCourse` and skips the member when false. A 404 from a service is never caught: it would leave the transaction rollback-only and end in 500.
 
@@ -69,7 +69,7 @@ Every new write and the member add take the teacher row as their first statement
 | Write | After the teacher row, checks and reads | Writes |
 |---|---|---|
 | assign course | group, own course, member ids | per member `assign`; insert `group_courses` if absent |
-| remove course | group, record | delete `group_courses` (no row: 404); lesson records cascade |
+| remove course | none | delete `group_courses` (no row: 404); lesson records cascade |
 | open lesson | group, course recorded, lesson in course, member ids | per assigned member `open`; insert `group_lesson_access` if absent |
 | close lesson | group, course recorded, lesson in course, member ids | per assigned member `close`; delete the record if present |
 | add member | the existing checks (a member already: 204, nothing more), the group's courses and open lessons | per course `assign`, then `open` per open lesson; insert the membership |
@@ -109,7 +109,7 @@ None added.
 - [Cost under the lock] About 5 statements per member and lesson. Open or close is at most 30 members. A join is at most 20 courses of 100 lessons, so about 10000 statements in the worst case, while the teacher's other writes wait, and so do some writes of the teacher's students (photo and voice submits, answer restarts, word adds). Accepted (Clarification 3); a bulk statement can replace the loop later without changing behaviour.
 - [A repeated course `PUT` opens no lesson for a re-assigned member] Accepted (Clarification 8).
 - [Cascades are invisible in code] R2-S10, R4-S3 and R4-S6 prove them; review the `V45` foreign keys.
-- [`V45` before `V44`, or a clash] PR #966 merges only after #941. If #941 is not on `main` when this PR is ready, renumber to the next number free on `origin/main` and rerun the backend tests.
+- [`V45` before `V44`, or a clash] PR #966 merges only after #941; no renumbering. Another `V45` landing first is a new decision for the main agent (D1).
 
 Nothing here calls an external service or takes text or numbers from the caller (only path ids come in), and no log line is added.
 
@@ -119,4 +119,4 @@ Nothing here calls an external service or takes text or numbers from the caller 
 
 ## Migrations
 
-`V45__group_courses.sql`: `group_courses`, `group_lesson_access` and their indexes (D1). It goes to `main` only after `V44` of PR #941; otherwise it takes the next number free on `origin/main`, with the backend tests rerun.
+`V45__group_courses.sql`: `group_courses`, `group_lesson_access` and their indexes (D1). It goes to `main` only after `V44` of PR #941 and keeps its number (D1).

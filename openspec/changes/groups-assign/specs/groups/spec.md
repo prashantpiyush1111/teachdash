@@ -108,6 +108,21 @@
 - **WHEN** teacher A closes the lesson for the group, the request is seen waiting, and the group is deleted in the holding transaction, which commits
 - **THEN** the response is 404 with code `NOT_FOUND`, both members still have the lesson open, and no record of the group is stored
 
+#### Scenario: groups/R5-S11 Closing one lesson keeps the group's other open lessons
+- **GIVEN** a logged-in teacher A with the course "Литература 9 класс" with the lessons "Басни" and "Пушкин", both recorded as open for the group "Утро" and open for its member "Анна"
+- **WHEN** teacher A closes "Басни" for "Утро" and then lists the lessons for the group
+- **THEN** the close is 204, "Басни" has no record and is closed for "Анна", "Пушкин" keeps its record and "Анна" keeps her access to it, and the list has `open` true for "Пушкин" only
+
+#### Scenario: groups/R5-S12 A course held only by another group of the teacher is not found
+- **GIVEN** a logged-in teacher A with the group "Morning" holding the course "English B1", the group "Evening" holding the course "Maths" with the lesson "Algebra" open for it, and "Anna", a member of "Morning" only, assigned to both courses with "Algebra" open one by one
+- **WHEN** teacher A sends `PUT`, `DELETE` and the list request for "Maths" and "Algebra" on "Morning"
+- **THEN** every response is 404 with code `NOT_FOUND`, and the records of both groups and the access of "Anna" are unchanged
+
+#### Scenario: groups/R5-S13 Closing skips a member unassigned from the course
+- **GIVEN** a logged-in teacher A with a course recorded for the group "Утро" with the members "Анна" and "Борис", both assigned, a lesson of the course opened for the group, and "Борис" then unassigned from the course one by one and not assigned again
+- **WHEN** teacher A closes the lesson for the group
+- **THEN** the close is 204, the lesson is closed for "Анна", the group has no lesson record, and "Борис" still has no assignment and no access
+
 ### Requirement: R6 Group membership applies courses and lessons and takes nothing away
 Adding a student to a group SHALL assign its courses and then open its open lessons, keeping existing times and closing nothing; adding a member again applies nothing. A student leaving the group keeps assignments, access and answers, and later group changes skip them. A join is stored whole or not at all. Group writes racing other writes give their normal answers or 401, never 500, and leave no orphan row. A student SHALL NOT read another member's answers or use the R4 and R5 endpoints (403).
 

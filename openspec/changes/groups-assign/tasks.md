@@ -2,7 +2,7 @@
 
 ## 1. Failing tests
 
-- [x] 1.1 Add migration `V45__group_courses.sql` (design D1), renumbering if `origin/main` already has a `V45`; verify the context starts on a fresh database
+- [x] 1.1 Add migration `V45__group_courses.sql` (design D1); verify the context starts on a fresh database
 - [x] 1.2 Add stubs returning 501, marked `STUB`, for `PUT`, `DELETE` and `GET` of the group's courses and of a course's lessons and access (design D2); `addMember` stays as it is. Verify each of the six paths answers 501 to a teacher
 - [x] 1.3 Add `ApiTest` helpers that insert and read group course and lesson records directly; verify the tests compile
 - [x] 1.4 Write `groups/R4-S1` to `R4-S8` in `groups/api/GroupCoursesTest`, one test per scenario with the ID in `@DisplayName` and `// given`, `// when`, `// then`; WHEN only captures responses. R4-S5 includes the groups without members, where only the group's own checks decide
@@ -15,7 +15,7 @@
 
 ## 2. Test review
 
-- [ ] 2.1 Engineer approves tests in the PR. HARD STOP: no production code before approval
+- [x] 2.1 Engineer approves tests in the PR. HARD STOP: no production code before approval (approved for 79dfe880..d4a3bf06)
 
 ## 3. Courses of a group (backend)
 
@@ -35,10 +35,16 @@
 
 - [x] 5.2 Mutation check as in 3.2: in `addMember`, read the group's courses before the teacher-row lock; `groups/R6-S6` turns red. Remove the transaction's rollback (each write in its own transaction): `groups/R4-S8`, `R5-S8` and `R6-S4` turn red
 
+## 5a. Fixes after the slice reviews
+
+- [ ] 5a.1 Give `GroupService` its three new collaborators through the constructor, as `final` fields, and remove the `@Autowired` method; in `GroupServiceTest` the one constructor call passes three more nulls, no assertion changes (F13). Verify `GroupServiceTest` and `GroupMembershipAccessTest` pass
+- [ ] 5a.2 Write `groups/R5-S11`, `R5-S12` and `R5-S13` in `groups/api/GroupLessonAccessTest`, same rules as 1.5; verify they pass and `scripts/check-scenario-coverage.sh` passes
+- [ ] 5a.3 Mutation checks, not committed, each restored and noted in `.agents/reports/groups-assign/mutations.md`: drop the `lesson_id` condition in `GroupCourseRepository.closeLesson` (`groups/R5-S11` turns red); drop the `group_id` condition in `GroupCourseRepository.exists` (`groups/R5-S12` turns red); loop over all members in `GroupCourseService.closeLesson` (`groups/R5-S13` turns red)
+
 ## 6. Verification (backend)
 
 - [ ] 6.1 Run `./gradlew cleanTest test`, `./gradlew spotlessCheck` and `scripts/check-scenario-coverage.sh`; verify they pass and the approved tests are unchanged
-- [ ] 6.2 `git fetch` and check the migration number against `origin/main` when the PR is ready: PR #966 merges only after #941. If #941 is not on `main`, or `V45` is taken, renumber to the next number free on `origin/main` and rerun the backend tests
+- [ ] 6.2 `git fetch` and check the migration number against `origin/main` when the PR is ready: PR #966 merges only after #941, with no renumbering; if another `V45` is on `main`, ask the main agent
 
 ## Workflow follow-up
 
