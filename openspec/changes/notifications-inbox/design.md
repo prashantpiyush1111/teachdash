@@ -31,9 +31,9 @@ Foreign key `(teacher_id, student_id)` references `teacher_students (teacher_id,
 - No CHECK on `type`: #525 adds types without a migration. The Java enum `NotificationType` is the list.
 - The list index has no `id`, as in the issue: the query's `order by created_at desc, id desc` gives the tie rule, and `notifications/R2-S2` fails without it.
 - No partial unread index: a user has few rows.
-- No CHECK on `type` or `params`, because #525 adds types. The NOT NULL columns stay; `add` needs no null checks of its own.
+- No CHECK on `params`. The NOT NULL columns stay; `add` needs no null checks of its own.
 
-Migration number: `V47`, because `V44`, `V45` and `V46` belong to the ready PRs #941, #966 and #974. This change merges after them: Flyway refuses an older version applied after a newer one, so a deploy that brought them later would not start. `scripts/check-migration-order.sh` allows a gap and does not catch this. Before the code gate, fetch and check that `V47` is free and newer than every migration on `origin/main`; The PR is marked ready while #941, #966 and #974 wait for their merge, as those PRs were; the merge order (after `V44`-`V46`) is written in the PR block "Decisions to check". No renumbering for them.
+Migration number: `V47`, because `V44`, `V45` and `V46` belong to the ready PRs #941, #966 and #974. This change merges after them: Flyway refuses an older version applied after a newer one, so a deploy that brought them later would not start. `scripts/check-migration-order.sh` allows a gap and does not catch this. Before the code gate, fetch and check that `V47` is free and newer than every migration on `origin/main`. The PR is marked ready while #941, #966 and #974 wait for their merge, as those PRs were; the merge order (after `V44`-`V46`) is written in the PR block "Decisions to check". No renumbering for them.
 
 ### D2 Package `com.teachdash.notifications`
 

@@ -83,10 +83,10 @@ A notification SHALL be added only in the producer's transaction; if adding fail
 - **THEN** each response is 200 with exactly that student's own ids in `items`, and `total` and `count` 2, 1 and 1
 
 #### Scenario: notifications/R2-S5 Admin and teacher have their own inbox
-- **GIVEN** a logged-in admin, a logged-in teacher A, a logged-in teacher B, and a student of teacher A with one notification that carries teacher A's pair
-- **WHEN** the admin and teacher A list and read the unread count, then a notification without a pair is added for teacher A through the internal add operation in a transaction, and all three list and count again
+- **GIVEN** a logged-in admin, a logged-in teacher A, a logged-in teacher B, and a logged-in student of teacher A with one notification that carries teacher A's pair
+- **WHEN** the admin and teacher A list and read the unread count, then a notification with the pair of teacher A and that student is added for teacher A through the internal add operation in a transaction, and all four list and count again
 - **THEN** at first both get 200 with empty `items`, `total` 0 and `count` 0
-- **AND** afterwards teacher A gets exactly that one notification with `total` 1 and `count` 1, and the admin and teacher B get none
+- **AND** afterwards teacher A gets exactly that one notification with `total` 1 and `count` 1, the student gets exactly the student's own one with `total` 1 and `count` 1, and the admin and teacher B get none
 
 #### Scenario: notifications/R2-S6 No session and a deactivated teacher
 - **GIVEN** a client with no session, and a teacher who logged in and was then deactivated
