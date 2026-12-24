@@ -20,6 +20,8 @@ All answers below are decided by the main agent on the engineer's delegation. No
 10. What does the page say after "Close" on a gone lesson? The existing status "This lesson no longer exists. The list has been updated.", as after a rename answered 404 (R16-S8).
 11. How are the two identical 404s told apart? By one read of the course list: the current course is checked first, then the chosen course; if both exist, the lesson is gone (R16-S8, S9, S10, S15). The lesson list is not read for this, which saves a request; if both are gone, the lesson is reported at the next attempt.
 12. What if the success banner or the appended row is out of view on a long list? Accepted: no scroll and no focus change (decided in the unattended run; easiest to undo).
+13. Which existing tests change? Only those `design.md` names (`CoursePage.test.tsx`, `lessons.spec.ts`, `courseStudentsFit.spec.ts`): "Copy" is added to the names, order and counts of the row buttons, and the Tab steps grow by two. No assertion is removed (decided in the unattended run; a fresh reviewer checks the test diff).
+14. The guard `stale()` in `onCopied` has no test that fails without it alone: after the page is left or not found, nothing it would set is visible. It stays, like the same guard of the other row actions; R16-S18 is proven with both guards removed.
 
 The design and open questions of the research report, accepted as recommended:
 
