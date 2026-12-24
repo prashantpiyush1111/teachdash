@@ -19,6 +19,7 @@ Decided by the orchestrator in the unattended run:
 
 7. Each existing scenario that states the focus move without a condition gets the short condition "when the person has not moved focus meanwhile" (or equivalent). In addition each page gets one new scenario for the person who has moved focus, so that the scenario coverage check demands a test for it. Where a page moves focus after success and after failure, the one scenario covers both outcomes.
 8. The meaning of "has not moved" is that of `focusUnmoved`: focus is nowhere, on `<body>`, on `<main>` or still on the pressed button. The helper is not changed.
+9. Two existing tests in `StudentsJoinLink.test.tsx` (web-teacher-students R4-S10, "no link" part, and R4-S14) focus the button before the click, as a real press does. jsdom's click left focus on "Join link", which now counts as moved. Their assertions are unchanged; a fresh `reviewer` checked the test diff (no findings).
 
 ## Research
 

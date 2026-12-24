@@ -17,7 +17,7 @@ Frontend-only change: no "Failing tests" section and no test review task. Two sl
 ## 3. Verification
 
 - [x] 3.1 Run lint, the format check, the unit tests, the build and `scripts/check-scenario-coverage.sh --strict`. Done when all pass.
-- [ ] 3.2 Run the existing e2e files `studentTeachers`, `studentCourses`, `studentLessonsFit`, `adminTeacher`, `studentsJoinLink`, `studentResults` and `lessonPreview` on desktop-chromium, with `--grep-invert zshots` while that temporary spec exists. Done when they pass.
+- [x] 3.2 Run the existing e2e files `studentTeachers`, `studentCourses`, `studentLessonsFit`, `adminTeacher`, `studentsJoinLink`, `studentResults` and `lessonPreview` on desktop-chromium, with `--grep-invert zshots` while that temporary spec exists. Done when they pass.
 
 ## Workflow follow-up
 
