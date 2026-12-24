@@ -32,7 +32,7 @@ Each lesson row of the course page SHALL have a "Copy" button between "Rename" a
 - **THEN** one `POST /api/teacher/courses/c2/lessons/copy` is sent, the address stays `/teacher/courses/c1`, the lessons of "English B1" are unchanged, and focus is on the "Copy" button of "Greetings"
 - **AND** the status "Lesson “Greetings” copied to “English B2”." is shown above the table, and under it the link "Open “English B2”"
 - **AND** activating the link opens `/teacher/courses/c2`, whose `h1` reads "English B2" at once and has focus
-- **AND** instead of the link, pressing a row's "Rename", and in a second run "Assign student", removes the status and the link
+- **AND** instead of the link, pressing a row's "Rename", in a second run "Assign student" and in a third run a row's "Copy", removes the status and the link
 
 #### Scenario: web-content-structure/R16-S5 The course list is loading or failed to load
 - **GIVEN** the dialog's course list request is held, in a second run it fails with a server error, and in a third run it answers a course with no title
@@ -64,7 +64,7 @@ Each lesson row of the course page SHALL have a "Copy" button between "Rename" a
 #### Scenario: web-content-structure/R16-S9 The chosen course no longer exists
 - **GIVEN** the teacher chose "English B2", the backend answers the copy with 404 `NOT_FOUND`, and the course list read that follows holds the current course and "English B3" but not "English B2"
 - **WHEN** the teacher presses "Copy lesson"
-- **THEN** the dialog stays open with the alert "This course no longer exists. The list has been updated.", the select offers the reloaded matching courses without "English B2", shows "Choose a course…" with no course chosen, and has focus
+- **THEN** the dialog stays open with the alert "“English B2” no longer exists. The list has been updated.", the select offers the reloaded matching courses without "English B2", shows "Choose a course…" with no course chosen, and has focus
 - **AND** pressing "Copy lesson" now sends no request and shows "Choose a course." under the select, which is marked invalid and has focus
 - **AND** choosing a course removes both messages, and "Copy lesson" then sends the copy for that course
 
@@ -88,9 +88,10 @@ Each lesson row of the course page SHALL have a "Copy" button between "Rename" a
 #### Scenario: web-content-structure/R16-S13 Cancel, close and Escape send no copy
 - **GIVEN** the copy dialog is open, and in a second round of runs its course list request is still held
 - **WHEN** the teacher presses Cancel, in a second run the close control and in a third run Escape
-- **THEN** in every run the dialog closes, no copy request is sent, the lessons are unchanged, and focus is on the row's "Copy" button
+- **THEN** in each of these runs the dialog closes, no copy request is sent, the lessons are unchanged, and focus is on the row's "Copy" button
 - **AND** a course list that answers after the close changes nothing on the page
 - **AND** reopening the dialog reads the courses again and preselects the current course
+- **AND** in further runs, where a pending list reload drops the row while the dialog is open, Cancel, and in another run Escape, closes the dialog and focus is on "Add lesson", never on `<body>`
 
 #### Scenario: web-content-structure/R16-S14 The course list cannot be read after a 404
 - **GIVEN** the copy into "English B2" answers 404 `NOT_FOUND` and the course list read that follows fails with a server error
@@ -112,9 +113,10 @@ Each lesson row of the course page SHALL have a "Copy" button between "Rename" a
 - **AND** after the reload answers, "Copy" opens the dialog
 
 #### Scenario: web-content-structure/R16-S17 A pending list load does not drop the copy
-- **GIVEN** the reload after a lesson move failed and its "Try again" is pending, and in a second run the list reload after a rename answered 404 is held
-- **WHEN** the teacher copies a lesson into the current course and gets 201, and then the held requests answer with a list without the copy
-- **THEN** the copy is shown in the list at its position with the status of R16-S3, and the late answer changes nothing
+- **GIVEN** the reload after a lesson move failed and its "Try again" is pending, and in a second run the list reload after a rename answered 404 is held; a third and a fourth run start as the first, with the copy request held too
+- **WHEN** the teacher copies a lesson into the current course; in the first two runs the copy answers 201 and then the held load answers with a list without the copy; in the third and fourth runs the load answers first, with a newer order of the lessons, without the copy in the third run and with it in the fourth, and then the copy answers 201
+- **THEN** in every run the copy is shown once in the list at its position, with the status of R16-S3
+- **AND** in the first two runs the late answer changes nothing, and in the third and fourth runs the page keeps the newer order
 - **AND** in the first run the load alert and its "Try again" stay, and the button is not marked `aria-disabled`
 
 #### Scenario: web-content-structure/R16-S18 A late copy answer changes no other page
@@ -131,7 +133,7 @@ With the UI language `ru` the copy dialog and its messages SHALL show Russian te
 - **GIVEN** the UI language is `ru`, the open course "Английский B1" with the lesson "Приветствия" and the matching course "Английский B2"
 - **WHEN** the teacher goes, one run each, through: the dialog loading, ready and in a failed load; a held copy; a copy into the current course and into the other one; the lesson limit; a gone lesson; a gone course followed by a press with no course chosen
 - **THEN** the row button reads «Копировать» with the accessible name «Копировать: Приветствия», the dialog title is «Копировать урок «Приветствия»», the text «Ученики не увидят копию, пока вы не откроете её для них.» (not shown for a gone lesson), the field «Курс», the current option «Английский B1 (этот курс)», and the buttons «Отмена», «Копировать урок», «Копирование…», «Повторить попытку» and «Закрыть»
-- **AND** the messages read «Загрузка…», «Не удалось загрузить список курсов.», «Урок «Приветствия» скопирован в конец этого курса.», «Урок «Приветствия» скопирован в курс «Английский B2».» with the link «Открыть курс «Английский B2»», «В курсе «Английский B2» достигнут предел числа уроков. Выберите другой курс или удалите урок в этом.», «Этого урока больше нет.», «Этого курса больше нет. Список обновлён.», «Выберите курс…» and «Выберите курс.», each one-letter word followed by a non-breaking space
+- **AND** the messages read «Загрузка…», «Не удалось загрузить список курсов.», «Урок «Приветствия» скопирован в конец этого курса.», «Урок «Приветствия» скопирован в курс «Английский B2».» with the link «Открыть курс «Английский B2»», «В курсе «Английский B2» достигнут предел числа уроков. Выберите другой курс или удалите там урок.», «Этого урока больше нет.», «Курса «Английский B2» больше нет. Список обновлён.», «Выберите курс…» and «Выберите курс.», each one-letter word followed by a non-breaking space
 - **AND** no text is English
 
 #### Scenario: web-content-structure/R18-S2 The dialog and the rows fit a phone in both languages

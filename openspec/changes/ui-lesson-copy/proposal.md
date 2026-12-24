@@ -22,6 +22,9 @@ All answers below are decided by the main agent on the engineer's delegation. No
 12. What if the success banner or the appended row is out of view on a long list? Accepted: no scroll and no focus change (decided in the unattended run; easiest to undo).
 13. Which existing tests change? Only those `design.md` names (`CoursePage.test.tsx`, `lessons.spec.ts`, `courseStudentsFit.spec.ts`): "Copy" is added to the names, order and counts of the row buttons, and the Tab steps grow by two. No assertion is removed (decided in the unattended run; a fresh reviewer checks the test diff).
 14. The guard `stale()` in `onCopied` has no test that fails without it alone: after the page is left or not found, nothing it would set is visible. It stays, like the same guard of the other row actions; R16-S18 is proven with both guards removed.
+15. What does the banner of a gone target say? It names the chosen course, "“<course>” no longer exists. The list has been updated.", because "this course" means the open one in the same dialog (decided in the unattended run after the code review).
+16. How does the Russian limit banner name the full course? It ends "удалите там урок", not "в этом", which reads as the open course; English is unchanged (decided in the unattended run after the code review).
+17. Where does focus go if the row left the list while the dialog was open? Cancel or Escape puts it on "Add lesson", never on `<body>` (decided in the unattended run after the code review).
 
 The design and open questions of the research report, accepted as recommended:
 

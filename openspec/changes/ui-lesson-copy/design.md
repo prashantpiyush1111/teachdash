@@ -22,10 +22,12 @@ See `proposal.md`. The endpoint `POST /api/teacher/courses/{courseId}/lessons/co
    2. else the chosen course is not listed: the target is gone;
    3. else the source lesson is gone. A copy into the current course that answers 404 lands here.
 
+   The banner of a gone target names the chosen course by its title (`coursePicker.gone`), also when it is classified after a retry: "this course" in the same dialog means the open one.
+
    If the chosen course and the lesson are both gone, the first answer reports the course and the next press reports the lesson. The lesson list is not read for the classification; it is reloaded when the dialog closes (D5).
 5. **That read fails.** The dialog cannot tell which end is gone, so it shows its own load-error state with "Try again" (the state of a failed first load) and classifies after a successful retry. "Cancel" leaves the rows as they are. Alternative: a generic banner over the select, rejected because the select would offer a list that may hold a deleted course.
 6. **The page after the lesson is gone.** Closing the dialog runs the existing gone flow of the page (`dropGone` then `load()`, as for a rename answered 404): the status "This lesson no longer exists. The list has been updated.", focus on a neighbour. A failed reload there is the page's existing load alert (R7-S11).
-7. **Success.** Current course: as `onCreated` (`supersedeLoad()`, insert at `position`, no reload). Other course: only the status, with the link under it. The link passes `{title, userId}` in the link state, so the `h1` shows at once. Focus goes back to the row's "Copy" through `returnFocusTo`.
+7. **Success.** Current course: as `onCreated` (`supersedeLoad()`, insert at `position`, no reload). The row is inserted into the current list, not the list of the time of the press, and an entry with the same id is replaced, because a load may answer while the copy is in flight. Other course: only the status, with the link under it. The link passes `{title, userId}` in the link state, so the `h1` shows at once. Focus goes back to the row's "Copy" through `returnFocusTo`.
 8. **Page wiring.** "Copy" honours `blocked()` and `clearStatuses()`. The new dialog state joins the dialogs that the students' 404 closes and the condition of the pending-focus effect. A late answer after `stale()` does nothing.
 9. **Errors.** A 409 `LESSON_LIMIT_REACHED` shows a banner of the dialog that names the chosen course, not the generic key. Every other failure shows `errorMessage(failure, t)`, so `LANGUAGE_PAIR_MISMATCH` falls back to the generic text.
 
@@ -50,6 +52,7 @@ The other tests that press course-page row buttons find them by name and do not 
 
 - [The answer is lost after the server committed, and a second press makes a second copy] → accepted; the duplicate is visible and deletable.
 - [A copy into the current course while an older list load is pending drops the new row] → `supersedeLoad()`, as for a created lesson.
+- [A list load answers while the copy is in flight, and the insert overwrites the newer list or shows the copy twice] → insert into the current list and replace an entry with the same id (D7).
 - [Five Russian buttons take their own line more often] → the existing `primary-fit` table and `ButtonRow` wrap; live checks at 360, 1024 and 1280.
 - [On a long list the success banner (above the table) or the appended row (below) can be out of view, and a second press would make a second copy] → accepted; no scroll and no focus change, as for the other row actions.
 - [A native select clips a long course title] → the browser's behaviour; the full title is in the banner and the link.
@@ -94,7 +97,7 @@ The teacher's course page `/teacher/courses/{courseId}` (lesson rows, the status
 
 ### Copy (i18n keys and text)
 
-`lessons.copy.*` goes after `lessons.rename`; `lessons.copied` and `lessons.copiedTo` after `lessons.renamed`; `coursePicker.*` is a new top-level block right before `lessons`. In `ru.json` a one-letter word is followed by U+00A0 ("В курсе", "в этом", "в конец", "в курс"). The status "lesson gone" after close reuses `lessons.errors.gone`; "Loading…" and "Try again" reuse `ui.*`.
+`lessons.copy.*` goes after `lessons.rename`; `lessons.copied` and `lessons.copiedTo` after `lessons.renamed`; `coursePicker.*` is a new top-level block right before `lessons`. In `ru.json` a one-letter word is followed by U+00A0 ("В курсе", "в конец", "в курс"). The status "lesson gone" after close reuses `lessons.errors.gone`; "Loading…" and "Try again" reuse `ui.*`.
 
 | key | en | ru |
 |---|---|---|
@@ -106,7 +109,7 @@ The teacher's course page `/teacher/courses/{courseId}` (lesson rows, the status
 | lessons.copy.submitting | Copying… | Копирование… |
 | lessons.copy.cancel | Cancel | Отмена |
 | lessons.copy.close | Close | Закрыть |
-| lessons.copy.limit | “{{course}}” has reached the lesson limit. Choose another course or delete a lesson there. | В курсе «{{course}}» достигнут предел числа уроков. Выберите другой курс или удалите урок в этом. |
+| lessons.copy.limit | “{{course}}” has reached the lesson limit. Choose another course or delete a lesson there. | В курсе «{{course}}» достигнут предел числа уроков. Выберите другой курс или удалите там урок. |
 | lessons.copy.gone | This lesson no longer exists. | Этого урока больше нет. |
 | lessons.copy.openCourse | Open “{{course}}” | Открыть курс «{{course}}» |
 | lessons.copied | Lesson “{{title}}” copied to the end of this course. | Урок «{{title}}» скопирован в конец этого курса. |
@@ -116,14 +119,14 @@ The teacher's course page `/teacher/courses/{courseId}` (lesson rows, the status
 | coursePicker.placeholder | Choose a course… | Выберите курс… |
 | coursePicker.required | Choose a course. | Выберите курс. |
 | coursePicker.loadFailed | Your courses could not be loaded. | Не удалось загрузить список курсов. |
-| coursePicker.gone | This course no longer exists. The list has been updated. | Этого курса больше нет. Список обновлён. |
+| coursePicker.gone | “{{course}}” no longer exists. The list has been updated. | Курса «{{course}}» больше нет. Список обновлён. |
 
 ### Accessibility (focus order, keyboard, aria-*)
 
 - Row order: title link, Rename, Copy, Up, Down, Delete. The button's accessible name is "Copy: <title>".
 - Dialog order: close, select, Cancel, Copy lesson. Native `<dialog>`; Escape closes an idle dialog and is blocked while busy.
 - First focus: Cancel while loading, then the select. Failure: the submit button. Target gone and missing choice: the select. Lesson gone: "Close". Load error after a submit: "Try again".
-- Focus returns to the row's "Copy" on success, Cancel and Escape; after a lesson gone, to a neighbour's "Rename", else "Add lesson"; never `<body>`.
+- Focus returns to the row's "Copy" on success, Cancel and Escape; after a lesson gone, to a neighbour's "Rename", else "Add lesson"; if a list reload dropped the row while the dialog was open, Cancel or Escape puts it on "Add lesson"; never `<body>`.
 - Select: `aria-required`; field error with `aria-invalid` and `aria-describedby`. Submit busy: `aria-busy`. Danger banners `role="alert"`; the success status region stays mounted.
 
 ### Components and tokens
