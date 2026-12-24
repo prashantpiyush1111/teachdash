@@ -64,7 +64,7 @@ teacherplans/     new composition package (precedent admincontent)
 
 `InitialPlan` in `plans.domain` implements `SmartInitializingSingleton`, so it runs after all singletons and before the web server listens. It takes `teachdash.plans.initial-plan` from the environment without trimming and throws `IllegalStateException("teachdash.plans.initial-plan must be the code of a tier in the plans table")` unless it equals a code in `plans`. It also gives `PlanService` the code. R4-S4 is tested with `ApplicationContextRunner` and a stubbed repository; every full-context test is the positive case.
 
-R4-S8 uses the same runner, so no extra application context is started: `InitialPlan` and `PlanService` with the property `standard` and stubbed repositories; `assignInitial` must store `standard`. A hard-coded `pro` or "the highest rank" fails it. That creating a teacher calls `assignInitial` is shown by R4-S1 to R4-S3 on the full context.
+R4-S8 uses the same runner, so no extra application context is started: `InitialPlan` and `PlanService` with the property `standard` and stubbed repositories; `assignInitial` must store `standard`. A hard-coded `pro` or "the highest rank" fails it. That creating a teacher calls `assignInitial` is shown by R4-S1 to R4-S3 on the full context. The tests fix two shapes: `InitialPlan` reads the tiers with `PlanRepository.findAll()`, and `assignInitial` writes only with `TeacherPlanRepository.upsert(teacherId, planCode, validUntil, updatedAt)`, the method `set` uses too.
 
 `application.properties` gets `teachdash.plans.initial-plan=pro`. The test profile does not override it, so tests use the same value. It is not passed through compose.
 

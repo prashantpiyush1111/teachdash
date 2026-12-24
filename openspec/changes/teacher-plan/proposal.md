@@ -27,6 +27,8 @@ Everything below is **decided by the main agent on the engineer's delegation**.
 - D11 `plans` stays a leaf package; `accounts` uses it; a new composition package `teacherplans` holds the three endpoints.
 - D12 The view's keys are exactly `plan` (`code`, `maxStudents`, `mediaQuotaBytes`, `llmDailyTokens`), `validUntil` (present as null) and `usage` (`students`, `mediaBytes`). Both `GET`s and the `PUT` answer `Cache-Control: no-store`. No query parameter is read. The `PUT` writes no log line.
 - D13 The migration is V46. The backfill gives every user with role TEACHER, active or not, the tier of the highest rank in `plans`, with no date. The issue's "V26" is out of date.
+- D14 (tests phase) No existing test is changed. The only change to existing test code is in `ApiTest`: `createUser` also stores a `pro` plan for a teacher, and `testPlans()` is added. Flyway and `scripts/check-migration-order.sh` accept V46 without V44 and V45.
+- D15 (tests phase) R3-S12 is green before the code: the migration carries the constraints. The `no-store` assertions stay but do not prove the handlers' own header, because Spring Security already sends one.
 
 ### Research
 
