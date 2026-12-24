@@ -4381,7 +4381,9 @@ test('[web-content-items/R3-S20] The dialog is locked while the request runs, an
   await expect(dialogOf(page)).toBeVisible()
   held.release()
 
-  await expect(dialogOf(page).getByRole('alert')).toHaveText(en.errors.generic)
+  await expect(dialogOf(page).getByRole('alert')).toHaveText(
+    en.errors.INTERNAL_ERROR,
+  )
   await expect(confirmOf(page)).toHaveText('Delete item')
   await expect(keepOf(page)).toBeEnabled()
   await expect(confirmOf(page)).toBeFocused()
