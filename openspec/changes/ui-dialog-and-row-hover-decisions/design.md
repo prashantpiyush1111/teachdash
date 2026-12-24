@@ -74,7 +74,12 @@ useEffect(() => {
 }, [error])
 ```
 
-`?.()` because jsdom has no `scrollIntoView`. Order with `useRefocusAfterError`: `useSubmit` sets the error and `submitting: false` in one batch, and a child's effects run before its parent's, so the scroll happens first and the caller's refocus second. After the scroll the buttons are still visible, so `focus()` does not scroll the error away; R50-S6 asserts the alert after focus is back. `useRefocusAfterError` does not change. A retry clears the error at once and the dialog shrinks from the bottom; where it was scrolled, the scroll position clamps and the buttons move back, which D4 allows.
+`?.()` because jsdom has no `scrollIntoView`. The order with the caller's refocus differs, and both end with the alert in view:
+
+- Callers with `useRefocusAfterError`: `useSubmit` sets the error and `submitting: false` in one batch, and a child's effects run before its parent's, so the scroll runs first and the refocus second. After the scroll the buttons are still visible, so `focus()` does not scroll the alert away.
+- Turn off join link: `JoinLinkPanel` focuses in a `useLayoutEffect`, which runs before the `useEffect` of `Dialog`, so the focus runs first and the scroll after it. The scroll is last, so the alert is in view whatever `focus()` scrolled.
+
+R50-S6 asserts the alert after focus is back. `useRefocusAfterError` does not change. A retry clears the error at once and the dialog shrinks from the bottom; where it was scrolled, the scroll position clamps and the buttons move back, which D4 allows.
 
 ### 5. Hover in a data row (owner 3, D7)
 
@@ -107,7 +112,7 @@ PR #984 edits other regions of this file (its hunks start at lines 275, 319, 340
 ## Tests
 
 - `frontend/src/confirmationDialogs.test.tsx` (Vitest): R50-S1, R50-S4.
-- `frontend/e2e/confirmationDialogs.spec.ts` (Playwright, stubbed requests): R50-S2, S3, S5, S6, S7.
+- `frontend/e2e/confirmationDialogs.spec.ts` (Playwright, stubbed requests): R50-S2, S3, S5, S6.
 - `frontend/e2e/dataTable.spec.ts`: R38-S7.
 - Existing tests expected to stay green: the `line.className` assertions of `CoursePage.test.tsx`, `PartDialogs.test.tsx`, `ItemDialogs.test.tsx`; their "no `aria-describedby`" assertions; `e2e/deleteDialogs.spec.ts` (the element before the buttons is still the count line); `styles/cssRules.test.ts` R27-S5 and S7 (the new rule is inside the hover block and uses no `:has`).
 
@@ -123,7 +128,7 @@ PR #984 edits other regions of this file (its hunks start at lines 275, 319, 340
 
 ### Screens touched
 
-No new screen. Every confirmation dialog of the table in decision 1: the course page and lesson page (lesson, part, item delete, discard changes, remove entry, column, question or statement, unassign), Courses (course delete), Students (remove, join link off), `/admin` (deactivate), the student lesson page (start again). Data tables with quiet row buttons: `/admin`, Courses, Students.
+No new screen. Every confirmation dialog of the table in decision 1: the course page and lesson page (lesson, part, item delete, discard changes, remove entry, column, question, statement or picture, unassign), Courses (course delete), Students (remove, join link off), `/admin` (deactivate), the student lesson page (start again). Data tables with quiet row buttons: `/admin`, Courses, Students.
 
 ### Layout (desktop and 360 px)
 
@@ -179,7 +184,7 @@ Reused: `Dialog`, `Text` (new `tone`), `StatusMessage`, `DataTable`, `Button`; `
 
 - `/teacher/courses/{id}` (teacher, ru), 360x640: unassign with a failing request: buttons stay, banner visible, no horizontal scroll. Phone width is not shot.
 - `/teacher/courses/{id}` (teacher, en), 640x360 (phone landscape) and 200% zoom: failed lesson delete, banner scrolled into view, buttons reachable. Short window, not in the shot list.
-- `/teacher` (teacher, en), 1280x800 with VoiceOver: course delete reads title and body once, then the count; lesson delete has no description read. Screen reader output cannot be shot.
+- `/teacher` (teacher, en), 1280x800, the browser's accessibility tree: the course delete dialog's name is its title and its description is the body paragraph only, without the count line; the lesson delete dialog has its title as name and no description. Not visible in a shot.
 - `/admin` (admin, ru), 1280x800: hover a row, then "Ссылка для сброса пароля" and "Деактивировать". Other locale.
 - `/student/courses/.../lessons/...` (student, en), 360: "Start the lesson again" dialog position and body colour. Another role's screen.
 - `/teacher/students` (teacher, en), a touch device or emulation: tap a row action, no retained fill.
@@ -223,3 +228,5 @@ Desktop, 1280x800.
 3. Full: Courses list with a row hovered and "Rename" hovered.
 4. Crop: that row and button, before and after.
 5. Crop: `/admin` row with a quiet action hovered (the admin table is the other row shape).
+6. Crop: a delete dialog while the count loads, "Counting students…" in the new colour.
+7. Crop: the item delete dialog, whose two body paragraphs (position line, warning) are both in the normal colour.

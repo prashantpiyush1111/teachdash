@@ -4,10 +4,10 @@
 
 ### Requirement: R50 Confirmation dialogs
 
-A confirmation dialog (one that asks before an action and has no fields) SHALL have its body text as its accessible description, except the lesson, part and item delete dialogs. Its body and count line SHALL be in the normal text colour, not muted. Its top SHALL be anchored, not centred. Its request error SHALL stand below the footer buttons, and in a window that holds the dialog with the error the buttons SHALL NOT move when the error appears or goes away. Form dialogs are not covered.
+A confirmation dialog (one that asks before an action and has no fields) SHALL have its body text as its accessible description, except the lesson, part and item delete dialogs. Its body and count line SHALL be in the normal text colour. Its top SHALL be anchored, not centred. Its request error SHALL stand below the footer buttons, and where the dialog with the error fits below its anchored top the buttons SHALL NOT move when the error appears or goes away. Form dialogs are not covered.
 
 #### Scenario: web-client/R50-S1 The body text is the dialog's description
-- **GIVEN** the confirmations: start an item again, start a lesson again, unassign a student from a course, remove a student, turn off the join link, deactivate a teacher, remove an entry, column, question or statement, discard changes, and delete a course
+- **GIVEN** the confirmations: start an item again, start a lesson again, unassign a student from a course, remove a student, turn off the join link, deactivate a teacher, remove an entry, column, question, statement or picture, discard changes, and delete a course
 - **WHEN** each dialog opens
 - **THEN** its accessible name is its title, its accessible description is its body text, and focus is on the safe choice
 - **AND** the course delete dialog's description is the body paragraph only, without the count line, also when the count has arrived
@@ -46,7 +46,7 @@ A confirmation dialog (one that asks before an action and has no fields) SHALL h
 
 ### Requirement: R38 Data table wide layout
 
-At 64rem and wider the data table SHALL be one grid whose first and last tracks are gutters, so dividers and hover fill reach the main area's edge while content stops at 72rem, with surface-coloured rows and no outer box. Spare width SHALL be shared among the columns by the table's shape. The sunken row fill SHALL apply only where hover is supported; there, at any width, a quiet control in a hovered data row SHALL take the surface fill on its own hover.
+At 64rem and wider the data table SHALL be one grid with gutter tracks, so dividers (above, between and below rows; the first data row owns the top one) and hover fill reach the main edge and content stops at 72rem; surface rows, no outer box. Spare width after any fit column SHALL be shared 2 : 1 : 1 (two secondary columns) or 2 : 1 (one). The sunken row fill SHALL apply only where hover is supported; there a quiet control in a hovered data row SHALL take the surface fill on its own hover.
 
 #### Scenario: web-client/R38-S1 Dividers and fill reach the main edge while content stops at the list width
 - **GIVEN** the table in a browser fixture whose main column is offset by the rail width, in separate runs at 1280 px and at 1920 px, with at least three rows
@@ -92,3 +92,4 @@ At 64rem and wider the data table SHALL be one grid whose first and last tracks 
 - **WHEN** the pointer is placed over the row's "Rename" and then pressed and held on it, and in the second run "Rename" is hovered or tapped
 - **THEN** with a hovering pointer the row keeps the sunken fill and "Rename" takes the surface fill, and while pressed it takes the neutral background, the pressed fill it has everywhere
 - **AND** without hover support neither the row nor "Rename" takes a hover fill
+- **AND** the surface fill in a data row is the one exception to the quiet control's `--color-surface-sunken` hover fill of R27-S5 and R27-S7, which holds everywhere else

@@ -22,7 +22,7 @@ Prefer the shared component. #999 (`CloseAllLessonsDialog`) and #984 (edits `des
 - D1. `Dialog` gets `body?: string | string[]` (rendered first, `--color-text`, the description target, switches on the anchored top), `describeBody?: boolean` (default true) and `error?: string` (danger banner after the children, under the footer). Reason: a new confirmation gets decisions 1, 2 and 4 by passing `body`. Rejected: a bare `describedBy` id (easy to forget), a new `ConfirmDialog` (larger refactor).
 - D2. The anchor is CSS only: top at the existing `--login-top-offset` (12vh), `--space-group` in a window shorter than 30rem, `max-height` adjusted. The token's value and name do not change; its Use cell gains the confirmation dialog. A confirmation opens about 170 px higher at 1280x800. Rejected: a JS pin at the centred place (layout code, resize handling). All confirmations are anchored, also those without a request error, so they look the same.
 - D3. Form dialogs (Add student, Assign student, Copy lesson, create and rename, Add teacher) are not confirmations: unchanged, centred, errors above the footer. Anchoring them as they are would double their button shift. The #869 comment names Add student and Assign student, so follow-up issue #1004 is filed. No scenario pins the forms' present place, because #1004 may change it.
-- D4. In a window too short for the dialog with the error the dialog scrolls and the error is scrolled into view; only there may the buttons move with the scroll. Being seen wins over not moving.
+- D4. Where the dialog with the error does not fit below its anchored top, the dialog scrolls and the error is scrolled into view; only there may the buttons move with the scroll. Being seen wins over not moving.
 - D5. The count line of the delete dialogs takes `--color-text` with the body (web-content-structure R13, S1 and S6 say "muted", so they are MODIFIED; S7 is unchanged).
 - D6. Course delete is described by its body paragraph only; its count live region stays outside the description.
 - D7. Row hover applies to data rows only, not the follow row; `muted` row words and "Deactivate" (danger fill) are unchanged; the pressed fill is unchanged.
@@ -41,7 +41,7 @@ Confirmation dialogs read their warning in muted text that a screen reader does 
 
 - A confirmation dialog's body text is its accessible description, except the lesson, part and item delete dialogs.
 - Body text and count line of confirmation dialogs are in the normal text colour.
-- A confirmation's top is anchored; its request error is a banner below the footer buttons, scrolled into view where the window is too short. The buttons do not move.
+- A confirmation's top is anchored; its request error is a banner below the footer buttons, scrolled into view where the dialog scrolls. The buttons do not move where the dialog with the error fits below its anchored top.
 - A quiet control in a hovered data table row takes the surface fill on its own hover.
 - `design-code.md` records the colour, the position, the error place and the row hover.
 
@@ -69,6 +69,7 @@ Frontend only: `ui/Dialog`, `ui/Text`, `ui/DataTable`, `ui/Button.module.css`, t
 
 ## Decisions to check
 
+- No screen reader was run: agents check only the accessible name and description in the browser's accessibility tree. The pass with a real screen reader (VoiceOver: course delete reads title and body once, then the count; lesson delete reads no description) is the engineer's.
 - A visible change beyond the error: every confirmation now opens higher (about 170 px at 1280x800, 50 to 80 px at 360x640), also the ones with no request (D2).
 - Form dialogs keep the button shift that the #869 comment named for Add student and Assign student; follow-up issue #1004 (D3).
 - Reach: one ADDED requirement (web-client R50) covers the confirmations instead of MODIFIED on each feature requirement.
