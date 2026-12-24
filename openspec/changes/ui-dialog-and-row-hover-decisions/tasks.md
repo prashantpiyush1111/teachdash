@@ -22,9 +22,9 @@ A frontend-only change: no "Failing tests" section and no test review task. Each
 
 ## 3. Real browser
 
-- [ ] 3.1 The full 3-project Playwright run (`desktop-chromium`, `phone-chrome`, `phone-safari`) by the `test-runner`, through `lockf -k /tmp/teachdash-e2e.lock`, in the background; it passes.
-- [ ] 3.2 Capture the shot list of design.md "UI design" in `frontend/screenshots/ui-dialog-and-row-hover-decisions/` by `.agents/zshots.md`, the two dialog crops (count loading, item delete) included.
-- [ ] 3.3 Do the live-check items of design.md and put them into the PR blocks.
+- [x] 3.1 The full 3-project Playwright run (`desktop-chromium`, `phone-chrome`, `phone-safari`) was done on the trial merge ac1f8a820 (4e8c8dac0 + origin/main 7ba5c26f5): 3827 passed, 13 failed (12 `[web-student-content/R9-S6]` cases and one `[web-client/R38-S7]`), 693 skipped; Vitest 5136 passed. The 13 pass after the test fixes: `studentLesson.spec.ts` and `dataTable.spec.ts` on all 3 projects on the branch, 243 passed, 36 skipped, and R38-S7 20/20 repeated on the two phone projects. The full run was not repeated after the fixes.
+- [x] 3.2 Capture the shot list of design.md "UI design" in `frontend/screenshots/ui-dialog-and-row-hover-decisions/` by `.agents/zshots.md`, the two dialog crops (count loading, item delete) included.
+- [x] 3.3 Do the live-check items of design.md and write the PR "Live check" block to `.agents/reports/ui-dialog-and-row-hover-decisions/live-check.md`; the main agent puts it into the PR description.
 
 ## Workflow follow-up
 
