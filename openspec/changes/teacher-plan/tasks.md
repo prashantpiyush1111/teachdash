@@ -1,0 +1,46 @@
+# Tasks: teacher-plan
+
+## 1. Failing tests
+
+- [ ] 1.1 Add `V46__teacher_plans.sql` (table, constraints and backfill as in design.md; take the next free number if V46 is taken) and `teachdash.plans.initial-plan=pro` in `application.properties`
+- [ ] 1.2 Add `STUB`s: the three endpoints in `teacherplans` returning 501, `PlanService.limitsOf`/`assignInitial`/`read`/`set` (not yet called from `accounts`), and `InitialPlan` checking nothing
+- [ ] 1.3 Test support: `ApiTest` inserts a `pro` row for teachers; add `TestPlans.set` and `TestPlans.remove`
+- [ ] 1.4 Admin path tests: plans/R3-S1, R3-S2, R3-S3, R3-S8, R3-S9, R3-S10
+- [ ] 1.5 Request validation tests: plans/R3-S4, R3-S5, R3-S6, R3-S7
+- [ ] 1.6 Store tests: plans/R3-S11 and R3-S12 (S12 is green in pass 1: the migration carries it)
+- [ ] 1.7 Initial tier tests: plans/R4-S1, R4-S2, R4-S3, R4-S4
+- [ ] 1.8 Default tier and change tests: plans/R4-S5, R4-S6, R4-S7
+- [ ] 1.9 Teacher path tests: plans/R5-S1, R5-S2, R5-S3, R5-S4
+- [ ] 1.10 Run the new tests and `scripts/check-scenario-coverage.sh`; every test but R3-S12 fails at its THEN step; write the stubs and the migration to `.agents/reports/teacher-plan/stubs.md`
+
+## 2. Test review
+
+- [ ] 2.1 Engineer approves tests in the PR. HARD STOP
+
+## 3. Backend: store and initial tier
+
+- [ ] 3.1 `TeacherPlanRepository` and `PlanService.limitsOf`, `read`, `set`
+- [ ] 3.2 `InitialPlan` with the start-up check
+- [ ] 3.3 `assignInitial`, called by `TeacherAdminService.createTeacher`
+
+## 4. Backend: endpoints
+
+- [ ] 4.1 The domain methods of `accounts`, `enrolment` and `media` that `teacherplans` needs, each over its existing query
+- [ ] 4.2 `GET /api/teacher/plan` and `GET /api/admin/teachers/{id}/plan` with `no-store`
+- [ ] 4.3 `PUT /api/admin/teachers/{id}/plan`: parser, both errors together, check order, upsert; no log statement
+
+## 5. Backfill check by hand
+
+- [ ] 5.1 Run the one-off check of design.md "Backfill check" on a scratch database, do not commit it, and record the result in the PR
+
+## 6. Final checks
+
+- [ ] 6.1 Full backend suite (`spotlessCheck test`) and `scripts/check-scenario-coverage.sh` pass
+- [ ] 6.2 Check by reading the diff: the three handlers log nothing and read no query parameter, `plans` depends on `common` only, usage adds no query
+- [ ] 6.3 Compare the migration number with `origin/main`
+
+## Workflow follow-up
+
+- [ ] Code review gate
+- [ ] Archive in the same PR
+- [ ] Mark the PR ready for the final code owner review
