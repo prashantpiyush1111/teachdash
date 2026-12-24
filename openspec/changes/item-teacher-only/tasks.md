@@ -46,5 +46,5 @@ One test per new scenario; update existing tests only as design D8 says. Real ty
 
 ## 6. Full suite and archive
 
-- [ ] 6.1 `git fetch`; check that `V44` is newer than every migration on `origin/main` (`scripts/check-migration-order.sh`), else renumber; run the full backend suite, `spotlessCheck` and `scripts/check-scenario-coverage.sh`; all pass
+- [x] 6.1 `git fetch`; check that `V44` is newer than every migration on `origin/main` (`scripts/check-migration-order.sh`), else renumber; run the full backend suite, `spotlessCheck` and `scripts/check-scenario-coverage.sh`; all pass
 - [ ] 6.2 Workflow follow-up: code review gate, archive in the same PR, mark the PR ready for the final code owner review
