@@ -306,7 +306,27 @@ test('[web-media/R4-S2] a small JPEG is re-encoded at its own size with no EXIF'
 
 test('[web-media/R4-S3] PNG and WebP keep their format', async ({
   page,
-}, testInfo) => {
+  browserName,
+}) => {
+  // What this engine itself encodes when asked for WebP, without `prepareImage`.
+  const encoded = await page.evaluate(
+    () =>
+      new Promise<string | undefined>((resolve) => {
+        const canvas = document.createElement('canvas')
+        canvas.width = 4
+        canvas.height = 4
+        canvas.getContext('2d')!.fillRect(0, 0, 4, 4)
+        canvas.toBlob((blob) => resolve(blob?.type), 'image/webp')
+      }),
+  )
+  // Pinned per platform, so that the probe and the product cannot agree on a wrong type:
+  // WebKit on macOS cannot encode WebP and falls back to PNG, WebKit on Linux can.
+  expect(encoded).toBe(
+    browserName === 'webkit' && process.platform === 'darwin'
+      ? 'image/png'
+      : 'image/webp',
+  )
+
   const png = await prepare(page, { kind: 'png', width: 3000, height: 1000 })
   expect(png).toMatchObject({
     ok: true,
@@ -316,11 +336,9 @@ test('[web-media/R4-S3] PNG and WebP keep their format', async ({
   })
   const webp = await prepare(page, { kind: 'webp', width: 3000, height: 1000 })
   if (!webp.ok) throw new Error(webp.message)
-  // The 3000 px WebP comes out as WebP where the browser encodes WebP; Safari falls back to
-  // PNG, which the server also takes.
-  expect(webp.type).toBe(
-    testInfo.project.name === 'phone-safari' ? 'image/png' : 'image/webp',
-  )
+  // The 3000 px WebP comes out as WebP where the browser encodes WebP, else as PNG, which
+  // the server also takes.
+  expect(webp.type).toBe(encoded)
   expect([webp.width, webp.height]).toEqual([2048, 683])
 })
 

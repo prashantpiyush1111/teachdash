@@ -1,4 +1,10 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import {
+  expect,
+  test,
+  type FileChooser,
+  type Locator,
+  type Page,
+} from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ru from '../src/i18n/ru.json' with { type: 'json' }
 import {
@@ -224,8 +230,38 @@ test.describe('MediaUpload', () => {
     page,
     browserName,
   }) => {
+    // One listener for the whole test: `waitForEvent` turns the chooser interception off and
+    // on around each press, and a key press could come before it is on again.
+    const choosers: FileChooser[] = []
+    page.on('filechooser', (chooser) => choosers.push(chooser))
+    let presses = 0
+    let fileClicks = () => Promise.resolve(0)
+    // Each press opens exactly one picker, of an input without `multiple`.
+    const expectOneMorePicker = async () => {
+      presses += 1
+      await expect.poll(() => choosers.length).toBe(presses)
+      // the chooser event can come late, the input's click fires during the press
+      expect(await fileClicks()).toBe(presses)
+      expect(choosers[presses - 1].isMultiple()).toBe(false)
+    }
+
     // given the image and the audio control and a limits answer
     const held = await setup(page, [IMAGE, AUDIO], { limits: ['hold'] })
+    const counter = await page.evaluateHandle(() => {
+      const count = { clicks: 0 }
+      document.addEventListener(
+        'click',
+        (event) => {
+          const target = event.target
+          if (target instanceof HTMLInputElement && target.type === 'file') {
+            count.clicks += 1
+          }
+        },
+        true,
+      )
+      return count
+    })
+    fileClicks = () => counter.evaluate((count) => count.clicks)
     const image = group(page, en.media.upload.labelImage)
     const audio = group(page, en.media.upload.labelAudio)
 
@@ -252,19 +288,20 @@ test.describe('MediaUpload', () => {
     // when the person presses "Choose file" with the mouse, Enter and Space
     for (const control of [image, audio]) {
       const button = choose(control)
-      const mouse = page.waitForEvent('filechooser')
       await button.click()
-      await mouse
+      // then each press opens the picker of one input without multiple
+      await expectOneMorePicker()
       for (const key of ['Enter', 'Space']) {
         await button.focus()
-        const chooser = page.waitForEvent('filechooser')
         await page.keyboard.press(key)
-        // then each press opens the picker of one input without multiple
-        expect((await chooser).isMultiple()).toBe(false)
+        await expectOneMorePicker()
       }
       await expect(fileInput(control)).toHaveCount(1)
       await expect(fileInput(control)).not.toHaveAttribute('multiple')
     }
+    // two controls, three presses each
+    expect(choosers).toHaveLength(6)
+    expect(await fileClicks()).toBe(6)
 
     // and "Choose file" is the only tab stop of an idle control
     await startTabbing(page)
@@ -992,6 +1029,25 @@ test.describe('MediaUpload', () => {
     }
   })
 
+  test('[web-media/R2-S10] Focus moved while an image is prepared is not pulled back', async ({
+    page,
+  }) => {
+    await setup(page, [IMAGE], { extras: true })
+    const control = group(page, en.media.upload.labelImage)
+    await holdPreparation(page)
+    await choose(control).focus()
+    await fileInput(control).setInputFiles(png())
+    await expect(cancelButton(control)).toBeFocused()
+
+    // when the person moves to a text field and the upload then starts
+    await page.getByLabel('Other field').focus()
+    await releasePreparation(page)
+    await expect.poll(() => xhrCount(page)).toBe(1)
+
+    // then focus stays there, not back on "Cancel"
+    await expect(page.getByLabel('Other field')).toBeFocused()
+  })
+
   test('[web-media/R2-S11] Progress and results are announced without the percent', async ({
     page,
   }) => {
@@ -1513,12 +1569,7 @@ test.describe('web-media R3 errors and limits', () => {
     }
   })
 
-  test('[web-media/R3-S8] A network failure keeps the file for a retry', async ({
-    page,
-    browserName,
-  }) => {
-    await setup(page, [IMAGE])
-    // count the preparations
+  async function countPreparations(page: Page) {
     await page.evaluate(() => {
       const original = window.createImageBitmap.bind(window)
       const state = window as unknown as { __decoded: number }
@@ -1528,13 +1579,14 @@ test.describe('web-media R3 errors and limits', () => {
         return original(...args)
       }) as typeof window.createImageBitmap
     })
-    const control = group(page, en.media.upload.labelImage)
-    await fileInput(control).setInputFiles(png())
-    await expect.poll(() => xhrCount(page)).toBe(1)
+  }
 
-    // when the request fails with status 0
-    await xhrFail(page, 0)
-
+  // The THEN of web-media/R3-S8, the same whenever the request fails.
+  async function expectKeptForRetry(
+    page: Page,
+    browserName: string,
+    control: Locator,
+  ) {
     // then the name and the error with "Try again" show, focus is on "Choose file"
     await expect(control.getByText('photo.png', { exact: true })).toBeVisible()
     await expect(alertOf(control)).toHaveText(
@@ -1561,6 +1613,59 @@ test.describe('web-media R3 errors and limits', () => {
       control.getByText('Uploaded: photo.png, 1.2 MB.'),
     ).toBeVisible()
     await expect(alertOf(control)).toHaveCount(0)
+  }
+
+  test('[web-media/R3-S8] A network failure keeps the file for a retry', async ({
+    page,
+    browserName,
+  }) => {
+    await setup(page, [IMAGE])
+    await countPreparations(page)
+    const control = group(page, en.media.upload.labelImage)
+    await fileInput(control).setInputFiles(png())
+    await expect.poll(() => xhrCount(page)).toBe(1)
+
+    // when the request fails with status 0
+    await xhrFail(page, 0)
+
+    await expectKeptForRetry(page, browserName, control)
+  })
+
+  test('[web-media/R3-S8] A request that fails as soon as the file shows as uploading keeps the file for a retry', async ({
+    page,
+    browserName,
+  }) => {
+    await setup(page, [IMAGE])
+    await countPreparations(page)
+    const control = group(page, en.media.upload.labelImage)
+
+    // when the request fails as soon as the row of the uploading file appears, before the
+    // passive effects of that render run (a MutationObserver callback is a microtask, they
+    // wait for a later task)
+    await page.evaluate(() => {
+      const observer = new MutationObserver(() => {
+        const uploading = [...document.querySelectorAll('p')].some(
+          (p) => p.textContent === 'photo.png',
+        )
+        if (!uploading) return
+        observer.disconnect()
+        const [xhr] = (
+          window as unknown as {
+            __xhrs: Array<{ onerror: () => void; onloadend: () => void }>
+          }
+        ).__xhrs
+        xhr.onerror()
+        xhr.onloadend()
+      })
+      observer.observe(document.body, {
+        subtree: true,
+        childList: true,
+        characterData: true,
+      })
+    })
+    await fileInput(control).setInputFiles(png())
+
+    await expectKeptForRetry(page, browserName, control)
   })
 
   test('[web-media/R3-S9] Any other failure shows a generic error with a retry', async ({

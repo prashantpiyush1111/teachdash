@@ -188,8 +188,11 @@ export function MediaUpload({
   }, [student])
 
   useEffect(() => {
+    // The ref is cleared only where it is used: a late run of this effect for the
+    // 'uploading' render must not drop a 'choose' set by a request that already failed.
     if (busy && focusRef.current === 'cancel') {
       cancelRef.current?.focus()
+      focusRef.current = null
     }
     const ended =
       view.tag === 'success' ||
@@ -205,8 +208,8 @@ export function MediaUpload({
       ) {
         chooseRef.current?.focus()
       }
+      focusRef.current = null
     }
-    focusRef.current = null
   }, [view.tag, busy])
 
   function unsupportedMessage() {

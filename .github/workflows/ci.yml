@@ -305,6 +305,13 @@ jobs:
         run: |
           echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-retries >/dev/null
           sudo rm -f /etc/apt/sources.list.d/microsoft-*.list /etc/apt/sources.list.d/microsoft-*.sources
+          mirrors=/etc/apt/apt-mirrors.txt
+          if [ -f "$mirrors" ]; then
+            sudo sed -i '/azure\.archive\.ubuntu\.com/d' "$mirrors"
+            cat "$mirrors"
+          else
+            echo "$mirrors not found"
+          fi
           # shellcheck disable=SC2086
           npx --no-install playwright install-deps $BROWSERS
       - name: Install browsers

@@ -152,6 +152,12 @@
   overflow-wrap: normal;
 }
 
+/* A fallback code font with other metrics must not make its line taller than its neighbours;
+   the text around sets the line height. */
+.content :not(pre) > code {
+  line-height: 0;
+}
+
 /* On the sunken host (the builder preview box, `data-surface="sunken"`, D6) the sunken fill
    would vanish into the host, so inline code takes the surface fill (E2). The code block keeps
    its fill (D3); `pre code` is excluded. */

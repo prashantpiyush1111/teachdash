@@ -1721,8 +1721,9 @@ test('[web-content-items/R6-S2] Code uses the code font at 0.9 of its text, keep
       'A paragraph with `x = y + 1` as inline code.',
       '```js\nfunction add(a, b) {\n  return a + b\n}\n// a long line that scrolls sideways in its own region, not the page, and so on and on\n```',
       '## A heading with `code` in it',
-      'A paragraph with `inline code` in it, [a link with `code`](https://example.com/guide) and more text around.',
-      'A paragraph with inline code in it, a link with code and more text around.',
+      // the last two paragraphs are one line each, the pair whose heights are compared below
+      'Some `inline code`, [a `code` link](https://example.com/guide).',
+      'Some inline code, a code link.',
       '| Name | Note |\n|--|--|\n| Apples | the `fresh` ones |',
     ].join('\n\n'),
   })
@@ -1803,13 +1804,22 @@ test('[web-content-items/R6-S2] Code uses the code font at 0.9 of its text, keep
   }
 
   // the code font does not make its line taller
-  const heights = await root(page)
+  const paragraphs = await root(page)
     .locator('p')
     .evaluateAll((elements) =>
-      elements.map((element) => element.getBoundingClientRect().height),
+      elements.map((element) => ({
+        height: element.getBoundingClientRect().height,
+        lineHeight: parseFloat(getComputedStyle(element).lineHeight),
+      })),
     )
-  expect(heights).toHaveLength(3)
-  expect(heights[1]).toBe(heights[2])
+  expect(paragraphs).toHaveLength(3)
+  const [, withCode, plain] = paragraphs
+  // in the output of a passing run too: the measured pair, per platform
+  console.log(
+    `R6-S2 paragraph heights: with code ${withCode.height}, plain ${plain.height}`,
+  )
+  expect(Math.round(plain.height / plain.lineHeight)).toBe(1)
+  expect(withCode.height).toBe(plain.height)
 
   // nothing is loaded from the network for the code font
   expect(
