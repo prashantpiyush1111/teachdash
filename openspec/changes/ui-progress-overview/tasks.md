@@ -24,7 +24,7 @@ Frontend-only change: no "Failing tests" section and no test review task (no tes
 
 - [x] 4.1 Run lint, the format check, the unit tests of both pages, the build and `scripts/check-scenario-coverage.sh --strict`. Done when all pass.
 - [x] 4.2 The test-runner runs the full Playwright suite on all 3 projects (desktop-chromium, phone-chrome, phone-safari) once, after the last slice, in the background through `lockf -k /tmp/teachdash-e2e.lock`. Done when it is green or each failure is explained.
-- [ ] 4.3 Final shots at 1280x800 per the shot list of design.md (13 shots, en), checked by the visual-reviewer against "UI design", and the live check of the items in design.md ("Live-check items") in a real browser. Done when the shots are attached to the PR and each live-check item is reported.
+- [x] 4.3 Final shots at 1280x800 per the shot list of design.md (13 shots, en), checked by the visual-reviewer against "UI design", and the live check of the items in design.md ("Live-check items") in a real browser. Done when the shots are attached to the PR and each live-check item is reported.
 
 ## Workflow follow-up
 
