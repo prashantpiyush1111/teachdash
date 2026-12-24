@@ -1425,6 +1425,24 @@
       "editorAlt": "Uploaded image",
       "previewEmpty": "The image appears here once you upload it."
     },
+    "audio": {
+      "replace": "Replace audio",
+      "keep": "Keep the current audio",
+      "uploaded": "Audio uploaded.",
+      "script": "Script (optional)",
+      "hide": "Hide the script from students",
+      "transcript": "Show transcript",
+      "previewEmpty": "The audio appears here once you upload it.",
+      "errors": {
+        "mediaId": {
+          "REQUIRED": "Upload an audio file.",
+          "INVALID_FORMAT": "Upload the audio again."
+        },
+        "script": {
+          "TOO_LONG": "The script is longer than {{max}} characters. Shorten it."
+        }
+      }
+    },
     "link": {
       "urlLabel": "Web address",
       "urlHint": "Starts with http:// or https://",
