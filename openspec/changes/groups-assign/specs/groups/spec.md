@@ -6,9 +6,9 @@
 `PUT /api/teacher/groups/{groupId}/courses/{courseId}` SHALL record an own course for an own group and assign it to every member as course-assignment R1; `DELETE` removes only that record and the group's open lessons of the course; both 204. `GET .../courses` returns `[{courseId, title, assignedAt}]` by title, then id. A foreign, unknown or malformed id, or removing a course the group lacks, is 404 `NOT_FOUND`. Checks as course-assignment R1. A write stores all or nothing.
 
 #### Scenario: groups/R4-S1 Assign an English course to a group, also to one without members
-- **GIVEN** a logged-in teacher A with the course "English B1" with two lessons, the group "Morning" with the members "Anna" and "Boris", the group "Empty" without members, and the clock fixed
+- **GIVEN** a logged-in teacher A with the course "English B1" with two lessons, the group "Morning" with the members "Anna" and "Boris", the group "Empty" without members, the group "Evening" whose only member is "Clara", and the clock fixed
 - **WHEN** teacher A assigns the course to "Morning" with the body `{` and the query `?x=1&x=2`, and then to "Empty"
-- **THEN** both responses are 204 with an empty body, each group has exactly one course record with the fixed time, "Anna" and "Boris" are each assigned to the course at that time, no other assignment is stored, and no lesson access and no lesson record is stored
+- **THEN** both responses are 204 with an empty body, "Morning" and "Empty" each have exactly one course record with the fixed time, "Anna" and "Boris" are each assigned to the course at that time, no other assignment is stored, none for "Clara", and no lesson access and no lesson record is stored
 
 #### Scenario: groups/R4-S2 A repeated assignment keeps times and assigns an unassigned member again
 - **GIVEN** a logged-in teacher A with the course "Литература 9 класс" with the lesson "Басни Крылова", and the group "Утро" with "Анна", assigned to the course at a time T0, and "Борис"
@@ -59,24 +59,24 @@
 `PUT` and `DELETE /api/teacher/groups/{groupId}/courses/{courseId}/lessons/{lessonId}/access` SHALL record or remove the lesson as open for the group and open or close it, as lesson-access R1, for every member assigned to the course; both 204. `GET .../courses/{courseId}/lessons` returns `[{id, title, position, open}]` by position, `open` being the group's record. A foreign, unknown or malformed id, a course not the group's or another course's lesson is 404. Checks as R4. All or nothing.
 
 #### Scenario: groups/R5-S1 Open a lesson for every member, a repeat changes nothing
-- **GIVEN** a logged-in teacher A with the course "English B1" with the lessons "Greetings" and "Food" recorded for the group "Morning", its members "Anna" and "Boris" assigned, "Greetings" open for "Anna" since a time T, and the clock fixed later
-- **WHEN** teacher A opens "Greetings" for the group, and one hour later opens it again
-- **THEN** both responses are 204 with an empty body, exactly one lesson record is stored, "Greetings" is open for "Anna" with `openedAt` T and for "Boris" with the time of the first call, and "Food" is closed for both
+- **GIVEN** a logged-in teacher A with the course "English B1" with the lessons "Greetings" and "Food" recorded for the group "Morning", its members "Anna" and "Boris" assigned, "Greetings" open for "Anna" since a time T, the group "Empty" without members and the group "Evening" with the only member "Clara", both holding the course, "Clara" assigned to it, and the clock fixed later
+- **WHEN** teacher A opens "Greetings" for "Morning", one hour later opens it again, and opens it for "Empty"
+- **THEN** all three responses are 204 with an empty body, exactly one lesson record is stored for "Morning" and one for "Empty", none for "Evening", "Greetings" is open for "Anna" with `openedAt` T and for "Boris" with the time of the first call, "Food" is closed for both, and "Greetings" and "Food" are closed for "Clara"
 
 #### Scenario: groups/R5-S2 Closing closes the lesson for every member and keeps their work
-- **GIVEN** a logged-in teacher A with the Russian course "Литература 9 класс" with the lessons "Басни" and "Пушкин" recorded for the groups "Утро" and "Вечер"; "Анна" in "Утро", "Борис" in both, both assigned, "Басни" open for both with a stored answer and homework of "Анна" on the lesson, "Басни" recorded as open for both groups, and "Пушкин" opened for "Анна" one by one and recorded for no group
-- **WHEN** teacher A closes "Басни" and then "Пушкин" for "Утро"
-- **THEN** both responses are 204, both lessons are closed for "Анна" and "Борис", "Утро" has no lesson record, the record of "Басни" for "Вечер" stays, and the answer, the homework and both assignments are unchanged
+- **GIVEN** a logged-in teacher A with the Russian course "Литература 9 класс" with the lessons "Басни" and "Пушкин" recorded for the groups "Утро" and "Вечер"; "Анна" in "Утро", "Борис" in both, both assigned, "Басни" open for both with a stored answer and homework of "Анна" on the lesson, "Басни" recorded as open for both groups, and "Пушкин" opened for "Анна" one by one and recorded for no group; "Вера", a member of "Вечер" only, assigned, with "Басни" open; and the group "Пусто" without members holding the course with "Басни" recorded as open
+- **WHEN** teacher A closes "Басни" and then "Пушкин" for "Утро", and closes "Басни" for "Пусто"
+- **THEN** every response is 204, both lessons are closed for "Анна" and "Борис", "Утро" and "Пусто" have no lesson record, the record of "Басни" for "Вечер" stays, "Басни" stays open for "Вера", and the answer, the homework and the assignments are unchanged
 
 #### Scenario: groups/R5-S3 Closing removes the member from a live session of the lesson
 - **GIVEN** a logged-in teacher A with a lesson recorded as open for a group whose member is "Anna", a student "Борис" outside the group, and a live session on that lesson with both as participants
 - **WHEN** teacher A closes the lesson for the group, and then both students read the student session and teacher A reads the current session
 - **THEN** the close is 204, the read of "Anna" is 204, the read of "Борис" is 200, and teacher A's current session is 200 with `endedAt` null and the participant "Борис" only
 
-#### Scenario: groups/R5-S4 A member without the course assignment is skipped
+#### Scenario: groups/R5-S4 A member without the course assignment is skipped until assigned again
 - **GIVEN** a logged-in teacher A with a course recorded for a group with the members "Anna" and "Борис", and "Борис" unassigned from the course one by one
-- **WHEN** teacher A opens a lesson of the course for the group and then closes it
-- **THEN** both responses are 204, after the open "Anna" has the lesson open and "Борис" has no assignment and no access, and after the close neither has access
+- **WHEN** teacher A opens a lesson of the course for the group, assigns "Борис" to the course one by one, opens the lesson for the group again, and then closes it
+- **THEN** all four responses are 204, the status of the single-student assign (course-assignment R1); after the first open "Anna" has the lesson open, "Борис" has no assignment and no access, and the group's record is stored; after the second open the lesson is open for "Борис" too and the access time of "Anna" is unchanged; after the close neither has access and the group has no record
 
 #### Scenario: groups/R5-S5 The lessons of a group's course are listed with the group's state
 - **GIVEN** a logged-in teacher A with a course with the lessons "Greetings", "Food" and "Travel" recorded for a group, "Food" open for the group, and "Food" then closed for one member one by one
@@ -112,9 +112,9 @@
 Adding a student to a group SHALL assign its courses and then open its open lessons, keeping existing times and closing nothing; adding a member again applies nothing. A student leaving the group keeps assignments, access and answers, and later group changes skip them. A join is stored whole or not at all. Group writes racing other writes give their normal answers or 401, never 500, and leave no orphan row. A student SHALL NOT read another member's answers or use the R4 and R5 endpoints (403).
 
 #### Scenario: groups/R6-S1 A joiner gets the group's courses and open lessons only
-- **GIVEN** a logged-in teacher A with a group holding "English B1" (lesson "Greetings" open for the group, "Food" closed) and "Литература 9 класс" (lesson "Басни Крылова" open), and the student "Анна", already assigned to "English B1" at a time T with "Food" open since T, and the clock fixed later
+- **GIVEN** a logged-in teacher A with a group holding "English B1" (lesson "Greetings" open for the group, "Food" and "Travel" closed), "Литература 9 класс" (lesson "Басни Крылова" open) and "Maths" (only the lesson "Algebra", closed), with the member "Борис", who has no assignment and no access; another group "Вечер" of teacher A holding "English B1" with "Travel" open for it and "History" with the lesson "Rome" open for it; the student "Анна", already assigned to "English B1" at a time T with "Food" open since T and "Travel" not open; and the clock fixed later
 - **WHEN** teacher A adds "Анна" to the group
-- **THEN** the response is 204, "Анна" is assigned to "English B1" since T and to "Литература 9 класс" since the fixed time, "Greetings" and "Басни Крылова" are open for her since the fixed time, and "Food" is still open since T
+- **THEN** the response is 204, "Анна" is assigned to "English B1" since T and to "Литература 9 класс" and "Maths" since the fixed time, "Greetings" and "Басни Крылова" are open for her since the fixed time, "Food" is still open since T, "Travel", "Algebra" and "Rome" are closed for her, she has no assignment to "History", and no assignment and no access is stored for "Борис"
 
 #### Scenario: groups/R6-S2 A repeated or refused add applies nothing
 - **GIVEN** a logged-in teacher A with the group "Full" of 30 members holding a course with an open lesson, its member "Анна" unassigned from the course one by one, an own student "Boris" outside it, and a student of teacher B

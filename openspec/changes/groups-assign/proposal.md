@@ -20,6 +20,7 @@
 14. Logs and errors? No new logs, no student data in any new response, only the existing 404 body and no new error code. (Delegation.)
 15. Homework for a group, frontend, group results? Not in scope: homework is excluded by the issue; the rest by delegation.
 16. An existing test's name? R2-S6 is retitled "Deleting a group keeps its members' courses, lessons and answers", because its title says a deletion removes only the group and its memberships; its GIVEN, WHEN and THEN are unchanged. The `@DisplayName` in `DeleteGroupTest` follows; no assertion changes. `openspec validate --strict` matches a scenario of a MODIFIED requirement by its title, so the delta keeps the old title and the main spec is retitled after the sync at archive. (Delegation.)
+17. Why did scenarios change after the spec approval? The test review found fixtures too narrow to catch a join or a group write that ignores the group, the open state or the other members. `groups/R4-S1`, `R5-S1`, `R5-S2`, `R5-S4` and `R6-S1` got wider GIVEN, WHEN and THEN (R5-S4 also a new title); no requirement or behaviour changed. (Delegation.)
 
 Research angles (code of `main` at 78195c51; run unattended, chosen under the delegation):
 
