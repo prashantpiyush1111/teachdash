@@ -27,16 +27,16 @@ Stop-list answers of 2026-12-23 (the engineer: "as recommended", «По реко
 
 ### Decisions D1-D11, each decided by the main agent on the engineer's delegation
 
-- **D1** Rows are plain, not links, until #495 adds the route (title in `--color-text`, regular weight). Decided by the main agent on the engineer's delegation. **DEVIATION from the issue's "a row opens #495": the route does not exist (precedent #134, #135). ENGINEER MUST LOOK.** Commented on #495, which adds the link and modifies R11.
+- **D1** Rows are plain, not links, until #495 adds the route (title in `--weight-strong` and `--color-text`, no accent; changed after the critique from regular weight). Decided by the main agent on the engineer's delegation. **DEVIATION from the issue's "a row opens #495": the route does not exist (precedent #134, #135). ENGINEER MUST LOOK.** Commented on #495, which adds the link and modifies R11.
 - **D2** Title, course and due line are stacked at the left and the status badge is at the right at every width. Decided by the main agent on the engineer's delegation.
-- **D3** Status words: "New" «Новое» (`todo`), "On review" «На проверке» (`send`), "Returned" «Возвращено» (`todo`), all neutral; "Completed" «Выполнено» (`right`), success. Keys `homework.status.*`. Decided by the main agent on the engineer's delegation.
+- **D3** Status words: "New" «Новое» (`todo`), "On review" «На проверке» (`send`), "Returned" «Возвращено» (`todo`), all neutral; "Completed" «Выполнено» (`right`), success. Keys `homework.status.new`, `homework.status.onReview`, `homework.status.returned`, `homework.status.completed`, reused if already on `main`. Decided by the main agent on the engineer's delegation.
 - **D4** A homework without a title shows "Untitled homework" / «Задание без названия». Decided by the main agent on the engineer's delegation. **DEVIATION from the issue's 'Homework of <created date>': the API sends no `createdAt`; adding it modifies `homework` R4, held by open PR #941, and is another layer. Follow-up #983. ENGINEER MUST LOOK.**
 - **D5** Due line "Due March 20, 2026" / «Срок: 20 марта 2026 г.», formatted as a calendar date (`timeZone: 'UTC'`), so it is the same day in every zone. Decided by the main agent on the engineer's delegation.
 - **D6** Overdue means `dueDate` is before today in the browser's zone (as other dates in the UI), only for `new` and `returned`; the due day itself is not overdue. Text "Overdue: was due March 20, 2026" / «Просрочено. Срок: 20 марта 2026 г.», weight 600, no danger colour. No due date: no line. Decided by the main agent on the engineer's delegation.
 - **D7** h1 "Homework" / «Задания»; list label "Your homework" / «Ваши задания»; empty "You have no homework yet. Your teacher gives it." / «Заданий пока нет. Их даёт учитель.»; error "Your homework could not be loaded." / «Не удалось загрузить задания.» with "Try again". Decided by the main agent on the engineer's delegation.
 - **D8** No item counts. Decided by the main agent on the engineer's delegation.
 - **D9** MODIFIED: `web-client` R36 and R47, `web-student-content` R1, `web-student-teachers` R1 (only the counts and names of the rail links; copied from `main`). No open PR modifies any of these. ADDED: `web-homework` R11, R12. Decided by the main agent on the engineer's delegation.
-- **D10** `.agents/design/design-code.md` is edited in the same PR: tab column counts, the student's items, the meaning of the `todo` icon, the Russian rail label. Decided by the main agent on the engineer's delegation.
+- **D10** `.agents/design/design-code.md` is edited in the same PR: tab column counts, the student's items, the meaning of the `todo` icon, the Russian rail label, the homework row variant in "Short link list" (title, course and due line stacked at the left, status badge at the right, a plain non-link row until #495) and the "Two list types" line. Decided by the main agent on the engineer's delegation.
 - **D11** The existing tests that assert the old counts change; each edit also asserts the Homework link, so none is weakened. A fresh reviewer checks the test diff. Decided by the main agent on the engineer's delegation.
 
 An earlier note of the clarify log (no `createdAt`, so a fallback without a date and a backend follow-up) is D4.
@@ -49,6 +49,10 @@ Two angles, agreed under the delegation.
 - **A2**, `researcher` (API facts, spec and test impact of the third link, the row before #495). Conclusion: `GET /api/student/homework` is a plain array with no parameters and no paging, ordered newest first, 401/403 only, `no-store`; its fields are `id`, `courseId`, `courseTitle`, `title` (string or null), `dueDate` (`YYYY-MM-DD` or null), `status`, `itemCount`, `answeredCount`. The third link makes parts of `web-client` R36 and R47, `web-student-content` R1 and `web-student-teachers` R1 false and turns their tests red.
 
 Overlap check (2026-12-24, all open PRs): no open PR modifies any of the four modified requirements; #973 only adds `web-student-content` R12 and R13 and #951 modifies its R4.
+
+### Critique
+
+`frontend-spec-critic` round 1 ran on 2eea0790: 7 findings (1 medium, 6 low), no questions, all accepted on the engineer's delegation. Changed: the `design-code.md` edit also covers "Short link list" and "Two list types" (D10); R36-S12 names «Задания»; `web-homework` is registered in the first task; the row title is `--weight-strong` (D1); the load-error shot is a full screen; the status keys are named (D3); R11-S13 refuses a `dueDate` that is not a real calendar date.
 
 ## What Changes
 
@@ -65,7 +69,7 @@ Overlap check (2026-12-24, all open PRs): no open PR modifies any of the four mo
 
 ### Modified Capabilities
 
-- `web-client`: MODIFIED R36 (the student's three links; S1, S2, S26, S29) and R47 (S4).
+- `web-client`: MODIFIED R36 (the student's three links; S1, S2, S12, S26, S29) and R47 (S4).
 - `web-student-content`: MODIFIED R1 (S8, the bar's item count).
 - `web-student-teachers`: MODIFIED R1 (S6, the bar's item count).
 
@@ -78,4 +82,4 @@ Overlap check (2026-12-24, all open PRs): no open PR modifies any of the four mo
 
 ## Impact
 
-Frontend only: one route, one API function, one rail entry, one row variant in `src/ui`, a date helper, strings, tests and `design-code.md`. No backend change, no migration, no new dependency, token, radius or shadow.
+Frontend only: one route, one API function, one rail entry, one row variant in `src/ui`, a date helper, strings, tests and `design-code.md` (rail and tab bar, icons, copy, short link list and list types). No backend change, no migration, no new dependency, token, radius or shadow.

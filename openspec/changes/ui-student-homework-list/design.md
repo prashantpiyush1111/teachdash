@@ -11,13 +11,13 @@ Goals: the list page of `web-homework` R11 and R12 and the student's third rail 
 ## Decisions
 
 - Route `/student/homework` in `src/App.tsx`, inside `AppFrame`, under `RequireRole` `STUDENT`. The frontend only hides UI; the backend 401 and 403 stay the guard (constitution §3).
-- API: a function beside `api/studentTeachers.ts` for `GET /api/student/homework` through `apiRequest` (CSRF and 401 flow). It validates as the other student lists do: a non-array, a malformed entry or an unknown status throws, so a partial list is never shown (R11-S13). `itemCount` and `answeredCount` are not used (D8) and are not validated.
+- API: a function beside `api/studentTeachers.ts` for `GET /api/student/homework` through `apiRequest` (CSRF and 401 flow). It validates as the other student lists do: a non-array, a malformed entry or an unknown status throws, so a partial list is never shown (R11-S13). `itemCount` and `answeredCount` are not used (D8) and are not validated. A non-null `dueDate` must be a real calendar date (R11-S13), checked without a dependency: it matches `^\d{4}-\d{2}-\d{2}$`, `new Date(value + 'T00:00:00Z')` has a time that is not `NaN`, and its `toISOString().slice(0, 10)` equals the value (this refuses "2026-13-01" and "2026-02-30", which some engines roll over).
 - The order is the backend's; the page does not sort (R11-S1).
 - Dates: `dueDate` is a date, not an instant. It is formatted with `Intl.DateTimeFormat`, `dateStyle: 'long'`, `timeZone: 'UTC'` (D5). `ui/formatLongDate.ts` formats in the browser's zone and must not be used on it as is: in America/New_York it prints the day before. Overdue compares the `YYYY-MM-DD` string with the browser's local date as `YYYY-MM-DD` (D6), not with `toISOString()`, which gives the UTC day.
 - Rail: one `roleItems.STUDENT` entry between Home and Teachers in `ui/Rail.tsx`: `{to: '/student/homework', icon: 'todo', label: 'rail.homework', current: [{path: '/student/homework', end: false}]}`. `data-columns` becomes 4 through the existing rule; no CSS change there and no "More" (web-client R47). `/student/homework/<id>` has no route until #495, so it shows the signed-in not-found page with "Homework" current.
 - Load, retry and focus as `StudentTeachersPage` and `web-student-content` R1: `ErrorWithRetry` with the secondary "Try again", `aria-disabled` while pending, `focusUnmoved` before focus moves to the h1 or back to the button; only the newest load changes state. No `LiveStatus`, as on the student's course list. `FrameBanner` under the h1.
 - A new non-link row variant in `ui/ShortLinkList` (title, course, due line, badge at the end); `StatusBadge` as it is. Pages import no CSS.
-- `.agents/design/design-code.md` (D10): in "Rail and phone tab bar", the column counts (3 for the teacher, 4 for the student, 2 for the admin), the student's items and their current routes (Home, Homework with `todo` and `rail.homework`, Teachers); in "Icons", `todo` is also the "Homework" link; in "Copy and languages", the Russian rail labels add «Задания».
+- `.agents/design/design-code.md` (D10): in "Rail and phone tab bar", the column counts (3 for the teacher, 4 for the student, 2 for the admin), the student's items and their current routes (Home, Homework with `todo` and `rail.homework`, Teachers); in "Icons", `todo` is also the "Homework" link; in "Copy and languages", the Russian rail labels add «Задания»; in "Short link list", the homework row variant (no icon slot; title in `--weight-strong` and `--color-text`, course and due line stacked at the left, `StatusBadge` at the right, top aligned; a plain non-link row until #495); in the "Two list types" line, the short link list also serves the student's homework list.
 
 ## Risks / Trade-offs
 
@@ -84,13 +84,13 @@ Desktop 1280
 | `studentHomework.untitled` | Untitled homework | Задание без названия |
 | `studentHomework.due` | Due {{date}} | Срок: {{date}} |
 | `studentHomework.overdue` | Overdue: was due {{date}} | Просрочено. Срок: {{date}} |
-| `homework.status.*` (new) | New | Новое |
-| `homework.status.*` (on review) | On review | На проверке |
-| `homework.status.*` (returned) | Returned | Возвращено |
-| `homework.status.*` (completed) | Completed | Выполнено |
+| `homework.status.new` | New | Новое |
+| `homework.status.onReview` | On review | На проверке |
+| `homework.status.returned` | Returned | Возвращено |
+| `homework.status.completed` | Completed | Выполнено |
 | `ui.loading`, `ui.tryAgain` (existing) | Loading…, Try again | Загрузка…, Повторить попытку |
 
-`{{date}}` in `ru` reads «20 марта 2026 г.», with the space `Intl` gives. `homework.status.*` is shared with #492 and #495. No `lang` on titles: the API gives no course language.
+`{{date}}` in `ru` reads «20 марта 2026 г.», with the space `Intl` gives. The four `homework.status.*` keys are shared with #492 and #495: if they are already on `main`, reuse them and add no duplicate. No `lang` on titles: the API gives no course language.
 
 ### A11y (focus order, keyboard, aria-*)
 
@@ -108,7 +108,7 @@ Reused: `Page layout="home"`, `TitleBar reading`, `FrameBanner`, `Text`, `ErrorW
 `/student/homework`, list
 - Hierarchy: primary h1 then row titles; secondary status badge and an overdue line; tertiary course and due date (muted).
 - Layout: `Page layout="home"`; `ShortLinkList` capped at `--home-width`. Row: left block (title; course; due line) with `gap: var(--space-adjacent)`, badge at the right, top aligned, `--space-inline` between.
-- Tokens: `--color-text` title, regular (non-link); `--color-text-muted` course and due; `--weight-strong` overdue in `--color-text`; `--space-group` row padding; `--color-divider` rules. No new token, radius, shadow or dependency.
+- Tokens: `--color-text` title in `--weight-strong`, no accent (not a link); `--color-text-muted` course and due; `--weight-strong` overdue in `--color-text`; `--space-group` row padding; `--color-divider` rules. No new token, radius, shadow or dependency.
 - Density: three short lines, rows at least `--control-height`; no hover or focus state while non-link.
 - Desktop: inset list beside the rail. 360 px: full-width band, same row order, title and course wrap, badge stays at the right.
 - Component: new row variant in `ui/ShortLinkList`; `StatusBadge` as is.
@@ -164,11 +164,9 @@ valid for this change only; on a conflict `design-code.md` wins
 
 ### Shot list (desktop 1280x800, en)
 
-One page changes, so fewer than three full screens.
-
 1. Full `/student/homework`: rows for all four statuses, one overdue, one without a due date, one untitled, one long title. The page's main state, with Homework current in the rail.
 2. Full `/student/homework`, empty. A whole-page state.
-3. Crop: load error with "Try again". A changed component state.
+3. Full `/student/homework`, load error with "Try again": the h1, banner, button and rail together. A whole-page state.
 4. Crop: the student rail on `/student` after, Home current. The new item at rest.
 5. "Before" crop of the student rail on `main`. To compare with 4.
 

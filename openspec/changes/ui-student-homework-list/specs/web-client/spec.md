@@ -102,7 +102,7 @@ h1 of the open signed-in page, except as web-auth R6 says.
 #### Scenario: web-client/R36-S12 Rail labels wrap and the rail stays in view
 - **GIVEN** a logged-in student with the UI language `ru`, and a logged-in teacher with the UI language `ru`, each on a tall page, at 1024 CSS px, 1280 and 1920 wide
 - **WHEN** the page is rendered and scrolled to the bottom
-- **THEN** the student's Home rail item reads «Главная» in full, the student's Teachers item reads «Учителя» in full, and the teacher's reads «Курсы» in full on one line, with nothing truncated or clipped and no horizontal page scroll
+- **THEN** the student's Home rail item reads «Главная» in full, the student's Homework item reads «Задания» in full, the student's Teachers item reads «Учителя» in full, and the teacher's reads «Курсы» in full on one line, with nothing truncated or clipped and no horizontal page scroll
 - **AND** the rail is `--rail-width` wide, keeps its full viewport height and stays at the top of the viewport while the page scrolls
 - **AND** no tooltip is shown on a rail item on hover or focus
 

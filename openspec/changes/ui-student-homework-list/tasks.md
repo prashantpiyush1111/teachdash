@@ -6,21 +6,21 @@ Run rules for every task that runs tests: every Vitest run sets `VITEST_MAX_WORK
 
 ## 1. The rail link
 
-- [ ] 1.1 Add `rail.homework` ("Homework" / «Задания») to `frontend/src/i18n/en.json` and `ru.json`, and the student's entry between Home and Teachers in `frontend/src/ui/Rail.tsx` (design.md, Decisions); verified by 1.2 to 1.4.
-- [ ] 1.2 Change the Vitest tests that assert two student links; no assertion is removed and each also asserts the Homework link. `src/frame.test.tsx` `[web-client/R36-S1]`: the student's links are Home, Homework, Teachers, with `href` `/student/homework` on the second and `/student/teachers` on the third. `src/frame.test.tsx` `[web-client/R36-S2]`: three links and `data-columns` 4 for the student, Homework among them by name and `href`. `src/moreMenu.test.tsx` `[web-client/R47-S4]`: the student's list is Home, Homework, Teachers, then Profile, 4 columns, no "More". Verify both files pass with `VITEST_MAX_WORKERS=4`.
-- [ ] 1.3 Change the Playwright tests; no assertion is removed and each also asserts the Homework link. `e2e/rail.spec.ts` `[web-client/R36-S2]` (student): `data-columns` 4, links Home, Homework, Teachers, four items on one row with equal widths. `[web-client/R36-S12]`: the three student labels, «Задания» not clipped. `[web-client/R36-S29]` (extended): Homework is the one current link on `/student/homework` and on `/student/homework/<id>`, not current elsewhere, its `ru` label complete at 1024 px; mock `GET /api/student/homework` in the student helper where the address needs it. `e2e/studentCourses.spec.ts` `[web-student-content/R1-S8]` and `e2e/studentTeachers.spec.ts` `[web-student-teachers/R1-S6]`: `data-columns` 4 and four items, Homework among them. Verify with `rail`, `studentCourses` and `studentTeachers` targeted.
-- [ ] 1.4 `[web-client/R36-S26]`: check the existing held-press tests still pass and add the Homework link to the student's case as a link that takes no fill; verify with `rail` targeted.
-- [ ] 1.5 Edit `.agents/design/design-code.md` (design.md, Decisions, D10); verify by `git diff` that nothing else under `.agents/design/` changed and `scripts/check-design-index` passes.
-- [ ] 1.6 Run lint, format check, the Vitest files of this group and build.
+- [ ] 1.1 Add `web-homework` to `FRONTEND_CAPABILITIES` in `scripts/check-scenario-coverage.sh` if it is absent (on a merge conflict keep both sides).
+- [ ] 1.2 Add `rail.homework` ("Homework" / «Задания») to `frontend/src/i18n/en.json` and `ru.json`, and the student's entry between Home and Teachers in `frontend/src/ui/Rail.tsx` (design.md, Decisions); verified by 1.3 to 1.5.
+- [ ] 1.3 Change the Vitest tests that assert two student links; no assertion is removed and each also asserts the Homework link. `src/frame.test.tsx` `[web-client/R36-S1]`: the student's links are Home, Homework, Teachers, with `href` `/student/homework` on the second and `/student/teachers` on the third. `src/frame.test.tsx` `[web-client/R36-S2]`: three links and `data-columns` 4 for the student, Homework among them by name and `href`. `src/moreMenu.test.tsx` `[web-client/R47-S4]`: the student's list is Home, Homework, Teachers, then Profile, 4 columns, no "More". Verify both files pass with `VITEST_MAX_WORKERS=4`.
+- [ ] 1.4 Change the Playwright tests; no assertion is removed and each also asserts the Homework link. `e2e/rail.spec.ts` `[web-client/R36-S2]` (student): `data-columns` 4, links Home, Homework, Teachers, four items on one row with equal widths. `[web-client/R36-S12]`: the three student labels, «Задания» not clipped. `[web-client/R36-S29]` (extended): Homework is the one current link on `/student/homework` and on `/student/homework/<id>`, not current elsewhere, its `ru` label complete at 1024 px; mock `GET /api/student/homework` in the student helper where the address needs it. `e2e/studentCourses.spec.ts` `[web-student-content/R1-S8]` and `e2e/studentTeachers.spec.ts` `[web-student-teachers/R1-S6]`: `data-columns` 4 and four items, Homework among them. Verify with `rail`, `studentCourses` and `studentTeachers` targeted.
+- [ ] 1.5 `[web-client/R36-S26]`: check the existing held-press tests still pass and add the Homework link to the student's case as a link that takes no fill; verify with `rail` targeted.
+- [ ] 1.6 Edit `.agents/design/design-code.md` (design.md, Decisions, D10); verify by `git diff` that nothing else under `.agents/design/` changed and `scripts/check-design-index` passes.
+- [ ] 1.7 Run lint, format check, the Vitest files of this group and build.
 
 ## 2. The homework list page
 
-- [ ] 2.1 Add `web-homework` to `FRONTEND_CAPABILITIES` in `scripts/check-scenario-coverage.sh` if it is absent (on a merge conflict keep both sides).
-- [ ] 2.2 Add the API function with its validation, the due-date formatting and overdue helper, and the strings of design.md "Copy" in `en.json` and `ru.json`; verify with Vitest logic tests (including a UTC-negative zone) and the bundle parity and copy-rule tests.
-- [ ] 2.3 Add the row variant in `src/ui/ShortLinkList`, the page and the route `/student/homework` under `RequireRole STUDENT` in `AppFrame`.
-- [ ] 2.4 Vitest page tests: web-homework/R11-S1 to R11-S6, R11-S8 to R11-S15, R12-S1 and R12-S2; verify they pass with `VITEST_MAX_WORKERS=4`.
-- [ ] 2.5 Playwright `e2e/studentHomework.spec.ts`: web-homework/R11-S7 (`timezoneId` "America/New_York", fixed clock), R12-S3, R12-S4 and R12-S5; verify targeted.
-- [ ] 2.6 Run lint, format check, the Vitest files of this group, build and `scripts/check-scenario-coverage.sh --strict`.
+- [ ] 2.1 Add the API function with its validation, the due-date formatting and overdue helper, and the strings of design.md "Copy" in `en.json` and `ru.json` (reuse `homework.status.new`, `.onReview`, `.returned` and `.completed` if they are already on `main`); verify with Vitest logic tests (including a UTC-negative zone) and the bundle parity and copy-rule tests.
+- [ ] 2.2 Add the row variant in `src/ui/ShortLinkList`, the page and the route `/student/homework` under `RequireRole STUDENT` in `AppFrame`.
+- [ ] 2.3 Vitest page tests: web-homework/R11-S1 to R11-S6, R11-S8 to R11-S15, R12-S1 and R12-S2; verify they pass with `VITEST_MAX_WORKERS=4`.
+- [ ] 2.4 Playwright `e2e/studentHomework.spec.ts`: web-homework/R11-S7 (`timezoneId` "America/New_York", fixed clock), R12-S3, R12-S4 and R12-S5; verify targeted.
+- [ ] 2.5 Run lint, format check, the Vitest files of this group, build and `scripts/check-scenario-coverage.sh --strict`.
 
 ## 3. After the last slice
 

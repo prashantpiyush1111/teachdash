@@ -78,7 +78,7 @@ Homework in the web client, in English and Russian, on desktop and phones, and b
 - **AND** the first run shows the list and the second the load-error alert with "Try again"
 
 #### Scenario: web-homework/R11-S13 An unusable response is a load error
-- **GIVEN** the backend answers 200 with, in separate runs, a body that is not a list, and a list holding one well-formed homework and one malformed entry: a null entry, no usable id (a non-empty string or a number), a `courseTitle` that is not a string, a `title` that is neither a string nor null, a `dueDate` that is neither a `YYYY-MM-DD` string nor null, or an unknown `status`
+- **GIVEN** the backend answers 200 with, in separate runs, a body that is not a list, and a list holding one well-formed homework and one malformed entry: a null entry, no usable id (a non-empty string or a number), a `courseTitle` that is not a string, a `title` that is neither a string nor null, a `dueDate` that is neither a real calendar date in `YYYY-MM-DD` nor null (among them "2026-13-01" and "2026-02-30"), or an unknown `status`
 - **WHEN** the student opens `/student/homework`
 - **THEN** the page shows the load-error alert and "Try again" of R11-S11, never the empty text and never a partial list
 
