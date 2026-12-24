@@ -339,6 +339,25 @@ test('[web-teacher-students/R1-S4] The list fails to load', async () => {
   expect(document.activeElement).toBe(add)
 })
 
+test('[web-teacher-students/R1-S4] A list with a malformed student is the load error', async () => {
+  // given one good student and one without a name
+  backend({
+    [LIST]: () => jsonPage([student(), student({ id: '11', name: undefined })]),
+  })
+
+  // when
+  open()
+
+  // then no row and no count, only the load error
+  expect((await screen.findByRole('alert')).textContent).toBe(
+    en.students.loadFailed,
+  )
+  expect(screen.getByRole('button', { name: en.ui.tryAgain })).toBeTruthy()
+  expect(screen.queryByText('Anna Smith')).toBeNull()
+  expect(screen.queryByRole('table')).toBeNull()
+  expect(pageHeader().queryByText(/^\d+$/)).toBeNull()
+})
+
 // Presses "Try again" and checks the pending state: the alert and that same button stay,
 // aria-disabled and focused, and a second press sends nothing.
 async function pressRetry(button: HTMLButtonElement) {

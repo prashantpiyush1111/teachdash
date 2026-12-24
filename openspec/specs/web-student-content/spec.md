@@ -9,7 +9,7 @@ keyboard.
 
 ### Requirement: R1 The student's course list
 
-`/student` SHALL keep its heading, banner and join status and SHALL list the courses from `GET /api/student/courses` as a short link list capped at `--home-width`: one row per course in the backend's order, the title only, as a link to `/student/courses/<id>`. It SHALL show loading, empty (generic text, no link) and load-error states (a non-list 200 is a load error), and fit 360 and 320 CSS px in `en` and `ru`.
+`/student` SHALL keep its heading, banner and join status and SHALL list the courses from `GET /api/student/courses` as a short link list capped at `--home-width`: one row per course in the backend's order, the title only, as a link to `/student/courses/<id>`. It SHALL show loading, empty (generic text, no link) and load-error states (a non-list 200 or a malformed course is a load error), and fit 360 and 320 CSS px in `en` and `ru`.
 
 #### Scenario: web-student-content/R1-S1 The student's courses are listed as links
 - **GIVEN** the backend returns three courses for a logged-in student
@@ -48,6 +48,7 @@ keyboard.
 - **GIVEN** the backend answers 200 with a body that is not a list
 - **WHEN** the student opens `/student`
 - **THEN** the page shows the load-error alert and "Try again" of R1-S5, never the empty text or a list
+- **AND** a list that holds a malformed course (a null entry, no usable id (a non-empty string or a number), or a title that is not a string) is the same load error, even when its other courses are well formed: never a partial list
 
 #### Scenario: web-student-content/R1-S7 The join status stays above the list
 - **GIVEN** a student who has just joined a teacher by the join link, with two courses
@@ -130,7 +131,7 @@ keyboard.
 - **THEN** an alert "The lessons could not be loaded." (Russian «Не удалось загрузить уроки.») and a separate secondary "Try again" button are shown, with no list
 - **AND** while the retry is pending the alert and the button stay, the button keeps its label, is `aria-disabled="true"`, a press sends no second request, and focus stays on it
 - **AND** a successful retry shows the list or the empty text and, when the student has not moved focus meanwhile, moves focus to the h1; a failed retry keeps the alert and, on the same condition, focus on "Try again"
-- **AND** a 200 whose body is not a list is the same load error, never the empty text
+- **AND** a 200 whose body is not a list, or whose list holds a malformed lesson (a null entry, no usable id (a non-empty string or a number), or a title that is not a string), is the same load error, never the empty text or a partial list
 
 #### Scenario: web-student-content/R2-S10 The page fits a phone screen and has a back button
 - **GIVEN** a course with a 200-character title and lessons with 100-character titles, open and closed

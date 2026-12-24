@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { addStudent, issueResetLink } from './teacherStudents'
+import { addStudent, issueResetLink, listStudents } from './teacherStudents'
 
 const fetchMock = vi.fn()
 
@@ -73,4 +73,49 @@ test('issueResetLink fails when the answer has neither a link nor mailedTo', asy
   answer({}, 202)
 
   await expect(issueResetLink('10')).rejects.toThrow('Response has no link')
+})
+
+const ANNA = {
+  id: '10',
+  name: 'Anna Smith',
+  email: 'anna@example.com',
+  timeZone: 'UTC',
+  nativeLanguage: 'en',
+}
+
+function answerPage(...items: unknown[]) {
+  answer({ items, total: items.length }, 200)
+}
+
+test.each<[string, unknown]>([
+  ['a null entry', null],
+  ['no id', { ...ANNA, id: undefined }],
+  ['an empty id', { ...ANNA, id: '' }],
+  ['no name', { ...ANNA, name: undefined }],
+  ['a name that is not a string', { ...ANNA, name: 5 }],
+  ['no email', { ...ANNA, email: undefined }],
+  ['an email that is not a string', { ...ANNA, email: null }],
+  ['no time zone', { ...ANNA, timeZone: undefined }],
+  ['a time zone that is not a string', { ...ANNA, timeZone: {} }],
+])('listStudents rejects a student with %s', async (_name, entry) => {
+  answerPage(entry)
+
+  const failure = await listStudents().catch((error: unknown) => error)
+
+  expect(failure).not.toBeInstanceOf(TypeError)
+  expect(failure).toEqual(new Error('Response is not a student'))
+})
+
+test('listStudents rejects the whole list for one bad student', async () => {
+  answerPage(ANNA, { ...ANNA, id: '11', name: undefined })
+
+  await expect(listStudents()).rejects.toThrow('Response is not a student')
+})
+
+test('listStudents accepts a numeric id and no native language', async () => {
+  answerPage({ ...ANNA, id: 10, nativeLanguage: undefined })
+
+  expect(await listStudents()).toEqual([
+    { ...ANNA, id: '10', nativeLanguage: undefined },
+  ])
 })

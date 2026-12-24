@@ -8,7 +8,7 @@ and Russian, on desktop and phones, and by keyboard.
 
 ### Requirement: R1 The student's teachers page
 
-`/student/teachers`, opened by students from the Teachers item (web-client R36), SHALL show the heading "Teachers" and the teacher from `GET /api/student/teachers` (at most one entry with id and name) as one plain line of text with no box, count, email, action or back button. It SHALL render the logout-error banner under the heading (web-client R36-S11); a response that is not a list is a load error. The cabinet at `/student` is unchanged.
+`/student/teachers`, opened by students from the Teachers item (web-client R36), SHALL show the heading "Teachers" and the teacher from `GET /api/student/teachers` (at most one entry with id and name) as one plain line of text with no box, count, email, action or back button. It SHALL render the logout-error banner under the heading (web-client R36-S11); a response that is not a list, or holds a malformed teacher, is a load error. The cabinet at `/student` is unchanged.
 
 #### Scenario: web-student-teachers/R1-S1 The student's teacher is shown
 - **GIVEN** the backend returns `[{id, name: "Anna Smith"}]` for a logged-in student
@@ -62,6 +62,7 @@ and Russian, on desktop and phones, and by keyboard.
 - **GIVEN** the backend answers 200 with a body that is not a list
 - **WHEN** the student opens `/student/teachers`
 - **THEN** the page shows the load-error alert and "Try again" of R1-S4, never the empty text or a name
+- **AND** a list that holds a malformed teacher (a null entry, no usable id (a non-empty string or a number), or a name that is not a string) is the same load error: no name is shown
 
 #### Scenario: web-student-teachers/R1-S10 A failed Log out shows the banner on the page
 - **GIVEN** the Teachers page is shown and the logout request fails
