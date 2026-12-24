@@ -13,6 +13,7 @@ import {
   lessonUrl,
   notHidden,
   putTextAnswer,
+  resultBlock,
   seedStudent,
   teacherReview,
   type Seeded,
@@ -310,7 +311,7 @@ test('[web-student-content/R6-S9] The student sees the teacher verdict and comme
     },
     [checkedAt, commentedAt],
   )
-  const block = form(page).locator('> :last-child')
+  const block = resultBlock(form(page))
   await expect(block.locator('p').first()).toHaveText(
     en.studentLesson.result.wrong,
   )
