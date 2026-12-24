@@ -11,6 +11,7 @@ import {
   colours,
   lessonUrl,
   putTextAnswer,
+  resultBlock,
   seedStudent,
   teacherReview,
   textSegment,
@@ -355,7 +356,7 @@ test('[web-student-content/R6-S1] A checked result shows the verdict line under 
     [0, en.studentLesson.result.wrong],
     [1, en.studentLesson.result.correct],
   ] as const) {
-    const block = page.locator('main form').nth(index).locator('> :last-child')
+    const block = resultBlock(page.locator('main form').nth(index))
     const line = block.getByText(/^Checked by your teacher on /)
     await expect(line).toHaveText(/^Checked by your teacher on \w+ \d+, \d{4}$/)
     await expect(line).toHaveCSS('color', muted)
@@ -402,7 +403,7 @@ test('[web-student-content/R6-S2] A comment follows the rows in a box', async ({
   })
   await openLesson(page, seeded)
 
-  const block = page.locator('main form').first().locator('> :last-child')
+  const block = resultBlock(page.locator('main form').first())
   await expect(block.getByText(/^Checked by your teacher/)).toHaveCount(0)
   // the order: the item result, the rows, the box
   const order = await block.evaluate((node) =>

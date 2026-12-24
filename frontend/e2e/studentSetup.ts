@@ -5,6 +5,7 @@ import {
   type PlaywrightWorkerArgs,
 } from '@playwright/test'
 import { ACCEPT } from '../src/api/headers'
+import en from '../src/i18n/en.json' with { type: 'json' }
 import {
   createStudent,
   createTeacherAndLoginInUi,
@@ -299,6 +300,16 @@ export function notHidden(locator: Locator) {
       if (hit !== null && (hit === el || el.contains(hit))) return true
     }
     return false
+  })
+}
+
+// The result block of an item's form, found by its result line: "Answer again" may follow it.
+export function resultBlock(form: Locator) {
+  const words = Object.values(en.studentLesson.result).join('|')
+  return form.locator(':scope > div').filter({
+    has: form.page().locator('p > span', {
+      hasText: new RegExp(`^(${words})$`),
+    }),
   })
 }
 
