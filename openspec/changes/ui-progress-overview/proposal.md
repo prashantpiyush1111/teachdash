@@ -71,4 +71,4 @@ The numbers R11, R12, R13 are reserved by the issue, although R7 to R10 of `web-
 
 ## Impact
 
-`frontend/src/`: new `api/progress.ts`, new `ui/ProgressCounts`, `ui/DataTable.module.css`, `ui/ShortLinkList`, `pages/StudentLessonsPage.tsx`, `pages/StudentCoursePage.tsx`, `i18n/en.json`, `i18n/ru.json`, and the tests of both pages. No backend, dependency, token or migration change.
+`frontend/src/`: new `api/progress.ts`, new `ui/ProgressCounts`, new `ui/ProgressTotal`, `ui/DataTable.module.css`, `ui/Page.module.css`, `ui/ShortLinkList`, `pages/StudentLessonsPage.tsx`, `pages/StudentCoursePage.tsx`, `i18n/en.json`, `i18n/ru.json`, and the tests of both pages. No backend, dependency, token or migration change.

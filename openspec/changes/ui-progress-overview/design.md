@@ -102,6 +102,7 @@ Reused: `studentLesson.result.correct` (Correct / Верно), `.wrong` (Not cor
 ### Components and tokens
 
 - New component `src/ui/ProgressCounts` (list of four items, `size` small or base).
+- New component `src/ui/ProgressTotal` (the total's label and its `aria-labelledby` counts list, used by both pages, since pages set no CSS of their own); and a shared rule in `ui/Page.module.css` (`.intro:not(:empty):has(+ ul)`: a block's distance between the student's intro with the progress line and the lesson list).
 - Two small additions in existing components: `DataTable.module.css` (`.numbered + .detail` indent of `--control-height` plus `--space-inline`) and `ShortLinkList` (`counts` prop and its line).
 - Reused: `ErrorWithRetry`, `DataTableRow` `detail`, icons `right`, `wrong`, `clock`, `todo`.
 - Tokens, all existing: `--text-small`, `--text-base`, `--icon-size-small`, `--space-adjacent`, `--space-inline`, `--space-group`, `--space-block`, `--weight-strong`, `--color-success-text`, `--color-danger-text`, `--color-neutral-text`, `--color-text`, `--color-text-muted`. New tokens: none (no existing token changes, C5).
