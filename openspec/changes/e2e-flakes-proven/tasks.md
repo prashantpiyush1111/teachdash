@@ -5,25 +5,25 @@ how it is proven; the numbers go into the PR block "Proofs".
 
 ## 1. Baseline
 
-- [ ] 1.1 Before any edit, run the forced orders of design.md on the old helpers, phone-safari:
+- [x] 1.1 Before any edit, run the forced orders of design.md on the old helpers, phone-safari:
       publicFrame held order at 1280x400 and 360x400; parts with the unmodified click. Proof: the
       wrong offsets with the expected ones, and the parts error.
 
 ## 2. Edits (`frontend/e2e/`)
 
-- [ ] 2.1 `publicFrame.spec.ts`: `titleOffset` reads both rects in one `evaluate`. Proof: the held
+- [x] 2.1 `publicFrame.spec.ts`: `titleOffset` reads both rects in one `evaluate`. Proof: the held
       order of 1.1 against the edited helper passes at both sizes; in the diff the box check remains
       as a non-zero width and height of title and band, and no other assertion changes.
-- [ ] 2.2 `parts.spec.ts`: `realLesson` waits for one "Add item" button per part title. Proof: the
+- [x] 2.2 `parts.spec.ts`: `realLesson` waits for one "Add item" button per part title. Proof: the
       order of 1.1 against the edited helper passes; no assertion removed or changed in the diff.
 
 ## 3. Checks
 
-- [ ] 3.1 Targeted e2e of both spec files on desktop-chromium, phone-chrome and phone-safari.
+- [x] 3.1 Targeted e2e of both spec files on desktop-chromium, phone-chrome and phone-safari.
       Proof: counts per project.
-- [ ] 3.2 `npm run lint`, type check (`npm run build`), `scripts/check-scenario-coverage.sh`.
+- [x] 3.2 `npm run lint`, type check (`npm run build`), `scripts/check-scenario-coverage.sh`.
       Proof: results.
-- [ ] 3.3 The temporary files and lines are not committed. Proof: `git status` and
+- [x] 3.3 The temporary files and lines are not committed. Proof: `git status` and
       `git diff origin/main --stat` (of the code, only the two spec files).
 
 ## 4. PR and issue
