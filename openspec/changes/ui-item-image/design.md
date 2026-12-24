@@ -218,6 +218,8 @@ Element crops (each with one reason):
 15. `preview-box.png`: "How students see it" with a landscape image (sunken on sunken).
 16. `editor-image-failed.png`: the editor's image failed: the 4:3 frame at the `--thumbnail-width` cap with the alert, "The image could not be loaded." and "Try again".
 17. `view-no-image.png`: the preview box over a payload with no usable image: the one muted line.
+18. `picker-open.png` (added after visual review round 1, F5): the open type picker with the sixteen entries, "Image" second in Material.
+19. `editor-replace-error.png` (added after visual review round 1, F6): a failed or canceled upload during a replacement: the control's own message, "Keep the current image", the stored image still shown.
 
 Not shot, with the reason: the editor's loading state (the same frame as shot 5, capped at `--thumbnail-width`); landscape and portrait in the preview box and the lesson preview page (the same View as shots 3 and 4); `ru` and 360 px (live checks LC3 and LC5, phone Playwright assertions).
 
