@@ -13,12 +13,12 @@ One test per new scenario; update existing tests only as design D6 says. Where a
 
 ## 2. Engineer approves tests in the PR
 
-- [ ] 2.1 Engineer approves tests in the PR. HARD STOP (under the run's delegation: the main agent)
+- [x] 2.1 Engineer approves tests in the PR. HARD STOP (under the run's delegation: the main agent)
 
 ## 3. Setter and teacher responses (backend)
 
-- [ ] 3.1 Add `hint` to the item record, the teacher response and the column lists (design D1, D3, `copyForLesson` excepted); verified by `items/R1-S1`, `R3-S1`, `R4-S1`, `R6-S1`, `R8-S1`, `R10-S1` and the admin content test
-- [ ] 3.2 Replace the stubs with the request record, the setter and its log line (design D1, D2, D5); verified by `items/R13-S1`..`R13-S7`, `R13-S9`..`R13-S13`, `R13-S15` (`R13-S8` is green after 3.1 and 3.2)
+- [x] 3.1 Add `hint` to the item record, the teacher response and the column lists (design D1, D3, `copyForLesson` excepted); verified by `items/R1-S1`, `R3-S1`, `R4-S1`, `R6-S1`, `R8-S1`, `R10-S1` and the admin content test
+- [x] 3.2 Replace the stubs with the request record, the setter and its log line (design D1, D2, D5); verified by `items/R13-S1`..`R13-S7`, `R13-S9`..`R13-S13`, `R13-S15` (`R13-S8` is green after 3.1 and 3.2)
 
 ## 4. Student reads and copies (backend)
 
