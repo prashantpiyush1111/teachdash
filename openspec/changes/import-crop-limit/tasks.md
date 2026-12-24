@@ -13,13 +13,13 @@
 
 ## 2. Test review
 
-- [ ] 2.1 Engineer approves tests in the PR. HARD STOP
+- [x] 2.1 Engineer approves tests in the PR. HARD STOP
 
 ## 3. Backend
 
-- [ ] 3.1 `imports/domain/TeacherPlaces` as in design.md, used by `ExtractionPermits`; verify that the existing tests of
+- [x] 3.1 `imports/domain/TeacherPlaces` as in design.md, used by `ExtractionPermits`; verify that the existing tests of
   content-import R8 pass without an edit.
-- [ ] 3.2 `ImportCropService.crop()`: `requirePage`, then the place around the cut, the storing and the log line; verify
+- [x] 3.2 `ImportCropService.crop()`: `requirePage`, then the place around the cut, the storing and the log line; verify
   with content-import/R19-S1 to S4, the existing R17 and R18 tests without an edit, and the full backend test suite.
 
 ## Workflow follow-up
