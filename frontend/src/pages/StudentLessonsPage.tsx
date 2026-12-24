@@ -32,6 +32,7 @@ import {
   type DataTableColumn,
 } from '../ui/DataTable'
 import { ErrorWithRetry } from '../ui/ErrorWithRetry'
+import { focusUnmoved } from '../ui/focusUnmoved'
 import { Page, PageContent } from '../ui/Page'
 import { PageHeader } from '../ui/PageHeader'
 import { StatusBadge } from '../ui/StatusBadge'
@@ -185,6 +186,7 @@ function LessonsView({
   }, [load])
 
   useLayoutEffect(() => {
+    if (!focusUnmoved(retryButton.current)) return
     if (settled === 'title') {
       ;(document.querySelector('main h1') as HTMLElement | null)?.focus()
     }

@@ -4,9 +4,9 @@ Frontend-only change: no "Failing tests" section and no test review task. Two sl
 
 ## 1. Pages that settle after a retry
 
-- [ ] 1.1 StudentTeachersPage and CabinetPage, with the unit tests of web-student-teachers/R1-S11 and web-student-content/R1-S10 (success and failure). Done when they and the existing tests of the two test files pass.
-- [ ] 1.2 StudentCoursePage and StudentLessonsPage, with the unit tests of web-student-content/R2-S15 and web-course-students/R3-S15 (success, failure, 404). Done when they and the existing tests of the two test files pass.
-- [ ] 1.3 AdminTeacherPage, with the unit test of web-admin-teachers/R7-S16 (success, failure, 404). Done when it and the existing tests of `AdminTeacherPage.test.tsx` pass.
+- [x] 1.1 StudentTeachersPage and CabinetPage, with the unit tests of web-student-teachers/R1-S11 and web-student-content/R1-S10 (success and failure). Done when they and the existing tests of the two test files pass.
+- [x] 1.2 StudentCoursePage and StudentLessonsPage, with the unit tests of web-student-content/R2-S15 and web-course-students/R3-S15 (success, failure, 404). Done when they and the existing tests of the two test files pass.
+- [x] 1.3 AdminTeacherPage, with the unit test of web-admin-teachers/R7-S16 (success, failure, 404). Done when it and the existing tests of `AdminTeacherPage.test.tsx` pass.
 
 ## 2. Join link, results and preview
 

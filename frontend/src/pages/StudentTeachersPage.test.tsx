@@ -442,3 +442,43 @@ test('[web-client/R36-S11] A failed Log out shows an error on the student Teache
     }
   }
 })
+
+test.each([
+  ['success', anna],
+  ['failure', failing],
+] as const)(
+  '[web-student-teachers/R1-S11] A retry leaves focus where the student moved it (%s)',
+  async (outcome, answer) => {
+    // given a failed load and a held retry
+    backend(failing)
+    open()
+    await screen.findByRole('alert')
+    const held = pending()
+    backend(() => held.promise)
+
+    // when the student moves to "Home" before the answer
+    tryAgain().focus()
+    fireEvent.click(tryAgain())
+    await waitFor(() =>
+      expect(tryAgain().getAttribute('aria-disabled')).toBe('true'),
+    )
+    const link = within(
+      screen.getByRole('navigation', { name: en.rail.label }),
+    ).getByRole('link', { name: en.rail.home })
+    link.focus()
+    held.finish(answer())
+
+    // then focus stays there and the answer is shown
+    if (outcome === 'success') {
+      await within(screen.getByRole('main')).findByText('Anna Smith')
+    } else {
+      await waitFor(() =>
+        expect(tryAgain().getAttribute('aria-disabled')).toBeNull(),
+      )
+      expect(screen.getByRole('alert').textContent).toBe(
+        en.studentTeachers.loadFailed,
+      )
+    }
+    expect(document.activeElement).toBe(link)
+  },
+)

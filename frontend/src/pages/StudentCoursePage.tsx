@@ -21,6 +21,7 @@ import {
 import { useAuth } from '../auth/AuthProvider'
 import { FrameBanner } from '../ui/AppFrame'
 import { ErrorWithRetry } from '../ui/ErrorWithRetry'
+import { focusUnmoved } from '../ui/focusUnmoved'
 import { Page, PageIntro } from '../ui/Page'
 import { ShortLinkList, ShortLinkStatusRow } from '../ui/ShortLinkList'
 import { StatusMessage } from '../ui/StatusMessage'
@@ -122,6 +123,7 @@ function CourseLessons({ courseId }: { courseId: string }) {
   }, [fromState, courseId])
 
   useLayoutEffect(() => {
+    if (!focusUnmoved(retryButton.current)) return
     if (settled === 'title') title.current?.focus()
     if (settled === 'retry') retryButton.current?.focus()
   }, [settled])
