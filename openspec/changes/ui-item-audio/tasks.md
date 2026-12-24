@@ -43,8 +43,8 @@ Frontend only: no "Failing tests" section and no test review. Each group lands i
 
 - [ ] 6.1 Apply the merge rule of "Run rules": fetch and, if `origin/main` moved, merge it with a plain merge commit; if a MODIFIED requirement of this change changed on `main` meanwhile, return it with the requirement named (the spec writer copies it again).
 - [ ] 6.2 The `test-runner` role runs the full suite on all 3 projects (`desktop-chromium`, `phone-chrome`, `phone-safari`) under the lock of "Run rules"; fix what fails.
-- [ ] 6.3 Capture the final shots of design.md "Shot list" (1280x800) by `.agents/zshots.md`.
-- [ ] 6.4 Write the live-check content of design.md "Live-check items" (LC1 to LC11) for the PR block.
+- [x] 6.3 Capture the final shots of design.md "Shot list" (1280x800) by `.agents/zshots.md`.
+- [x] 6.4 Write the live-check content of design.md "Live-check items" (LC1 to LC11) for the PR block.
 
 ## Workflow follow-up
 
