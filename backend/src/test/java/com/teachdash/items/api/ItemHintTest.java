@@ -220,27 +220,33 @@ class ItemHintTest extends HomeworkReviewApiTest {
 	@Test
 	@DisplayName("[items/R13-S3] The text is stored and returned exactly as sent")
 	void theTextIsStoredAndReturnedExactlyAsSent() {
-		// given two Russian items of teacher A
+		// given three Russian items of teacher A
 		Tree tree = tree("a@example.com", "Литература 9 класс", "ru", null);
 		UUID first = theory(tree, "Первое", "Текст.", 1);
 		UUID second = theory(tree, "Второе", "Текст.", 2);
+		UUID third = theory(tree, "Третье", "Текст.", 3);
 		TestClient teacher = loggedInAs("a@example.com");
 		String mixed = "  Вспомните правило:\r\n\tёж <b>и</b> **ёлка**\001  ";
 		String zeroWidth = "\u200B";
+		// a Cyrillic "е" followed by a combining diaeresis, which normalisation would compose
+		String decomposed = "\u0435\u0308лка";
 
-		// when teacher A sends the PUT for each, with the first as JSON escapes, and lists the part
+		// when teacher A sends the PUT for each, with the first as JSON escapes, and lists the part (the third text is decomposed)
 		Response mixedResponse = teacher.put(tree.hint(first),
 				"{\"text\": \"  Вспомните правило:\\r\\n\\tёж <b>и</b> **ёлка**\\u0001  \"}");
 		Response zeroWidthResponse = teacher.put(tree.hint(second), textBody(zeroWidth));
+		Response decomposedResponse = teacher.put(tree.hint(third), textBody(decomposed));
 		Response listed = teacher.get(tree.items());
 
-		// then both are 200 and each hint in the response, the list and the stored row is exactly the text sent
+		// then all are 200 and each hint in the response, the list and the stored row is exactly the text sent
 		expectHint(mixedResponse, mixed);
 		expectHint(zeroWidthResponse, zeroWidth);
+		expectHint(decomposedResponse, decomposed);
 		listed.then().statusCode(200);
-		assertEquals(Arrays.asList(mixed, zeroWidth), listed.jsonPath().getList("hint"));
+		assertEquals(Arrays.asList(mixed, zeroWidth, decomposed), listed.jsonPath().getList("hint"));
 		assertEquals(mixed, storedHint(first));
 		assertEquals(zeroWidth, storedHint(second));
+		assertEquals(decomposed, storedHint(third));
 	}
 
 	@Test
@@ -643,6 +649,36 @@ class ItemHintTest extends HomeworkReviewApiTest {
 				() -> expectError(deleteUnknown, 404, "NOT_FOUND"));
 		assertEquals(before, hintRows());
 		assertNull(storedHint(aItem));
+	}
+
+	@Test
+	@DisplayName("[items/R13-S14] The hint is set and cleared in a homework on review and in a completed one")
+	void theHintIsSetAndClearedInAHomeworkOnReviewAndInACompletedOne() {
+		// given an answered item of teacher A in a homework on review and another in a completed homework
+		Setup setup = englishSetup();
+		UUID onReview = answeredItem(setup, "On review");
+		homeworkWithStates(setup, "on review", List.of(onReview), "todo");
+		UUID completed = answeredItem(setup, "Completed");
+		homeworkWithStates(setup, "completed", List.of(completed), "done");
+		TestClient teacher = loggedInAs("a@example.com");
+
+		for (UUID item : List.of(onReview, completed)) {
+			String path = hint(setup.course(), setup.lesson(), setup.part(), item);
+
+			// when teacher A sends the PUT for the item
+			Response set = teacher.put(path, textBody("Think of the verb."));
+
+			// then it is 200 and the hint is set
+			expectHint(set, "Think of the verb.");
+			assertEquals("Think of the verb.", storedHint(item));
+
+			// when teacher A sends the DELETE
+			Response cleared = teacher.delete(path);
+
+			// then it is 200 and the hint is cleared
+			expectHint(cleared, null);
+			assertNull(storedHint(item));
+		}
 	}
 
 	@Test

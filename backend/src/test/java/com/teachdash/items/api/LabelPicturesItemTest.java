@@ -325,7 +325,7 @@ class LabelPicturesItemTest extends ItemApiTest {
 			pictureResponses.add(student.get("/api/media/" + f.get(i)));
 		}
 
-		// then the lesson response is 200 and the item has exactly id, type, title and content
+		// then the lesson response is 200 and the item has exactly id, type, title, hint and content
 		response.then().statusCode(200);
 		Map<String, Object> read = response.path("parts[0].items[0]");
 		assertEquals(Set.of("id", "type", "title", "hint", "content"), read.keySet());

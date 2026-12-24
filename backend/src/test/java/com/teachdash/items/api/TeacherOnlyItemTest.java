@@ -1,5 +1,6 @@
 package com.teachdash.items.api;
 
+import static org.hamcrest.Matchers.nullValue;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.not;
@@ -113,7 +114,8 @@ class TeacherOnlyItemTest extends HomeworkReviewApiTest {
 					.body("title", equalTo("Teacher note"))
 					.body("payload", equalTo(Map.of("text", "Ask about weekends.")))
 					.body("position", equalTo(1))
-					.body("version", equalTo(1));
+					.body("version", equalTo(1))
+					.body("hint", nullValue());
 			assertEquals(ITEM_PROPERTIES, response.<Map<String, Object>>path("$").keySet());
 			assertEquals(created, Instant.parse(response.path("createdAt")));
 			assertEquals(created.plus(Duration.ofHours(hours++)), Instant.parse(response.path("updatedAt")));

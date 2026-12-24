@@ -339,7 +339,7 @@ class AudioItemTest extends ItemApiTest {
 		var response = student.get("/api/student/courses/" + course + "/lessons/" + lesson);
 		var audioResponse = student.get("/api/media/" + a1, Map.of("Range", "bytes=0-99"));
 
-		// then the lesson response is 200 and the first item has exactly id, type, title and the content with url and script
+		// then the lesson response is 200 and the first item has exactly id, type, title, hint and the content with url and script
 		response.then().statusCode(200);
 		Map<String, Object> firstRead = response.path("parts[0].items[0]");
 		assertEquals(Set.of("id", "type", "title", "hint", "content"), firstRead.keySet());

@@ -108,6 +108,8 @@ class EditItemTest extends ItemApiTest {
 		second.then().statusCode(200)
 				.body("payload", equalTo(Map.of("text", "Read it twice.")))
 				.body("teacherOnly", equalTo(false))
+				.body("$", hasKey("hint"))
+				.body("hint", nullValue())
 				.body("version", equalTo(3));
 		assertEquals(created.plus(Duration.ofHours(2)), Instant.parse(second.path("updatedAt")));
 		assertEquals(3, readItem(third).version());

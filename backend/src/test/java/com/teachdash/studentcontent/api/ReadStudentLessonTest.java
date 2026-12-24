@@ -89,7 +89,7 @@ class ReadStudentLessonTest extends StudentContentApiTest {
 			assertEquals(Set.of("id", "title", "items"), part.keySet());
 		}
 		assertEquals(hello.toString(), parts.get(0).get("id"));
-		// and the items of "Hello" are in position order, each with exactly id, type, title and content
+		// and the items of "Hello" are in position order, each with exactly id, type, title, hint and content
 		List<Map<String, Object>> items = response.jsonPath().getList("parts[0].items");
 		assertEquals(List.of("theory", "link"), items.stream().map(i -> i.get("type")).toList());
 		for (Map<String, Object> item : items) {

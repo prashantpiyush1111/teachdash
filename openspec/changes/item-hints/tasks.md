@@ -33,6 +33,7 @@ One test per new scenario; update existing tests only as design D6 says. Where a
   - the hint sent for an item of a closed lesson: `homework/R4-S3`
   - setter without the lesson lookup of `lockForWrite`: `items/R13-S9` (an own part and item of another own lesson)
   - setter without the part lookup of `lockForWrite`: `items/R13-S9` (an own part and item of another own lesson under this lesson)
+  - the lesson lookup without its `course_id` filter (`PartRepository.lockLesson`): `items/R13-S9` (the course level: the own lesson and part of the second own course under the first one)
   - the UPDATE without its item `id` filter: `items/R13-S1` (the part holds two items)
   - the UPDATE without its `part_id` filter: `items/R13-S9` (an own item under a wrong own part)
   - the UPDATE raises `version`: `items/R13-S1`
