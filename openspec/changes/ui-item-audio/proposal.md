@@ -37,6 +37,7 @@ Each point below is "decided by the main agent on the engineer's delegation (una
 - **D15 `FRONTEND_CAPABILITIES`.** `web-item-audio` is added in `scripts/check-scenario-coverage.sh` in this change.
 - **D16 Payload details.** The Editor never calls `onBusy` from a mount effect (Image decision 5); a blank script is dropped and never trimmed; `scriptHidden` is sent only as `true` (unticked: the key is dropped; a stored `false` loads as unticked). The backend accepts both forms. Undo: always send the boolean.
 - **D17 Run rules.** The merge rule and the machine-load rule are written into tasks.md for the code phase.
+- **D19 Existing tests edited (code phase).** The unit and e2e tests of design.md "Existing tests this change edits" gain Audio in every full type list, the count 17, picker indexes after Image shifted by one and picker viewport heights raised by 80 px; no assertion is dropped and no THEN changed. A fresh `reviewer` checks the diff against the scenarios (`.agents/reports/ui-item-audio/reviewer-<n>.md`). Undo: revert the test edits with the entry.
 
 ### Readings where the issue and the log are silent (not decisions; each is one line to change)
 
