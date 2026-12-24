@@ -18,8 +18,8 @@ Frontend only: no "Failing tests" section and no test review. Each group lands i
 
 ## 2. The Editor: upload, player, fields (R1)
 
-- [ ] 2.1 The copy keys of the copy table in `en.json` and `ru.json`; the upload area (control, "Replace audio", "Keep the current audio", the announcement and the focus rules, `onBusy` only from handlers, design.md decision 4); the player (`key={mediaId}`); the "Script (optional)" field and the checkbox; the payload (blank dropped, nothing trimmed, `scriptHidden` only as `true`) and the reset on Discard and "Load saved version". Tests: web-item-audio/R1-S2, R1-S4, R1-S6 to R1-S12, R1-S14 (Vitest); R1-S3 and R1-S9 are Playwright tests of 2.2.
-- [ ] 2.2 `frontend/e2e/itemAudio.spec.ts`: against the real backend R1-S5, and R1-S13 on the phone projects; with routed file requests and a fake upload R1-S3 and R1-S9.
+- [ ] 2.1 The copy keys of the copy table in `en.json` and `ru.json`; the upload area (control, "Replace audio", "Keep the current audio", the announcement and the focus rules, `onBusy` only from handlers, design.md decision 4); the player (`key={mediaId}`); the "Script (optional)" field and the checkbox; the payload (blank dropped, nothing trimmed, `scriptHidden` only as `true`) and the reset on Discard and "Load saved version". Tests: web-item-audio/R1-S2, R1-S4, R1-S6 to R1-S12, R1-S14 (Vitest; the disabled opacity of R1-S10 is not computed in jsdom, so it is a targeted Playwright assertion of 2.2); R1-S3 and R1-S9 are Playwright tests of 2.2.
+- [ ] 2.2 `frontend/e2e/itemAudio.spec.ts`: against the real backend R1-S5, and R1-S13 on the phone projects; with routed file requests and a fake upload R1-S3 and R1-S9 (the old `<audio>` detached, a new one attached with the new `src`) and the disabled opacity of R1-S10.
 - [ ] 2.3 Run lint, format check, unit tests of the touched files (`VITEST_MAX_WORKERS=4`), build, `scripts/check-scenario-coverage.sh` and `itemAudio` on `desktop-chromium` with `--workers=2`.
 
 ## 3. Errors (R2)
@@ -30,13 +30,13 @@ Frontend only: no "Failing tests" section and no test review. Each group lands i
 
 ## 4. The student View (R3)
 
-- [ ] 4.1 `View.tsx` and `View.module.css`: the column, the native `<audio>`, the native `<details>` with `Content`, the UI and content `lang` (design.md decisions 7 and 8). Tests: web-item-audio/R3-S1 and R3-S2 (Vitest, component half); R3-S3 as a Playwright test (the focus ring and the toggle need a real browser).
+- [ ] 4.1 `View.tsx` and `View.module.css`: the column, the native `<audio>`, the native `<details>` with `Content`, the UI and content `lang` (design.md decisions 7 and 8). Tests: web-item-audio/R3-S1 and R3-S2 (Vitest, component half: attributes, DOM, text and the `lang` of the `<audio>` and the `<summary>`; the `inline-size` and `min-inline-size` assertions of R3-S1 are a targeted Playwright test, since jsdom applies no CSS-module rule); R3-S3 as a Playwright test (the focus ring and the toggle need a real browser).
 - [ ] 4.2 Real backend: R3-S2 (hidden script), R3-S4, R3-S5; phone projects: R3-S6.
 - [ ] 4.3 Run lint, format check, unit tests, build, `scripts/check-scenario-coverage.sh` and `itemAudio` on `desktop-chromium`, then on `phone-chrome` and `phone-safari` once.
 
 ## 5. Preview and outline row (R4)
 
-- [ ] 5.1 The preview box and the lesson preview page over `project(payload)` (the muted line for no usable file), the outline row text. Tests: web-item-audio/R4-S3 (the box, a component test) and R4-S4 (Vitest over the lesson page); Playwright in `itemAudio.spec.ts`: R4-S2 (80rem, two columns, the preview box) and the lesson preview page half of R4-S3 over the real backend.
+- [ ] 5.1 The preview box and the lesson preview page over `project(payload)` (the muted line for no usable file), the outline row text. Tests: web-item-audio/R4-S3 (the box, a component test: DOM, text and the `lang` of the line's element) and R4-S4 (Vitest over the lesson page: rows, texts and accessible names); the `--text-base` size and muted colour of R4-S3 and the normal text colour of R4-S4 are targeted Playwright assertions (jsdom computes no colour from a CSS module); Playwright in `itemAudio.spec.ts`: R4-S2 (80rem, two columns, the preview box) and the lesson preview page half of R4-S3 over the real backend.
 - [ ] 5.2 Run lint, format check, unit tests, build, `scripts/check-scenario-coverage.sh --strict` and `itemAudio` on `desktop-chromium`.
 
 ## 6. Merge, full run, shots, live check

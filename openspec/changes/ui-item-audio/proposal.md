@@ -17,16 +17,16 @@ Unattended run (orchestrator mode). The issue's Scope, Contract and Decisions (#
 
 Each point below is "decided by the main agent on the engineer's delegation (unattended run)". The numbers are those of `clarify.md`. No stop-list item arose: `web-media` is unchanged, no token is added, nothing under `.agents/design/` is edited, no dependency is added.
 
-**Engineer must look: D1 and D2.**
+**Engineer must look: D1, D2, D6 and D8.**
 
 - **D1 Failed load (frontend-researcher Q2).** The player is the native one only: no own error message and no retry. The issue asks for none and says "native `<audio controls>` only". This departs from the Image item (its message and retry) and from the researcher's recommendation. Undo: add an `error` listener with `ErrorWithRetry` as Image does.
 - **D2 Script line breaks (Q6).** No hint about `Content` joining single line breaks (`breaks: false`): a script written one line per speaker renders as one paragraph unless the turns are separated by an empty line. Undo: add a hint under the script field. Live-check item.
+- **D6 The switch (Q4).** `scriptHidden` is a native checkbox (`Choice type="checkbox"`) labelled "Hide the script from students", with no hint; the issue's word "switch" does not mean a custom track. Reason: no switch component or token exists, and a new one would need tokens (stop list). Undo: build a switch component in a later change.
+- **D8 Outline row (Q7).** The text is the first non-blank script line as written (no Markdown stripping); with no script the row shows "Audio" alone; no audio length. This departs from `.agents/design/design-code.md:364` ("metadata on the right (an audio length)"); on a conflict design-code wins, so the engineer decides. Reason: no duration exists in `UploadedMedia` or the payload, and probing metadata per outline row costs a media request per row. The option easiest to undo; no `.agents/design/` edit. Undo: a later change adds a duration (a backend field or a client probe) and shows it.
 - **D3 No `draftFocus`, no `pageWidePaste` (Q1).** The audio control takes no paste (web-media R1-S7), so a new draft focuses the Title field. `web-content-items` R15 is not modified and R7-S18 stays ("only `image`").
 - **D4 Replace (R-1).** After an upload the control is replaced by "Replace audio" with "Keep the current audio" in the open control, as Image; the player under it plays `/api/media/<id>`; the old file stays in the library.
 - **D5 Player name (Q3).** The `<audio>` has `aria-label` = the catalogue's full name "Audio" / «Аудио» (no new string).
-- **D6 The switch (Q4).** `scriptHidden` is a native checkbox (`Choice type="checkbox"`) labelled "Hide the script from students", with no hint; the issue's word "switch" does not mean a custom track.
 - **D7 The `<details>` marker (Q5).** The native marker and the summary "Show transcript" (the same text open or closed); no custom chevron. Undo: the quiet-action chevron summary of the researcher's option A.
-- **D8 Outline row (Q7).** The text is the first non-blank script line as written (no Markdown stripping); with no script the row shows "Audio" alone; no audio length (no duration is known, the row never loads a file).
 - **D9 Player width (Q8).** `inline-size: 100%` of the container; the editor's upload area is capped by `--content-width`; no token.
 - **D10 Russian copy (Q9).** «Текст записи» for the script field and «Показать расшифровку» for the student summary; a native-reader check is a live-check item.
 - **D11 Projection.** `project(payload)` gives `{url, script?}` and drops `script` when `scriptHidden === true` or the script is blank (as the backend does); `View` works on the backend projection too (the share preview of #378). With no url (a draft preview before the upload) the box shows a muted line as Image's `previewEmpty`.
@@ -44,7 +44,7 @@ Each point below is "decided by the main agent on the engineer's delegation (una
 3. The success of an upload is announced "Audio uploaded." and moves focus to "Replace audio" only when focus was in the control or on `<body>` (as Image).
 4. A hidden script still shows in the teacher's outline row and in the editor (the teacher sees the full payload); only the preview box and the student view drop it.
 5. `payload.scriptHidden` has no message of its own: it shows the shared `fieldErrors` text under the checkbox (unreachable from the UI, kept so the footer-banner count rule of web-content-items R7-S13 is met).
-6. A new `<audio>` element is mounted for each new `mediaId` (a key), so a replacement stops the old playback.
+6. A new `<audio>` element is mounted for each new `mediaId` (a key), so a replacement detaches the old element.
 7. The group around the upload area carries the visible name "Audio file" («Аудиофайл», `media.upload.labelAudio`), as Image does with its own key.
 8. The main spec lines "four groups ... sixteen entries" of web-content-items R2-S4 and R2-S21 become "seventeen"; R13-S4's "other 3 types" becomes "other 2 types" (voice recording, photo answer).
 

@@ -61,15 +61,15 @@ The client SHALL register the type `audio` (seventeenth entry, group "Material" 
 - **AND** after the second the control is gone, "Replace audio" is back with the focus on it, and the footer still reads "Saved"
 
 #### Scenario: web-item-audio/R1-S9 A successful replacement swaps the id and the old file stays in the library
-- **GIVEN** the stored item of R1-S7 with the control open and the old player playing in the page (a browser test, a stubbed API)
+- **GIVEN** the stored item of R1-S7 with the control open and the old player in the page (a browser test, a stubbed API)
 - **WHEN** another file is uploaded with the id F9, and "Save" is pressed
-- **THEN** the control closes, the player is a new element with the `src` `/api/media/<F9>` (the old one stops), "Audio uploaded." is announced, and the script and the checkbox are unchanged
+- **THEN** the control closes, the old `<audio>` element is detached and a new `<audio>` element with the `src` `/api/media/<F9>` is attached (the playback itself is LC8), "Audio uploaded." is announced, and the script and the checkbox are unchanged
 - **AND** the `PATCH` payload has `mediaId` F9 and the script and the flag as shown, and no request deletes or changes the file F1
 
 #### Scenario: web-item-audio/R1-S10 A running upload holds Save, and an open replacement that gives no file changes nothing
 - **GIVEN** the stored item of R1-S7 with the control open and the upload held, and in further runs the upload canceled with "Cancel" and failed with a network error
 - **WHEN** the teacher presses "Save" while the upload runs, and later after the cancel or the failure, with a letter typed into the script
-- **THEN** while the upload runs "Save" is natively disabled with the disabled opacity, the note reads "Wait for the upload to finish", the press sends nothing, the fields stay editable and "Discard" stays enabled
+- **THEN** while the upload runs "Save" is natively disabled (a component test; in a browser test also with the disabled opacity, which jsdom cannot compute), the note reads "Wait for the upload to finish", the press sends nothing, the fields stay editable and "Discard" stays enabled
 - **AND** after the cancel or the failure "Save" is enabled, the control stays open with its own message (web-media R2, R3), and a press sends one `PATCH` with the stored `mediaId` F1, since no new file came; "Keep the current audio" closes the control
 
 #### Scenario: web-item-audio/R1-S11 The Editor never calls `onBusy` from a mount effect
@@ -155,9 +155,9 @@ The View of `audio` SHALL be a column with a native `<audio controls preload="me
 #### Scenario: web-item-audio/R3-S1 The View shows the player and a closed transcript
 - **GIVEN** the `View` of `audio` (a component test) over the content `{"url": "/api/media/<F1>", "script": "**Clerk:** Good morning.\n\n**Tom:** Two tickets."}` with the content language `en`, UI language `en`, and in a second run `ru` with the script «Ёлка у дома.» and content language `ru`
 - **WHEN** it is rendered
-- **THEN** the column holds one `<audio>` with `src` `/api/media/<F1>`, `controls`, `preload="metadata"`, `aria-label` "Audio" («Аудио») in the UI `lang`, and no `autoplay`, `loop` or `controlsList`; after it one `<details>`, not open, whose `<summary>` reads "Show transcript" («Показать расшифровку») in the UI `lang`
+- **THEN** the column holds one `<audio>` with `src` `/api/media/<F1>`, `controls`, `preload="metadata"`, `aria-label` "Audio" («Аудио») and the `<audio>` itself carrying `lang` of the UI language (the View root carries the course `lang`), and no `autoplay`, `loop` or `controlsList`; after it one `<details>`, not open, whose `<summary>` reads "Show transcript" («Показать расшифровку») and itself carries `lang` of the UI language
 - **AND** the script is rendered by `Content` inside the `<details>` in the content `lang` (the bold names are `<strong>`), the file name and the URL are in no text node, and the View holds no `<button>`, no speed, download or volume control of its own
-- **AND** the player has `inline-size: 100%` of the column and `min-inline-size: 0`, and the `<details>` has `min-inline-size: 0`
+- **AND** (a targeted Playwright browser test, since jsdom applies no CSS-module rule) the player has `inline-size: 100%` of the column and `min-inline-size: 0`, and the `<details>` has `min-inline-size: 0`, read by `getComputedStyle`
 
 #### Scenario: web-item-audio/R3-S2 No script or a hidden script shows the player only
 - **GIVEN** the `View` over the contents `{"url": "<u>"}` and `{"url": "<u>", "script": ""}` (a component test), and a stored item with `"scriptHidden": true` and a script, read by a student over the real backend (a browser test)
@@ -208,14 +208,14 @@ The View of `audio` SHALL be a column with a native `<audio controls preload="me
 #### Scenario: web-item-audio/R4-S3 A payload with no usable file shows one muted line, and the lesson preview page shows the same View
 - **GIVEN** an audio item whose payload has no usable `mediaId` (a component test: `{}` and a malformed id), UI language `en`, and in a second run `ru`; and a stored item with a file open in the lesson preview page (`/teacher/courses/<c>/lessons/<l>/preview`) over the real backend
 - **WHEN** the box and the preview page are shown
-- **THEN** the box shows the one muted `--text-base` line "The audio appears here once you upload it." («Аудио появится здесь после загрузки.») in the UI `lang`, with no player and no transcript
+- **THEN** the box shows one muted line "The audio appears here once you upload it." («Аудио появится здесь после загрузки.») whose element carries `lang` of the UI language (a component test), with the `--text-base` size and the muted colour read in a targeted Playwright browser test, with no player and no transcript
 - **AND** the preview page shows the View of R3-S1 with the player and the transcript row
 
 #### Scenario: web-item-audio/R4-S4 The outline row shows the first script line, else the type name alone
 - **GIVEN** the lesson page with stored audio items with the script "\n**Clerk:** Good morning.\nSecond line", with a hidden script "Secret line" and `"scriptHidden": true`, with a blank script (a mocked list, since the backend rejects blank values: item-audio R2), and with no script, at 80rem and wider, UI language `en`, and in a second run `ru`
 - **WHEN** the rows are shown
-- **THEN** the rows show the icon `tAudio`, "Audio" («Аудио») and the texts "**Clerk:** Good morning.", "Secret line", "" and "" in the normal text colour, so the last two show the type name alone, and their accessible names are "Audio, **Clerk:** Good morning.", "Audio, Secret line", "Audio" and "Audio"
-- **AND** the Markdown marks are shown as written, no audio length is shown, a 300-character first line wraps in the row and is never clamped, and the draft row of R1-S2 reads "Audio" and "Not saved yet"
+- **THEN** the rows show the icon `tAudio`, "Audio" («Аудио») and the texts "**Clerk:** Good morning.", "Secret line", "" and "" (the normal text colour is asserted in a targeted Playwright browser test, not in jsdom), so the last two show the type name alone, and their accessible names are "Audio, **Clerk:** Good morning.", "Audio, Secret line", "Audio" and "Audio"
+- **AND** the Markdown marks are shown as written, no audio length is shown (D8), a 300-character first line wraps in the row and is never clamped, and the draft row of R1-S2 reads "Audio" and "Not saved yet"
 
 #### Scenario: web-item-audio/R4-S5 `outlineText` takes the first non-blank line
 - **GIVEN** `outlineText` of the entry (a unit test)
