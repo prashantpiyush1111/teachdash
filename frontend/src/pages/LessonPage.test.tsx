@@ -4938,6 +4938,50 @@ test('[web-content-structure/R11-S15] Focus stays where the person moved it whil
   }
 })
 
+test('[web-content-structure/R11-S15] A disabled focused button does not count as moved', async () => {
+  // given "Down" pressed on "Vocabulary" with the request held
+  const answer = held(() => json(row('p1', 'Vocabulary', 2)))
+  let lists = 0
+  backend({
+    'teacher/courses/c1/lessons/l1/parts': () => {
+      lists++
+      return json(
+        lists === 1
+          ? partsOfL1
+          : [
+              row('p2', 'Dialogues', 1),
+              row('p1', 'Vocabulary', 2),
+              row('p3', 'Quiz', 3),
+            ],
+      )
+    },
+    [itemsOf('p1')]: () => json([theory('i1', 'A')]),
+    [itemsOf('p2')]: () => json([theory('i3', 'C')]),
+    [itemsOf('p3')]: () => json([theory('i4', 'D')]),
+    'teacher/courses/c1/lessons/l1/parts/p1/position': answer.route,
+  })
+  open(lessonPath, linkState)
+  await rowsOfPart('Vocabulary')
+  await rowsOfPart('Dialogues')
+  act(() => partItem('Vocabulary').querySelector('h2')!.focus())
+  const down = headButton('Vocabulary', 'Down')!
+  down.focus()
+  fireEvent.click(down)
+
+  // when focus goes to "Up" of "Dialogues", which the new order disables
+  act(() => partItem('Dialogues').querySelector('h2')!.focus())
+  const up = headButton('Dialogues', 'Up') as HTMLButtonElement
+  act(() => up.focus())
+  expect(document.activeElement).toBe(up)
+  await answer.release()
+
+  // then focus goes to the pressed button, as R11-S8 says
+  await waitFor(() => expect(up.disabled).toBe(true))
+  await waitFor(() =>
+    expect(document.activeElement).toBe(headButton('Vocabulary', 'Down')),
+  )
+})
+
 // The alert of web-content-structure/R12-S8: "Quiz" is deleted and the list request that
 // follows fails. `later` answers the list requests after that one.
 async function failListAfterDelete(
@@ -5099,11 +5143,15 @@ test('[web-content-structure/R12-S10] No empty text under the load alert', async
     }),
   )
 
-  // then the alert is shown without the empty text, in either language; "Add part" has
-  // focus and the tree keeps its row
+  // then the alert is shown without the empty text; "Add part" has focus and the tree keeps
+  // its row
   await within(main()).findByText(en.parts.loadFailed)
   expect(screen.queryByText(en.parts.empty)).toBeNull()
+  // nor in Russian, with the same alert read in Russian
+  await act(() => i18next.changeLanguage('ru'))
+  expect(within(main()).getByText(ru.parts.loadFailed)).toBeTruthy()
   expect(screen.queryByText(ru.parts.empty)).toBeNull()
+  await act(() => i18next.changeLanguage('en'))
   await waitFor(() =>
     expect(document.activeElement).toBe(
       within(main()).getByRole('button', { name: en.parts.add }),
